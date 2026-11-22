@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { loginLocalUser } from '@/lib/db/auth';
+import { createAdminClient } from '@/lib/supabase/server';
+import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 import { userLoginSchema } from '@/lib/validation/auth';
 import {
   getClientRateLimitKey,
@@ -61,6 +63,13 @@ export async function POST(request: NextRequest) {
 
     const { user, error, suspendedAccount } = await loginLocalUser(parsed.data.email, parsed.data.password);
     if (error || !user) {
+      await tryWriteSystemAuditEvent(createAdminClient(), {
+        actorRole: 'user',
+        action: 'failed_login',
+        description: 'A User sign-in attempt failed.',
+        module: 'authentication',
+        result: 'failure',
+      });
       const emailHit = recordRateLimitHit(emailKey, LOGIN_RATE_LIMIT);
       const ipHit = recordRateLimitHit(ipKey, IP_LOGIN_RATE_LIMIT);
 
@@ -122,6 +131,15 @@ export async function POST(request: NextRequest) {
 
     clearRateLimit(emailKey);
     clearRateLimit(ipKey);
+    await tryWriteSystemAuditEvent(createAdminClient(), {
+      actorId: user.id,
+      actorName: user.fullname || user.email,
+      actorRole: user.role,
+      action: 'user_login',
+      description: 'User signed in successfully.',
+      module: 'authentication',
+      result: 'success',
+    });
 
     return NextResponse.json(
       { success: true, user },

@@ -318,12 +318,22 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
         blinkStateRef.current = { closed: false, count: 0 };
         return false;
       };
+      const failSession = (message: string) => {
+        const activeSession = sessionRef.current;
+        if (activeSession) {
+          const attempts = attemptRef.current + 1;
+          attemptRef.current = attempts;
+          void submitFailure(activeSession.nonce, activeSession.challenges, attempts);
+        }
+        setCameraError(message);
+        setStatus(message);
+        stopCamera();
+      };
       const checkFrame = (now: number) => {
         if (!streamRef.current?.active || !videoRef.current || !canvasRef.current || document.hidden) return;
         const track = streamRef.current.getVideoTracks()[0];
         if (!track || track.readyState === 'ended' || track.muted) {
-          setCameraError(LIVE_VERIFICATION_MESSAGES.cameraEnded);
-          stopCamera();
+          failSession(LIVE_VERIFICATION_MESSAGES.cameraEnded);
           return;
         }
         const video = videoRef.current;
@@ -342,8 +352,7 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
         canvas.height = LIVE_VERIFICATION_THRESHOLDS.sampleHeight;
         const context = canvas.getContext('2d', { willReadFrequently: true });
         if (!context) {
-          setCameraError(LIVE_VERIFICATION_MESSAGES.noSignal);
-          stopCamera();
+          failSession(LIVE_VERIFICATION_MESSAGES.noSignal);
           return;
         }
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -361,16 +370,7 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
                 : LIVE_VERIFICATION_MESSAGES.noSignal;
           setStatus(message);
           if (now - badFrameSinceRef.current >= LIVE_VERIFICATION_THRESHOLDS.frameCheckDurationMs) {
-            setCameraError(frame.meanLuminance < 5
-              ? LIVE_VERIFICATION_MESSAGES.noSignal
-              : frame.tooDark
-                ? LIVE_VERIFICATION_MESSAGES.tooDark
-              : frame.tooBright
-                ? LIVE_VERIFICATION_MESSAGES.tooBright
-                : frame.blurry
-                  ? LIVE_VERIFICATION_MESSAGES.blurry
-                : LIVE_VERIFICATION_MESSAGES.noSignal);
-            stopCamera();
+            failSession(message);
             return;
           }
           rafRef.current = requestAnimationFrame(checkFrame);
@@ -379,8 +379,7 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
         badFrameSinceRef.current = 0;
         if (lastHashRef.current?.hash === frame.hash) {
           if (isFrozenFrame(lastHashRef.current.hash, frame.hash, now - lastHashRef.current.since)) {
-            setCameraError(LIVE_VERIFICATION_MESSAGES.suspectedPhoto);
-            stopCamera();
+            failSession(LIVE_VERIFICATION_MESSAGES.suspectedPhoto);
             return;
           }
         } else {
@@ -389,8 +388,7 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
 
         if (now - priorFrameAt >= LIVE_VERIFICATION_THRESHOLDS.frameCheckDurationMs &&
           priorFrameHash && priorFrameHash === frame.hash) {
-          setCameraError(LIVE_VERIFICATION_MESSAGES.suspectedPhoto);
-          stopCamera();
+          failSession(LIVE_VERIFICATION_MESSAGES.suspectedPhoto);
           return;
         }
         if (now - priorFrameAt >= LIVE_VERIFICATION_THRESHOLDS.frameCheckDurationMs) {
@@ -408,15 +406,14 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
           if (process.env.NODE_ENV === 'development') {
             console.warn('Live verification stopped because a camera frame could not be processed.');
           }
-          setCameraError(LIVE_VERIFICATION_MESSAGES.detectionFailed);
-          setStatus(LIVE_VERIFICATION_MESSAGES.detectionFailed);
-          stopCamera();
+          failSession(LIVE_VERIFICATION_MESSAGES.detectionFailed);
           return;
         }
         const { detections, landmarks: landmarkResult } = frameResult;
         if (detections.length > 1 || landmarkResult.faceLandmarks.length > 1) {
           setStatus('Only one person should be in the frame');
           faceSinceRef.current = 0;
+          noFaceSinceRef.current = 0;
           rafRef.current = requestAnimationFrame(checkFrame);
           return;
         }
@@ -431,6 +428,10 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
             : 'Face the camera');
           faceSinceRef.current = 0;
           priorBoxRef.current = null;
+          if (now - noFaceSinceRef.current > LIVE_VERIFICATION_THRESHOLDS.missingFaceMessageDelayMs) {
+            failSession(LIVE_VERIFICATION_MESSAGES.noFace);
+            return;
+          }
           rafRef.current = requestAnimationFrame(checkFrame);
           return;
         }
@@ -455,8 +456,7 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
             Math.abs(normalizedBox.y - priorBoxRef.current.y) +
             Math.abs(normalizedBox.width - priorBoxRef.current.width);
           if (jump > 0.45) {
-            setCameraError(LIVE_VERIFICATION_MESSAGES.suspectedPhoto);
-            stopCamera();
+            failSession(LIVE_VERIFICATION_MESSAGES.suspectedPhoto);
             return;
           }
         }
@@ -478,8 +478,7 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
         }
         if (history.length > 20) history.shift();
         if (now - movementStartedAtRef.current > 3000) {
-          setCameraError(LIVE_VERIFICATION_MESSAGES.suspectedPhoto);
-          stopCamera();
+          failSession(LIVE_VERIFICATION_MESSAGES.suspectedPhoto);
           return;
         }
         if (history.length < 3) {

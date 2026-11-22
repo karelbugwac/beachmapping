@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { fullNameSchema } from '@/lib/validation/fullName';
 
+export const passwordRecoverySchema = z.object({
+  email: z.string().trim().toLowerCase().email('Please enter a valid email address'),
+}).strict();
+
 // Regular User Email + Password Login
 export const userLoginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),

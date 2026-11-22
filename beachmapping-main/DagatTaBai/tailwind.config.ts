@@ -54,6 +54,21 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontSize: {
+        xs: ['calc(0.75rem * var(--app-font-scale))', { lineHeight: 'calc(1rem * var(--app-font-scale))' }],
+        sm: ['calc(0.875rem * var(--app-font-scale))', { lineHeight: 'calc(1.25rem * var(--app-font-scale))' }],
+        base: ['calc(1rem * var(--app-font-scale))', { lineHeight: 'calc(1.5rem * var(--app-font-scale))' }],
+        lg: ['calc(1.125rem * var(--app-font-scale))', { lineHeight: 'calc(1.75rem * var(--app-font-scale))' }],
+        xl: ['calc(1.25rem * var(--app-font-scale))', { lineHeight: 'calc(1.75rem * var(--app-font-scale))' }],
+        '2xl': ['calc(1.5rem * var(--app-font-scale))', { lineHeight: 'calc(2rem * var(--app-font-scale))' }],
+        '3xl': ['calc(1.875rem * var(--app-font-scale))', { lineHeight: 'calc(2.25rem * var(--app-font-scale))' }],
+        '4xl': ['calc(2.25rem * var(--app-font-scale))', { lineHeight: 'calc(2.5rem * var(--app-font-scale))' }],
+        '5xl': ['calc(3rem * var(--app-font-scale))', { lineHeight: '1' }],
+        '6xl': ['calc(3.75rem * var(--app-font-scale))', { lineHeight: '1' }],
+        '7xl': ['calc(4.5rem * var(--app-font-scale))', { lineHeight: '1' }],
+        '8xl': ['calc(6rem * var(--app-font-scale))', { lineHeight: '1' }],
+        '9xl': ['calc(8rem * var(--app-font-scale))', { lineHeight: '1' }],
+      },
       colors: {
         "brand-navy": {
           50: tokenColor("brand-navy-50"),
@@ -124,6 +139,18 @@ const config: Config = {
           ocean: '#145A66',
           classic: '#276B69',
           sky: '#2D7374',
+        },
+        admin: {
+          navy: '#17344F',
+          sand: '#F5C26B',
+          badge: '#3B2A05',
+          danger: '#BE123C',
+          gray: {
+            200: '#E5E7EB',
+            300: '#D1D5DB',
+            600: '#4B5563',
+            800: '#1F2937',
+          },
         },
         brand: brandPalette,
         slate: neutralPalette,

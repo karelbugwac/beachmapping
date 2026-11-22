@@ -163,6 +163,77 @@ export async function GET(request: Request) {
   }
 }
 
+export async function PATCH(request: Request) {
+  try {
+    const auth = await authorizeRoles(['beach_owner', 'beach_manager', 'admin']);
+    if (!auth.authorized) {
+      return NextResponse.json({ error: auth.message }, { status: auth.status, headers: noStoreHeaders });
+    }
+
+    const body = await request.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid resort settings.' }, { status: 400, headers: noStoreHeaders });
+    }
+    const beachId = typeof body.id === 'string' ? body.id.trim() : '';
+    if (!beachId) {
+      return NextResponse.json({ error: 'A resort listing is required.' }, { status: 400, headers: noStoreHeaders });
+    }
+
+    const patch: {
+      name?: string;
+      contactphone?: string | null;
+      description?: string;
+    } = {};
+    if (Object.hasOwn(body, 'name')) {
+      if (typeof body.name !== 'string' || !body.name.trim()) {
+        return NextResponse.json({ error: 'Resort name cannot be empty.' }, { status: 400, headers: noStoreHeaders });
+      }
+      if (body.name.trim().length > 160) {
+        return NextResponse.json({ error: 'Resort name must be 160 characters or fewer.' }, { status: 400, headers: noStoreHeaders });
+      }
+      patch.name = body.name.trim();
+    }
+    if (Object.hasOwn(body, 'contactphone')) {
+      if (body.contactphone !== null && typeof body.contactphone !== 'string') {
+        return NextResponse.json({ error: 'Contact number must be text.' }, { status: 400, headers: noStoreHeaders });
+      }
+      patch.contactphone = typeof body.contactphone === 'string' ? body.contactphone.trim() || null : null;
+    }
+    if (Object.hasOwn(body, 'description')) {
+      if (typeof body.description !== 'string') {
+        return NextResponse.json({ error: 'Description must be text.' }, { status: 400, headers: noStoreHeaders });
+      }
+      patch.description = body.description.trim();
+    }
+    if (Object.keys(patch).length === 0) {
+      return NextResponse.json({ error: 'No resort settings were provided.' }, { status: 400, headers: noStoreHeaders });
+    }
+
+    const adminSupabase = createAdminClient();
+    let query = adminSupabase.from('beaches')
+      .update({ ...patch, updatedat: new Date().toISOString() })
+      .eq('id', beachId);
+    if (auth.role !== 'admin') {
+      query = query.eq('ownerid', auth.user.id);
+    }
+    const { data: updatedBeach, error } = await query.select('*').maybeSingle();
+    if (error) throw error;
+    if (!updatedBeach) {
+      return NextResponse.json({ error: 'Resort listing not found.' }, { status: 404, headers: noStoreHeaders });
+    }
+
+    invalidateBeachesCache();
+    return NextResponse.json({
+      success: true,
+      beach: await toOwnerBeachWithFees(adminSupabase, updatedBeach),
+    }, { headers: noStoreHeaders });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to update resort settings.';
+    console.error('Owner beach PATCH error:', message);
+    return NextResponse.json({ error: message }, { status: 500, headers: noStoreHeaders });
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const auth = await authorizeRoles(['beach_owner', 'beach_manager', 'admin']);

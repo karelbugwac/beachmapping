@@ -7,7 +7,7 @@ export default function AdminRedirect() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/admin/login');
+    router.replace('/admin/dashboard');
   }, [router]);
 
   return null;

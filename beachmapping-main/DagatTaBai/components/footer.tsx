@@ -12,7 +12,10 @@ export function Footer() {
   if (pathname !== '/') return null;
 
   return (
-    <footer className="bg-white dark:bg-black border-t border-slate-200/80 dark:border-neutral-900 transition-colors duration-200 pt-12 pb-8 text-slate-800 dark:text-slate-200 font-display">
+    <footer
+      className="bg-white dark:bg-black border-t border-slate-200/80 dark:border-neutral-900 transition-colors duration-200 pt-12 pb-8 text-slate-800 dark:text-slate-200 font-display"
+      style={{ paddingBottom: 'calc(2rem + var(--cookie-bar-height, 0px))' }}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
 
         {/* ── Main Footer Layout (Brand on Left, 3 Balanced Sections on Right) ── */}

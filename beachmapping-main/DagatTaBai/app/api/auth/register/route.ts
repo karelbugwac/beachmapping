@@ -3,6 +3,8 @@ import { registerLocalUser } from '@/lib/db/auth';
 import { userRegisterSchema } from '@/lib/validation/auth';
 import { FULL_NAME_MESSAGES, validateFullName } from '@/lib/validation/fullName';
 import { EMAIL_TAKEN_MESSAGE } from '@/lib/validation/registration';
+import { createAdminClient } from '@/lib/supabase/server';
+import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,6 +34,18 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+    await tryWriteSystemAuditEvent(createAdminClient(), {
+      actorId: user.id,
+      actorName: user.fullname || user.email,
+      actorRole: user.role,
+      targetId: user.id,
+      targetName: user.fullname || user.email,
+      targetRole: user.role,
+      action: 'account_created',
+      description: 'User created an account through public registration.',
+      module: 'authentication',
+      result: 'success',
+    });
 
     return NextResponse.json(
       { success: true, user, requiresEmailConfirmation },

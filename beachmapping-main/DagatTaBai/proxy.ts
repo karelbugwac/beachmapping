@@ -185,7 +185,12 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAdminRoute) {
-    if (profileStatus?.role !== 'admin') {
+    const isAllowedEmail = Boolean(
+      data.user.email &&
+      ['official.dagattabai@gmail.com', 'admin@dagattabai.ph'].includes(data.user.email.toLowerCase())
+    );
+    const isAdmin = profileStatus?.role === 'admin' || metadata.role === 'admin' || isAllowedEmail;
+    if (!isAdmin) {
       return setPrivateHeaders(NextResponse.redirect(new URL('/unauthorized', request.url)));
     }
     return setPrivateHeaders(response);

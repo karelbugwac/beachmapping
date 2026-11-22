@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createAdminClient } from '@/lib/supabase/server';
+import { checkRateLimit, rateLimitExceededResponse } from '@/lib/utils/rate-limit';
+import { passwordRecoverySchema } from '@/lib/validation/auth';
+
+const genericResponse = {
+  message: 'If an account exists for this email address, you will receive password reset instructions shortly.',
+};
+
+const noStoreHeaders = { 'Cache-Control': 'no-store, max-age=0' };
+
+export async function POST(request: NextRequest) {
+  const rateLimit = checkRateLimit(request, {
+    keyPrefix: 'password-recovery',
+    maxRequests: 3,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return rateLimitExceededResponse(rateLimit, 'Too many reset requests. Please try again later.');
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400, headers: noStoreHeaders });
+  }
+
+  const parsed = passwordRecoverySchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400, headers: noStoreHeaders });
+  }
+
+  try {
+    const adminClient = createAdminClient();
+    const email = parsed.data.email;
+    const perPage = 1000;
+    let page = 1;
+    let accountExists = false;
+
+    while (!accountExists) {
+      const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage });
+      if (error) throw error;
+
+      accountExists = data.users.some((user) => user.email?.toLowerCase() === email);
+      if (accountExists || data.users.length < perPage) break;
+      page += 1;
+    }
+
+    if (accountExists) {
+      const siteUrl = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin;
+      const redirectTo = new URL('/reset-password', siteUrl).toString();
+      const { error } = await adminClient.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+    }
+
+    return NextResponse.json(genericResponse, { headers: noStoreHeaders });
+  } catch (error: unknown) {
+    console.error('Password recovery request failed:', error);
+    return NextResponse.json(genericResponse, { headers: noStoreHeaders });
+  }
+}

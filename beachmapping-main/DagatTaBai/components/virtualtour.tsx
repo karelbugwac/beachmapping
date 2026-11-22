@@ -82,7 +82,7 @@ export function VirtualTour360({ beachName, virtualTourUrl }: VirtualTour360Prop
 
       <div
         className={`relative w-full rounded-2xl overflow-hidden border border-brand-sand-300 dark:border-brand-navy-800 shadow-md bg-black ${
-          isFullscreen ? 'fixed inset-0 z-50 rounded-none h-screen w-screen' : 'h-[400px] sm:h-[480px]'
+          isFullscreen ? 'fixed inset-0 z-50 h-screen w-screen' : 'h-[400px] sm:h-[480px]'
         }`}
       >
         <iframe

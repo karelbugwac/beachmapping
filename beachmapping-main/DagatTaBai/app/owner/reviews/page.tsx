@@ -423,13 +423,28 @@ export default function OwnerReviewsPage() {
           </div>
         ) : (
           <div className="py-12 text-center space-y-1.5">
-            <Users className="w-8 h-8 text-slate-300 dark:text-neutral-700 mx-auto mb-1" />
-            <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200">
-              No reviews match this filter
-            </h3>
-            <p className="text-[11px] text-slate-400 dark:text-neutral-500">
-              Select another star rating or view all reviews.
-            </p>
+            <span className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full bg-[#FAF6EE] text-[#124067] dark:bg-neutral-800 dark:text-[#FBC256]">
+              <Users aria-hidden="true" className="h-5 w-5" />
+            </span>
+            {allReviews.length === 0 ? (
+              <>
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  No guest reviews posted yet
+                </h3>
+                <p className="mx-auto max-w-md text-sm text-slate-600 dark:text-neutral-400">
+                  When tourists visit your beach and leave reviews, they will automatically appear here.
+                </p>
+              </>
+            ) : (
+              <>
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  No reviews match this filter
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-neutral-400">
+                  Select another star rating or view all reviews.
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>

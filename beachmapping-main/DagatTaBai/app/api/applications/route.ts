@@ -14,6 +14,7 @@ import {
 import { LIVE_VERIFICATION_MESSAGES } from '@/lib/verification/liveVerification';
 import { recordFailedLiveness } from '@/lib/verification/serverLiveness';
 import { validateVerificationSnapshot } from '@/lib/verification/serverSnapshot';
+import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 
 const DOCUMENT_BUCKET = 'owner-application-documents';
 const SNAPSHOT_BUCKET = 'owner-verification-snapshots';
@@ -392,6 +393,18 @@ export async function POST(request: Request) {
         .from(DOCUMENT_BUCKET)
         .remove(previousDocumentPaths);
       if (oldDocumentsError) console.error('Unable to remove replaced application documents:', oldDocumentsError);
+      await tryWriteSystemAuditEvent(adminClient, {
+        actorId: user.id,
+        actorName: parsed.data.applicantfullname,
+        actorRole: 'beach_owner_applicant',
+        targetId: updatedApplication.id,
+        targetName: parsed.data.applicantfullname,
+        targetRole: 'beach_owner_applicant',
+        action: 'application_resubmitted',
+        description: 'Applicant resubmitted an owner application with updated documents.',
+        module: 'owner_applications',
+        result: 'success',
+      });
       return NextResponse.json({ success: true, application: updatedApplication });
     }
 
@@ -430,6 +443,19 @@ export async function POST(request: Request) {
       uploadedPaths.length = 0;
       return NextResponse.json({ error: "We couldn't verify you yet. Please try again." }, { status: 400 });
     }
+
+    await tryWriteSystemAuditEvent(adminClient, {
+      actorId: user?.id || null,
+      actorName: parsed.data.applicantfullname,
+      actorRole: 'beach_owner_applicant',
+      targetId: data.id,
+      targetName: parsed.data.applicantfullname,
+      targetRole: 'beach_owner_applicant',
+      action: 'application_submitted',
+      description: 'Applicant submitted a beach owner application.',
+      module: 'owner_applications',
+      result: 'success',
+    });
 
     return NextResponse.json(
       { success: true, application: { id: data.id, status: data.status, livenessstatus: data.livenessstatus } },

@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
-import { hashPin } from '@/lib/services/pin';
+import { hashPin, pinToAuthPassword } from '@/lib/services/pin';
 import { isAccountStatus, isSuspensionActive } from '@/lib/utils/account-status';
 import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
+import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 
 export async function POST(request: Request) {
   try {
@@ -21,6 +22,18 @@ export async function POST(request: Request) {
     const pinHash = hashPin(cleanPin);
     const normalizedUsername = typeof username === 'string' ? username.trim() : '';
     const adminSupabase = createAdminClient();
+    const recordPinAttempt = (success: boolean, actor?: { id: string; name: string; role: string }) =>
+      tryWriteSystemAuditEvent(adminSupabase, {
+        actorId: success ? actor?.id : null,
+        actorName: success ? actor?.name : null,
+        actorRole: success ? actor?.role : portal === 'admin' ? 'admin' : 'beach_owner',
+        action: success ? 'user_login' : 'failed_login',
+        description: success
+          ? 'User signed in successfully with a PIN.'
+          : 'A PIN sign-in attempt failed.',
+        module: 'authentication',
+        result: success ? 'success' : 'failure',
+      });
 
     // =========================================================================
     // 1. MUNICIPAL ADMIN LOGIN (/admin/login)
@@ -28,6 +41,7 @@ export async function POST(request: Request) {
     if (portal === 'admin') {
       // The admin username is fixed in the UI and should align with the stored profile.
       if (normalizedUsername && normalizedUsername !== 'Administrator') {
+        await recordPinAttempt(false);
         return NextResponse.json(
           { error: 'Invalid username. Please use "Administrator".' },
           { status: 401 }
@@ -46,12 +60,12 @@ export async function POST(request: Request) {
       const [emailLookup, nameLookup] = await Promise.all([
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (adminSupabase.from('profiles') as any)
-          .select('id, email, fullname, role, pin')
+          .select('id, email, fullname, full_name:fullname, role, pin')
           .in('email', [adminEmail, previousAdminEmail])
           .in('role', ['admin', 'beach_manager']),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (adminSupabase.from('profiles') as any)
-          .select('id, email, fullname, role, pin')
+          .select('id, email, fullname, full_name:fullname, role, pin')
           .in('fullname', ['Administrator', 'administrator'])
           .in('role', ['admin', 'beach_manager']),
       ]);
@@ -83,6 +97,8 @@ export async function POST(request: Request) {
         console.error('Auth list users error:', e);
       }
 
+      const authPassword = pinToAuthPassword(cleanPin);
+
       if (!adminProfile || !adminProfile.id) {
         const initialAdminPin = process.env.ADMIN_INITIAL_PIN;
         if (!initialAdminPin || !/^\d{6}$/.test(initialAdminPin)) {
@@ -92,6 +108,7 @@ export async function POST(request: Request) {
           );
         }
         if (cleanPin !== initialAdminPin) {
+          await recordPinAttempt(false);
           return NextResponse.json({ error: 'Invalid 6-digit Admin PIN. Access denied.' }, { status: 401 });
         }
 
@@ -106,7 +123,7 @@ export async function POST(request: Request) {
         } else {
           const { data: authData, error: authError } = await adminSupabase.auth.admin.createUser({
             email: adminEmail,
-            password: cleanPin,
+            password: authPassword,
             email_confirm: true,
             user_metadata: { name: 'Administrator', role: 'admin' },
           });
@@ -137,7 +154,7 @@ export async function POST(request: Request) {
         // Update auth user password to match the PIN
         const { error: passwordUpdateError } = await adminSupabase.auth.admin.updateUserById(
           authUser.id,
-          { password: cleanPin }
+          { password: authPassword }
         );
         if (passwordUpdateError) {
           console.error('Failed to update auth user password:', passwordUpdateError);
@@ -152,6 +169,7 @@ export async function POST(request: Request) {
         if (!storedPin && initialAdminPin && cleanPin === initialAdminPin) {
           // Allow login if no PIN is set and the entered PIN matches the initial PIN
         } else {
+          await recordPinAttempt(false);
           return NextResponse.json(
             { error: 'Invalid 6-digit Admin PIN. Access denied.' },
             { status: 401 }
@@ -177,7 +195,7 @@ export async function POST(request: Request) {
         {
           email: adminEmail,
           email_confirm: true,
-          password: cleanPin,
+          password: authPassword,
           ...(cleanedMeta ? { user_metadata: cleanedMeta } : {}),
         }
       );
@@ -199,6 +217,7 @@ export async function POST(request: Request) {
 
       // Verify the admin email is in the allowed whitelist
       if (!allowedAdminEmails.includes(email.toLowerCase())) {
+        await recordPinAttempt(false);
         return NextResponse.json(
           { error: 'Access denied. Your email is not authorized for admin access.' },
           { status: 403 }
@@ -209,21 +228,30 @@ export async function POST(request: Request) {
       const supabase = await createServerSupabaseClient();
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email: adminEmail,
-        password: cleanPin,
+        password: authPassword,
       });
 
       if (signInError || !signInData.session) {
         console.error('Supabase sign in error:', signInError);
+        await recordPinAttempt(false);
         return NextResponse.json(
           { error: 'Failed to establish admin session. Please try again.' },
           { status: 500 }
         );
       }
 
+      await recordPinAttempt(true, {
+        id: adminProfile.id,
+        name: adminProfile.full_name || 'Administrator',
+        role: 'admin',
+      });
       return NextResponse.json({
         success: true,
         email,
+        authPassword,
+        name: 'Administrator',
         role: 'admin',
+        userId: adminProfile.id,
         redirect: '/admin/dashboard',
       });
     }
@@ -234,6 +262,7 @@ export async function POST(request: Request) {
     if (portal === 'owner') {
       const ownerEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
       if (!ownerEmail || !/^\S+@\S+\.\S+$/.test(ownerEmail)) {
+        await recordPinAttempt(false);
         return NextResponse.json({ error: 'Enter the email address used in your owner application.' }, { status: 400 });
       }
 
@@ -275,6 +304,7 @@ export async function POST(request: Request) {
       if (ownerLookupError) throw ownerLookupError;
 
       if (!ownerProfile) {
+        await recordPinAttempt(false);
         return NextResponse.json(
           { error: 'Invalid 6-digit PIN. Please check the PIN sent to your email.' },
           { status: 401 }
@@ -287,6 +317,11 @@ export async function POST(request: Request) {
         await persistExpiredSuspension(adminSupabase, ownerProfile.id);
         ownerProfile.accountstatus = 'active';
       } else if (isAccountStatus(ownerStatus) && isSuspensionActive(ownerStatus, suspendedUntil)) {
+        await recordPinAttempt(false, {
+          id: ownerProfile.id,
+          name: ownerProfile.fullname || ownerProfile.email || 'Beach Owner',
+          role: ownerProfile.role,
+        });
         const sessionClient = await createServerSupabaseClient();
         await sessionClient.auth.signOut();
         return NextResponse.json({
@@ -302,6 +337,11 @@ export async function POST(request: Request) {
       const email = authUser?.user?.email || ownerProfile.email;
 
       if (!email) {
+        await recordPinAttempt(false, {
+          id: ownerProfile.id,
+          name: ownerProfile.fullname || 'Beach Owner',
+          role: ownerProfile.role,
+        });
         return NextResponse.json(
           { error: 'Owner account not found. Please contact support.' },
           { status: 404 }
@@ -315,11 +355,17 @@ export async function POST(request: Request) {
           password: cleanPin,
         });
         if (passwordError) {
+          await recordPinAttempt(false);
           return NextResponse.json(
             { error: 'Invalid 6-digit PIN. Please check the PIN sent to your email.' },
             { status: 401 }
           );
         }
+        await recordPinAttempt(true, {
+          id: ownerProfile.id,
+          name: ownerProfile.fullname || email,
+          role: ownerProfile.role,
+        });
         return NextResponse.json({
           success: true,
           email,
@@ -330,6 +376,7 @@ export async function POST(request: Request) {
       }
 
       if (ownerProfile.pin !== pinHash && ownerProfile.pin !== cleanPin) {
+        await recordPinAttempt(false);
         return NextResponse.json(
           { error: 'Invalid 6-digit PIN. Please check the PIN sent to your email.' },
           { status: 401 }
@@ -342,6 +389,11 @@ export async function POST(request: Request) {
         if (pinUpdateError) throw pinUpdateError;
       }
 
+      await recordPinAttempt(true, {
+        id: ownerProfile.id,
+        name: ownerProfile.fullname || email,
+        role: ownerProfile.role,
+      });
       const ownerMetadata = (authUser?.user?.user_metadata || {}) as Record<string, unknown>;
 
       return NextResponse.json({

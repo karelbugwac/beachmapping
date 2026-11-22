@@ -109,7 +109,7 @@ export default function NotificationsPage() {
               </p>
             </div>
           </div>
-          <SignOutAllDevicesButton />
+          <SignOutAllDevicesButton buttonLabel="Sign Out All Devices" />
         </section>
 
         {loading ? (

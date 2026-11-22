@@ -24,6 +24,8 @@ import { CottageCard } from '@/components/cottages/cottagecard';
 import { FacilityCard, type FacilityCardPhoto } from '@/components/facilitycard';
 import { FacilityCategorySelect } from '@/components/owner/facilities';
 import { PhotoUploadGrid } from '@/components/owner/photos';
+import { EmptyState, TabBar, StickySaveBar } from '@/components/owner/patterns';
+import { OwnerCatalogCardSkeleton } from '@/components/owner/catalog-card';
 import { type FacilityCategory, getFacilityCategoryLabel } from '@/lib/utils/facility-categories';
 import { getFacilityFeeItems } from '@/lib/utils/facility-pricing';
 import { getValidBeachCoordinates } from '@/lib/utils/beach-coordinates';
@@ -37,6 +39,7 @@ import { IMAGE_UPLOAD_CONFIG } from '@/lib/utils/image-upload-config';
 import { validateImageFile } from '@/lib/utils/image-validation';
 import { generateUUID } from '@/lib/utils/uuid';
 import { confirmAction } from '@/components/ui/confirm-dialog';
+import { OwnerModalPortal } from '@/components/owner/modal-portal';
 import { useRealtimeSync, notifyRealtimeSync } from '@/lib/realtime-sync';
 
 interface CottageItem {
@@ -159,6 +162,10 @@ export default function ManageInformationPage() {
   const [saving, setSaving] = useState(false);
   const [, setBeach] = useState<BeachRecord | null>(null);
   const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [mainDirty, setMainDirty] = useState(false);
+  const [saveSaved, setSaveSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const mainBaselineRef = useRef('');
 
   // Floating Toast State (Centered, green for success, red for error/delete, 5s duration, NO "x")
   const [toast, setToast] = useState<{ type: 'success' | 'error' | 'delete'; message: string } | null>(null);
@@ -208,6 +215,7 @@ export default function ManageInformationPage() {
 
   // Cottages State
   const [cottages, setCottages] = useState<CottageItem[]>([]);
+  const [catalogLoadError, setCatalogLoadError] = useState(false);
 
   // Facilities & Equipment State
   const [facilities, setFacilities] = useState<FacilityItem[]>([]);
@@ -352,6 +360,7 @@ export default function ManageInformationPage() {
           if (!catalogResponse.ok) {
             throw new Error(catalogData.error || 'Failed to load cottages, facilities, and posts.');
           }
+          setCatalogLoadError(false);
           setCottages(catalogData.items?.cottage || []);
           const facilityItems = catalogData.items?.facility;
           setFacilities(Array.isArray(facilityItems)
@@ -451,11 +460,30 @@ export default function ManageInformationPage() {
       })
       .catch((err) => {
         console.error('Failed to load beach information:', err);
+        setCatalogLoadError(true);
         setToast({ type: 'error', message: err instanceof Error ? err.message : 'Failed to load beach information.' });
       })
       .finally(() => {
         setLoading(false);
       });
+  }, []);
+
+  useEffect(() => {
+    const activateLinkedTab = (event?: Event) => {
+      const eventTab = event ? (event as CustomEvent<unknown>).detail : undefined;
+      const tab = typeof eventTab === 'string' ? eventTab : window.location.hash.slice(1);
+      if (tab === 'cottages' || tab === 'tour') {
+        setActiveTab(tab);
+      }
+    };
+
+    activateLinkedTab();
+    window.addEventListener('hashchange', activateLinkedTab);
+    window.addEventListener('owner-section-change', activateLinkedTab);
+    return () => {
+      window.removeEventListener('hashchange', activateLinkedTab);
+      window.removeEventListener('owner-section-change', activateLinkedTab);
+    };
   }, []);
 
   useRealtimeSync(() => {
@@ -475,6 +503,26 @@ export default function ManageInformationPage() {
       })
       .catch(() => {});
   });
+
+  useEffect(() => {
+    if (loading) return;
+    const snapshot = JSON.stringify({ formData, schedule, rules, cottages, facilities, resortPosts });
+    if (!mainBaselineRef.current) {
+      mainBaselineRef.current = snapshot;
+      return;
+    }
+    setMainDirty(snapshot !== mainBaselineRef.current);
+  }, [loading, formData, schedule, rules, cottages, facilities, resortPosts]);
+
+  useEffect(() => {
+    if (!mainDirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [mainDirty]);
 
   const saveCatalogItem = async <T,>(type: 'cottage' | 'facility' | 'post', item: object): Promise<T> => {
     const response = await fetch('/api/owner/beach/catalog', {
@@ -558,6 +606,8 @@ export default function ManageInformationPage() {
     }
 
     setSaving(true);
+    setSaveError('');
+    setSaveSaved(false);
     try {
       const payload = {
         ...formData,
@@ -597,12 +647,17 @@ export default function ManageInformationPage() {
       }
 
       notifyRealtimeSync('beaches');
+      mainBaselineRef.current = JSON.stringify({ formData, schedule, rules: rulesToSave, cottages, facilities, resortPosts });
+      setMainDirty(false);
+      setSaveSaved(true);
+      window.setTimeout(() => setSaveSaved(false), 2000);
       setToast({
         type: data.storage_cleanup_warnings?.length ? 'error' : 'success',
         message: data.storage_cleanup_warnings?.[0] || 'Changes saved!',
       });
       return true;
     } catch (err: unknown) {
+      setSaveError(err instanceof Error ? err.message : 'Unable to save changes.');
       setToast({
         type: 'error',
         message: err instanceof Error ? err.message : 'Unable to save changes.',
@@ -1684,7 +1739,61 @@ export default function ManageInformationPage() {
     }
   };
 
+  const handleAddCottage = () => {
+    setEditingCottageId(null);
+    cottageEditorIdRef.current = null;
+    createdCottageIdRef.current = null;
+    cottageOriginalSnapshotRef.current = null;
+    cottageNeedsLegacyRestoreRef.current = false;
+    cottageSessionPhotoIdsRef.current.clear();
+    cottageAllSessionPhotoIdsRef.current.clear();
+    cottageSessionStoragePathsRef.current.clear();
+    cottageStagedRemovalIdsRef.current.clear();
+    cottageHasChangesRef.current = false;
+    cottageDiscardingRef.current = false;
+    setCottageModalStatus(null);
+    setCottageFieldErrors({});
+    setCottagePhotos([]);
+    setNewCottage({ name: '', price: '', capacity: '', description: '', imageurl: '' });
+    setShowAddCottage(true);
+  };
+
+  const catalogErrorState = catalogLoadError ? (
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-brand-sand-200 bg-white px-5 py-8 text-center dark:bg-neutral-950">
+      <p role="alert" className="text-sm text-slate-700 dark:text-neutral-200">
+        We couldn&apos;t load these listings. Please try again.
+      </p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 motion-reduce:transition-none"
+      >
+        Try again
+      </button>
+    </div>
+  ) : null;
+
   if (loading) {
+    if (activeTab === 'cottages' || activeTab === 'facilities') {
+      const cardType = activeTab === 'cottages' ? 'cottage' : 'facility';
+      return (
+        <div className="mx-auto max-w-5xl space-y-4 px-3.5 py-8 sm:px-5" aria-busy="true">
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-2">
+              <div className="h-6 w-48 rounded bg-slate-200 dark:bg-neutral-800" />
+              <div className="h-4 w-64 max-w-full rounded bg-slate-100 dark:bg-neutral-900" />
+            </div>
+            <div className="h-11 w-32 shrink-0 rounded-xl bg-slate-200 dark:bg-neutral-800" />
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {[0, 1].map((index) => (
+              <OwnerCatalogCardSkeleton key={index} type={cardType} />
+            ))}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="pt-36 pb-24 flex flex-col items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-2 border-brand-navy-500 border-t-transparent dark:border-brand-teal-400" />
@@ -1741,42 +1850,32 @@ export default function ManageInformationPage() {
         </p>
       </div>
 
-      {/* ── Horizontally Scrollable Category Tab Pills ── */}
-      <div className="flex items-center gap-1.5 pb-2 overflow-x-auto no-scrollbar flex-nowrap -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
-        {[
+      <TabBar
+        tabs={[
           { key: 'basic', label: 'Basic Info' },
-          { key: 'cottages', label: 'Cottage/Tables' },
-          { key: 'facilities', label: 'Facilities & Parkings' },
-          { key: 'hours', label: 'Operating Schedule' },
-          { key: 'photos', label: 'Resort Updates' },
+          { key: 'cottages', label: 'Cottages', badge: cottages.length ? String(cottages.length) : undefined },
+          { key: 'facilities', label: 'Facilities', badge: validFacilities.length ? String(validFacilities.length) : undefined },
+          { key: 'hours', label: 'Schedule' },
+          { key: 'photos', label: 'Updates' },
           { key: 'dos', label: "Do's & Don'ts" },
-          { key: 'tour', label: '360° Virtual Tour' },
-        ].map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => {
-                setActiveTab(tab.key as typeof activeTab);
-                if (tab.key === 'tour' && formData.id) void loadTourRequest(formData.id);
-              }}
-              className={`shrink-0 whitespace-nowrap min-h-9 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-brand-navy-500 text-white shadow-xs'
-                  : 'bg-white dark:bg-neutral-900 text-slate-600 dark:text-neutral-300 border border-slate-200 dark:border-neutral-800 hover:border-brand-navy-500/50 hover:text-brand-navy-500 dark:hover:text-white'
-              }`}
-            >
-              {tab.label}
-              {tab.key === 'tour' && tourRequest && (
-                <span className="ml-1.5 rounded-full bg-brand-sun-100 px-2 py-0.5 text-[9px] font-bold text-brand-navy-700 dark:bg-brand-navy-800 dark:text-brand-sun-300">
-                  {currentTourStatus === 'in_progress' ? 'In progress' : currentTourStatus === 'review' ? 'Review' : 'Approved'}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+          { key: 'tour', label: '360° Tour', badge: tourRequest ? (currentTourStatus === 'in_progress' ? 'In progress' : currentTourStatus === 'review' ? 'Review' : 'Approved') : undefined },
+        ]}
+        active={activeTab}
+        onChange={(key) => {
+          if (mainDirty && key !== activeTab) {
+            void confirmAction({ title: 'Discard changes?', message: 'You have unsaved changes. Discard them before switching tabs?' }).then((confirmed) => {
+              if (!confirmed) return;
+              mainBaselineRef.current = '';
+              setMainDirty(false);
+              setActiveTab(key as typeof activeTab);
+              if (key === 'tour' && formData.id) void loadTourRequest(formData.id);
+            });
+            return;
+          }
+          setActiveTab(key as typeof activeTab);
+          if (key === 'tour' && formData.id) void loadTourRequest(formData.id);
+        }}
+      />
 
       {/* ── TAB 1: BASIC INFORMATION (Frameless, Flat layout) ── */}
       {activeTab === 'basic' && (
@@ -2042,100 +2141,107 @@ export default function ManageInformationPage() {
       {activeTab === 'cottages' && (
         <div className="space-y-6">
           <div className="space-y-4">
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold text-brand-navy-600 dark:text-brand-teal-300">
+                  Cottages &amp; Tables
+                </h2>
+                <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
+                  {cottages.length === 0
+                    ? 'No cottages listed yet.'
+                    : `${cottages.length} cottage${cottages.length === 1 ? '' : 's'} listed. Tap a card to see all its photos.`}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => {
-                  setEditingCottageId(null);
-                  cottageEditorIdRef.current = null;
-                  createdCottageIdRef.current = null;
-                  cottageOriginalSnapshotRef.current = null;
-                  cottageNeedsLegacyRestoreRef.current = false;
-                  cottageSessionPhotoIdsRef.current.clear();
-                  cottageAllSessionPhotoIdsRef.current.clear();
-                  cottageSessionStoragePathsRef.current.clear();
-                  cottageStagedRemovalIdsRef.current.clear();
-                  cottageHasChangesRef.current = false;
-                  cottageDiscardingRef.current = false;
-                  setCottageModalStatus(null);
-                  setCottageFieldErrors({});
-                  setCottagePhotos([]);
-                  setNewCottage({ name: '', price: '', capacity: '', description: '', imageurl: '' });
-                  setShowAddCottage(true);
-                }}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-brand-navy-500 hover:bg-brand-navy-600 text-white shadow-xs cursor-pointer transition-all"
-                title="Add Cottage/Table"
-                aria-label="Add Cottage/Table"
+                onClick={handleAddCottage}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 motion-reduce:transition-none"
               >
-                <Plus className="w-4 h-4" />
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                <span>Add cottage</span>
               </button>
             </div>
 
             {/* Cottage Cards Grid */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {cottages.map((item) => (
-                <CottageCard
-                  key={item.id}
-                  name={item.name}
-                  imageUrl={item.imageurl}
-                  photoCount={item.photos?.length || 0}
-                  price={item.price}
-                  priceSuffix="/ day"
-                  capacity={item.capacity}
-                  description={item.description}
-                  onView={() => setViewingCottagePhotos(item)}
-                  onEdit={() => {
-                    setEditingCottageId(item.id);
-                    cottageEditorIdRef.current = item.id;
-                    createdCottageIdRef.current = null;
-                    cottageOriginalSnapshotRef.current = item;
-                    cottageNeedsLegacyRestoreRef.current = false;
-                    cottageSessionPhotoIdsRef.current.clear();
-                    cottageAllSessionPhotoIdsRef.current.clear();
-                    cottageSessionStoragePathsRef.current.clear();
-                    cottageStagedRemovalIdsRef.current.clear();
-                    cottageHasChangesRef.current = false;
-                    cottageDiscardingRef.current = false;
-                    setCottageModalStatus(null);
-                    setCottageFieldErrors({});
-                    setCottagePhotos((item.photos?.length
-                      ? item.photos
-                      : item.imageurl
-                        ? [{ imageurl: item.imageurl, storagepath: '', sortorder: 0 }]
-                        : []
-                    ).map((photo, index) => ({
-                      ...photo,
-                      localId: photo.id || `existing-${item.id}-${index}`,
-                      progress: 100,
-                      status: 'saved' as const,
-                    })));
-                    setNewCottage({
-                      name: item.name,
-                      price: item.price,
-                      capacity: item.capacity,
-                      description: item.description,
-                      imageurl: item.imageurl || '',
-                    });
-                    setShowAddCottage(true);
-                  }}
-                  onDelete={async () => {
-                    if (!await confirmAction({ title: 'Delete Cottage', message: `Are you sure you want to delete "${item.name}"?` })) return;
-                    try {
-                      await deleteCatalogItem('cottage', item.id);
-                      setCottages((current) => current.filter((c) => c.id !== item.id));
-                      setToast({ type: 'delete', message: 'Deleted successfully!' });
-                    } catch (error) {
-                      setToast({ type: 'error', message: 'Unable to delete item.' });
-                    }
-                  }}
-                />
-              ))}
-              {cottages.length === 0 && (
-                <p className="md:col-span-2 rounded-xl border border-dashed border-slate-200 dark:border-neutral-800 p-6 text-center text-xs text-slate-500 dark:text-neutral-400">
-                  No cottages added yet.
-                </p>
-              )}
-            </div>
+            {catalogErrorState || (cottages.length === 0 ? (
+              <EmptyState
+                icon={<Camera aria-hidden="true" className="h-8 w-8" />}
+                title="No cottages yet"
+                description="Add a cottage to show guests its photos, capacity, and daily rate."
+                action={
+                  <button
+                    type="button"
+                    onClick={handleAddCottage}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                  >
+                    <Plus aria-hidden="true" className="h-4 w-4" />
+                    Add cottage
+                  </button>
+                }
+                className="bg-white dark:bg-neutral-950"
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {cottages.map((item) => (
+                  <CottageCard
+                    key={item.id}
+                    ownerDashboard
+                    name={item.name}
+                    imageUrl={item.imageurl}
+                    photoCount={item.photos?.length || (item.imageurl ? 1 : 0)}
+                    price={item.price}
+                    priceSuffix="/ day"
+                    capacity={item.capacity}
+                    description={item.description}
+                    onView={() => setViewingCottagePhotos(item)}
+                    onEdit={() => {
+                      setEditingCottageId(item.id);
+                      cottageEditorIdRef.current = item.id;
+                      createdCottageIdRef.current = null;
+                      cottageOriginalSnapshotRef.current = item;
+                      cottageNeedsLegacyRestoreRef.current = false;
+                      cottageSessionPhotoIdsRef.current.clear();
+                      cottageAllSessionPhotoIdsRef.current.clear();
+                      cottageSessionStoragePathsRef.current.clear();
+                      cottageStagedRemovalIdsRef.current.clear();
+                      cottageHasChangesRef.current = false;
+                      cottageDiscardingRef.current = false;
+                      setCottageModalStatus(null);
+                      setCottageFieldErrors({});
+                      setCottagePhotos((item.photos?.length
+                        ? item.photos
+                        : item.imageurl
+                          ? [{ imageurl: item.imageurl, storagepath: '', sortorder: 0 }]
+                          : []
+                      ).map((photo, index) => ({
+                        ...photo,
+                        localId: photo.id || `existing-${item.id}-${index}`,
+                        progress: 100,
+                        status: 'saved' as const,
+                      })));
+                      setNewCottage({
+                        name: item.name,
+                        price: item.price,
+                        capacity: item.capacity,
+                        description: item.description,
+                        imageurl: item.imageurl || '',
+                      });
+                      setShowAddCottage(true);
+                    }}
+                    onDelete={async () => {
+                      if (!await confirmAction({ title: 'Delete Cottage', message: `Are you sure you want to delete "${item.name}"?` })) return;
+                      try {
+                        await deleteCatalogItem('cottage', item.id);
+                        setCottages((current) => current.filter((c) => c.id !== item.id));
+                        setToast({ type: 'delete', message: 'Deleted successfully!' });
+                      } catch (error) {
+                        setToast({ type: 'error', message: 'Unable to delete item.' });
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -2143,50 +2249,73 @@ export default function ManageInformationPage() {
       {/* ── TAB 3: FACILITIES & PARKINGS (With Price and PNG/JPG upload) ── */}
       {activeTab === 'facilities' && (
         <div className="space-y-6">
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold text-brand-navy-600 dark:text-brand-teal-300">
+                Facilities &amp; Parkings
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
+                {validFacilities.length} {validFacilities.length === 1 ? 'facility' : 'facilities'} listed.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => startFacilityEditor()}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-brand-navy-500 hover:bg-brand-navy-600 text-white shadow-xs cursor-pointer transition-all"
-              title="Add Facility"
-              aria-label="Add Facility"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 motion-reduce:transition-none"
             >
-              <Plus className="w-4 h-4" />
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              <span>Add facility</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {validFacilities.map((fac) => (
-              <FacilityCard
-                key={fac.id}
-                name={fac.title}
-                category={fac.category}
-                imageUrl={fac.photos?.[0]?.imageurl || fac.imageurl}
-                description={fac.description}
-                basePrice={fac.price}
-                rates={fac.rates}
-                editable
-                neutralCategoryBadge
-                onView={() => setViewingFacility(fac)}
-                onEdit={() => startFacilityEditor(fac)}
-                onDelete={async () => {
-                  if (!await confirmAction({ title: 'Delete Facility', message: `Are you sure you want to delete "${fac.title}"?` })) return;
-                  try {
-                    await deleteCatalogItem('facility', fac.id);
-                    setFacilities((current) => current.filter((facility) => facility.id !== fac.id));
-                    setToast({ type: 'delete', message: 'Deleted successfully!' });
-                  } catch (error) {
-                    setToast({ type: 'error', message: 'Unable to delete item.' });
-                  }
-                }}
-              />
-            ))}
-            {validFacilities.length === 0 && (
-              <p className="md:col-span-2 rounded-xl border border-dashed border-slate-200 dark:border-neutral-800 p-6 text-center text-xs text-slate-500 dark:text-neutral-400">
-                No facilities added yet.
-              </p>
-            )}
-          </div>
+          {catalogErrorState || (validFacilities.length === 0 ? (
+            <EmptyState
+              icon={<Camera aria-hidden="true" className="h-8 w-8" />}
+              title="No facilities yet"
+              description="Add a facility to show guests what is available at your beach."
+              action={
+                <button
+                  type="button"
+                  onClick={() => startFacilityEditor()}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                >
+                  <Plus aria-hidden="true" className="h-4 w-4" />
+                  Add facility
+                </button>
+              }
+              className="bg-white dark:bg-neutral-950"
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {validFacilities.map((fac) => (
+                <FacilityCard
+                  key={fac.id}
+                  ownerDashboard
+                  photoCount={fac.photos?.length || (fac.imageurl ? 1 : 0)}
+                  name={fac.title}
+                  category={fac.category}
+                  imageUrl={fac.photos?.[0]?.imageurl || fac.imageurl}
+                  description={fac.description}
+                  basePrice={fac.price}
+                  rates={fac.rates}
+                  editable
+                  neutralCategoryBadge
+                  onView={() => setViewingFacility(fac)}
+                  onEdit={() => startFacilityEditor(fac)}
+                  onDelete={async () => {
+                    if (!await confirmAction({ title: 'Delete Facility', message: `Are you sure you want to delete "${fac.title}"?` })) return;
+                    try {
+                      await deleteCatalogItem('facility', fac.id);
+                      setFacilities((current) => current.filter((facility) => facility.id !== fac.id));
+                      setToast({ type: 'delete', message: 'Deleted successfully!' });
+                    } catch (error) {
+                      setToast({ type: 'error', message: 'Unable to delete item.' });
+                    }
+                  }}
+                />
+              ))}
+            </div>
+          ))}
         </div>
       )}
 
@@ -2956,19 +3085,29 @@ export default function ManageInformationPage() {
           </div>
       )}
 
-      {/* ── BOTTOM SAVE CHANGES BUTTON (Oblong, Dive Blue, Strictly NO icon inside) ── */}
-      {activeTab !== 'tour' && (
-        <div className="pt-6 border-t border-slate-200 dark:border-neutral-800 flex justify-center">
-          <button
-            type="button"
-            onClick={() => handleSave()}
-            disabled={saving}
-            className="rounded-full px-8 py-3 bg-brand-navy-500 hover:bg-brand-navy-600 active:scale-[0.99] text-white font-bold text-xs sm:text-sm tracking-wide transition-all shadow-md cursor-pointer disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Changes'}
-          </button>
-        </div>
-      )}
+      <StickySaveBar
+        visible={activeTab !== 'tour' && mainDirty}
+        saving={saving}
+        saved={saveSaved}
+        error={saveError}
+        invalid={Object.keys(errors).length > 0}
+        onDiscard={() => {
+          if (!confirmAction) return;
+          void confirmAction({ title: 'Discard your changes?', message: 'Your unsaved changes will be removed.' }).then((confirmed) => {
+            if (!confirmed) return;
+            window.location.reload();
+          });
+        }}
+        onSave={() => {
+          if (!validateForm()) {
+            const firstInvalid = document.querySelector('[aria-invalid="true"]') as HTMLElement | null;
+            firstInvalid?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            firstInvalid?.focus();
+            return;
+          }
+          void handleSave();
+        }}
+      />
 
       {viewingCottagePhotos && (
         <PhotoViewerModal
@@ -3008,13 +3147,14 @@ export default function ManageInformationPage() {
 
       {/* ── MODAL: ADD COTTAGE (PNG/JPG Upload Only, Built-in ₱) ── */}
       {showAddCottage && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) requestCloseCottageEditor();
-          }}
-        >
-          <div className="max-h-[90vh] w-full max-w-lg space-y-4 sm:space-y-5 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 sm:p-7 shadow-2xl animate-in fade-in zoom-in-95 duration-200 dark:border-neutral-800 dark:bg-neutral-900">
+        <OwnerModalPortal>
+          <div
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-xs sm:p-6"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) requestCloseCottageEditor();
+            }}
+          >
+          <div className="my-2 w-full max-w-lg shrink-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200 dark:border-neutral-800 dark:bg-neutral-900 sm:my-4 sm:space-y-5 sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
                 {editingCottageId ? 'Edit Resort Cottage' : 'Add New Resort Cottage'}
@@ -3285,18 +3425,20 @@ export default function ManageInformationPage() {
               </div>
             </div>
           )}
-        </div>
+          </div>
+        </OwnerModalPortal>
       )}
 
       {/* ── MODAL: ADD FACILITY (PNG/JPG Upload Only, Built-in ₱) ── */}
       {showAddFacility && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) requestCloseFacilityEditor();
-          }}
-        >
-          <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900 sm:p-7">
+        <OwnerModalPortal>
+          <div
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-xs sm:p-6"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) requestCloseFacilityEditor();
+            }}
+          >
+          <div className="relative my-2 w-full max-w-lg shrink-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900 sm:my-4 sm:p-7">
             <button
               type="button"
               onClick={requestCloseFacilityEditor}
@@ -3701,13 +3843,15 @@ export default function ManageInformationPage() {
               </div>
             </div>
           )}
-        </div>
+          </div>
+        </OwnerModalPortal>
       )}
 
       {/* ── MODAL: ADD RESORT GUIDELINE / RULE ── */}
       {showAddRule && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-7 max-w-lg w-full space-y-4 sm:space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <OwnerModalPortal>
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-xs sm:p-6">
+          <div className="my-2 w-full max-w-lg shrink-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200 dark:border-neutral-800 dark:bg-neutral-900 sm:my-4 sm:space-y-5 sm:p-7">
             <div>
               <h3 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
                 {editingRuleId ? 'Edit Resort Guideline / Policy' : 'Add Resort Guideline / Policy'}
@@ -3837,7 +3981,8 @@ export default function ManageInformationPage() {
               </div>
             </form>
           </div>
-        </div>
+          </div>
+        </OwnerModalPortal>
       )}
 
       {/* ── MODAL: TOUR PREVIEW ── */}

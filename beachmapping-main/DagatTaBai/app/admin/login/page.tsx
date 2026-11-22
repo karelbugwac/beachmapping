@@ -8,6 +8,7 @@ import { showToast } from '@/components/ui/feedback-toasts';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
 import { signOutAndClearClientState } from '@/lib/client/logout';
+import { pinToAuthPassword } from '@/lib/utils/pin';
 
 export default function AdminLoginPage() {
   const username = 'Administrator';
@@ -128,9 +129,10 @@ export default function AdminLoginPage() {
 
       // Establish client-side Supabase session
       const supabase = createClient();
+      const authPassword = data.authPassword || pinToAuthPassword(nextPin);
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
         email: data.email || 'official.dagattabai@gmail.com',
-        password: nextPin,
+        password: authPassword,
       });
       if (authError || !authData.session) {
         throw new Error(authError?.message || 'Could not establish an admin session. Please try again.');
@@ -139,8 +141,13 @@ export default function AdminLoginPage() {
       showToast('Successful Login!', 'success');
 
       setTimeout(() => {
+        const rawRedirect = new URLSearchParams(window.location.search).get('redirect');
+        const targetRedirect =
+          rawRedirect && rawRedirect !== '/admin' && rawRedirect !== '/admin/login'
+            ? rawRedirect
+            : '/admin/dashboard';
         const redirect = getSafeInternalRedirect(
-          new URLSearchParams(window.location.search).get('redirect'),
+          targetRedirect,
           '/admin/dashboard'
         );
         window.location.replace(redirect);
@@ -185,7 +192,7 @@ export default function AdminLoginPage() {
                 width={64}
                 height={64}
                 style={{ width: 'auto', height: 'auto' }}
-                className="object-contain"
+                className="h-full w-auto object-contain"
                 priority
               />
             </div>

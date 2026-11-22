@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
+import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 import {
   getClientRateLimitKey,
   peekRateLimit,
@@ -27,6 +28,13 @@ export async function GET(request: NextRequest) {
 
   if (!code) {
     const hit = recordRateLimitHit(ipKey, LOGIN_RATE_LIMIT);
+    await tryWriteSystemAuditEvent(createAdminClient(), {
+      actorRole: 'user',
+      action: 'failed_login',
+      description: 'A Google sign-in attempt did not provide an authorization code.',
+      module: 'authentication',
+      result: 'failure',
+    });
     if (!hit.allowed) {
       return NextResponse.redirect(`${siteUrl}/login?error=rate_limited&retryAfter=${hit.resetInSeconds}`);
     }
@@ -39,6 +47,13 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('Supabase code exchange error:', error);
+      await tryWriteSystemAuditEvent(createAdminClient(), {
+        actorRole: 'user',
+        action: 'failed_login',
+        description: 'A Google sign-in attempt could not be completed.',
+        module: 'authentication',
+        result: 'failure',
+      });
       const hit = recordRateLimitHit(ipKey, LOGIN_RATE_LIMIT);
       if (!hit.allowed) {
         return NextResponse.redirect(`${siteUrl}/login?error=rate_limited&retryAfter=${hit.resetInSeconds}`);
@@ -82,7 +97,7 @@ export async function GET(request: NextRequest) {
 
     // Check if user exists in profiles table (should be auto-created by trigger)
     const { data: profile, error: profileError } = await (supabase.from('profiles') as any)
-      .select('id, accountstatus, status, suspendeduntil, suspensionendsat, profileimageurl')
+      .select('id, fullname, full_name, role, accountstatus, status, suspendeduntil, suspensionendsat, profileimageurl')
       .eq('id', data.user.id)
       .maybeSingle();
 
@@ -140,6 +155,22 @@ export async function GET(request: NextRequest) {
         }
       }
     }
+
+    await tryWriteSystemAuditEvent(createAdminClient(), {
+      actorId: data.user.id,
+      actorName:
+        profile?.fullname ||
+        profile?.full_name ||
+        data.user.user_metadata?.name ||
+        data.user.user_metadata?.full_name ||
+        data.user.email?.split('@')[0] ||
+        'User',
+      actorRole: profile?.role || data.user.user_metadata?.role || 'user',
+      action: 'user_login',
+      description: 'User signed in successfully with Google.',
+      module: 'authentication',
+      result: 'success',
+    });
 
     // Determine redirect - always go to /home for regular users
     // Admin/owner/staff have their own separate login flows

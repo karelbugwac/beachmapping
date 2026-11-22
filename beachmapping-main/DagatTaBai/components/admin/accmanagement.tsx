@@ -11,6 +11,7 @@ import {
   Loader2,
   Mail,
   MoreHorizontal,
+  Plus,
   Search,
   Shield,
   X,
@@ -265,6 +266,12 @@ export function AdminAccountManagement() {
   const [resetAccount, setResetAccount] = useState<AccountRow | null>(null);
   const [resetAction, setResetAction] = useState<'reset_password' | 'reset_pin'>('reset_password');
   const [notice, setNotice] = useState('');
+  const [createAccountOpen, setCreateAccountOpen] = useState(false);
+  const [createAccountName, setCreateAccountName] = useState('');
+  const [createAccountEmail, setCreateAccountEmail] = useState('');
+  const [createAccountRole, setCreateAccountRole] = useState<'user' | 'beach_owner'>('user');
+  const [createAccountError, setCreateAccountError] = useState('');
+  const [createAccountSuccess, setCreateAccountSuccess] = useState('');
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const reasonTypeRef = useRef<HTMLSelectElement>(null);
   const discardDialogRef = useRef<HTMLDivElement>(null);
@@ -571,6 +578,34 @@ export function AdminAccountManagement() {
     }
   };
 
+  const submitCreateAccount = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setCreateAccountError('');
+    setCreateAccountSuccess('');
+    try {
+      const response = await fetch('/api/admin/users/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: createAccountName,
+          email: createAccountEmail,
+          role: createAccountRole,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'The account could not be created.');
+      setCreateAccountSuccess(data.message || 'Account created.');
+      setCreateAccountName('');
+      setCreateAccountEmail('');
+      setReloadToken((current) => current + 1);
+    } catch (error) {
+      setCreateAccountError(error instanceof Error ? error.message : 'The account could not be created.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const statusOptions: Array<{ value: StatusFilter; label: string }> = [
     { value: 'all', label: 'All' },
     { value: 'active', label: 'Active' },
@@ -598,6 +633,18 @@ export function AdminAccountManagement() {
           <h1 className="text-2xl font-extrabold tracking-tight text-brand-navy-500 dark:text-white sm:text-3xl">User Management</h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400 sm:text-sm">Review and manage visitor and beach owner accounts.</p>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setCreateAccountOpen(true);
+            setCreateAccountError('');
+            setCreateAccountSuccess('');
+          }}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand-navy-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Create Account
+        </button>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1141,6 +1188,88 @@ export function AdminAccountManagement() {
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}Confirm
             </button>
           </div>
+        </DialogFrame>
+      )}
+      {createAccountOpen && (
+        <DialogFrame
+          onClose={() => {
+            if (!submitting) {
+              setCreateAccountOpen(false);
+              setCreateAccountError('');
+              setCreateAccountSuccess('');
+            }
+          }}
+          labelledBy="create-account-title"
+          lockBodyScroll
+          closeOnBackdrop
+        >
+          <h2 id="create-account-title" className="text-lg font-extrabold text-brand-navy-500 dark:text-white">
+            Create Account
+          </h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-neutral-300">
+            The account holder will receive secure setup instructions by email.
+          </p>
+          <form onSubmit={(event) => void submitCreateAccount(event)} className="mt-5 space-y-4">
+            <label className="block text-xs font-bold text-slate-700 dark:text-neutral-200">
+              Full name
+              <input
+                type="text"
+                required
+                maxLength={100}
+                autoComplete="name"
+                value={createAccountName}
+                onChange={(event) => setCreateAccountName(event.target.value)}
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-neutral-200">
+              Email address
+              <input
+                type="email"
+                required
+                maxLength={254}
+                autoComplete="email"
+                value={createAccountEmail}
+                onChange={(event) => setCreateAccountEmail(event.target.value)}
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-neutral-200">
+              Account type
+              <select
+                value={createAccountRole}
+                onChange={(event) => setCreateAccountRole(event.target.value as 'user' | 'beach_owner')}
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+              >
+                <option value="user">User</option>
+                <option value="beach_owner">Beach Owner</option>
+              </select>
+            </label>
+            {createAccountError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{createAccountError}</p>}
+            {createAccountSuccess && <p role="status" className="rounded-lg bg-brand-teal-50 px-3 py-2 text-xs font-semibold text-brand-teal-800 dark:bg-brand-teal-900/30 dark:text-brand-teal-200">{createAccountSuccess}</p>}
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  setCreateAccountOpen(false);
+                  setCreateAccountError('');
+                  setCreateAccountSuccess('');
+                }}
+                className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-bold dark:border-neutral-700"
+              >
+                {createAccountSuccess ? 'Close' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || Boolean(createAccountSuccess)}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-navy-500 px-4 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Create
+              </button>
+            </div>
+          </form>
         </DialogFrame>
       )}
     </div>

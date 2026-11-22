@@ -400,7 +400,10 @@ export function AiChatWidget() {
   }
 
   return (
-    <div className="fixed z-[60] bottom-2 right-2 sm:bottom-4 sm:right-4 transition-all duration-300">
+    <div
+      className="fixed z-[60] right-2 sm:right-4 transition-all duration-300"
+      style={{ bottom: 'calc(1rem + var(--cookie-bar-height, 0px))' }}
+    >
       {/* Minimized Floating Trigger Button with live beacon */}
       {!isOpen && (
         <div className="relative group">

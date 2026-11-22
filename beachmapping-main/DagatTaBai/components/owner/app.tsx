@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { Sidebar } from './sidebar';
-import { Menu } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 interface AppShellProps {
@@ -19,14 +18,24 @@ interface AppShellProps {
 export function AppShell({
   children,
   beachName = 'Your Beach',
-  beachSlug,
   reviewCount = 0,
-  unreadNotifications = 0,
 }: AppShellProps) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [isCompactScreen, setIsCompactScreen] = useState(false);
   const [pageLoading, setPageLoading] = useState(false);
   const pathname = usePathname();
+
+  useEffect(() => {
+    const compactScreen = window.matchMedia('(max-width: 807px)');
+    const syncScreenSize = () => {
+      setIsCompactScreen(compactScreen.matches);
+      if (compactScreen.matches) setCollapsed(true);
+    };
+
+    syncScreenSize();
+    compactScreen.addEventListener('change', syncScreenSize);
+    return () => compactScreen.removeEventListener('change', syncScreenSize);
+  }, []);
 
   // Load sidebar collapsed preference
   useEffect(() => {
@@ -90,43 +99,29 @@ export function AppShell({
   return (
     <div
       onClickCapture={handleNavigationStart}
-      className="h-screen flex font-sans bg-slate-50 dark:bg-black text-slate-900 dark:text-slate-100 transition-colors duration-200 overflow-hidden"
+      className="min-h-screen w-full font-sans text-slate-900 transition-colors duration-200 dark:text-neutral-100"
     >
-      {/* 1. SIDEBAR (Collapsible desktop / off-canvas drawer mobile) */}
+      {/* Owner navigation */}
       <Sidebar
-        mobileOpen={mobileNavOpen}
-        onClose={() => setMobileNavOpen(false)}
         collapsed={collapsed}
         onToggleCollapse={handleToggleCollapse}
         reviewCount={reviewCount}
-        beachSlug={beachSlug}
         beachName={beachName}
-        unreadNotifications={unreadNotifications}
       />
 
-      {/* 2. MAIN APPLICATION CONTENT AREA */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div
+        className={`min-h-screen min-w-0 bg-[#FAF6EE] transition-[margin-left] duration-200 dark:bg-neutral-950 ${
+          isCompactScreen || collapsed ? 'ml-20' : 'ml-[248px]'
+        }`}
+      >
         {pageLoading && (
           <div className="fixed top-0 left-0 right-0 h-1 bg-brand-navy-500 dark:bg-brand-teal-600 z-[100] overflow-hidden">
             <div className="h-full w-1/2 bg-brand-teal-400 animate-[progress_1s_ease-in-out_infinite]" />
           </div>
         )}
 
-        <div className="lg:hidden flex items-center gap-3 p-4 border-b border-slate-200 dark:border-neutral-800 bg-white dark:bg-black flex-shrink-0">
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen(true)}
-            className="p-2 rounded-xl text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-900 cursor-pointer"
-            aria-label="Open sidebar"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <span className="font-bold text-sm text-brand-navy-500 dark:text-brand-teal-300">Beach Owner Portal</span>
-        </div>
-
-        {/* Page Content */}
         <main
-          className="flex-1 p-3.5 sm:p-6 lg:p-8 w-full max-w-full overflow-y-auto overflow-x-hidden no-scrollbar"
+          className="min-h-screen w-full max-w-full p-4 sm:p-6 lg:p-8"
         >
           {children}
         </main>

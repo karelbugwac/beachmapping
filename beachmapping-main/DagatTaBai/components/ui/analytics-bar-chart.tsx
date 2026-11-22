@@ -1,22 +1,35 @@
 'use client';
 
-import { CoastalTides } from '@/components/ui/coastal-icons';
+import { Copy, Waves } from 'lucide-react';
 
 export interface AnalyticsPoint {
   date: string;
   visitors: number;
 }
 
+function safeFormatDate(dateStr: string, options: Intl.DateTimeFormatOptions, fallback: string = 'N/A'): string {
+  try {
+    if (!dateStr) return fallback;
+    const d = new Date(`${dateStr}T12:00:00`);
+    if (Number.isNaN(d.getTime())) return fallback;
+    return new Intl.DateTimeFormat('en', options).format(d);
+  } catch {
+    return fallback;
+  }
+}
+
 export function AnalyticsBarChart({
   title,
   points,
+  pageUrl,
 }: {
   title: string;
   points: AnalyticsPoint[];
+  pageUrl?: string;
 }) {
   const peak = Math.max(1, ...points.map((point) => point.visitors));
   const total = points.reduce((sum, point) => sum + point.visitors, 0);
-  const avg = Math.round(total / Math.max(1, points.length));
+  const avg = total / Math.max(1, points.length);
 
   // Find peak day
   const peakPoint = points.reduce(
@@ -25,15 +38,36 @@ export function AnalyticsBarChart({
   );
 
   const peakDayName = peakPoint?.date
-    ? new Intl.DateTimeFormat('en', { weekday: 'short' }).format(new Date(`${peakPoint.date}T12:00:00`))
+    ? safeFormatDate(peakPoint.date, { month: 'short', day: 'numeric' })
     : 'N/A';
+
+  if (total === 0) {
+    return (
+      <section aria-label={`${title}: no visits yet`} className="space-y-5">
+        <h2 className="text-base font-bold text-brand-navy-500 dark:text-brand-teal-300">{title}</h2>
+        <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 px-5 text-center dark:border-neutral-700">
+          <Waves className="mb-3 h-8 w-8 text-brand-teal-500" />
+          <p className="text-sm font-semibold text-slate-700 dark:text-neutral-200">No visits yet. Share your page link to get visitors.</p>
+          {pageUrl && (
+            <button
+              type="button"
+              onClick={() => void navigator.clipboard.writeText(pageUrl)}
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-navy-500 px-5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+            >
+              <Copy className="h-4 w-4" /> Copy page link
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-label={title} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
-            <CoastalTides size={20} />
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-teal-50 text-brand-teal-700 dark:bg-brand-teal-900/30 dark:text-brand-teal-300">
+            <Waves className="h-5 w-5" />
           </span>
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-sans">
@@ -49,7 +83,7 @@ export function AnalyticsBarChart({
           <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-neutral-300">
             {total.toLocaleString()} visits
           </span>
-          <span className="text-slate-600 dark:text-neutral-400">Avg. {avg} / day</span>
+          <span className="text-slate-600 dark:text-neutral-400">Avg. {avg.toFixed(1)} / day</span>
           <span className="text-slate-600 dark:text-neutral-400">Peak: {peakDayName}</span>
         </div>
       </div>
@@ -66,30 +100,30 @@ export function AnalyticsBarChart({
           aria-label="Daily visitor counts"
         >
           {points.map((point) => {
-            const day = new Date(`${point.date}T12:00:00`);
-            const label = new Intl.DateTimeFormat('en', { weekday: 'short' }).format(day);
-            const formattedDate = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(day);
+            const label = safeFormatDate(point.date, { weekday: 'short' }, 'Day');
+            const formattedDate = safeFormatDate(point.date, { month: 'short', day: 'numeric' }, point.date);
             const height = point.visitors === 0 ? 4 : Math.max(12, (point.visitors / peak) * 100);
             const isPeak = point.visitors === peak;
 
             return (
               <li
                 key={point.date}
-                className="relative flex h-full min-w-0 flex-col items-center justify-end gap-2"
+                tabIndex={0}
+                className="group relative flex h-full min-w-0 flex-col items-center justify-end gap-2 outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
               >
-                <span className={`text-[11px] tabular-nums font-bold ${
+                <span className={`pointer-events-none absolute -top-6 rounded-md bg-brand-navy-700 px-2 py-1 text-[10px] tabular-nums font-bold text-white opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 ${
                   isPeak
-                    ? 'text-brand-700 dark:text-sky-300'
-                    : 'text-slate-500 dark:text-neutral-400'
+                    ? ''
+                    : ''
                 }`}>
                   {point.visitors}
                 </span>
 
                 <div
-                  className={`w-full max-w-14 rounded-t-lg transition-all duration-300 ${
+                  className={`group w-full max-w-14 rounded-t-lg transition-all duration-200 hover:bg-brand-navy-600 focus-visible:bg-brand-navy-600 ${
                     isPeak
-                      ? 'bg-brand-700 dark:bg-sky-500'
-                      : 'bg-slate-400 dark:bg-neutral-600'
+                      ? 'bg-brand-navy-700 dark:bg-brand-teal-500'
+                      : 'bg-brand-navy-500/70 dark:bg-brand-teal-400/70'
                   }`}
                   style={{ height: `${height}%` }}
                   role="img"
@@ -97,15 +131,8 @@ export function AnalyticsBarChart({
                 />
 
                 <div className="text-center pt-1.5">
-                  <span className={`text-xs font-bold block ${
-                    isPeak
-                      ? 'text-brand-700 dark:text-sky-300'
-                      : 'text-slate-600 dark:text-neutral-400'
-                  }`}>
-                    {label}
-                  </span>
-                  <span className="text-[10px] text-slate-500 dark:text-neutral-400 block">
-                    {formattedDate.split(' ')[1]}
+                  <span className="block text-[10px] font-bold text-slate-600 dark:text-neutral-400">
+                    {formattedDate}
                   </span>
                 </div>
               </li>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentSession } from '@/lib/db/auth';
 import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
+import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 
 function isSameOriginRequest(request: Request) {
   const origin = request.headers.get('origin');
@@ -48,6 +49,16 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+
+  await tryWriteSystemAuditEvent(adminClient, {
+    actorId: user.id,
+    actorName: user.fullname || user.email,
+    actorRole: user.role,
+    action: 'all_devices_signed_out',
+    description: 'User signed out from all devices.',
+    module: 'authentication',
+    result: 'success',
+  });
 
   return NextResponse.json(
     { success: true },

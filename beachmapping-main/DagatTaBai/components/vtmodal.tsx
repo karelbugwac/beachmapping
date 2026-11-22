@@ -94,7 +94,7 @@ export function VirtualTourModal({
         ref={containerRef}
         className={`relative flex flex-col bg-zinc-950 text-white rounded-2xl overflow-hidden border border-zinc-800 shadow-2xl transition-all ${
           isFullscreen
-            ? 'w-screen h-screen rounded-none border-none'
+            ? 'w-screen h-screen border-none'
             : 'w-full max-w-6xl h-[92vh] sm:h-[88vh]'
         }`}
       >

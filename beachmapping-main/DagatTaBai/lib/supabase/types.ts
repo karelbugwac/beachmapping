@@ -156,6 +156,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      system_audit_logs: {
+        Row: {
+          id: string;
+          actor_id: string | null;
+          actor_name: string | null;
+          actor_role: string | null;
+          target_id: string | null;
+          target_name: string | null;
+          target_role: string | null;
+          action: string;
+          description: string;
+          module: string;
+          result: 'success' | 'failure';
+          created_at: string;
+          source_table: string | null;
+          source_event_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          actor_id?: string | null;
+          actor_name?: string | null;
+          actor_role?: string | null;
+          target_id?: string | null;
+          target_name?: string | null;
+          target_role?: string | null;
+          action: string;
+          description: string;
+          module: string;
+          result: 'success' | 'failure';
+          created_at?: string;
+          source_table?: string | null;
+          source_event_id?: string | null;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      systemlogs: {
+        Row: {
+          id: string;
+          actorid: string | null;
+          actorname: string | null;
+          actorrole: string | null;
+          targetid: string | null;
+          targetname: string | null;
+          targetrole: string | null;
+          action: string;
+          description: string;
+          module: string;
+          result: 'success' | 'failure';
+          createdat: string;
+          sourcetable: string | null;
+          sourceeventid: string | null;
+        };
+        Insert: {
+          id?: string;
+          actorid?: string | null;
+          actorname?: string | null;
+          actorrole?: string | null;
+          targetid?: string | null;
+          targetname?: string | null;
+          targetrole?: string | null;
+          action: string;
+          description: string;
+          module: string;
+          result: 'success' | 'failure';
+          createdat?: string;
+          sourcetable?: string | null;
+          sourceeventid?: string | null;
+        };
+        Update: never;
+        Relationships: [];
+      };
       logindevices: {
         Row: {
           id: string;

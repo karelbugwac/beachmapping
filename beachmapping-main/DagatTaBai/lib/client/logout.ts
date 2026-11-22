@@ -11,8 +11,6 @@ export async function signOutAndClearClientState(userId?: string | null) {
       const { data } = await supabase.auth.getUser();
       resolvedUserId = data.user?.id || null;
     }
-    const { error } = await supabase.auth.signOut();
-    if (error) failure = error;
   } catch (error: unknown) {
     failure = error instanceof Error ? error : new Error('Could not sign out.');
   }
@@ -26,6 +24,13 @@ export async function signOutAndClearClientState(userId?: string | null) {
     if (!response.ok && !failure) failure = new Error('Could not clear the server session.');
   } catch (error: unknown) {
     if (!failure) failure = error instanceof Error ? error : new Error('Could not clear the server session.');
+  }
+
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error && !failure) failure = error;
+  } catch (error: unknown) {
+    if (!failure) failure = error instanceof Error ? error : new Error('Could not sign out.');
   }
 
   if (resolvedUserId) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -17,6 +17,29 @@ export function CookieConsent() {
   const [showBanner, setShowBanner] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const bannerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!showBanner || isExiting) {
+      document.documentElement.style.setProperty('--cookie-bar-height', '0px');
+      return;
+    }
+    const banner = bannerRef.current;
+    if (!banner) return;
+    const updateBarHeight = () => {
+      document.documentElement.style.setProperty(
+        '--cookie-bar-height',
+        `${Math.ceil(banner.getBoundingClientRect().height)}px`
+      );
+    };
+    updateBarHeight();
+    const observer = new ResizeObserver(updateBarHeight);
+    observer.observe(banner);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.setProperty('--cookie-bar-height', '0px');
+    };
+  }, [showBanner, isExiting]);
 
   useEffect(() => {
     setMounted(true);
@@ -54,6 +77,7 @@ export function CookieConsent() {
     <>
       {/* Full-Width Bottom Cookie Banner: Light Mode White, Dark Mode Navy Blue */}
       <aside
+        ref={bannerRef}
         aria-label="Cookie and Privacy Consent"
         className={`fixed bottom-0 inset-x-0 w-full z-[9999] pointer-events-auto transform transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
           showBanner && !isExiting ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'

@@ -7,6 +7,7 @@ import { validateAdminMutationRequest, noStoreHeaders } from '@/lib/server/admin
 import { validateSafeText } from '@/lib/validation/safe-text';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { canTransitionApplication, isCurrentApplicationVersion } from '@/lib/utils/application-progress';
+import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 
 const isUuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -140,6 +141,30 @@ export async function POST(
         .eq('id', id)
         .single();
       if (approvedApplicationError) throw approvedApplicationError;
+      await tryWriteSystemAuditEvent(adminSupabase, {
+        actorId: auth.user.id,
+        actorName: auth.user.email || 'Administrator',
+        actorRole: 'admin',
+        targetId: id,
+        targetName: application.applicant_full_name || application.applicant_email,
+        targetRole: 'beach_owner_applicant',
+        action: 'application_status_changed',
+        description: `Administrator changed application status from ${application.status} to approved.`,
+        module: 'owner_applications',
+        result: 'success',
+      });
+      await tryWriteSystemAuditEvent(adminSupabase, {
+        actorId: auth.user.id,
+        actorName: auth.user.email || 'Administrator',
+        actorRole: 'admin',
+        targetId: id,
+        targetName: application.applicant_full_name || application.applicant_email,
+        targetRole: 'beach_owner_applicant',
+        action: 'documents_reviewed',
+        description: 'Administrator reviewed the submitted application documents before approval.',
+        module: 'owner_applications',
+        result: 'success',
+      });
       return NextResponse.json({ success: true, application: approvedApplication }, { headers: noStoreHeaders() });
     }
 
@@ -168,6 +193,18 @@ export async function POST(
         { status: 409, headers: noStoreHeaders() }
       );
     }
+    await tryWriteSystemAuditEvent(adminSupabase, {
+      actorId: auth.user.id,
+      actorName: auth.user.email || 'Administrator',
+      actorRole: 'admin',
+      targetId: id,
+      targetName: application.applicant_full_name || application.applicant_email,
+      targetRole: 'beach_owner_applicant',
+      action: 'application_status_changed',
+      description: `Administrator changed application status from ${application.status} to ${transition.to}.`,
+      module: 'owner_applications',
+      result: 'success',
+    });
 
     if (action === 'reject' && note) {
       const beachName = application.beachname || application.businessname || application.applicantfullname || 'Beach Resort';

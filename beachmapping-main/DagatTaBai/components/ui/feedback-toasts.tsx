@@ -42,6 +42,7 @@ function canonicalToastMessage(raw: string, kind: ToastKind): string {
     if (/submit|send report/i.test(trimmed)) return 'Submission failed.';
     if (/all fields|required|cannot be empty/i.test(trimmed)) return 'Please fill in all fields.';
     if (/invalid|check your input|latitude|longitude/i.test(trimmed)) return 'Please check your input.';
+    if (trimmed.length > 0 && trimmed.length <= 120) return trimmed;
     return 'Something went wrong.';
   }
   return trimmed;

@@ -10,12 +10,18 @@ import { useTheme } from '@/components/themeprovider';
 import { compactMobileError } from '@/components/ui/feedback-toasts';
 import { SignOutAllDevicesButton } from '@/components/auth/signout';
 import { createClient } from '@/lib/supabase/client';
+import { notifyRealtimeSync } from '@/lib/realtime-sync';
 
 export default function OwnerSettingsPage() {
   const { theme, setTheme } = useTheme();
 
   const [email, setEmail] = useState('');
+  const [beachId, setBeachId] = useState('');
   const [beachName, setBeachName] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [description, setDescription] = useState('');
+  const [savingResort, setSavingResort] = useState(false);
+  const [resortMessage, setResortMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [sendingReset, setSendingReset] = useState(false);
   const [resetSent, setResetSent] = useState(false);
@@ -47,7 +53,10 @@ export default function OwnerSettingsPage() {
           setEmail(sessionData.user.email);
         }
         if (Array.isArray(beachData) && beachData.length > 0) {
+          setBeachId(beachData[0].id || '');
           setBeachName(beachData[0].name || '');
+          setContactPhone(beachData[0].contactphone || '');
+          setDescription(beachData[0].description || '');
         }
       })
       .catch((error: unknown) => {
@@ -57,6 +66,50 @@ export default function OwnerSettingsPage() {
         setLoading(false);
       });
   }, []);
+
+  const handleSaveResort = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!beachId) {
+      setResortMessage({ type: 'error', text: 'No resort listing is available to update.' });
+      return;
+    }
+    if (!beachName.trim()) {
+      setResortMessage({ type: 'error', text: 'Resort name cannot be empty.' });
+      return;
+    }
+
+    setSavingResort(true);
+    setResortMessage(null);
+    try {
+      const response = await fetch('/api/owner/beach', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: beachId,
+          name: beachName,
+          contactphone: contactPhone,
+          description,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to save resort details.');
+      }
+      setBeachName(result.beach.name || '');
+      setContactPhone(result.beach.contactphone || '');
+      setDescription(result.beach.description || '');
+      notifyRealtimeSync('beaches');
+      setResortMessage({ type: 'success', text: 'Resort details saved.' });
+    } catch (error: unknown) {
+      console.error('Resort settings save error:', error);
+      setResortMessage({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Failed to save resort details.',
+      });
+    } finally {
+      setSavingResort(false);
+    }
+  };
 
   // 1. Password Reset Link Request (Powered by Supabase Auth)
   const handleRequestPasswordReset = async () => {
@@ -184,6 +237,73 @@ export default function OwnerSettingsPage() {
           Manage system preferences, administrator support, and credentials.
         </p>
       </div>
+
+      <section className="rounded-2xl border border-[#E8E0CE] bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:p-6">
+        <div className="mb-5">
+          <h2 className="font-display text-lg font-bold text-[#124067] dark:text-brand-teal-300">
+            Resort details
+          </h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
+            Keep your public resort information up to date.
+          </p>
+        </div>
+        <form className="space-y-4" onSubmit={(event) => void handleSaveResort(event)}>
+          <div className="space-y-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200" htmlFor="resort-name">
+              Resort name
+            </label>
+            <input
+              autoComplete="organization"
+              className="min-h-11 w-full rounded-xl border border-[#E8E0CE] bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-[#124067] focus:ring-2 focus:ring-[#124067]/15 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+              id="resort-name"
+              maxLength={160}
+              onChange={(event) => setBeachName(event.target.value)}
+              required
+              value={beachName}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200" htmlFor="resort-contact">
+              Contact number
+            </label>
+            <input
+              autoComplete="tel"
+              className="min-h-11 w-full rounded-xl border border-[#E8E0CE] bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-[#124067] focus:ring-2 focus:ring-[#124067]/15 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+              id="resort-contact"
+              onChange={(event) => setContactPhone(event.target.value)}
+              type="tel"
+              value={contactPhone}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200" htmlFor="resort-description">
+              Description
+            </label>
+            <textarea
+              className="min-h-32 w-full resize-y rounded-xl border border-[#E8E0CE] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#124067] focus:ring-2 focus:ring-[#124067]/15 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+              id="resort-description"
+              onChange={(event) => setDescription(event.target.value)}
+              rows={5}
+              value={description}
+            />
+          </div>
+          {resortMessage && (
+            <p
+              className={`text-sm font-medium ${resortMessage.type === 'success' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}
+              role={resortMessage.type === 'error' ? 'alert' : 'status'}
+            >
+              {resortMessage.text}
+            </p>
+          )}
+          <button
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#124067] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0D3452] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBC256] disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={savingResort || !beachId}
+            type="submit"
+          >
+            {savingResort ? 'Saving…' : 'Save changes'}
+          </button>
+        </form>
+      </section>
 
       <section className="space-y-4 border-b border-slate-200 pb-10 dark:border-neutral-800">
         <div>

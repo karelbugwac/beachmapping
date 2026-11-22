@@ -10,10 +10,12 @@ const PENDING_TOAST_KEY = 'dtb:pending-toast';
 
 interface SignOutAllDevicesButtonProps {
   loginPath?: '/login' | '/owner/login';
+  buttonLabel?: string;
 }
 
 export function SignOutAllDevicesButton({
   loginPath = '/login',
+  buttonLabel = 'Sign out all devices',
 }: SignOutAllDevicesButtonProps) {
   const [loading, setLoading] = useState(false);
 
@@ -73,7 +75,7 @@ export function SignOutAllDevicesButton({
       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40 sm:w-auto"
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
-      {loading ? 'Signing out…' : 'Sign out all devices'}
+      {loading ? 'Signing out…' : buttonLabel}
     </button>
   );
 }

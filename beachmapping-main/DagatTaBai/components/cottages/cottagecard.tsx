@@ -3,8 +3,10 @@
 import Image from 'next/image';
 import { Camera, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { OwnerCatalogCard } from '@/components/owner/catalog-card';
 
 interface CottageCardProps {
+  ownerDashboard?: boolean;
   name: string;
   imageUrl?: string | null;
   photoCount?: number;
@@ -18,6 +20,7 @@ interface CottageCardProps {
 }
 
 export function CottageCard({
+  ownerDashboard = false,
   name,
   imageUrl,
   photoCount = 0,
@@ -30,6 +33,25 @@ export function CottageCard({
   onDelete,
 }: CottageCardProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+
+  if (ownerDashboard) {
+    return (
+      <OwnerCatalogCard
+        name={name}
+        imageUrl={imageUrl}
+        photoCount={photoCount}
+        price={price}
+        priceSuffix={priceSuffix}
+        infoLabel={capacity || ''}
+        description={description}
+        type="cottage"
+        onView={onView}
+        onEdit={onEdit}
+        onDelete={onDelete}
+      />
+    );
+  }
+
   const imageFailed = Boolean(imageUrl && failedImageUrl === imageUrl);
   const canView = Boolean(onView);
 

@@ -1,9 +1,27 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { destroySession } from '@/lib/db/auth';
+import { createAdminClient } from '@/lib/supabase/server';
+import { getCurrentSession, destroySession } from '@/lib/db/auth';
+import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 
 export async function POST() {
   try {
+    try {
+      const user = await getCurrentSession();
+      if (user) {
+        await tryWriteSystemAuditEvent(createAdminClient(), {
+          actorId: user.id,
+          actorName: user.fullname || user.email,
+          actorRole: user.role,
+          action: 'user_logout',
+          description: 'User signed out.',
+          module: 'authentication',
+          result: 'success',
+        });
+      }
+    } catch (error: unknown) {
+      console.error('Could not record sign-out activity:', error instanceof Error ? error.message : 'unknown error');
+    }
     await destroySession();
 
     // Clean up all auth and verifier cookies on logout

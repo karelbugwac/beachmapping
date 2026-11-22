@@ -1,9 +1,10 @@
 import crypto from 'crypto';
 import { createAdminClient } from '../supabase/server';
-import { hashPin } from './pin';
+import { hashPin, pinToAuthPassword } from './pin';
 import { getValidBeachCoordinates } from '../utils/beach-coordinates';
 import { FULL_NAME_MESSAGES, validateFullName } from '../validation/fullName';
 import { sendOwnerApplicationStatusEmail } from './owneremails';
+import { tryWriteSystemAuditEvent } from '../server/system-audit';
 
 export type ProvisionResult =
   | { userId: string; email: string; success: true }
@@ -102,9 +103,10 @@ export async function provisionBeachOwner(
     let userId: string;
 
     // 1. Create or update Supabase Auth User with the randomized 6-digit PIN
+    const ownerAuthPassword = pinToAuthPassword(randomizedPin);
     const { data: authData, error: authError } = await adminSupabase.auth.admin.createUser({
       email,
-      password: randomizedPin,
+      password: ownerAuthPassword,
       email_confirm: true,
       user_metadata: { name, role: 'beach_owner' },
     });
@@ -117,7 +119,7 @@ export async function provisionBeachOwner(
       if (matched) {
         userId = matched.id;
         const { error: updateError } = await adminSupabase.auth.admin.updateUserById(userId, {
-          password: randomizedPin,
+          password: ownerAuthPassword,
           user_metadata: { name, role: 'beach_owner' },
         });
         if (updateError) throw updateError;
@@ -185,7 +187,7 @@ export async function provisionBeachOwner(
         const baseSlug = beachName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
         const coordinates = getValidBeachCoordinates(application.latitude, application.longitude);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { error: beachError } = await (adminSupabase.from('beaches') as any).insert({
+        const { data: createdBeach, error: beachError } = await (adminSupabase.from('beaches') as any).insert({
           ownerid: userId,
           name: beachName,
           slug: `${baseSlug}-${userId.slice(0, 8)}`,
@@ -199,8 +201,29 @@ export async function provisionBeachOwner(
           profileimageurl: application.profileimagepath || null,
           virtualtoururl: application.virtualtoururl || null,
           status: 'active',
-        });
+        }).select('id').single();
         if (beachError) throw beachError;
+        const reviewer = reviewMetadata?.reviewedBy
+          ? await adminSupabase.from('profiles')
+            .select('fullname, email')
+            .eq('id', reviewMetadata.reviewedBy)
+            .maybeSingle()
+          : { data: null, error: null };
+        if (reviewer.error) {
+          console.error('Unable to load beach listing audit actor:', reviewer.error.code || 'unknown');
+        }
+        await tryWriteSystemAuditEvent(adminSupabase, {
+          actorId: reviewMetadata?.reviewedBy || null,
+          actorName: reviewer.data?.fullname || reviewer.data?.email || 'Administrator',
+          actorRole: 'admin',
+          targetId: createdBeach?.id,
+          targetName: beachName,
+          targetRole: 'beach_listing',
+          action: 'beach_listing_created',
+          description: 'Beach listing created after owner application approval.',
+          module: 'beach_management',
+          result: 'success',
+        });
       }
     }
 

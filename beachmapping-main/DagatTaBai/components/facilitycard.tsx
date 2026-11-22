@@ -5,6 +5,7 @@ import { Camera, Pencil, Trash2 } from 'lucide-react';
 import type { FacilityRate } from '@/lib/db/beaches';
 import { getFacilityCategoryLabel, getFacilityCategoryStyle } from '@/lib/utils/facility-categories';
 import { formatFacilityFeeAmount, getFacilityFeeItems } from '@/lib/utils/facility-pricing';
+import { OwnerCatalogCard } from '@/components/owner/catalog-card';
 
 export interface FacilityCardPhoto {
   id?: string;
@@ -14,6 +15,8 @@ export interface FacilityCardPhoto {
 }
 
 interface FacilityCardProps {
+  ownerDashboard?: boolean;
+  photoCount?: number;
   name: string;
   category: string;
   imageUrl?: string | null;
@@ -28,6 +31,8 @@ interface FacilityCardProps {
 }
 
 export function FacilityCard({
+  ownerDashboard = false,
+  photoCount = 0,
   name,
   category,
   imageUrl,
@@ -41,7 +46,23 @@ export function FacilityCard({
   onDelete,
 }: FacilityCardProps) {
   const feeItems = getFacilityFeeItems(rates.length ? rates : basePrice);
-  const rateSummary = feeItems.map((item) => `${item.label}: ${formatFacilityFeeAmount(item.amount)}`).join(' · ');
+
+  if (ownerDashboard) {
+    return (
+      <OwnerCatalogCard
+        name={name}
+        imageUrl={imageUrl}
+        photoCount={photoCount}
+        description={description}
+        type="facility"
+        infoLabel={getFacilityCategoryLabel(category)}
+        fees={feeItems}
+        onView={onView}
+        onEdit={onEdit}
+        onDelete={onDelete}
+      />
+    );
+  }
 
   return (
     <article className="flex min-w-0 flex-col gap-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 dark:border-neutral-800 dark:bg-neutral-950">
