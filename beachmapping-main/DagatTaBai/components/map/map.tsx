@@ -4,9 +4,11 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import type { BeachRecord } from '@/lib/db/beaches';
 import { getValidBeachCoordinates } from '@/lib/utils/beach-coordinates';
 
-// Curated Coastal Palette: All pins are blue
+// Curated Coastal Palette: Blue, Yellow, Skyblue (3 colors)
 export const PIN_PALETTE = [
-  '#1F3F74', // Signature Dive Blue
+  '#1F3F74', // Blue
+  '#F4BF3E', // Yellow
+  '#38BDF8', // Skyblue
 ];
 
 export function getBeachPinColorByIndex(index: number): string {
@@ -26,23 +28,65 @@ export function getBeachPinColor(id: string, beaches?: BeachRecord[]): string {
   return PIN_PALETTE[Math.abs(hash) % PIN_PALETTE.length];
 }
 
-// Senior Frontend Custom SVG Marker: Ultra-crisp, elegant coastal palm teardrop with micro-elevation & selection pulse
-function createTeardropPinSvg(color: string, isSelected: boolean): string {
-  const scale = isSelected ? 1.15 : 1.0;
-  const width = Math.round(40 * scale);
-  const height = Math.round(48 * scale);
+// 3D Pin with depth: gradient body, specular highlight, inner shadow, and numbered center
+function createTeardropPinSvg(color: string, isSelected: boolean, pinNumber?: number): string {
+  const scale = isSelected ? 1.18 : 1.0;
+  const width = Math.round(44 * scale);
+  const height = Math.round(60 * scale);
+  const uid = pinNumber ?? Math.abs(color.split('').reduce((a, c) => a + c.charCodeAt(0), 0));
+
+  const shadeMap: Record<string, { highlight: string; top: string; mid: string; bottom: string; ring: string }> = {
+    '#1F3F74': { highlight: '#5B8DD9', top: '#3668B5', mid: '#1F3F74', bottom: '#0E1F3A', ring: '#A8C8F0' },
+    '#F4BF3E': { highlight: '#FDE68A', top: '#FACC15', mid: '#F4BF3E', bottom: '#B8860B', ring: '#FEF3C7' },
+    '#38BDF8': { highlight: '#93E4FC', top: '#56C8F9', mid: '#38BDF8', bottom: '#0284C7', ring: '#BAE6FD' },
+  };
+  const p = shadeMap[color] ?? { highlight: color, top: color, mid: color, bottom: color, ring: '#fff' };
 
   return `
-    <svg width="${width}" height="${height}" viewBox="0 0 40 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 4px 8px rgba(15,23,42,0.3)); overflow: visible;">
-      <!-- Chubby Teardrop Pin -->
-      <path d="M20 2C11.16 2 4 9.16 4 18C4 30 17.5 44.5 18.6 45.6C19.1 46.1 20.9 46.1 21.4 45.6C22.5 44.5 36 30 36 18C36 9.16 28.84 2 20 2Z"
-        fill="${color}" />
+    <svg width="${width}" height="${height}" viewBox="0 0 44 60" fill="none" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">
+      <defs>
+        <linearGradient id="pBody-${uid}" x1="14" y1="2" x2="30" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${p.top}"/>
+          <stop offset="50%" stop-color="${p.mid}"/>
+          <stop offset="100%" stop-color="${p.bottom}"/>
+        </linearGradient>
+        <radialGradient id="pSheen-${uid}" cx="0.35" cy="0.25" r="0.55">
+          <stop offset="0%" stop-color="${p.highlight}" stop-opacity="0.6"/>
+          <stop offset="100%" stop-color="${p.highlight}" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="pShadow-${uid}" x="-30%" y="-10%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.35"/>
+        </filter>
+        <filter id="pInner-${uid}" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/>
+          <feOffset dx="0" dy="1" result="off"/>
+          <feComposite in2="SourceAlpha" operator="arithmetic" k2="-1" k3="1" result="comp"/>
+          <feFlood flood-color="${p.bottom}" flood-opacity="0.4" result="color"/>
+          <feComposite in="color" in2="comp" operator="in"/>
+        </filter>
+      </defs>
 
-      <!-- Inner White Circle (Hole) -->
-      <circle cx="20" cy="16" r="8.5" fill="#FFFFFF" />
+      <!-- Ground shadow ellipse -->
+      <ellipse cx="22" cy="57" rx="8" ry="2.5" fill="rgba(15,23,42,0.22)"/>
 
-      <!-- Inner Blue Circle -->
-      <circle cx="20" cy="16" r="4" fill="#1F3F74" />
+      <g filter="url(#pShadow-${uid})">
+        <!-- Pin body -->
+        <path d="M22 2C11.5 2 3 10.5 3 21C3 28.2 7 34.4 12.9 37.5L22 55L31.1 37.5C37 34.4 41 28.2 41 21C41 10.5 32.5 2 22 2Z" fill="url(#pBody-${uid})"/>
+        <!-- Specular highlight arc -->
+        <path d="M22 2C11.5 2 3 10.5 3 21C3 28.2 7 34.4 12.9 37.5L22 55L31.1 37.5C37 34.4 41 28.2 41 21C41 10.5 32.5 2 22 2Z" fill="url(#pSheen-${uid})"/>
+        <!-- White center disc -->
+        <circle cx="22" cy="21" r="10.5" fill="#FFFFFF"/>
+        <!-- Subtle inner shadow on disc -->
+        <circle cx="22" cy="21" r="10.5" filter="url(#pInner-${uid})" opacity="0.5"/>
+        <!-- Thin colored ring around disc -->
+        <circle cx="22" cy="21" r="10.5" fill="none" stroke="${p.ring}" stroke-width="0.8" opacity="0.5"/>
+      </g>
+
+      ${
+        pinNumber !== undefined
+          ? `<text x="22" y="25.5" text-anchor="middle" fill="${p.bottom}" font-size="12.5" font-weight="800" font-family="system-ui,-apple-system,sans-serif">${pinNumber}</text>`
+          : ''
+      }
     </svg>
   `;
 }
@@ -85,6 +129,7 @@ interface MapViewProps {
   center?: [number, number];
   zoom?: number;
   flyToKey?: number;
+  previewOnly?: boolean;
 }
 
 const DEFAULT_BINONGKALAN_CENTER: [number, number] = [10.6348, 124.0275];
@@ -102,6 +147,7 @@ export function MapView({
   center = DEFAULT_BINONGKALAN_CENTER,
   zoom = 15,
   flyToKey = 0,
+  previewOnly = false,
 }: MapViewProps) {
   const [isClient, setIsClient] = useState(false);
   const [L, setL] = useState<any>(null);
@@ -256,14 +302,14 @@ export function MapView({
       const coordinates = getValidBeachCoordinates(beach.latitude, beach.longitude);
       if (!coordinates) return null;
       
-      const iconHtml = createTeardropPinSvg(pinColor, isSelected);
+      const iconHtml = createTeardropPinSvg(pinColor, isSelected, index + 1);
       const customIcon = L.divIcon({
         className: 'beach-pin-marker',
         html: iconHtml,
-        iconSize: isSelected ? [46, 56] : [40, 48],
-        iconAnchor: isSelected ? [23, 56] : [20, 48],
+        iconSize: isSelected ? [52, 71] : [44, 60],
+        iconAnchor: isSelected ? [26, 67] : [22, 57],
       });
-      const labelDirection: 'right' | 'left' = index % 2 === 0 ? 'right' : 'left';
+      const labelDirection: 'right' | 'left' = 'right';
       return {
         beach,
         pinColor,
@@ -308,11 +354,16 @@ export function MapView({
             mapRef.current = instance;
           }
         }}
-        center={DEFAULT_BINONGKALAN_CENTER}
-        zoom={15}
+        center={center}
+        zoom={zoom}
         maxZoom={19}
         zoomControl={false}
-        scrollWheelZoom={true}
+        scrollWheelZoom={!previewOnly}
+        dragging={!previewOnly}
+        doubleClickZoom={!previewOnly}
+        touchZoom={!previewOnly}
+        boxZoom={!previewOnly}
+        keyboard={!previewOnly}
         className="w-full h-full"
       >
         <TileLayer
@@ -321,7 +372,7 @@ export function MapView({
           maxZoom={19}
         />
 
-        <ZoomControl position="bottomright" />
+        {!previewOnly && <ZoomControl position="bottomright" />}
 
         {/* Real SOLID Road Route Polyline (No Broken Lines) */}
         {routeActive && routeCoordinates && routeCoordinates.length > 0 && (

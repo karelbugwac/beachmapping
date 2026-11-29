@@ -3,10 +3,22 @@ import { getCurrentSession } from '@/lib/db/auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { checkRateLimit, rateLimitExceededResponse } from '@/lib/utils/rate-limit';
 
+type UntypedTableClient = {
+  from: (table: string) => ReturnType<ReturnType<typeof createAdminClient>['from']>;
+};
+
+function untypedFrom(client: ReturnType<typeof createAdminClient>, table: string) {
+  return (client as unknown as UntypedTableClient).from(table) as unknown as {
+    select: (cols: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    insert: (vals: unknown) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    delete: () => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  };
+}
+
 export async function GET(req: NextRequest) {
   const rateLimit = checkRateLimit(req, {
     keyPrefix: 'api-assistant-history',
-    maxRequests: 30,
+    maxRequests: 40,
     windowMs: 60 * 1000,
   });
   if (!rateLimit.allowed) {
@@ -14,37 +26,154 @@ export async function GET(req: NextRequest) {
   }
 
   const user = await getCurrentSession();
-  if (!user) return NextResponse.json({ signedIn: false, messages: [] }, { headers: { 'Cache-Control': 'no-store' } });
+  if (!user) {
+    return NextResponse.json(
+      { signedIn: false, conversations: [], activeConversationId: null, messages: [] },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
 
   try {
     const adminClient = createAdminClient();
-    const { data, error } = await (adminClient.from('chatmessages') as any)
-      .select('id, role, content, createdat')
+    const { searchParams } = new URL(req.url);
+    const requestedConversationId = searchParams.get('conversationId');
+
+    const { data: convData, error: convError } = await untypedFrom(adminClient, 'chatconversations')
+      .select('id, title, createdat, updatedat')
       .eq('userid', user.id)
-      .order('createdat', { ascending: false })
-      .limit(200);
-    if (error) {
-      console.warn('[AssistantHistory] Query notice:', error);
-      return NextResponse.json({ signedIn: true, messages: [] }, { headers: { 'Cache-Control': 'no-store' } });
+      .order('updatedat', { ascending: false })
+      .limit(50);
+
+    if (convError) {
+      console.warn('[AssistantHistory] Conversations query notice:', convError);
+      return NextResponse.json(
+        { signedIn: true, conversations: [], activeConversationId: null, messages: [] },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
     }
-    return NextResponse.json({ signedIn: true, messages: (data || []).reverse() }, { headers: { 'Cache-Control': 'no-store' } });
+
+    const conversations: Array<{ id: string; title: string; createdat: string; updatedat: string }> =
+      convData || [];
+
+    const targetConversationId = requestedConversationId || conversations[0]?.id || null;
+
+    if (!targetConversationId) {
+      return NextResponse.json(
+        { signedIn: true, conversations, activeConversationId: null, messages: [] },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    // Verify ownership of requested conversation
+    const ownsConversation = conversations.some((c) => c.id === targetConversationId);
+    if (!ownsConversation) {
+      return NextResponse.json(
+        { error: 'Conversation not found.' },
+        { status: 404, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    const { data: msgData, error: msgError } = await untypedFrom(adminClient, 'chatmessages')
+      .select('id, conversationid, role, content, createdat')
+      .eq('userid', user.id)
+      .eq('conversationid', targetConversationId)
+      .order('createdat', { ascending: true })
+      .limit(200);
+
+    if (msgError) {
+      console.warn('[AssistantHistory] Messages query notice:', msgError);
+      return NextResponse.json(
+        { signedIn: true, conversations, activeConversationId: targetConversationId, messages: [] },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        signedIn: true,
+        conversations,
+        activeConversationId: targetConversationId,
+        messages: msgData || [],
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Could not load conversation history.';
     console.warn('[AssistantHistory] Safe fallback:', message);
-    return NextResponse.json({ signedIn: true, messages: [] }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json(
+      { signedIn: true, error: message, conversations: [], activeConversationId: null, messages: [] },
+      { status: 500, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 }
 
-export async function DELETE() {
+export async function POST(req: NextRequest) {
+  const user = await getCurrentSession();
+  if (!user) {
+    return NextResponse.json({ error: 'Sign in to start a new chat.' }, { status: 401 });
+  }
+
+  try {
+    let title = 'New chat';
+    try {
+      const body = await req.json();
+      if (typeof body?.title === 'string' && body.title.trim()) {
+        title = body.title.trim().slice(0, 60);
+      }
+    } catch {
+      // Empty body is fine
+    }
+
+    const adminClient = createAdminClient();
+    const { data, error } = await untypedFrom(adminClient, 'chatconversations')
+      .insert({ userid: user.id, title })
+      .select('id, title, createdat, updatedat')
+      .single();
+
+    if (error) throw error;
+
+    return NextResponse.json({ conversation: data });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Could not create conversation.';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
   const user = await getCurrentSession();
   if (!user) return NextResponse.json({ error: 'Sign in to manage saved chat history.' }, { status: 401 });
 
   try {
     const adminClient = createAdminClient();
-    const { error } = await (adminClient.from('chatmessages') as any)
+    const { searchParams } = new URL(req.url);
+    const conversationId = searchParams.get('conversationId');
+
+    if (conversationId) {
+      const { error: msgErr } = await untypedFrom(adminClient, 'chatmessages')
+        .delete()
+        .eq('userid', user.id)
+        .eq('conversationid', conversationId);
+      if (msgErr) throw msgErr;
+
+      const { error: convErr } = await untypedFrom(adminClient, 'chatconversations')
+        .delete()
+        .eq('userid', user.id)
+        .eq('id', conversationId);
+      if (convErr) throw convErr;
+
+      return NextResponse.json({ success: true, deletedConversationId: conversationId });
+    }
+
+    const { error: msgErr } = await untypedFrom(adminClient, 'chatmessages')
       .delete()
       .eq('userid', user.id);
-    if (error) throw error;
+    if (msgErr) throw msgErr;
+
+    const { error: convErr } = await untypedFrom(adminClient, 'chatconversations')
+      .delete()
+      .eq('userid', user.id);
+    if (convErr) throw convErr;
+
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Could not delete conversation history.';

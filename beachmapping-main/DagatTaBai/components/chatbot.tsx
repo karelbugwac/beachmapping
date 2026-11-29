@@ -1,13 +1,18 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   X,
   ArrowUp,
   Trash2,
+  History,
+  SquarePen,
+  MessageSquare,
+  GripHorizontal,
+  ChevronLeft,
 } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
 import {
@@ -23,6 +28,19 @@ interface ChatMessage {
   text: string;
   timestamp: string;
 }
+
+interface ConversationSummary {
+  id: string;
+  title: string;
+  createdat: string;
+  updatedat: string;
+}
+
+type ConfirmAction =
+  | { type: 'end_chat' }
+  | { type: 'delete_all' }
+  | { type: 'delete_one'; conversationId: string; title: string }
+  | null;
 
 const LINK_TOKEN_REGEX =
   /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)|(https?:\/\/[^\s<>()]+(?:\([^\s<>()]*\)[^\s<>()]*)*)|((?<![a-zA-Z0-9:/._-])\/(?:beaches|map|weather|login|register|apply|profile|faq|contact|feedback|about|owner-requirements|community-guidelines|privacy|terms)(?:\/[a-zA-Z0-9\-_%]+)*(?:\?[^\s),.!?;:]*)?)/g;
@@ -158,7 +176,6 @@ function convertMarkdownTablesToBullets(text: string): string {
 }
 
 function renderFormattedText(text: string, isUser = false) {
-  // Convert markdown tables, headings (### Title), bullets (* or -), and backticks into clean readable text while keeping **bold** and clickable links.
   const cleaned = convertMarkdownTablesToBullets(text)
     .replace(/^#{1,6}\s+(.+)$/gm, '**$1**')
     .replace(/^[ \t]*[-*][ \t]+/gm, '• ')
@@ -177,9 +194,27 @@ function renderFormattedText(text: string, isUser = false) {
   });
 }
 
+function formatConversationDate(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  if (isToday) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
 export function AiChatWidget() {
   const pathname = usePathname();
-  const isPortal = pathname?.startsWith('/admin') || pathname?.startsWith('/owner') || pathname?.startsWith('/staff') || pathname === '/login' || pathname === '/register' || pathname === '/forgot-password' || pathname === '/reset-password';
+  const router = useRouter();
+  const isPortal =
+    pathname?.startsWith('/admin') ||
+    pathname?.startsWith('/owner') ||
+    pathname?.startsWith('/staff') ||
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password';
   const isMap = pathname === '/map' || pathname?.startsWith('/map');
 
   const [isOpen, setIsOpen] = useState(false);
@@ -188,8 +223,121 @@ export function AiChatWidget() {
   const [signedIn, setSignedIn] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
+  // Saved conversation history state
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+
+  // Draggable position offset (x, y relative to bottom-right anchor, i.e., translate / offset from bottom-right)
+  const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragStateRef = useRef<{
+    dragging: boolean;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  }>({
+    dragging: false,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+    moved: false,
+  });
+  const widgetRef = useRef<HTMLDivElement>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const historyLoadedRef = useRef(false);
+  const msgSeqRef = useRef(0);
+
+  // Clamp drag offset so widget stays inside viewport
+  const clampOffset = useCallback((nextX: number, nextY: number) => {
+    if (typeof window === 'undefined') return { x: nextX, y: nextY };
+    const el = widgetRef.current;
+    const width = el?.offsetWidth || (isOpen ? 360 : 64);
+    const height = el?.offsetHeight || (isOpen ? 520 : 64);
+    const margin = 8;
+    const minX = -(window.innerWidth - width - margin * 2);
+    const maxX = 0;
+    const minY = -(window.innerHeight - height - margin * 2);
+    const maxY = 0;
+    return {
+      x: Math.min(maxX, Math.max(minX, nextX)),
+      y: Math.min(maxY, Math.max(minY, nextY)),
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setOffset((prev) => clampOffset(prev.x, prev.y));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [clampOffset]);
+
+  // Re-clamp when opening/closing changes widget dimensions
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setOffset((prev) => clampOffset(prev.x, prev.y));
+    }, 20);
+    return () => window.clearTimeout(t);
+  }, [isOpen, clampOffset]);
+
+  const handleDragPointerDown = (e: React.PointerEvent) => {
+    // Ignore right clicks or clicks on interactive buttons inside header
+    if (e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('button, a, input')) return;
+
+    dragStateRef.current = {
+      dragging: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: offset.x,
+      originY: offset.y,
+      moved: false,
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const handleTriggerPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    dragStateRef.current = {
+      dragging: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: offset.x,
+      originY: offset.y,
+      moved: false,
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const handleDragPointerMove = (e: React.PointerEvent) => {
+    if (!dragStateRef.current.dragging) return;
+    const dx = e.clientX - dragStateRef.current.startX;
+    const dy = e.clientY - dragStateRef.current.startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      dragStateRef.current.moved = true;
+    }
+    setOffset(clampOffset(dragStateRef.current.originX + dx, dragStateRef.current.originY + dy));
+  };
+
+  const handleDragPointerUp = (e: React.PointerEvent, isTrigger = false) => {
+    if (!dragStateRef.current.dragging) return;
+    const wasMoved = dragStateRef.current.moved;
+    dragStateRef.current.dragging = false;
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch {}
+    if (isTrigger && !wasMoved) {
+      setIsOpen(true);
+    }
+  };
 
   // Check auth session on mount and listen to auth events
   useEffect(() => {
@@ -207,38 +355,55 @@ export function AiChatWidget() {
     return () => window.removeEventListener('dtb_login_completed', checkAuth);
   }, []);
 
-  // Lazy-load history only when the chat widget is actually opened
-  useEffect(() => {
-    if (isPortal || isMap || !isOpen || historyLoadedRef.current) return;
-    historyLoadedRef.current = true;
-    fetch('/api/assistant/history', { cache: 'no-store' })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Could not load chat history.');
-        setSignedIn(Boolean(data.signedIn));
-        if (Array.isArray(data.messages) && data.messages.length) {
-          setMessages(data.messages.map((message: { id: string; role: 'user' | 'assistant'; content: string; createdat: string }) => ({
+  const loadConversationHistory = useCallback(async (conversationId?: string | null) => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const url = conversationId
+        ? `/api/assistant/history?conversationId=${encodeURIComponent(conversationId)}`
+        : '/api/assistant/history';
+      const response = await fetch(url, { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not load chat history.');
+      setSignedIn(Boolean(data.signedIn));
+      setConversations(Array.isArray(data.conversations) ? data.conversations : []);
+      setActiveConversationId(data.activeConversationId || null);
+      if (Array.isArray(data.messages)) {
+        setMessages(
+          data.messages.map((message: { id: string; role: 'user' | 'assistant'; content: string; createdat: string }) => ({
             id: message.id,
             sender: message.role,
             text: message.content,
             timestamp: new Date(message.createdat).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          })));
-        }
-      })
-      .catch(() => {
-        historyLoadedRef.current = false;
-      });
-  }, [isPortal, isOpen]);
+          }))
+        );
+      } else {
+        setMessages([]);
+      }
+    } catch (err: unknown) {
+      setHistoryError(err instanceof Error ? err.message : 'Could not load chat history.');
+      historyLoadedRef.current = false;
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  // Lazy-load history when widget is opened
+  useEffect(() => {
+    if (isPortal || isMap || !isOpen || historyLoadedRef.current) return;
+    historyLoadedRef.current = true;
+    void loadConversationHistory(null);
+  }, [isPortal, isMap, isOpen, loadConversationHistory]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !historyOpen) {
       scrollToBottom();
     }
-  }, [messages, isOpen, loading]);
+  }, [messages, isOpen, loading, historyOpen]);
 
   // Support opening chat from anywhere via custom event
   useEffect(() => {
@@ -254,10 +419,85 @@ export function AiChatWidget() {
     return () => window.removeEventListener('open-bai-chat', handleOpenChat);
   }, []);
 
+  const handleStartNewChat = async () => {
+    if (!signedIn) return;
+    setActionBusy(true);
+    try {
+      const response = await fetch('/api/assistant/history', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'New chat' }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not start new chat.');
+      const created: ConversationSummary | undefined = data.conversation;
+      if (created) {
+        setConversations((prev) => [created, ...prev]);
+        setActiveConversationId(created.id);
+      } else {
+        setActiveConversationId(null);
+      }
+      setMessages([]);
+      setHistoryOpen(false);
+      setConfirmAction(null);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Could not start new chat.', 'error');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleSelectConversation = async (convId: string) => {
+    setHistoryOpen(false);
+    await loadConversationHistory(convId);
+  };
+
+  const handleDeleteAllHistory = async () => {
+    setActionBusy(true);
+    try {
+      const response = await fetch('/api/assistant/history', { method: 'DELETE' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not delete history.');
+      setMessages([]);
+      setConversations([]);
+      setActiveConversationId(null);
+      setHistoryOpen(false);
+      setConfirmAction(null);
+      showToast('All chat history deleted.', 'destructive');
+    } catch (error: unknown) {
+      showToast(error instanceof Error ? error.message : 'Could not delete chat history.', 'error');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleDeleteOneConversation = async (convId: string) => {
+    setActionBusy(true);
+    try {
+      const response = await fetch(
+        `/api/assistant/history?conversationId=${encodeURIComponent(convId)}`,
+        { method: 'DELETE' }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not delete conversation.');
+      setConversations((prev) => prev.filter((c) => c.id !== convId));
+      if (activeConversationId === convId) {
+        setActiveConversationId(null);
+        setMessages([]);
+      }
+      setConfirmAction(null);
+      showToast('Conversation deleted.', 'destructive');
+    } catch (error: unknown) {
+      showToast(error instanceof Error ? error.message : 'Could not delete conversation.', 'error');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
   const submitQuestion = async (questionText: string) => {
     if (!signedIn) {
       showToast('Please sign in to chat with Bai.', 'error');
-      window.location.href = '/login';
+      router.push('/login');
       return;
     }
     if (!questionText.trim() || loading) return;
@@ -267,26 +507,31 @@ export function AiChatWidget() {
       .slice(-8)
       .map((m) => ({ role: m.sender, text: m.text }));
 
+    msgSeqRef.current += 1;
+    const userMsgId = `local-u-${msgSeqRef.current}`;
+    msgSeqRef.current += 1;
+    const assistantMsgId = `local-a-${msgSeqRef.current}`;
+    const nowLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
     const userMsg: ChatMessage = {
-      id: Date.now().toString(),
+      id: userMsgId,
       sender: 'user',
       text: questionText.trim(),
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: nowLabel,
     };
 
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setLoading(true);
+    setHistoryOpen(false);
 
-    // Create placeholder for streaming response
-    const assistantMsgId = (Date.now() + 1).toString();
     setMessages((prev) => [
       ...prev,
       {
         id: assistantMsgId,
         sender: 'assistant',
         text: '',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: nowLabel,
       },
     ]);
 
@@ -296,9 +541,15 @@ export function AiChatWidget() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: userMsg.text,
+          conversationId: activeConversationId,
           history: recentHistory,
         }),
       });
+
+      const serverConvId = res.headers.get('X-Conversation-Id');
+      if (serverConvId && serverConvId !== activeConversationId) {
+        setActiveConversationId(serverConvId);
+      }
 
       if (res.status === 429) {
         const rateLimitMsg =
@@ -315,10 +566,9 @@ export function AiChatWidget() {
         throw new Error(errorText || 'Assistant request failed.');
       }
 
-      // Handle streaming response
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
-      let accumulatedText = '';
+      const chunks: string[] = [];
 
       if (reader) {
         while (true) {
@@ -326,29 +576,36 @@ export function AiChatWidget() {
           if (done) break;
 
           const chunk = decoder.decode(value, { stream: true });
-          accumulatedText += chunk;
+          chunks.push(chunk);
+          const nextText = chunks.join('');
 
           setMessages((prev) =>
             prev.map((msg) =>
-              msg.id === assistantMsgId
-                ? { ...msg, text: accumulatedText }
-                : msg
+              msg.id === assistantMsgId ? { ...msg, text: nextText } : msg
             )
           );
         }
       }
+
+      // Refresh conversation list metadata (title & updatedat order) silently
+      fetch('/api/assistant/history', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && Array.isArray(d.conversations)) {
+            setConversations(d.conversations);
+            if (!activeConversationId && serverConvId) {
+              setActiveConversationId(serverConvId);
+            }
+          }
+        })
+        .catch(() => {});
     } catch {
       const localFallback =
         matchBaiInstantAnswer(userMsg.text, null, recentHistory) ||
         getBaiApologyFallback(userMsg.text, null);
       setMessages((prev) =>
         prev.map((msg) =>
-          msg.id === assistantMsgId
-            ? {
-                ...msg,
-                text: localFallback,
-              }
-            : msg
+          msg.id === assistantMsgId ? { ...msg, text: localFallback } : msg
         )
       );
     } finally {
@@ -361,35 +618,19 @@ export function AiChatWidget() {
     await submitQuestion(input);
   };
 
-  const handleClearHistory = async () => {
-    try {
-      const response = await fetch('/api/assistant/history', { method: 'DELETE' });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not delete history.');
-      setMessages([]);
-      showToast('Chat history deleted.', 'destructive');
-    } catch (error: unknown) {
-      showToast(error instanceof Error ? error.message : 'Could not delete chat history.', 'error');
-    }
-  };
-
   if (isPortal || isMap) return null;
 
-  // Filter messages so that empty assistant placeholders don't show an empty chat bubble
   const visibleMessages = messages.filter(
     (msg) => msg.sender === 'user' || (msg.sender === 'assistant' && msg.text.trim().length > 0)
   );
   const hasUserMessages = visibleMessages.some((msg) => msg.sender === 'user');
-  const hasWelcomeMessage = messages.some((msg) => msg.id === 'welcome-1');
 
-  // Check if AI is thinking before first text chunk arrives
   const isThinking =
     loading &&
     (!messages.length ||
       messages[messages.length - 1].sender === 'user' ||
       !messages[messages.length - 1].text.trim());
 
-  // Compute contextual follow-up / branch questions after the latest assistant response
   let branchQuestions: { label: string; question: string }[] = [];
   if (!loading && visibleMessages.length >= 2) {
     const lastMsg = visibleMessages[visibleMessages.length - 1];
@@ -400,283 +641,522 @@ export function AiChatWidget() {
   }
 
   return (
-    <div className="fixed z-[60] bottom-2 right-2 sm:bottom-4 sm:right-4 transition-all duration-300">
-      {/* Minimized Floating Trigger Button with live beacon */}
+    <div
+      ref={widgetRef}
+      style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
+      className="fixed z-[60] bottom-3 right-3 sm:bottom-5 sm:right-5"
+    >
+      {/* ── DRAGGABLE FLOATING TRIGGER BUTTON ── */}
       {!isOpen && (
-        <div className="relative group">
+        <div
+          onPointerDown={handleTriggerPointerDown}
+          onPointerMove={handleDragPointerMove}
+          onPointerUp={(e) => handleDragPointerUp(e, true)}
+          title="Drag to move or tap to chat with Bai"
+          className="relative group touch-none cursor-grab active:cursor-grabbing select-none"
+        >
           <button
             type="button"
-            onClick={() => setIsOpen(true)}
-            className="group relative w-12 h-12 sm:w-16 sm:h-16 bg-transparent border-0 p-0 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 shadow-none cursor-pointer transition-transform duration-300 hover:scale-105 active:scale-95 animate-float-slow select-none flex items-center justify-center"
-            aria-label="Open Bai AI Guide"
+            className="group relative w-14 h-14 sm:w-16 sm:h-16 bg-transparent border-0 p-0 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 shadow-none pointer-events-none transition-transform duration-300 group-hover:scale-105 animate-float-slow flex items-center justify-center"
+            aria-label="Open Bai AI Guide (drag to move)"
           >
             <Image
               src="/images/bai.png"
-              alt="Bai AI Guide - Click to chat"
+              alt="Bai AI Guide"
               width={64}
               height={64}
-              className="w-12 h-12 sm:w-16 sm:h-16 object-contain drop-shadow-[0_4px_12px_rgba(31,63,116,0.25)] dark:drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)] group-hover:drop-shadow-[0_8px_18px_rgba(31,63,116,0.35)] transition-all duration-300 pointer-events-none"
+              className="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-[0_6px_14px_rgba(31,63,116,0.3)] dark:drop-shadow-[0_6px_16px_rgba(0,0,0,0.55)]"
             />
-            {/* Live emerald beacon indicator */}
-            <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 flex h-2.5 sm:h-3 w-2.5 sm:w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 sm:h-3 w-2.5 sm:w-3 bg-emerald-500 ring-2 ring-white dark:ring-black"></span>
+            <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 ring-2 ring-white dark:ring-black" />
             </span>
           </button>
         </div>
       )}
 
-      {/* Minimized & Responsive conversation panel (Fits mobile & desktop elegantly) */}
+      {/* ── ENHANCED MOVABLE CHAT PANEL ── */}
       {isOpen && (
         <section
           aria-label="Chat with Bai"
-          className="flex h-[min(520px,calc(100dvh-5rem))] max-h-[calc(100dvh-4rem)] w-[min(340px,calc(100vw-1.5rem))] sm:h-[min(520px,calc(100dvh-6rem))] sm:w-[350px] sm:max-h-[75vh] flex-col overflow-hidden border border-slate-200 bg-white font-display shadow-[0_20px_50px_-15px_rgba(15,23,42,0.4)] animate-in fade-in slide-in-from-bottom-2 duration-200 dark:border-neutral-800 dark:bg-brand-navy-900"
+          className="relative flex h-[min(550px,calc(100dvh-5rem))] max-h-[calc(100dvh-2rem)] w-[min(370px,calc(100vw-1.5rem))] sm:w-[380px] sm:max-h-[80vh] flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white font-display shadow-[0_24px_60px_-15px_rgba(15,23,42,0.45)] animate-in fade-in zoom-in-95 duration-200 dark:border-neutral-800 dark:bg-brand-navy-900"
         >
-          {/* Branded compact header - only show if signed in */}
-          {signedIn && (
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-brand-navy-500 px-3.5 py-2.5 text-white dark:bg-brand-navy-800 sm:px-4 sm:py-2.5">
-              <div className="flex min-w-0 items-center gap-2">
-                <Image
-                  src="/images/bai.png"
-                  alt="Bai"
-                  width={28}
-                  height={28}
-                  className="w-7 h-7 shrink-0 object-contain"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="font-display text-xs sm:text-sm font-bold leading-tight tracking-tight text-white">Bai</h3>
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${loading ? 'animate-ping bg-amber-300' : 'bg-emerald-400'}`}
-                      aria-label="Online"
-                    />
-                    <span className="text-[9px] sm:text-[10px] font-medium leading-tight text-brand-navy-100/90">
-                      {loading ? 'Generating answer...' : 'Local Guide'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => void handleClearHistory()}
-                  disabled={!signedIn}
-                  className="flex h-7 w-7 items-center justify-center text-brand-navy-100/80 transition-colors hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label="Delete saved chat history"
-                  title={signedIn ? 'Delete your saved chat history' : 'Sign in to save or delete history'}
-                >
-                  <Trash2 size={13} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="flex h-7 w-7 items-center justify-center text-brand-navy-100/80 transition-colors hover:bg-white/15 hover:text-white"
-                  aria-label="Close Chat"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Conversation stream */}
+          {/* Draggable Branded Header with Wavy Bottom Curve */}
           <div
-            role="log"
-            aria-live="polite"
-            aria-relevant="additions text"
-            className="flex-1 space-y-3 overflow-y-auto bg-white px-3 py-3 text-xs dark:bg-brand-navy-900 sm:px-3.5 relative"
+            onPointerDown={handleDragPointerDown}
+            onPointerMove={handleDragPointerMove}
+            onPointerUp={(e) => handleDragPointerUp(e, false)}
+            title="Drag header to move chat window"
+            className="relative shrink-0 bg-gradient-to-r from-[#1F3F74] to-[#285296] px-4 pt-3 pb-5 text-white touch-none cursor-grab active:cursor-grabbing select-none dark:from-[#0e203d] dark:to-[#16315c]"
           >
-            {/* Close button for non-signed-in users */}
-            {!signedIn && (
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
-                aria-label="Close Chat"
-              >
-                <X size={15} />
-              </button>
-            )}
-
-            {!signedIn && visibleMessages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full space-y-5 text-center px-4">
-                <Image
-                  src="/images/bai.png"
-                  alt="Bai AI Guide"
-                  width={100}
-                  height={100}
-                  className="w-24 h-24 object-contain"
-                />
-                <div className="space-y-3">
-                  <p className="text-sm font-medium text-slate-900 dark:text-white">
-                    Sign up to talk with Bai
-                  </p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed max-w-[220px]">
-                    Get answers about beaches, directions, and local tips
-                  </p>
-                  <Link
-                    href="/register"
-                    className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs font-medium shadow-md transition-all hover:scale-105 cursor-pointer"
-                  >
-                    Sign Up
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              visibleMessages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex min-w-0 items-end gap-1.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  {msg.sender === 'assistant' && (
-                    <Image
-                      src="/images/bai.png"
-                      alt=""
-                      width={24}
-                      height={24}
-                      className="mb-4 w-6 h-6 shrink-0 object-contain"
-                    />
-                  )}
-                  <div
-                    className={`max-w-[85%] min-w-0 space-y-1 px-3 py-2 shadow-2xs sm:max-w-[82%] ${
-                      msg.sender === 'user'
-                        ? 'border border-brand-navy-700 bg-brand-navy-500 text-white dark:bg-brand-navy-500'
-                        : 'border border-slate-200 bg-white text-slate-800 dark:border-slate-800 dark:bg-brand-navy-800 dark:text-slate-100'
-                    }`}
-                  >
-                    <p className="break-words whitespace-pre-line leading-relaxed [overflow-wrap:anywhere] text-[11px] sm:text-xs">
-                      {renderFormattedText(msg.text, msg.sender === 'user')}
-                    </p>
-                    <span
-                      className={`block text-right text-[9px] font-medium ${
-                        msg.sender === 'user' ? 'text-brand-navy-200/80' : 'text-slate-400 dark:text-slate-500'
-                      }`}
-                    >
-                      {msg.timestamp}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-
-            {signedIn && !hasUserMessages && !loading && (
-              <div className="ml-7 space-y-4 pt-4">
-                {/* Welcome Message */}
-                <div className="flex items-end gap-1.5">
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="relative shrink-0">
                   <Image
                     src="/images/bai.png"
                     alt="Bai"
-                    width={24}
-                    height={24}
-                    className="mb-4 w-6 h-6 shrink-0 object-contain"
+                    width={36}
+                    height={36}
+                    className="w-9 h-9 object-contain"
                   />
-                  <div className="max-w-[85%] border border-slate-200 bg-white text-slate-800 dark:border-slate-800 dark:bg-brand-navy-800 dark:text-slate-100 px-3 py-2 shadow-2xs">
-                    <p className="text-[11px] sm:text-xs leading-relaxed">
-                      <span className="font-bold">Kumusta!</span> I'm Bai, your Catmon Coast guide. Ask me anything about beaches, directions, or local tips.
-                    </p>
-                  </div>
+                  <span
+                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#1F3F74] ${
+                      loading ? 'animate-ping bg-amber-300' : 'bg-emerald-400'
+                    }`}
+                  />
                 </div>
-
-                {/* Quick Questions */}
-                <div>
-                  <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-2">Quick questions</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {BAI_SUGGESTED_QUESTIONS.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => void submitQuestion(item.question)}
-                        className="border border-slate-200 bg-white px-3 py-2 text-[10px] sm:text-xs font-medium text-brand-navy-500 rounded-full transition-colors hover:border-brand-navy-500/40 hover:bg-brand-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-slate-700 dark:bg-brand-navy-800 dark:text-brand-navy-200 dark:hover:bg-brand-navy-800 dark:focus-visible:ring-brand-teal-400"
-                      >
-                        {item.label}
-                      </button>
-                    ))}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-display text-sm font-bold leading-tight text-white">Bai</h3>
+                    <GripHorizontal className="w-3.5 h-3.5 text-white/50" />
                   </div>
+                  {loading && (
+                    <p className="text-[10px] font-medium text-sky-100/90 truncate">Thinking...</p>
+                  )}
                 </div>
               </div>
-            )}
 
-            {/* Contextual Follow-Up / Branch Questions right below the latest answer */}
-            {branchQuestions.length > 0 && (
-              <div className="ml-7 space-y-1.5 pt-0.5">
-                <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                  Keep exploring
-                </span>
-                <div className="flex flex-wrap gap-1">
-                  {branchQuestions.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => void submitQuestion(item.question)}
-                      className="border border-brand-navy-200/80 bg-brand-navy-50/80 px-2.5 py-1 text-[10px] font-medium text-brand-navy-500 transition-colors hover:bg-brand-navy-500 hover:text-white dark:border-brand-navy-900/60 dark:bg-brand-navy-800 dark:text-brand-navy-200 dark:hover:bg-brand-navy-500 dark:hover:text-white"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
+              <div className="flex shrink-0 items-center gap-1">
+              {signedIn && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistoryOpen((prev) => !prev);
+                      if (!historyOpen) void loadConversationHistory(activeConversationId);
+                    }}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                      historyOpen ? 'bg-white/25 text-white' : 'text-white/80 hover:bg-white/15 hover:text-white'
+                    }`}
+                    aria-label="Chat history"
+                    title="Chat history"
+                  >
+                    <History size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (hasUserMessages) {
+                        setConfirmAction({ type: 'end_chat' });
+                      } else {
+                        void handleStartNewChat();
+                      }
+                    }}
+                    disabled={loading}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white disabled:opacity-40 cursor-pointer"
+                    aria-label="End chat and start new chat"
+                    title="New chat"
+                  >
+                    <SquarePen size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAction({ type: 'delete_all' })}
+                    disabled={loading || (!conversations.length && !hasUserMessages)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-rose-500/80 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                    aria-label="Delete all saved chat history"
+                    title="Delete all chat history"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white cursor-pointer"
+                aria-label="Close Chat"
+              >
+                <X size={16} />
+              </button>
               </div>
-            )}
+            </div>
 
-            {isThinking && (
-              <div className="flex items-end gap-1.5 justify-start" aria-label="Bai is generating an answer">
-                <Image
-                  src="/images/bai.png"
-                  alt=""
-                  width={24}
-                  height={24}
-                  className="mb-1 h-6 w-6 shrink-0 object-contain"
-                />
-                <div className="inline-flex flex-col gap-1 border border-slate-200 bg-white px-3.5 py-2.5 shadow-2xs dark:border-slate-800 dark:bg-brand-navy-800">
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand-navy-500 dark:bg-brand-teal-400" />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand-navy-500 [animation-delay:0.2s] dark:bg-brand-teal-400" />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand-navy-500 [animation-delay:0.4s] dark:bg-brand-teal-400" />
-                    </div>
-                    <span className="text-[11px] font-semibold text-brand-navy-500 dark:text-blue-200">
-                      Generating an answer...
-                    </span>
-                  </div>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    It may take a minute or two to respond.
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
+            {/* Wavy bottom curve */}
+            <svg
+              viewBox="0 0 400 24"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute bottom-0 left-0 right-0 h-3.5 w-full"
+              aria-hidden="true"
+            >
+              <path
+                d="M0,12 Q100,26 200,12 T400,12 L400,24 L0,24 Z"
+                className="fill-[#E0F2FE] dark:fill-[#0B192C]"
+                opacity="0.35"
+              />
+              <path
+                d="M0,16 Q100,2 200,16 T400,14 L400,24 L0,24 Z"
+                className="fill-white/95 dark:fill-brand-navy-900"
+              />
+            </svg>
           </div>
 
-          {/* Compact docked message composer */}
-          {signedIn && (
-            <form
-              onSubmit={handleSend}
-              className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white p-2.5 dark:border-neutral-800 dark:bg-[#0c1424] sm:p-3"
-            >
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  disabled={loading}
-                  placeholder={loading ? 'Generating answer, please wait...' : 'Ask Bai anything...'}
-                  aria-label="Message Bai"
-                  className="w-full border border-slate-200 bg-white rounded-full px-4 py-2.5 pr-12 text-xs text-slate-900 transition focus:border-[#1F3F74] focus:outline-none focus:ring-2 focus:ring-[#1F3F74]/15 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-800 dark:bg-[#132035] dark:text-slate-100 dark:focus:border-[#4987BA] dark:focus:ring-[#4987BA]/20"
-                />
+          {/* ── CHAT HISTORY DRAWER VIEW ── */}
+          {historyOpen && signedIn ? (
+            <div className="flex-1 flex flex-col overflow-hidden bg-slate-50 dark:bg-brand-navy-900">
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 flex items-center justify-between gap-2">
                 <button
-                  type="submit"
-                  disabled={loading || !input.trim()}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center bg-[#F4BF3E] text-black rounded-full shadow-md transition hover:bg-[#e2af35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4BF3E] focus-visible:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-offset-[#0c1424]"
-                  aria-label="Send message"
+                  type="button"
+                  onClick={() => setHistoryOpen(false)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3F74] dark:text-sky-300 hover:underline cursor-pointer"
                 >
-                  <ArrowUp size={12} />
+                  <ChevronLeft size={14} />
+                  <span>Back to chat</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (hasUserMessages) {
+                      setConfirmAction({ type: 'end_chat' });
+                    } else {
+                      void handleStartNewChat();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F4BF3E] hover:bg-[#eab12a] text-black text-xs font-semibold shadow-2xs cursor-pointer"
+                >
+                  <SquarePen size={12} />
+                  <span>New chat</span>
                 </button>
               </div>
-            </form>
+
+              <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+                {historyLoading ? (
+                  <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+                    <div className="w-6 h-6 border-2 border-[#1F3F74] border-t-transparent rounded-full animate-spin" />
+                    <span>Loading your conversations...</span>
+                  </div>
+                ) : historyError ? (
+                  <div className="py-10 px-4 text-center space-y-2">
+                    <p className="text-xs text-rose-600 dark:text-rose-400">{historyError}</p>
+                    <button
+                      type="button"
+                      onClick={() => void loadConversationHistory(activeConversationId)}
+                      className="px-4 py-1.5 rounded-full bg-[#1F3F74] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : conversations.length === 0 ? (
+                  <div className="py-12 px-4 text-center space-y-2">
+                    <MessageSquare className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+                    <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      No saved conversations yet
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      Ask Bai a question to start your first saved chat.
+                    </p>
+                  </div>
+                ) : (
+                  conversations.map((conv) => {
+                    const isActive = conv.id === activeConversationId;
+                    return (
+                      <div
+                        key={conv.id}
+                        className={`group flex items-center gap-2 rounded-2xl border px-3 py-2.5 transition-all ${
+                          isActive
+                            ? 'bg-[#1F3F74]/10 border-[#1F3F74]/30 dark:bg-sky-900/30 dark:border-sky-700'
+                            : 'bg-white border-slate-200/80 hover:border-[#1F3F74]/30 dark:bg-neutral-950 dark:border-neutral-800'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => void handleSelectConversation(conv.id)}
+                          className="flex-1 min-w-0 text-left cursor-pointer"
+                        >
+                          <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                            {conv.title || 'Previous chat'}
+                          </p>
+                          <p className="text-[10px] text-slate-400 mt-0.5">
+                            {formatConversationDate(conv.updatedat || conv.createdat)}
+                          </p>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmAction({
+                              type: 'delete_one',
+                              conversationId: conv.id,
+                              title: conv.title || 'this chat',
+                            })
+                          }
+                          className="p-1.5 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                          aria-label={`Delete ${conv.title}`}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {conversations.length > 0 && (
+                <div className="p-3 border-t border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAction({ type: 'delete_all' })}
+                    className="w-full py-2 rounded-full border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Delete all history
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              {/* ── CONVERSATION STREAM ── */}
+              <div className="relative flex-1 overflow-hidden bg-slate-50/70 dark:bg-brand-navy-900">
+                <div
+                  role="log"
+                  aria-live="polite"
+                  aria-relevant="additions text"
+                  className="relative z-10 h-full space-y-3 overflow-y-auto px-3.5 py-3.5 text-xs"
+                >
+                {!signedIn && visibleMessages.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full space-y-5 text-center px-4">
+                    <Image
+                      src="/images/bai.png"
+                      alt="Bai AI Guide"
+                      width={96}
+                      height={96}
+                      className="w-24 h-24 object-contain"
+                    />
+                    <div className="space-y-3">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        Sign in to talk with Bai
+                      </p>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed max-w-[230px]">
+                        Get answers about beaches, directions, and local tips, with your chats saved automatically.
+                      </p>
+                      <Link
+                        href="/login"
+                        className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs font-semibold shadow-md transition-all hover:scale-105 cursor-pointer"
+                      >
+                        Sign In
+                      </Link>
+                    </div>
+                  </div>
+                ) : historyLoading && visibleMessages.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+                    <div className="w-6 h-6 border-2 border-[#1F3F74] border-t-transparent rounded-full animate-spin" />
+                    <span>Loading messages...</span>
+                  </div>
+                ) : (
+                  visibleMessages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex min-w-0 items-end gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      {msg.sender === 'assistant' && (
+                        <Image
+                          src="/images/bai.png"
+                          alt=""
+                          width={36}
+                          height={36}
+                          className="mb-3 w-9 h-9 shrink-0 object-contain drop-shadow-xs"
+                        />
+                      )}
+                      <div
+                        className={`max-w-[84%] min-w-0 space-y-1 px-3.5 py-2.5 shadow-2xs ${
+                          msg.sender === 'user'
+                            ? 'rounded-2xl rounded-br-sm bg-[#1F3F74] text-white'
+                            : 'rounded-2xl rounded-bl-sm border border-slate-200/90 bg-white text-slate-800 dark:border-slate-800 dark:bg-brand-navy-800 dark:text-slate-100'
+                        }`}
+                      >
+                        <p className="break-words whitespace-pre-line leading-relaxed [overflow-wrap:anywhere] text-xs">
+                          {renderFormattedText(msg.text, msg.sender === 'user')}
+                        </p>
+                        <span
+                          className={`block text-right text-[9px] font-medium ${
+                            msg.sender === 'user' ? 'text-blue-100/80' : 'text-slate-400 dark:text-slate-500'
+                          }`}
+                        >
+                          {msg.timestamp}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                {signedIn && !hasUserMessages && !loading && !historyLoading && (
+                  <div className="space-y-4 pt-2">
+                    <div className="flex items-end gap-2">
+                      <Image
+                        src="/images/bai.png"
+                        alt="Bai"
+                        width={40}
+                        height={40}
+                        className="mb-1 w-10 h-10 shrink-0 object-contain drop-shadow-xs"
+                      />
+                      <div className="max-w-[84%] rounded-2xl rounded-bl-sm border border-slate-200/90 bg-white/95 text-slate-800 dark:border-slate-800 dark:bg-brand-navy-800/95 dark:text-slate-100 px-3.5 py-2.5 shadow-xs backdrop-blur-xs">
+                        <p className="text-xs leading-relaxed">
+                          <span className="font-bold">Kumusta!</span> Ako si Bai, your guide. Ask me anything about beaches, directions, or local tips.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pl-12">
+                      <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                        Quick questions
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {BAI_SUGGESTED_QUESTIONS.map((item) => (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={() => void submitQuestion(item.question)}
+                            className="border border-slate-200 bg-white px-3 py-2 text-[11px] font-medium text-[#1F3F74] rounded-full transition-colors hover:border-[#F4BF3E] hover:bg-[#FFF9E6] dark:border-slate-700 dark:bg-brand-navy-800 dark:text-slate-200 dark:hover:bg-brand-navy-700 cursor-pointer"
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {branchQuestions.length > 0 && (
+                  <div className="pl-8 space-y-1.5 pt-1">
+                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                      Keep exploring
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {branchQuestions.map((item) => (
+                        <button
+                          key={item.label}
+                          type="button"
+                          disabled={loading}
+                          onClick={() => void submitQuestion(item.question)}
+                          className="rounded-full border border-[#1F3F74]/20 bg-white px-3 py-1 text-[10px] font-medium text-[#1F3F74] transition-colors hover:bg-[#1F3F74] hover:text-white dark:border-slate-700 dark:bg-brand-navy-800 dark:text-slate-200 cursor-pointer"
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {isThinking && (
+                  <div className="flex items-end gap-2 justify-start" aria-label="Bai is generating an answer">
+                    <Image
+                      src="/images/bai.png"
+                      alt=""
+                      width={36}
+                      height={36}
+                      className="mb-1 h-9 w-9 shrink-0 object-contain"
+                    />
+                    <div className="inline-flex flex-col gap-1 rounded-2xl rounded-bl-sm border border-slate-200 bg-white/95 px-3.5 py-2.5 shadow-2xs dark:border-slate-800 dark:bg-brand-navy-800/95">
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
+                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1F3F74] dark:bg-sky-400" />
+                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1F3F74] [animation-delay:0.2s] dark:bg-sky-400" />
+                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1F3F74] [animation-delay:0.4s] dark:bg-sky-400" />
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#1F3F74] dark:text-blue-200">
+                          Thinking...
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div ref={messagesEndRef} />
+                </div>
+              </div>
+
+              {/* Message Composer — Single Clean Pill Border (no double outline) */}
+              {signedIn && (
+                <form
+                  onSubmit={handleSend}
+                  className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white p-3 dark:border-neutral-800 dark:bg-[#0c1424]"
+                >
+                  <div className="relative flex flex-1 items-center rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 transition-colors focus-within:border-[#1F3F74] focus-within:bg-white dark:border-slate-800 dark:bg-[#132035] dark:focus-within:border-[#4987BA]">
+                    <input
+                      type="text"
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      disabled={loading}
+                      placeholder={loading ? 'Bai is replying...' : 'Ask Bai anything...'}
+                      aria-label="Message Bai"
+                      style={{ outline: 'none', boxShadow: 'none' }}
+                      className="w-full bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 py-1.5 pr-9 text-xs text-slate-900 placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-100"
+                    />
+                    <button
+                      type="submit"
+                      disabled={loading || !input.trim()}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center bg-[#F4BF3E] text-black rounded-full shadow-sm transition hover:bg-[#e2af35] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                      aria-label="Send message"
+                    >
+                      <ArrowUp size={14} />
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
           )}
 
+          {/* ── CONFIRMATION POPUP MODAL (No icon, centered text & buttons) ── */}
+          {confirmAction && (
+            <div
+              className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4 animate-in fade-in duration-150"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div className="w-full max-w-[300px] rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-5 shadow-2xl text-center space-y-4">
+                <div className="space-y-1.5">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {confirmAction.type === 'end_chat'
+                      ? 'End current chat?'
+                      : confirmAction.type === 'delete_one'
+                        ? 'Delete this chat?'
+                        : 'Delete all chat history?'}
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {confirmAction.type === 'end_chat'
+                      ? 'Your current messages stay saved in History, and you will start a fresh chat.'
+                      : confirmAction.type === 'delete_one'
+                        ? `This will permanently delete "${confirmAction.title}".`
+                        : 'This will permanently delete all your saved conversations. You cannot undo this.'}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => setConfirmAction(null)}
+                    className="px-4 py-2 rounded-full border border-slate-200 dark:border-neutral-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-neutral-800 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => {
+                      if (confirmAction.type === 'end_chat') {
+                        void handleStartNewChat();
+                      } else if (confirmAction.type === 'delete_one') {
+                        void handleDeleteOneConversation(confirmAction.conversationId);
+                      } else {
+                        void handleDeleteAllHistory();
+                      }
+                    }}
+                    className={`px-4 py-2 rounded-full text-xs font-semibold text-white cursor-pointer disabled:opacity-50 ${
+                      confirmAction.type === 'end_chat'
+                        ? 'bg-[#1F3F74] hover:bg-[#17315c]'
+                        : 'bg-rose-600 hover:bg-rose-700'
+                    }`}
+                  >
+                    {actionBusy
+                      ? 'Please wait...'
+                      : confirmAction.type === 'end_chat'
+                        ? 'Start New Chat'
+                        : 'Delete'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
     </div>

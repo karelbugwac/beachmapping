@@ -21,6 +21,7 @@ import {
   CircleAlert,
   ChevronUp,
   ChevronRight,
+  ChevronLeft,
   MonitorSmartphone,
   MapPin,
 } from 'lucide-react';
@@ -56,7 +57,7 @@ export function Navbar() {
     pathname === '/forgot-password' ||
     pathname === '/reset-password';
 
-  const hasTransparentHero = pathname === '/' || pathname === '/home';
+  const hasTransparentHero = pathname === '/';
   const isHomePage = pathname === '/home';
   const isTransparent = hasTransparentHero && !isScrolled;
 
@@ -101,10 +102,8 @@ export function Navbar() {
     { id: 'map-interactive', label: 'Interactive Map', shortLabel: 'Map', href: '/map' },
   ];
 
-  // Only /home hides info links — landing page and other pages show them
   // Simplified nav pages show: Home, My application (if user), Weather, Map
-  const isHomeNav = pathname === '/home';
-  const visibleInfoLinks = isHomeNav ? [] : isSimplifiedNav ? mapLinks : infoLinks;
+  const visibleInfoLinks = isSimplifiedNav ? mapLinks : infoLinks;
 
   // Desktop navigation links with strictly unique IDs
   const desktopLinks = [
@@ -311,9 +310,9 @@ export function Navbar() {
 
   if (isDedicatedPortal) return null;
 
-  // On hero pages at top: nav links are hidden to keep the transparent video hero serene and clean.
-  // On scroll (or on non-hero pages): nav links smoothly appear!
-  const showDesktopLinks = !hasTransparentHero || isScrolled;
+  // On /home: sticky navbar with Logo + Name on left, Notifications + Profile on right (no category links).
+  // On signed-in sub-pages: show clean Back to Home + Notifications + Profile icon.
+  const showDesktopLinks = !user && (!hasTransparentHero || isScrolled);
 
   return (
     <>
@@ -329,106 +328,119 @@ export function Navbar() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 md:h-18">
             
-            {/* ── LEFT: Logo & Brand Name (Title Case, Clean & Modern) - Only hides on /home until scrolled ── */}
-            <Link
-              href={user ? '/home' : '/'}
-              className={`group flex items-center gap-2.5 sm:gap-3 flex-shrink-0 select-none py-1 transition-all duration-300 hover:scale-[1.02] ${
-                !isHomePage || isScrolled ? 'opacity-100' : 'opacity-0 pointer-events-none'
-              }`}
-              aria-label="Dagat Ta Bai Home"
-            >
-              <div className="relative w-8 h-8 sm:w-9 sm:h-9 flex-shrink-0 transition-transform duration-300 group-hover:scale-105">
-                <Image
-                  src="/logo.png"
-                  alt="Dagat Ta Bai Logo"
-                  width={36}
-                  height={36}
-                  style={{ width: 'auto', height: 'auto' }}
-                  className={`object-contain transition-all duration-200 ${
-                    isTransparent ? 'drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]' : ''
-                  }`}
-                  priority={false}
-                />
-              </div>
-
-              {/* Luxury Geometric Resort Typography (Style of Bluewater) */}
-              <span
-                className={`font-brand font-bold text-xs sm:text-sm md:text-base tracking-[0.22em] uppercase transition-colors duration-200 inline-flex items-center translate-y-[2.5px] ${
-                  isTransparent
-                    ? 'text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]'
-                    : 'text-[#1F3F74] dark:text-white'
-                }`}
+            {/* ── LEFT: On /home or public pages Logo + Name; on signed-in subpages Back to Home ── */}
+            {user && !isHomePage ? (
+              <Link
+                href="/home"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-[#1F3F74] dark:text-white hover:bg-slate-100 dark:hover:bg-neutral-900 transition-colors"
               >
-                <span>DAGAT TA&nbsp;</span>
-                <span className="text-[#F4BF3E] dark:text-[#F4BF3E] font-bold transition-transform duration-200 group-hover:scale-105 inline-block">
-                  BAI
-                </span>
-              </span>
-            </Link>
-
-            {/* ── CENTER: Desktop Navigation Links (Appears smoothly when scrolled) ── */}
-            <nav
-              aria-label="Main Navigation"
-              className={`hidden md:flex items-center gap-1 lg:gap-1.5 transition-all duration-300 ease-out ${
-                showDesktopLinks
-                  ? 'opacity-100 translate-y-0 pointer-events-auto'
-                  : 'opacity-0 -translate-y-2 pointer-events-none'
-              }`}
-            >
-              {desktopLinks.map((link) => {
-                const isActive =
-                  pathname === link.href ||
-                  (link.href !== '/' &&
-                    pathname?.startsWith(link.href) &&
-                    !(link.href === '/apply' && pathname?.startsWith('/apply/status')));
-                return (
-                  <Link
-                    key={link.id}
-                    href={link.href}
-                    className={`relative px-3.5 py-1.5 rounded-full font-display uppercase tracking-[0.16em] text-[11px] lg:text-xs font-semibold transition-all duration-150 ${
-                      isActive
-                        ? 'text-[#1F3F74] dark:text-[#F4BF3E] font-bold'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-neutral-800/60'
+                <ChevronLeft className="w-4 h-4" />
+                <span>Back to Home</span>
+              </Link>
+            ) : (
+              <Link
+                href={user ? '/home' : '/'}
+                className="group flex items-center gap-2.5 sm:gap-3 flex-shrink-0 select-none py-1 transition-all duration-300 hover:scale-[1.02] opacity-100"
+                aria-label="Dagat Ta Bai Home"
+              >
+                <div className="relative w-8 h-8 sm:w-9 sm:h-9 flex-shrink-0 transition-transform duration-300 group-hover:scale-105">
+                  <Image
+                    src="/logo.png"
+                    alt="Dagat Ta Bai Logo"
+                    width={36}
+                    height={36}
+                    style={{ width: 'auto', height: 'auto' }}
+                    className={`object-contain transition-all duration-200 ${
+                      isTransparent ? 'drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]' : ''
                     }`}
-                  >
-                    <span>{link.label}</span>
-                    {isActive && (
-                      <span className="absolute left-3.5 right-3.5 -bottom-0.5 h-[2px] rounded-full bg-[#1F3F74] dark:bg-[#F4BF3E]" />
-                    )}
-                  </Link>
-                );
-              })}
+                    priority={false}
+                  />
+                </div>
 
-              {/* Weather Forecast in Navbar */}
-              {weather && (
-                <Link
-                  href="/weather"
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-display text-[11px] lg:text-xs font-semibold transition-all duration-150 ${
+                {/* Signature Brand Typography */}
+                <span
+                  style={{ fontFamily: 'var(--font-sig-brittany), cursive' }}
+                  className={`text-xl sm:text-2xl md:text-[26px] font-normal tracking-normal normal-case transition-colors duration-200 inline-flex items-center translate-y-[2px] ${
                     isTransparent
-                      ? 'text-white hover:bg-white/15'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-neutral-800/60'
+                      ? 'text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]'
+                      : 'text-[#1F3F74] dark:text-white'
                   }`}
                 >
-                  <span className="text-lg">
-                    {weather.condition.toLowerCase().includes('sun') || weather.condition.toLowerCase().includes('clear')
-                      ? '☀️'
-                      : weather.condition.toLowerCase().includes('cloud')
-                      ? '☁️'
-                      : weather.condition.toLowerCase().includes('rain')
-                      ? '🌧️'
-                      : '🌤️'}
+                  <span>Dagat Ta&nbsp;</span>
+                  <span className="text-[#F4BF3E] dark:text-[#F4BF3E] transition-transform duration-200 group-hover:scale-105 inline-block">
+                    Bai
                   </span>
-                  <span>{weather.temp}°C</span>
-                </Link>
-              )}
-            </nav>
+                </span>
+              </Link>
+            )}
 
-            {/* ── RIGHT: Theme Toggle (Desktop only) + CTA Button / User Profile ── */}
-            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-              {/* Theme Toggle visible only on desktop — mobile uses the sidebar toggle */}
-              <div className="hidden md:block">
-                <ThemeToggle isTransparent={isTransparent} />
-              </div>
+            {/* ── CENTER: Desktop Navigation Links (Only for non-authenticated public browsing) ── */}
+            {!user && (
+              <nav
+                aria-label="Main Navigation"
+                className={`hidden md:flex items-center gap-1 lg:gap-1.5 transition-all duration-300 ease-out ${
+                  showDesktopLinks
+                    ? 'opacity-100 translate-y-0 pointer-events-auto'
+                    : 'opacity-0 -translate-y-2 pointer-events-none'
+                }`}
+              >
+                {desktopLinks.map((link) => {
+                  const isActive =
+                    pathname === link.href ||
+                    (link.href !== '/' &&
+                      pathname?.startsWith(link.href) &&
+                      !(link.href === '/apply' && pathname?.startsWith('/apply/status')));
+                  return (
+                    <Link
+                      key={link.id}
+                      href={link.href}
+                      className={`relative px-3.5 py-1.5 rounded-full font-display uppercase tracking-[0.16em] text-[11px] lg:text-xs font-semibold transition-all duration-150 ${
+                        isActive
+                          ? 'text-[#1F3F74] dark:text-[#F4BF3E] font-bold'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-neutral-800/60'
+                      }`}
+                    >
+                      <span>{link.label}</span>
+                      {isActive && (
+                        <span className="absolute left-3.5 right-3.5 -bottom-0.5 h-[2px] rounded-full bg-[#1F3F74] dark:bg-[#F4BF3E]" />
+                      )}
+                    </Link>
+                  );
+                })}
+
+                {/* Weather Forecast in Navbar */}
+                {weather && (
+                  <Link
+                    href="/weather"
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-display text-[11px] lg:text-xs font-semibold transition-all duration-150 ${
+                      isTransparent
+                        ? 'text-white hover:bg-white/15'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-neutral-800/60'
+                    }`}
+                  >
+                    <span className="text-lg">
+                      {weather.condition.toLowerCase().includes('sun') || weather.condition.toLowerCase().includes('clear')
+                        ? '☀️'
+                        : weather.condition.toLowerCase().includes('cloud')
+                        ? '☁️'
+                        : weather.condition.toLowerCase().includes('rain')
+                        ? '🌧️'
+                        : '🌤️'}
+                    </span>
+                    <span>{weather.temp}°C</span>
+                  </Link>
+                )}
+              </nav>
+            )}
+
+            {/* ── RIGHT: Notifications + Profile Icon (and Theme Toggle / Sign Up for public) ── */}
+            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 pointer-events-auto">
+              {/* Theme Toggle visible only on non-/home desktop */}
+              {!isHomePage && (
+                <div className="hidden md:block">
+                  <ThemeToggle isTransparent={isTransparent} />
+                </div>
+              )}
 
               {user ? (
                 <div className="flex items-center gap-2 sm:gap-2.5">
@@ -449,7 +461,7 @@ export function Navbar() {
                           ? 'text-white hover:bg-white/15 drop-shadow-sm'
                           : pathname === '/notifications'
                             ? 'text-[#1F3F74] dark:text-[#5B9BD5]'
-                            : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-neutral-800'
+                            : 'text-[#122B48] dark:text-slate-200 hover:bg-white/80 dark:hover:bg-neutral-800'
                       }`}
                     >
                       <Bell className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
@@ -562,20 +574,22 @@ export function Navbar() {
                     </div>
                   </Link>
 
-                  {/* Sign Out Button (Desktop) */}
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    className={`hidden sm:inline-flex p-2 rounded-full transition-colors cursor-pointer ${
-                      isTransparent
-                        ? 'text-white/80 hover:text-rose-300 hover:bg-white/15'
-                        : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                    }`}
-                    title="Sign Out"
-                    aria-label="Sign Out"
-                  >
-                    <LogOut className="w-4 h-4" />
-                  </button>
+                  {/* Sign Out Button (Hidden on /home where only Notifications + Profile remain) */}
+                  {!isHomePage && (
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className={`hidden sm:inline-flex p-2 rounded-full transition-colors cursor-pointer ${
+                        isTransparent
+                          ? 'text-white/80 hover:text-rose-300 hover:bg-white/15'
+                          : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                      }`}
+                      title="Sign Out"
+                      aria-label="Sign Out"
+                    >
+                      <LogOut className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               ) : (
                 /* Public / Visitor: Sign Up Button (Yellow with black text, not bold) */
@@ -587,19 +601,21 @@ export function Navbar() {
                 </Link>
               )}
 
-              {/* Mobile Menu Hamburger Toggle (Visible ONLY on mobile devices) */}
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className={`md:hidden p-2 rounded-xl transition-all duration-200 cursor-pointer ${
-                  isTransparent
-                    ? 'text-white hover:bg-white/15'
-                    : 'text-slate-800 dark:text-neutral-100 hover:bg-white dark:hover:bg-neutral-800'
-                }`}
-                aria-label="Open Mobile Menu"
-              >
-                <Menu className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
-              </button>
+              {/* Mobile Menu Hamburger Toggle (Only for public/non-authenticated browsing; /home & sub-pages use Notifications + Profile / Back to Home) */}
+              {!user && (
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  className={`md:hidden p-2 rounded-xl transition-all duration-200 cursor-pointer ${
+                    isTransparent
+                      ? 'text-white hover:bg-white/15'
+                      : 'text-slate-800 dark:text-neutral-100 hover:bg-white dark:hover:bg-neutral-800'
+                  }`}
+                  aria-label="Open Mobile Menu"
+                >
+                  <Menu className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -639,10 +655,13 @@ export function Navbar() {
                     className="object-contain"
                   />
                 </div>
-                <span className="font-brand font-bold text-xs sm:text-sm tracking-[0.22em] uppercase text-[#1F3F74] dark:text-white inline-flex items-center translate-y-[2px]">
-                  <span>DAGAT TA&nbsp;</span>
-                  <span className="text-[#F4BF3E] font-bold">
-                    BAI
+                <span
+                  style={{ fontFamily: 'var(--font-sig-brittany), cursive' }}
+                  className="text-xl sm:text-2xl font-normal tracking-normal normal-case text-[#1F3F74] dark:text-white inline-flex items-center translate-y-[2px]"
+                >
+                  <span>Dagat Ta&nbsp;</span>
+                  <span className="text-[#F4BF3E]">
+                    Bai
                   </span>
                 </span>
               </Link>

@@ -3,10 +3,46 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { X, ExternalLink, ArrowRight, Star, Map, Waves, Bot, Sparkles, Wind, Thermometer, Compass, CheckCircle2, MapPin, ChevronDown } from 'lucide-react';
+import { X, ExternalLink, ArrowRight, Star, ChevronDown } from 'lucide-react';
 import { ScrollReveal } from '@/components/ui/scroll-reveal';
 import { useRealtimeSync } from '@/lib/realtime-sync';
+import type { BeachRecord } from '@/lib/db/beaches';
+import type { WeatherData } from '@/lib/services/weather';
+import type { TideExtreme } from '@/lib/services/tideinterpolation';
+import { WeatherIcon } from '@/components/weathericon';
+import TideCard from '@/components/tidecard';
+
+const LandingMapPreview = dynamic(
+  () => import('@/components/map/map').then((mod) => mod.MapView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full flex items-center justify-center bg-sky-50 dark:bg-neutral-900 text-xs text-slate-400">
+        Loading map preview...
+      </div>
+    ),
+  }
+);
+
+const PREVIEW_AI_CONVERSATIONS = [
+  {
+    chip: 'Nearest beach?',
+    q: 'Asa ang pinakaduol nga beach sa Binongkalan?',
+    a: 'Duol ra kaayo ang Rañola Beach ug LiteBay Resort gikan sa highway! Pwede ka maka-check sa pins sa mapa para sa saktong entrance.',
+  },
+  {
+    chip: 'Entrance fees?',
+    q: 'Pila ang entrance fees ug cottages?',
+    a: 'Barato ra! Kasagaran ₱20–₱50 ang entrance ug ₱300–₱2,500 ang cottages depende sa resort ug gidak-on.',
+  },
+  {
+    chip: 'Best time to swim?',
+    q: 'Unsay nindot nga oras maligo karon?',
+    a: 'Nindot maligo kon High Tide (Taob) o sayo sa buntag (7–10 AM) kay tin-aw ang tubig ug dili pa init kaayo.',
+  },
+];
 
 /* ================================================================
    BEACH DATA WITH AUTHENTIC "ABOUT" CONTENT
@@ -138,87 +174,36 @@ function formatRole(role: string | undefined): string {
 }
 
 /* ================================================================
-   INTERACTIVE SHOWCASE CONSTANTS FOR "WHAT TO EXPECT"
-   ================================================================ */
-interface ShowcaseResortInfo {
-  name: string;
-  image: string;
-  distance: string;
-  entrance: string;
-  cottages: string;
-  tag: string;
-  depth: string;
-  slug: string;
-}
-
-const SHOWCASE_RESORTS: Record<'ranola' | 'litebay' | 'majestique' | 'hinagdan', ShowcaseResortInfo> = {
-  ranola: {
-    name: 'Rañola Beach',
-    image: '/ranola.jpg',
-    distance: '8.4 km from town',
-    entrance: '₱20 - ₱50',
-    cottages: '₱300 - ₱1,500',
-    tag: 'Family Safe • Pebble Shallows',
-    depth: '0.8m - 1.4m safe depth',
-    slug: 'ranola',
-  },
-  litebay: {
-    name: 'LiteBay Resort',
-    image: '/litebay.jpg',
-    distance: '9.1 km from town',
-    entrance: '₱50 per head',
-    cottages: '₱500 - ₱2,500',
-    tag: 'Private Cove • Kayak Trails',
-    depth: '1.2m - 2.5m clear tide',
-    slug: 'litebay',
-  },
-  majestique: {
-    name: 'Majestique View',
-    image: '/majestique.jpg',
-    distance: '10.2 km from town',
-    entrance: '₱50 per head',
-    cottages: '₱500 - ₱2,000',
-    tag: 'Cliff Deck • Sunset Panoramas',
-    depth: '1.5m - 3.8m reef drop',
-    slug: 'majestiqueview',
-  },
-  hinagdan: {
-    name: 'Hinagdan Beach',
-    image: '/hinagdan.jpg',
-    distance: '11.0 km from town',
-    entrance: '₱20 - ₱30',
-    cottages: '₱300 - ₱1,200',
-    tag: 'Rock Pools • Limestone Steps',
-    depth: '1.0m - 4.5m tidal pools',
-    slug: 'hinagdan',
-  },
-};
-
-const AI_CONVERSATIONS = [
-  {
-    chip: 'Overnight Cottages',
-    q: 'Asa nindot mag overnight sa Binongkalan nga naay cottage?',
-    a: 'Maayong adlaw! Girekomendar ang LiteBay Resort ug Majestique View para sa tranquil overnight cottages ug cliffside sea view!',
-  },
-  {
-    chip: 'Entrance Rates',
-    q: 'Pila ang entrance fees sa beaches sa Binongkalan?',
-    a: 'Barato kaayo! Rañola ug Hinagdan kay ₱20–₱50 ra, samtang LiteBay ug Majestique kay ₱50 per head.',
-  },
-  {
-    chip: 'Tide & Swimming',
-    q: 'Luwas ba maligo karong adlawa sa Hinagdan?',
-    a: 'Luwas ug nindot kaayo! High tide karong 2:15 PM (+1.6m). Timpla kaayo ang natural rock tidal pools.',
-  },
-];
-
-/* ================================================================
    HOME PAGE — Editorial Magazine Layout
    ================================================================ */
 export default function HomePage() {
   const router = useRouter();
   const [selectedTour, setSelectedTour] = useState<VirtualTourItem | null>(null);
   const [activeBeachSlugs, setActiveBeachSlugs] = useState<Set<string> | null>(null);
+  const [beachesList, setBeachesList] = useState<BeachRecord[]>([]);
+  const [previewSelectedBeach, setPreviewSelectedBeach] = useState<BeachRecord | null>(null);
+  const [liveWeather, setLiveWeather] = useState<WeatherData | null>(null);
+  const [liveTides, setLiveTides] = useState<TideExtreme[]>([]);
+  const [activeAiPrompt, setActiveAiPrompt] = useState<number>(0);
+
+  const fetchLiveWeatherAndTides = async () => {
+    try {
+      const [wRes, tRes] = await Promise.all([
+        fetch('/api/weather', { cache: 'no-store' }),
+        fetch('/api/tides', { cache: 'no-store' }),
+      ]);
+      if (wRes.ok) {
+        const wData = await wRes.json();
+        if (wData) setLiveWeather(wData);
+      }
+      if (tRes.ok) {
+        const tData = await tRes.json();
+        if (Array.isArray(tData?.extremes)) setLiveTides(tData.extremes);
+      }
+    } catch {
+      // Safe fallback
+    }
+  };
 
   const fetchActiveBeaches = async () => {
     try {
@@ -226,6 +211,7 @@ export default function HomePage() {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {
+          setBeachesList(data);
           const slugs = new Set<string>();
           for (const b of data) {
             if (b?.slug) slugs.add(String(b.slug).toLowerCase());
@@ -242,9 +228,6 @@ export default function HomePage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [systemTestimonials, setSystemTestimonials] = useState<SystemTestimonial[]>([]);
   const [expandedAbout, setExpandedAbout] = useState<Record<string, boolean>>({});
-  const [activeRadarBeach, setActiveRadarBeach] = useState<'ranola' | 'litebay' | 'majestique' | 'hinagdan'>('ranola');
-  const [simulatedTide, setSimulatedTide] = useState<'high' | 'low'>('high');
-  const [activeAiPrompt, setActiveAiPrompt] = useState<number>(0);
 
   const toggleAbout = (id: string) => {
     setExpandedAbout((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -284,6 +267,7 @@ export default function HomePage() {
   useEffect(() => {
     void fetchSystemTestimonials();
     void fetchActiveBeaches();
+    void fetchLiveWeatherAndTides();
   }, []);
 
   useRealtimeSync(() => {
@@ -372,7 +356,7 @@ export default function HomePage() {
       <section className="editorial-hero relative w-full h-[85vh] sm:h-[90vh] lg:h-screen overflow-hidden">
         {/* Background Image */}
         <Image
-          src="/ranola.jpg"
+          src="/landing.png"
           alt="Binongkalan Coastline"
           fill
           priority
@@ -386,6 +370,14 @@ export default function HomePage() {
 
         {/* Hero Text Content — Center Aligned */}
         <div className="absolute inset-0 flex flex-col justify-end items-center text-center pb-20 sm:pb-24 lg:pb-28 px-6 sm:px-10 lg:px-20">
+          <ScrollReveal direction="up" duration={1000} delay={0}>
+            <p
+              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-white drop-shadow-lg select-none mb-1 sm:mb-2"
+              style={{ fontFamily: 'var(--font-sig-southampton), cursive', lineHeight: 1.15 }}
+            >
+              Dagat Ta Bai
+            </p>
+          </ScrollReveal>
           <ScrollReveal direction="up" duration={900}>
             <h1 className="font-brand text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold uppercase leading-[0.95] tracking-tight max-w-4xl mx-auto animate-binongkalan-title select-none">
               Binongkalan
@@ -396,7 +388,7 @@ export default function HomePage() {
               {/* Start Exploring Button */}
               <div>
                 <Link
-                  href={isAuthenticated ? '/map' : '/register'}
+                  href={isAuthenticated ? '/map' : '/register?redirect=/map'}
                   className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black font-display uppercase tracking-[0.12em] font-semibold text-xs sm:text-sm transition-all duration-200 shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer group"
                 >
                   <span>Start Exploring</span>
@@ -509,7 +501,7 @@ export default function HomePage() {
                     {/* CTA Links */}
                     <div className="mt-7 flex items-center gap-4">
                       <Link
-                        href={isAuthenticated ? `/beaches/${beach.slug}` : '/register'}
+                        href={isAuthenticated ? `/beaches/${beach.slug}` : `/register?redirect=/beaches/${beach.slug}`}
                         className="inline-flex items-center gap-2 text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] dark:hover:text-amber-300 transition-colors group"
                       >
                         More Details
@@ -574,7 +566,7 @@ export default function HomePage() {
 
                     <div className="mt-6 flex flex-wrap items-center gap-3">
                       <Link
-                        href={isAuthenticated ? `/beaches/${beach.slug}` : '/register'}
+                        href={isAuthenticated ? `/beaches/${beach.slug}` : `/register?redirect=/beaches/${beach.slug}`}
                         className="inline-flex items-center gap-2 text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] dark:hover:text-amber-300 transition-colors"
                       >
                         More Details
@@ -601,10 +593,10 @@ export default function HomePage() {
       })}
 
       {/* ============================================================
-          SECTION 3: WHAT TO EXPECT — Interactive Coastal Intelligence
+          SECTION 3: WHAT TO EXPECT — Embedded Interactive (Non-Redirecting) Previews
           ============================================================ */}
       <section className="w-full bg-white dark:bg-black border-t border-slate-100 dark:border-neutral-900 transition-colors duration-200 py-16 sm:py-24 px-6 sm:px-10 lg:px-20 overflow-hidden">
-        <div className="max-w-7xl mx-auto space-y-12 sm:space-y-16">
+        <div className="max-w-6xl mx-auto space-y-16 sm:space-y-24">
           <ScrollReveal direction="up" duration={700}>
             <div className="text-center max-w-2xl mx-auto space-y-3">
               <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.28em] text-[#F4BF3E] uppercase block">
@@ -617,250 +609,177 @@ export default function HomePage() {
             </div>
           </ScrollReveal>
 
-          {/* 3 Interactive Gamified Feature Showcases */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-            {/* Feature 1: Interactive Shoreline Radar with clickable resort tabs */}
-            <ScrollReveal direction="up" delay={100} duration={600} className="flex flex-col">
-              <div className="flex-1 rounded-2xl bg-white dark:bg-black border border-[#1F3F74]/25 dark:border-[#F4BF3E]/40 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#1F3F74] dark:hover:border-[#F4BF3E] transition-all duration-300 flex flex-col justify-between group">
-                <div className="p-5 space-y-4 flex-1">
-                  {/* Top Bar with Status and Active Beach Indicator */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 rounded-xl bg-[#1F3F74]/10 dark:bg-[#F4BF3E]/15 text-[#1F3F74] dark:text-[#F4BF3E]">
-                        <Compass className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold font-display uppercase tracking-wider text-slate-900 dark:text-white block leading-tight">
-                          Shoreline Radar
-                        </span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                          Binongkalan Coastline
-                        </span>
-                      </div>
+          {/* Row 1: Embedded Interactive Map Preview (Left) + Description & Gated CTA (Right) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+            <ScrollReveal direction="left" duration={700} className="lg:col-span-6">
+              <div className="relative w-full h-[300px] sm:h-[350px] overflow-hidden border border-slate-200 dark:border-neutral-800 shadow-lg">
+                <LandingMapPreview
+                  beaches={beachesList}
+                  center={[10.6348, 124.0272]}
+                  zoom={16}
+                  selectedBeachId={previewSelectedBeach?.id || null}
+                  onSelectBeach={(beach) => setPreviewSelectedBeach(beach)}
+                />
+                {previewSelectedBeach && (
+                  <div className="absolute bottom-3 left-3 right-3 z-[400] flex items-center justify-between gap-2 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md px-4 py-2.5 border border-slate-200 dark:border-neutral-700 shadow-md">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#1F3F74] dark:text-white truncate">
+                        {previewSelectedBeach.name}
+                      </p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Preview mode — sign up to view full details &amp; routes
+                      </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200/60 dark:border-emerald-800/50">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                      4 Resorts Active
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewSelectedBeach(null)}
+                      className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 cursor-pointer"
+                      aria-label="Close preview info"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
-
-                  {/* Interactive Resort Tabs */}
-                  <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-neutral-900 rounded-xl">
-                    {(['ranola', 'litebay', 'majestique', 'hinagdan'] as const).map((key) => {
-                      const isSelected = activeRadarBeach === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setActiveRadarBeach(key)}
-                          className={`py-1.5 px-2 text-[10px] sm:text-[11px] font-bold rounded-lg transition-all text-center truncate cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#1F3F74] text-white dark:bg-[#F4BF3E] dark:text-black shadow-xs'
-                              : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                        >
-                          {key === 'ranola' ? 'Rañola' : key === 'litebay' ? 'LiteBay' : key === 'majestique' ? 'Majestique' : 'Hinagdan'}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Dynamic Active Resort Preview Card */}
-                  <div className="rounded-xl border border-slate-200/80 dark:border-neutral-800 bg-slate-50/60 dark:bg-neutral-950/80 overflow-hidden space-y-3 p-3">
-                    <div className="relative w-full h-32 rounded-lg overflow-hidden">
-                      <Image
-                        src={SHOWCASE_RESORTS[activeRadarBeach].image}
-                        alt={SHOWCASE_RESORTS[activeRadarBeach].name}
-                        fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                      <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between text-white">
-                        <div>
-                          <p className="text-xs font-bold font-display uppercase tracking-wider drop-shadow-sm">
-                            {SHOWCASE_RESORTS[activeRadarBeach].name}
-                          </p>
-                          <p className="text-[10px] text-white/90 flex items-center gap-1 font-mono">
-                            <MapPin className="w-3 h-3 text-[#F4BF3E]" />
-                            {SHOWCASE_RESORTS[activeRadarBeach].distance}
-                          </p>
-                        </div>
-                        <span className="text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full bg-[#F4BF3E] text-black">
-                          Verified
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Quick Telemetry Pills */}
-                    <div className="grid grid-cols-2 gap-2 text-[10px]">
-                      <div className="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200/70 dark:border-neutral-800">
-                        <span className="text-slate-400 dark:text-neutral-500 block text-[9px] uppercase font-mono">Cottages</span>
-                        <span className="font-bold text-slate-800 dark:text-white">{SHOWCASE_RESORTS[activeRadarBeach].cottages}</span>
-                      </div>
-                      <div className="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200/70 dark:border-neutral-800">
-                        <span className="text-slate-400 dark:text-neutral-500 block text-[9px] uppercase font-mono">Entrance</span>
-                        <span className="font-bold text-slate-800 dark:text-white">{SHOWCASE_RESORTS[activeRadarBeach].entrance}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 bg-slate-50/70 dark:bg-neutral-950/60 border-t border-[#1F3F74]/20 dark:border-[#F4BF3E]/30">
-                  <h3 className="text-xs font-display font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                    Interactive Coastal Map
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
-                    Accurate cottage pricing, road entryways, and verified terrain details mapped with GPS precision.
-                  </p>
-                </div>
+                )}
               </div>
             </ScrollReveal>
 
-            {/* Feature 2: Interactive Marine & Tide Telemetry */}
-            <ScrollReveal direction="up" delay={200} duration={600} className="flex flex-col">
-              <div className="flex-1 rounded-2xl bg-white dark:bg-black border border-[#1F3F74]/25 dark:border-[#F4BF3E]/40 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#1F3F74] dark:hover:border-[#F4BF3E] transition-all duration-300 flex flex-col justify-between group">
-                <div className="p-5 space-y-4 flex-1">
-                  {/* Top Bar */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 rounded-xl bg-[#1F3F74]/10 dark:bg-[#F4BF3E]/15 text-[#1F3F74] dark:text-[#F4BF3E]">
-                        <Waves className="w-4 h-4 animate-pulse" />
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold font-display uppercase tracking-wider text-slate-900 dark:text-white block leading-tight">
-                          Marine HUD Radar
-                        </span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                          Live Visayan Sea Sensor
-                        </span>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200/60 dark:border-emerald-800/50">
-                      <CheckCircle2 className="w-3 h-3" />
-                      Safe for Swimming
-                    </span>
-                  </div>
+            <ScrollReveal direction="right" duration={700} className="lg:col-span-6 space-y-4">
+              <span className="inline-block text-[11px] font-display font-semibold uppercase tracking-[0.24em] text-[#F4BF3E]">
+                01 &bull; Shoreline Navigation
+              </span>
+              <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">
+                Interactive Coastal Map
+              </h3>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                Explore Binongkalan&apos;s coastline with GPS-mapped beach pins, cottage pricing, road entryways, and instant turn-by-turn directions.
+              </p>
+              <div className="pt-2">
+                <Link
+                  href={isAuthenticated ? '/map' : '/register?redirect=/map'}
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] transition-colors group"
+                >
+                  <span>Explore Map</span>
+                  <span className="inline-block w-5 h-px bg-[#1F3F74] dark:bg-[#F4BF3E] group-hover:bg-[#F4BF3E] group-hover:w-8 transition-all duration-300" />
+                </Link>
+              </div>
+            </ScrollReveal>
+          </div>
 
-                  {/* Interactive Tide Toggle (Taob vs Hunas) */}
-                  <div className="flex items-center justify-between p-1 bg-slate-100 dark:bg-neutral-900 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => setSimulatedTide('high')}
-                      className={`flex-1 py-1.5 px-3 text-[10px] sm:text-[11px] font-bold rounded-lg transition-all text-center cursor-pointer ${
-                        simulatedTide === 'high'
-                          ? 'bg-[#1F3F74] text-white dark:bg-[#F4BF3E] dark:text-black shadow-xs'
-                          : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      🌊 High Tide (Taob)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSimulatedTide('low')}
-                      className={`flex-1 py-1.5 px-3 text-[10px] sm:text-[11px] font-bold rounded-lg transition-all text-center cursor-pointer ${
-                        simulatedTide === 'low'
-                          ? 'bg-[#1F3F74] text-white dark:bg-[#F4BF3E] dark:text-black shadow-xs'
-                          : 'text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      🏖️ Low Tide (Hunas)
-                    </button>
-                  </div>
-
-                  {/* Animated Water Level Meter & Readings */}
-                  <div className="rounded-xl border border-slate-200/80 dark:border-neutral-800 bg-slate-50/60 dark:bg-neutral-950/80 p-3.5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] font-mono uppercase text-slate-400 dark:text-neutral-400 block">
-                          {simulatedTide === 'high' ? 'Peak Water Height' : 'Exposed Sand Level'}
-                        </span>
-                        <div className="text-lg font-extrabold text-[#1F3F74] dark:text-[#F4BF3E] leading-tight">
-                          {simulatedTide === 'high' ? '+1.6m (Optimal)' : '+0.3m (Shallows)'}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] font-mono text-slate-400 dark:text-neutral-400 block">Estimated Time</span>
-                        <div className="text-xs font-bold text-slate-800 dark:text-white">
-                          {simulatedTide === 'high' ? '2:15 PM Today' : '8:45 AM Today'}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Visual Animated Water Level Bar */}
-                    <div className="relative w-full h-3 bg-slate-200 dark:bg-neutral-800 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-sky-400 to-[#1F3F74] dark:from-[#F4BF3E] dark:to-amber-500 rounded-full transition-all duration-500"
-                        style={{ width: simulatedTide === 'high' ? '88%' : '28%' }}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-1 text-[10px]">
-                      <div className="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200/70 dark:border-neutral-800 flex items-center gap-2">
-                        <Wind className="w-3.5 h-3.5 text-[#1F3F74] dark:text-[#F4BF3E] shrink-0" />
-                        <div>
-                          <span className="text-slate-400 dark:text-neutral-500 block text-[9px] uppercase font-mono">Wind</span>
-                          <span className="font-bold text-slate-800 dark:text-white">12 km/h NE</span>
-                        </div>
-                      </div>
-                      <div className="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-slate-200/70 dark:border-neutral-800 flex items-center gap-2">
-                        <Thermometer className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        <div>
-                          <span className="text-slate-400 dark:text-neutral-500 block text-[9px] uppercase font-mono">Sea Temp</span>
-                          <span className="font-bold text-slate-800 dark:text-white">28°C Warm</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 bg-slate-50/70 dark:bg-neutral-950/60 border-t border-[#1F3F74]/20 dark:border-[#F4BF3E]/30">
-                  <h3 className="text-xs font-display font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                    Tide &amp; Weather Telemetry
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
-                    Live water level predictions and marine alerts so you visit exactly when the tide is optimal.
-                  </p>
-                </div>
+          {/* Row 2: Weather & Tide Interactive Preview (Right) + Description & Gated CTA (Left) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+            <ScrollReveal direction="left" duration={700} className="lg:col-span-6 order-2 lg:order-1 space-y-4">
+              <span className="inline-block text-[11px] font-display font-semibold uppercase tracking-[0.24em] text-[#F4BF3E]">
+                02 &bull; Live Marine Data
+              </span>
+              <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">
+                Tide &amp; Weather Forecast
+              </h3>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                Check real-time Catmon weather, wind speed, UV index, and high/low tide curves so you always know the best time to swim.
+              </p>
+              <div className="pt-2">
+                <Link
+                  href={isAuthenticated ? '/weather' : '/register?redirect=/weather'}
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] transition-colors group"
+                >
+                  <span>Check Weather</span>
+                  <span className="inline-block w-5 h-px bg-[#1F3F74] dark:bg-[#F4BF3E] group-hover:bg-[#F4BF3E] group-hover:w-8 transition-all duration-300" />
+                </Link>
               </div>
             </ScrollReveal>
 
-            {/* Feature 3: Interactive Bai AI Assistant */}
-            <ScrollReveal direction="up" delay={300} duration={600} className="flex flex-col">
-              <div className="flex-1 rounded-2xl bg-white dark:bg-black border border-[#1F3F74]/25 dark:border-[#F4BF3E]/40 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-[#1F3F74] dark:hover:border-[#F4BF3E] transition-all duration-300 flex flex-col justify-between group">
-                <div className="p-5 space-y-4 flex-1">
-                  {/* Top Bar */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 rounded-xl bg-[#1F3F74]/10 dark:bg-[#F4BF3E]/15 text-[#1F3F74] dark:text-[#F4BF3E]">
-                        <Bot className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold font-display uppercase tracking-wider text-slate-900 dark:text-white block leading-tight">
-                          Bai Assistant
+            <ScrollReveal direction="right" duration={700} className="lg:col-span-6 order-1 lg:order-2">
+              <div
+                className="relative overflow-hidden text-white p-5 sm:p-6 shadow-lg space-y-4 border border-slate-200/30 dark:border-neutral-800"
+                style={{
+                  backgroundImage: 'linear-gradient(180deg, #1F3F74 0%, #24687A 100%)',
+                }}
+              >
+                {/* Live Weather Header */}
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <WeatherIcon
+                      code={liveWeather?.weatherCode ?? 0}
+                      alt={liveWeather?.conditionLabel || 'Current weather'}
+                      className="w-12 h-12 shrink-0"
+                    />
+                    <div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-extrabold text-white leading-none">
+                          {liveWeather ? `${Math.round(liveWeather.temperature)}°C` : '—'}
                         </span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                          Local Coastal AI Guide
+                        <span className="text-xs font-medium text-white/90">
+                          {liveWeather?.conditionLabel || 'Loading...'}
                         </span>
                       </div>
+                      <p className="text-[11px] text-white/80 mt-1">
+                        Barangay Binongkalan, Catmon, Cebu
+                      </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200/60 dark:border-emerald-800/50">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      Online 24/7
-                    </span>
                   </div>
 
-                  {/* Interactive Quick Prompt Chips */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-                    {AI_CONVERSATIONS.map((conv, idx) => (
+                  <div className="hidden sm:grid grid-cols-3 gap-3 text-center text-[11px] bg-white/10 px-3 py-2">
+                    <div>
+                      <span className="text-white/70 block text-[10px]">Wind</span>
+                      <span className="font-bold">
+                        {liveWeather ? `${Math.round(liveWeather.windSpeed)} km/h` : '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-white/70 block text-[10px]">Waves</span>
+                      <span className="font-bold">
+                        {liveWeather?.waveHeight !== null && liveWeather?.waveHeight !== undefined
+                          ? `${liveWeather.waveHeight.toFixed(1)} m`
+                          : 'Calm'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-white/70 block text-[10px]">UV</span>
+                      <span className="font-bold">
+                        {liveWeather?.uvIndex !== null && liveWeather?.uvIndex !== undefined
+                          ? liveWeather.uvIndex.toFixed(1)
+                          : '—'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Real Live TideCard */}
+                <div className="[&_.glass-card]:rounded-none [&_.glass-card]:bg-white/95 dark:[&_.glass-card]:bg-neutral-900/95">
+                  <TideCard extremes={liveTides} />
+                </div>
+              </div>
+            </ScrollReveal>
+          </div>
+
+          {/* Row 3: Embedded Interactive Bai AI Chat Preview (Left) + Description & Gated CTA (Right) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+            <ScrollReveal direction="left" duration={700} className="lg:col-span-6">
+              <div className="overflow-hidden bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-lg">
+                {/* Mini Bai Header with wavy curve */}
+                <div className="relative bg-gradient-to-r from-[#1F3F74] to-[#285296] px-5 pt-4 pb-6 text-white">
+                  <div className="flex items-center gap-2.5">
+                    <Image src="/images/bai.png" alt="Bai" width={34} height={34} className="w-8 h-8 object-contain" />
+                    <span className="font-display text-sm font-bold">Bai</span>
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                  </div>
+                  <svg viewBox="0 0 400 20" preserveAspectRatio="none" className="absolute bottom-0 left-0 right-0 h-3 w-full" aria-hidden="true">
+                    <path d="M0,14 Q100,2 200,14 T400,12 L400,20 L0,20 Z" className="fill-slate-50 dark:fill-neutral-900" />
+                  </svg>
+                </div>
+
+                {/* Interactive Q&A Preview (does NOT redirect) */}
+                <div className="p-5 space-y-4">
+                  <div className="flex flex-wrap gap-1.5">
+                    {PREVIEW_AI_CONVERSATIONS.map((conv, idx) => (
                       <button
-                        key={idx}
+                        key={conv.chip}
                         type="button"
                         onClick={() => setActiveAiPrompt(idx)}
-                        className={`px-2.5 py-1 text-[10px] font-bold rounded-lg whitespace-nowrap transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                           activeAiPrompt === idx
                             ? 'bg-[#1F3F74] text-white dark:bg-[#F4BF3E] dark:text-black shadow-xs'
-                            : 'bg-slate-100 dark:bg-neutral-900 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white'
+                            : 'bg-white dark:bg-neutral-800 text-slate-600 dark:text-slate-300 hover:bg-[#F4BF3E]/25'
                         }`}
                       >
                         {conv.chip}
@@ -868,34 +787,48 @@ export default function HomePage() {
                     ))}
                   </div>
 
-                  {/* Interactive Chat Bubbles */}
-                  <div className="rounded-xl border border-slate-200/80 dark:border-neutral-800 bg-slate-50/60 dark:bg-neutral-950/80 p-3 space-y-2.5 text-[11px]">
+                  <div className="space-y-2.5 text-xs">
                     <div className="flex justify-end">
-                      <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-[#1F3F74] text-white px-3.5 py-2 shadow-xs leading-relaxed font-display">
-                        {AI_CONVERSATIONS[activeAiPrompt].q}
+                      <div className="max-w-[82%] rounded-2xl rounded-br-sm bg-[#1F3F74] text-white px-3.5 py-2.5 leading-relaxed">
+                        {PREVIEW_AI_CONVERSATIONS[activeAiPrompt].q}
                       </div>
                     </div>
-
-                    <div className="flex justify-start">
-                      <div className="max-w-[90%] rounded-2xl rounded-tl-xs bg-white dark:bg-neutral-900 border border-[#1F3F74]/20 dark:border-[#F4BF3E]/30 text-slate-800 dark:text-slate-200 px-3.5 py-2.5 shadow-xs leading-relaxed space-y-1 font-display">
-                        <div className="flex items-center gap-1 text-[9px] font-bold text-[#1F3F74] dark:text-[#F4BF3E]">
-                          <Sparkles className="w-3 h-3 text-[#F4BF3E]" />
-                          <span>Bai AI</span>
-                        </div>
-                        <p>{AI_CONVERSATIONS[activeAiPrompt].a}</p>
+                    <div className="flex items-end gap-2">
+                      <Image src="/images/bai.png" alt="" width={32} height={32} className="w-8 h-8 shrink-0 object-contain" />
+                      <div className="max-w-[84%] rounded-2xl rounded-bl-sm bg-white dark:bg-neutral-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 shadow-xs leading-relaxed">
+                        {PREVIEW_AI_CONVERSATIONS[activeAiPrompt].a}
                       </div>
                     </div>
                   </div>
                 </div>
+              </div>
+            </ScrollReveal>
 
-                <div className="p-4 bg-slate-50/70 dark:bg-neutral-950/60 border-t border-[#1F3F74]/20 dark:border-[#F4BF3E]/30">
-                  <h3 className="text-xs font-display font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                    Bai Coastal Assistant
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
-                    Ask questions anytime in Bisaya or English for verified rates, travel tips, and route recommendations.
-                  </p>
-                </div>
+            <ScrollReveal direction="right" duration={700} className="lg:col-span-6 space-y-4">
+              <span className="inline-block text-[11px] font-display font-semibold uppercase tracking-[0.24em] text-[#F4BF3E]">
+                03 &bull; 24/7 Local Guide
+              </span>
+              <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">
+                Bai Coastal Assistant
+              </h3>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                Ask questions anytime in Bisaya or English for verified entrance rates, cottage info, travel tips, and beach recommendations.
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isAuthenticated) {
+                      window.dispatchEvent(new CustomEvent('open-bai-chat'));
+                    } else {
+                      router.push('/register?redirect=/home');
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] transition-colors group cursor-pointer"
+                >
+                  <span>Ask Bai Now</span>
+                  <span className="inline-block w-5 h-px bg-[#1F3F74] dark:bg-[#F4BF3E] group-hover:bg-[#F4BF3E] group-hover:w-8 transition-all duration-300" />
+                </button>
               </div>
             </ScrollReveal>
           </div>
@@ -996,7 +929,7 @@ export default function HomePage() {
                   Share your experience with Dagat Ta Bai to help fellow travelers.
                 </p>
                 <Link
-                  href="/feedback"
+                  href={isAuthenticated ? '/feedback' : '/register?redirect=/feedback'}
                   className="mt-3 inline-flex text-xs font-semibold text-[#1F3F74] dark:text-[#F4BF3E] hover:underline uppercase tracking-wider"
                 >
                   Leave a feedback →
@@ -1041,7 +974,7 @@ export default function HomePage() {
 
             <div className="mt-8 flex items-center justify-center">
               <Link
-                href="/apply"
+                href={isAuthenticated ? '/apply' : '/register?redirect=/apply'}
                 className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs sm:text-sm font-display font-semibold uppercase tracking-wider transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer group"
               >
                 <span>Apply as Beach Owner</span>
@@ -1072,7 +1005,7 @@ export default function HomePage() {
               </div>
               <div className="flex items-center gap-2">
                 <Link
-                  href={isAuthenticated ? `/beaches/${selectedTour.slug}` : '/register'}
+                  href={isAuthenticated ? `/beaches/${selectedTour.slug}` : `/register?redirect=/beaches/${selectedTour.slug}`}
                   className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs font-medium transition-colors"
                 >
                   <span>View Beach Profile</span>
