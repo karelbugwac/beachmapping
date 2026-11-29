@@ -26,7 +26,7 @@ const buckets =
   globalForRateLimit.__dagatRateLimitBuckets ??
   (globalForRateLimit.__dagatRateLimitBuckets = new Map<string, RateLimitBucket>());
 
-function getClientIp(req?: NextRequest | Request): string {
+export function getClientIp(req?: NextRequest | Request): string {
   if (!req) return 'global';
   const forwarded = req.headers.get('x-forwarded-for');
   if (forwarded) {
@@ -36,6 +36,18 @@ function getClientIp(req?: NextRequest | Request): string {
   const realIp = req.headers.get('x-real-ip')?.trim();
   if (realIp) return realIp;
   return '127.0.0.1';
+}
+
+export function isLocalOrLoopbackIp(ip: string): boolean {
+  return (
+    ip === '127.0.0.1' ||
+    ip === '::1' ||
+    ip === 'localhost' ||
+    ip === 'global' ||
+    ip.startsWith('192.168.') ||
+    ip.startsWith('10.') ||
+    process.env.NODE_ENV !== 'production'
+  );
 }
 
 export function getClientRateLimitKey(

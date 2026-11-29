@@ -5,6 +5,8 @@ import {
   getClientRateLimitKey,
   peekRateLimit,
   recordRateLimitHit,
+  getClientIp,
+  isLocalOrLoopbackIp,
 } from '@/lib/utils/rate-limit';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
 
@@ -17,8 +19,11 @@ export async function GET(request: NextRequest) {
   const siteUrl = request.nextUrl.origin;
   const emailParam = request.nextUrl.searchParams.get('email')?.trim();
 
+  const clientIp = getClientIp(request);
+  const isLocal = isLocalOrLoopbackIp(clientIp);
+
   const ipKey = getClientRateLimitKey(request, 'user-login-ip');
-  const ipCheck = peekRateLimit(ipKey, LOGIN_RATE_LIMIT);
+  const ipCheck = isLocal ? { allowed: true, remaining: 10, resetInSeconds: 0, headers: {} } : peekRateLimit(ipKey, LOGIN_RATE_LIMIT);
   const emailKey = emailParam ? getClientRateLimitKey(request, 'user-login', emailParam) : null;
   const emailCheck = emailKey ? peekRateLimit(emailKey, LOGIN_RATE_LIMIT) : null;
 

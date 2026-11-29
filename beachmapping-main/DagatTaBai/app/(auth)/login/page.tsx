@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useEffect, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   X,
+  ShieldAlert,
 } from 'lucide-react';
 import { clearToasts, showToast } from '@/components/ui/feedback-toasts';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
@@ -30,15 +31,68 @@ function UserLoginForm() {
   const [touched, setTouched] = useState({ email: false, password: false });
   const [suspendedAccount, setSuspendedAccount] = useState<{ reason: string | null; reasontype: string | null; suspendeduntil: string | null } | null>(null);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [dismissedLockout, setDismissedLockout] = useState(false);
   const [loginErrorMessage, setLoginErrorMessage] = useState<string | null>(null);
+  const handledQueryRef = useRef<string | null>(null);
 
+  // Helper to persist lockout in localStorage
+  const updateLockout = (seconds: number) => {
+    if (seconds > 0) {
+      const until = Date.now() + seconds * 1000;
+      try {
+        localStorage.setItem('dtb_login_lockout_until', String(until));
+      } catch {}
+      setLockoutSeconds(seconds);
+      setDismissedLockout(false);
+    } else {
+      try {
+        localStorage.removeItem('dtb_login_lockout_until');
+      } catch {}
+      setLockoutSeconds(0);
+    }
+  };
+
+  // Restore lockout on mount or page refresh
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('dtb_login_lockout_until');
+      if (stored) {
+        const until = Number(stored);
+        const now = Date.now();
+        if (Number.isFinite(until) && until > now) {
+          const remaining = Math.ceil((until - now) / 1000);
+          setLockoutSeconds(remaining);
+        } else {
+          localStorage.removeItem('dtb_login_lockout_until');
+        }
+      }
+    } catch {}
+  }, []);
+
+  // Tick the countdown every second using absolute timestamp
   useEffect(() => {
     if (lockoutSeconds <= 0) return;
     const timer = setInterval(() => {
-      setLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+      try {
+        const stored = localStorage.getItem('dtb_login_lockout_until');
+        if (stored) {
+          const until = Number(stored);
+          const remaining = Math.ceil((until - Date.now()) / 1000);
+          if (remaining <= 0) {
+            localStorage.removeItem('dtb_login_lockout_until');
+            setLockoutSeconds(0);
+          } else {
+            setLockoutSeconds(remaining);
+          }
+        } else {
+          setLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+        }
+      } catch {
+        setLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+      }
     }, 1000);
     return () => clearInterval(timer);
-  }, [lockoutSeconds]);
+  }, [lockoutSeconds > 0]);
 
   useEffect(() => {
     if (prefilledEmail) {
@@ -47,6 +101,42 @@ function UserLoginForm() {
   }, [prefilledEmail]);
 
   useEffect(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash : '';
+    const hashParams = hash.startsWith('#') ? new URLSearchParams(hash.slice(1)) : null;
+    const hashAccessToken = hashParams?.get('access_token');
+    const hashRefreshToken = hashParams?.get('refresh_token');
+    const hashError = hashParams?.get('error');
+    const hashErrorDescription = hashParams?.get('error_description');
+
+    const queryKey = `${searchParams.toString()}|${hash}`;
+    if (!emailConfirmed && !authError && !hashAccessToken && !hashError) return;
+    if (handledQueryRef.current === queryKey) return;
+    handledQueryRef.current = queryKey;
+
+    if (hashAccessToken && hashRefreshToken) {
+      const supabase = createClient();
+      void supabase.auth
+        .setSession({ access_token: hashAccessToken, refresh_token: hashRefreshToken })
+        .then(({ error }) => {
+          if (error) {
+            showToast(error.message || 'Could not complete Google sign-in.', 'error');
+            router.replace('/login', { scroll: false });
+            return;
+          }
+          showToast('Successfully logged in!');
+          const redirectUrl = getSafeInternalRedirect(searchParams.get('redirect'), '/home');
+          router.replace(redirectUrl);
+          router.refresh();
+        });
+      return;
+    }
+
+    if (hashError || hashErrorDescription) {
+      showToast(hashErrorDescription || `Google sign-in error: ${hashError}`, 'error');
+      router.replace('/login', { scroll: false });
+      return;
+    }
+
     if (emailConfirmed) {
       showToast('Email confirmed. You can now sign in.');
       router.replace('/login', { scroll: false });
@@ -55,7 +145,7 @@ function UserLoginForm() {
       if (authError === 'rate_limited') {
         const retryParam = Number(searchParams.get('retryAfter') || 0);
         const retrySecs = Number.isFinite(retryParam) && retryParam > 0 ? retryParam : 15 * 60;
-        setLockoutSeconds(retrySecs);
+        updateLockout(retrySecs);
         const mins = Math.ceil(retrySecs / 60);
         const waitText = retrySecs >= 60 ? `${mins} minute${mins > 1 ? 's' : ''}` : `${retrySecs} seconds`;
         const msg = `Too many failed login attempts. Please wait ${waitText} before trying again.`;
@@ -76,14 +166,19 @@ function UserLoginForm() {
         return;
       }
 
+      const errorDescription = searchParams.get('error_description');
       const errorMessages: Record<string, string> = {
         google_auth_failed: 'Google sign in failed. Please check your credentials.',
         code_exchange_failed: 'Authentication session exchange failed.',
         no_auth_code: 'No authorization code returned from provider.',
+        access_denied: 'Google sign-in was canceled or denied.',
         oauth_redirect_failed: 'Could not connect to Google sign-in.',
         oauth_processing_error: 'Error completing account authentication.',
       };
-      showToast(errorMessages[authError] || `Sign-in error: ${authError}`, 'error');
+      showToast(
+        errorDescription || errorMessages[authError] || `Sign-in error: ${authError}`,
+        'error'
+      );
       router.replace('/login', { scroll: false });
     }
   }, [emailConfirmed, authError, router, searchParams]);
@@ -130,14 +225,14 @@ function UserLoginForm() {
         const retrySecs = typeof data.retryAfterSeconds === 'number' && data.retryAfterSeconds > 0
           ? data.retryAfterSeconds
           : 15 * 60;
-        setLockoutSeconds(retrySecs);
+        updateLockout(retrySecs);
         const msg = data.error || 'Too many failed login attempts. Please wait before trying again.';
         setLoginErrorMessage(msg);
         return;
       }
       if (!res.ok || data.error) {
         const msg = data.error || 'Invalid email or password.';
-        setLoginErrorMessage(msg);
+        showToast(msg, 'error');
         return;
       }
 
@@ -156,7 +251,7 @@ function UserLoginForm() {
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Invalid credentials.';
-      setLoginErrorMessage(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
@@ -202,37 +297,39 @@ function UserLoginForm() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between items-center px-4 py-8 bg-white dark:bg-black transition-colors duration-200">
-      {/* ── Floating Rate Limit / Login Error Message ────── */}
-      {(lockoutSeconds > 0 || loginErrorMessage) && (
+      {/* ── Floating Temporary Security Lockout (Matching Image 2 Reference) ── */}
+      {lockoutSeconds > 0 && !dismissedLockout && (
         <div
           role="alert"
-          className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,420px)] flex items-start gap-2.5 rounded-2xl border border-red-200 bg-white/95 backdrop-blur-md px-4 py-3 text-xs text-red-700 shadow-xl shadow-red-950/10 animate-in fade-in slide-in-from-top-3 duration-200 dark:border-red-900/60 dark:bg-[#1a0f12]/95 dark:text-red-300 dark:shadow-black/40"
+          className="fixed left-1/2 top-5 z-[9999] flex w-[min(94vw,440px)] -translate-x-1/2 items-center justify-between gap-3 bg-[#F4BF3E] border border-amber-600/40 text-black px-4 py-3 shadow-xl rounded-none animate-in fade-in slide-in-from-top-3 duration-200 pointer-events-auto"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-          <div className="flex-1 space-y-0.5 leading-relaxed">
-            <p className="font-semibold">
-              {lockoutSeconds > 0
-                ? 'Too many failed login attempts'
-                : 'Sign-in failed'}
-            </p>
-            <p>
-              {lockoutSeconds > 0
-                ? `Please wait ${Math.floor(lockoutSeconds / 60) > 0 ? `${Math.floor(lockoutSeconds / 60)}m ${lockoutSeconds % 60}s` : `${lockoutSeconds}s`} before trying again.`
-                : loginErrorMessage}
-            </p>
+          {/* Black square badge with yellow ! matching Image 2 */}
+          <div className="w-5 h-5 bg-black rounded-none flex items-center justify-center shrink-0 select-none shadow-xs">
+            <span className="font-black text-xs leading-none text-[#F4BF3E]">!</span>
           </div>
-          {lockoutSeconds <= 0 && (
-            <button
-              type="button"
-              onClick={() => setLoginErrorMessage(null)}
-              aria-label="Dismiss message"
-              className="rounded-full p-1 text-red-400 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/40 dark:hover:text-red-200 transition-colors cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
+
+          {/* Centered message text */}
+          <div className="flex-1 text-center text-xs sm:text-sm font-normal text-black leading-snug">
+            <span>Temporary Security Lockout: Please wait </span>
+            <span className="font-semibold underline decoration-black/40">
+              {Math.floor(lockoutSeconds / 60) > 0
+                ? `${Math.floor(lockoutSeconds / 60)}m ${lockoutSeconds % 60}s`
+                : `${lockoutSeconds}s`}
+            </span>
+          </div>
+
+          {/* Dismiss button */}
+          <button
+            type="button"
+            onClick={() => setDismissedLockout(true)}
+            className="text-black/70 hover:text-black p-0.5 rounded-none shrink-0 transition-colors cursor-pointer"
+            aria-label="Dismiss lockout notification"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
+
       {/* ── Top Navigation (Left-aligned) ─────────────────── */}
       <div className="w-full px-4 sm:px-8 md:px-12 flex items-center justify-start">
         <Link
@@ -262,7 +359,7 @@ function UserLoginForm() {
               />
             </div>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-brand-navy-500 dark:text-brand-teal-300">
+          <h1 className="text-2xl sm:text-3xl font-brand font-bold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
             Welcome back
           </h1>
           <p className="text-xs font-display text-slate-500 dark:text-neutral-400 mt-1 font-normal leading-relaxed max-w-xs mx-auto">
@@ -350,15 +447,15 @@ function UserLoginForm() {
             </div>
           </div>
 
-          {/* Primary Submit Button: Oblong rounded-full, Luxury Resort Font Style, Kept Navy Color */}
+          {/* Primary Submit Button: Yellow like landing page, black medium text, normal-case */}
           <button
             type="submit"
             disabled={loading || lockoutSeconds > 0}
-            className="group relative w-full py-3.5 mt-2 bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-navy-500 dark:hover:bg-brand-navy-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-display uppercase tracking-[0.14em] font-medium text-xs sm:text-sm rounded-full transition-all duration-200 shadow-md hover:shadow-lg shadow-brand-navy-500/25 flex items-center justify-center cursor-pointer"
+            className="group relative w-full py-3.5 mt-2 bg-[#F4BF3E] hover:bg-[#e2af35] disabled:opacity-50 disabled:cursor-not-allowed text-black font-display normal-case font-medium text-xs sm:text-sm rounded-full transition-all duration-200 shadow-md hover:shadow-lg shadow-amber-500/20 flex items-center justify-center cursor-pointer"
           >
             {loading ? (
-              <div className="flex items-center justify-center gap-2">
-                <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+              <div className="flex items-center justify-center gap-2 text-black">
+                <svg className="animate-spin w-4 h-4 text-black" viewBox="0 0 24 24" fill="none">
                   <circle
                     className="opacity-25"
                     cx="12"
@@ -373,10 +470,10 @@ function UserLoginForm() {
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   />
                 </svg>
-                <span>Signing in...</span>
+                <span>Logging in...</span>
               </div>
             ) : (
-              <span>Sign In</span>
+              <span>Login</span>
             )}
           </button>
         </form>

@@ -7,6 +7,8 @@ import {
   peekRateLimit,
   recordRateLimitHit,
   clearRateLimit,
+  getClientIp,
+  isLocalOrLoopbackIp,
 } from '@/lib/utils/rate-limit';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
 
@@ -18,20 +20,35 @@ const LOGIN_RATE_LIMIT = {
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
+  const oauthError = searchParams.get('error');
+  const oauthErrorDescription = searchParams.get('error_description');
   const siteUrl = request.nextUrl.origin;
-  const ipKey = getClientRateLimitKey(request, 'user-login-ip');
 
-  const ipCheck = peekRateLimit(ipKey, LOGIN_RATE_LIMIT);
+  const clientIp = getClientIp(request);
+  const isLocal = isLocalOrLoopbackIp(clientIp);
+
+  const ipKey = getClientRateLimitKey(request, 'user-login-ip');
+  const ipCheck = isLocal ? { allowed: true, remaining: 10, resetInSeconds: 0, headers: {} } : peekRateLimit(ipKey, LOGIN_RATE_LIMIT);
   if (!ipCheck.allowed) {
     return NextResponse.redirect(`${siteUrl}/login?error=rate_limited&retryAfter=${ipCheck.resetInSeconds}`);
   }
 
   if (!code) {
-    const hit = recordRateLimitHit(ipKey, LOGIN_RATE_LIMIT);
+    console.error('Google OAuth callback missing code:', {
+      url: request.nextUrl.toString(),
+      error: oauthError,
+      description: oauthErrorDescription,
+    });
+    const hit = isLocal ? { allowed: true, remaining: 10, resetInSeconds: 0, headers: {} } : recordRateLimitHit(ipKey, LOGIN_RATE_LIMIT);
     if (!hit.allowed) {
       return NextResponse.redirect(`${siteUrl}/login?error=rate_limited&retryAfter=${hit.resetInSeconds}`);
     }
-    return NextResponse.redirect(`${siteUrl}/login?error=no_auth_code`);
+    const loginErrorUrl = new URL('/login', siteUrl);
+    loginErrorUrl.searchParams.set('error', oauthError || 'no_auth_code');
+    if (oauthErrorDescription) {
+      loginErrorUrl.searchParams.set('error_description', oauthErrorDescription);
+    }
+    return NextResponse.redirect(loginErrorUrl);
   }
 
   try {
@@ -143,7 +160,7 @@ export async function GET(request: NextRequest) {
       } catch (err) {
         console.error('Profile creation exception:', err);
       }
-    } else if (data.user.user_metadata?.avatar_url && (!profile.profileimageurl)) {
+    } else if (data.user.user_metadata?.avatar_url && !profile.profileimageurl) {
       // Update profile if metadata has changed
       try {
         await (adminSupabase.from('profiles') as any).update({

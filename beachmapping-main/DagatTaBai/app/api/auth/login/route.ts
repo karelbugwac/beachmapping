@@ -6,6 +6,8 @@ import {
   peekRateLimit,
   recordRateLimitHit,
   clearRateLimit,
+  getClientIp,
+  isLocalOrLoopbackIp,
 } from '@/lib/utils/rate-limit';
 
 const LOGIN_RATE_LIMIT = {
@@ -37,11 +39,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const clientIp = getClientIp(request);
+    const isLocal = isLocalOrLoopbackIp(clientIp);
+
     const emailKey = getClientRateLimitKey(request, 'user-login', parsed.data.email);
     const ipKey = getClientRateLimitKey(request, 'user-login-ip');
 
     const emailCheck = peekRateLimit(emailKey, LOGIN_RATE_LIMIT);
-    const ipCheck = peekRateLimit(ipKey, IP_LOGIN_RATE_LIMIT);
+    const ipCheck = isLocal ? { allowed: true, remaining: 10, resetInSeconds: 0, headers: {} } : peekRateLimit(ipKey, IP_LOGIN_RATE_LIMIT);
 
     if (!emailCheck.allowed || !ipCheck.allowed) {
       const retryAfterSeconds = Math.max(
@@ -62,7 +67,7 @@ export async function POST(request: NextRequest) {
     const { user, error, suspendedAccount } = await loginLocalUser(parsed.data.email, parsed.data.password);
     if (error || !user) {
       const emailHit = recordRateLimitHit(emailKey, LOGIN_RATE_LIMIT);
-      const ipHit = recordRateLimitHit(ipKey, IP_LOGIN_RATE_LIMIT);
+      const ipHit = isLocal ? { allowed: true, remaining: 10, resetInSeconds: 0, headers: {} } : recordRateLimitHit(ipKey, IP_LOGIN_RATE_LIMIT);
 
       if (!emailHit.allowed || !ipHit.allowed) {
         const retryAfterSeconds = Math.max(

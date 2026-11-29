@@ -276,7 +276,7 @@ export default function OwnerLoginPage() {
               priority
             />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-brand-teal-300">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
             Beach Owner Portal
           </h1>
           <p className="text-xs text-slate-500 dark:text-neutral-400 max-w-xs mx-auto mt-1 leading-relaxed">

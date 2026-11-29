@@ -91,7 +91,7 @@ export default function ApplicationStatusPage() {
             <FileText className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-display text-xl font-semibold tracking-tight text-brand-navy-700 dark:text-white sm:text-2xl">My application</h1>
+            <h1 className="font-display text-xl font-semibold tracking-tight text-brand-navy-700 dark:text-[#F4BF3E] sm:text-2xl">My application</h1>
             <p className="text-sm text-slate-500 dark:text-neutral-400">Track your beach owner application.</p>
           </div>
         </div>

@@ -573,7 +573,7 @@ export default function BeachOwnerApplicationPage() {
       {/* ── Page Header (Hidden when submitted, with generous spacing to the stepper) ── */}
       {!submitted && (
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-8 sm:pb-12 text-center">
-          <h1 className="font-display text-xl sm:text-2xl font-semibold text-brand-navy-500 dark:text-brand-teal-300 tracking-tight leading-tight">
+          <h1 className="font-brand text-xl sm:text-2xl font-bold text-brand-navy-500 dark:text-[#F4BF3E] tracking-tight leading-tight">
             Apply as a Beach Owner
           </h1>
         </div>
@@ -596,13 +596,13 @@ export default function BeachOwnerApplicationPage() {
         {submitted ? (
           /* ── Post-Submission Confirmation Screen (Frameless, Bold Circle & Checkmark, Stops at 'review updates') ── */
           <div className="py-16 sm:py-24 text-center space-y-6 max-w-lg mx-auto animate-in fade-in duration-300">
-            {/* Bold Blue Checkmark Circle (Matching reset-password style) */}
-            <div className="w-16 h-16 rounded-full border-[3px] border-brand-navy-500 dark:border-brand-teal-600 bg-transparent text-brand-navy-500 dark:text-brand-teal-300 flex items-center justify-center mx-auto shadow-xs">
+            {/* Bold Yellow Checkmark Circle (Matching dark mode) */}
+            <div className="w-16 h-16 rounded-full border-[3px] border-brand-navy-500 dark:border-[#F4BF3E] bg-transparent text-brand-navy-500 dark:text-[#F4BF3E] flex items-center justify-center mx-auto shadow-xs">
               <Check className="w-8 h-8 stroke-[3]" />
             </div>
 
             <div className="space-y-3">
-              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-brand-navy-500 dark:text-brand-teal-300 tracking-tight">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-brand-navy-500 dark:text-[#F4BF3E] tracking-tight">
                 Application Submitted Successfully!
               </h2>
               <p className="font-display text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
@@ -690,7 +690,7 @@ export default function BeachOwnerApplicationPage() {
                           <span
                             className={`block font-display text-[11px] sm:text-xs font-bold leading-tight ${
                               isActive || isCompleted
-                                ? 'text-brand-navy-500 dark:text-brand-teal-300'
+                                ? 'text-brand-navy-500 dark:text-[#F4BF3E]'
                                 : 'text-slate-400 dark:text-neutral-500'
                             }`}
                           >
@@ -710,11 +710,11 @@ export default function BeachOwnerApplicationPage() {
               {/* ── STEP 1: REQUIREMENTS (Simple, clear, easy instructions without PIN jargon) ── */}
               {currentStep === 1 && (
                 <div className="space-y-6 animate-in fade-in duration-200">
-                  <div className="border-b border-[#1F3F74]/25 dark:border-[#4987BA]/40 pb-3 mb-6 sm:mb-8">
-                    <h2 className="font-display font-display text-lg sm:text-xl font-bold text-brand-navy-500 dark:text-brand-teal-300">
+                  <div className="border-b border-[#1F3F74]/25 dark:border-[#F4BF3E]/40 pb-3 mb-6 sm:mb-8">
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-brand-navy-500 dark:text-[#F4BF3E]">
                       Application Requirements
                     </h2>
-                    <p className="font-display font-display text-[11px] sm:text-xs text-slate-500 dark:text-white mt-1">
+                    <p className="font-display text-[11px] sm:text-xs text-slate-500 dark:text-slate-300 mt-1">
                       Please make sure you have the following information and documents ready:
                     </p>
                   </div>
@@ -749,16 +749,16 @@ export default function BeachOwnerApplicationPage() {
                     ].map((req, i) => (
                       <div
                         key={i}
-                        className="flex items-start gap-3.5 p-4 rounded-2xl bg-white dark:bg-neutral-900/80 border border-slate-200/80 dark:border-neutral-800 shadow-2xs"
+                        className="flex items-start gap-3.5 p-4 rounded-2xl bg-white dark:bg-black border border-slate-200/80 dark:border-[#F4BF3E]/40 shadow-2xs"
                       >
-                        <span className="font-display text-base font-bold text-brand-navy-500 dark:text-brand-teal-300 leading-none pt-0.5 flex-shrink-0">
+                        <span className="font-display text-base font-bold text-brand-navy-500 dark:text-[#F4BF3E] leading-none pt-0.5 flex-shrink-0">
                           {req.num}
                         </span>
                         <div className="space-y-0.5 min-w-0">
-                          <h3 className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">
+                          <h3 className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">
                             {req.title}
                           </h3>
-                          <p className="font-display text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                          <p className="font-display text-[11px] sm:text-xs text-slate-500 dark:text-slate-300 leading-relaxed">
                             {req.desc}
                           </p>
                         </div>
@@ -782,20 +782,11 @@ export default function BeachOwnerApplicationPage() {
               {/* ── STEP 2: PERSONAL INFORMATION (Single Column / Stacked with Inline Red Error Text) ── */}
               {currentStep === 2 && (
                 <div className="space-y-6 animate-in fade-in duration-200">
-                  <div className="border-b border-[#1F3F74]/25 dark:border-[#4987BA]/40 pb-3 mb-6 sm:mb-8">
-                    <h2 className="font-display font-display text-lg sm:text-xl font-bold text-brand-navy-500 dark:text-brand-teal-300">
-                      Personal Information
-                    </h2>
-                    <p className="font-display font-display text-[11px] sm:text-xs text-slate-500 dark:text-white mt-1">
-                      Fill in the required details to continue with your registration.
-                    </p>
-                  </div>
-
                   {/* Stacked single column layout */}
                   <div className="space-y-4 max-w-xl mx-auto">
                     {/* Full Name */}
                     <div>
-                      <label htmlFor="application-full-name" className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 mb-1.5">
+                      <label htmlFor="application-full-name" className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E] mb-1.5">
                         Full Legal Name <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -831,10 +822,10 @@ export default function BeachOwnerApplicationPage() {
                         aria-invalid={Boolean(getFullNameError())}
                         aria-describedby={getFullNameError() ? 'application-full-name-error' : undefined}
                         placeholder="Ana B. Juan"
-                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-neutral-900 border rounded-full caret-brand-navy-500 dark:caret-brand-teal-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
+                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-black border rounded-full caret-brand-navy-500 dark:caret-[#F4BF3E] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
                           getFullNameError()
                             ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
-                            : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
+                            : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 focus:border-[#1F3F74] dark:focus:border-[#F4BF3E] focus:ring-[#1F3F74]/30 dark:focus:ring-[#F4BF3E]/30'
                         }`}
                       />
                       {getFullNameError() && (
@@ -862,7 +853,7 @@ export default function BeachOwnerApplicationPage() {
                             setFullNameInputError(validation.error);
                             setFullNameTouched(true);
                           }}
-                          className="font-display mt-1.5 ml-4 text-sm font-semibold text-brand-navy-500 underline decoration-transparent underline-offset-2 hover:decoration-current dark:text-brand-teal-300"
+                          className="font-display mt-1.5 ml-4 text-sm font-semibold text-brand-navy-500 underline decoration-transparent underline-offset-2 hover:decoration-current dark:text-[#F4BF3E]"
                         >
                           Use my account name
                         </button>
@@ -871,7 +862,7 @@ export default function BeachOwnerApplicationPage() {
 
                     {/* Email with real-time inline red error text */}
                     <div>
-                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 mb-1.5">
+                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E] mb-1.5">
                         Email Address <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -884,10 +875,10 @@ export default function BeachOwnerApplicationPage() {
                         }}
                         aria-invalid={Boolean(getEmailError())}
                         placeholder="owner@gmail.com"
-                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-neutral-900 border rounded-full caret-brand-navy-500 dark:caret-brand-teal-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
+                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-black border rounded-full caret-brand-navy-500 dark:caret-[#F4BF3E] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
                           getEmailError()
                             ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
-                            : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
+                            : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 focus:border-[#1F3F74] dark:focus:border-[#F4BF3E] focus:ring-[#1F3F74]/30 dark:focus:ring-[#F4BF3E]/30'
                         }`}
                       />
                       {getEmailError() && (
@@ -900,17 +891,17 @@ export default function BeachOwnerApplicationPage() {
 
                     {/* Contact Mobile with Built-in +63 Prefix & inline red error text */}
                     <div>
-                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 mb-1.5">
+                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E] mb-1.5">
                         Mobile Phone Number <span className="text-red-500">*</span>
                       </label>
                       <div
-                        className={`flex items-center w-full bg-white dark:bg-neutral-900 border rounded-full overflow-hidden focus-within:ring-1 focus-within:ring-[#1F3F74]/30 focus-within:border-[#1F3F74] dark:focus-within:border-[#4987BA] shadow-2xs transition-all ${
+                        className={`flex items-center w-full bg-white dark:bg-black border rounded-full overflow-hidden focus-within:ring-1 focus-within:ring-[#1F3F74]/30 focus-within:border-[#1F3F74] dark:focus-within:border-[#F4BF3E] shadow-2xs transition-all ${
                           getMobileError()
                             ? 'border-red-500 focus-within:border-red-500 focus-within:ring-red-500/20'
-                            : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40'
+                            : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40'
                         }`}
                       >
-                        <span className="font-display px-4 py-3 bg-brand-navy-50 dark:bg-brand-navy-900/70 text-brand-navy-500 dark:text-brand-teal-300 font-bold text-[11px] sm:text-xs border-r border-brand-navy-200 dark:border-brand-navy-700 select-none">
+                        <span className="font-display px-4 py-3 bg-brand-navy-50 dark:bg-black text-brand-navy-500 dark:text-[#F4BF3E] font-bold text-[11px] sm:text-xs border-r border-brand-navy-200 dark:border-[#F4BF3E]/40 select-none">
                           +63
                         </span>
                         <input
@@ -925,7 +916,7 @@ export default function BeachOwnerApplicationPage() {
                             setFormData({ ...formData, contact_info: val.slice(0, 10) });
                           }}
                           placeholder="917 123 4567"
-                          className="font-display w-full px-4 py-3 text-[11px] sm:text-xs bg-transparent placeholder:italic placeholder:text-slate-400 font-normal text-slate-900 dark:text-white caret-brand-navy-500 dark:caret-brand-teal-600 focus-visible:outline-none"
+                          className="font-display w-full px-4 py-3 text-[11px] sm:text-xs bg-transparent placeholder:italic placeholder:text-slate-400 font-normal text-slate-900 dark:text-white caret-brand-navy-500 dark:caret-[#F4BF3E] focus-visible:outline-none"
                         />
                       </div>
                       {getMobileError() && (
@@ -938,7 +929,7 @@ export default function BeachOwnerApplicationPage() {
 
                     {/* Beach Resort Address */}
                     <div>
-                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 mb-1.5">
+                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E] mb-1.5">
                         Beach Resort Address <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -961,10 +952,10 @@ export default function BeachOwnerApplicationPage() {
                         placeholder={BEACH_ADDRESS_MESSAGES.placeholder}
                         aria-invalid={Boolean(getAddressError())}
                         aria-describedby={`beach-address-help${getAddressError() ? ' beach-address-error' : addressWarning ? ' beach-address-warning' : ''}`}
-                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-neutral-900 border rounded-full caret-brand-navy-500 dark:caret-brand-teal-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
+                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-black border rounded-full caret-brand-navy-500 dark:caret-[#F4BF3E] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
                           getAddressError()
                             ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
-                            : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
+                            : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 focus:border-[#1F3F74] dark:focus:border-[#F4BF3E] focus:ring-[#1F3F74]/30 dark:focus:ring-[#F4BF3E]/30'
                         }`}
                       />
                       {getAddressError() && (
@@ -985,7 +976,7 @@ export default function BeachOwnerApplicationPage() {
                         <button
                           type="button"
                           onClick={() => setFormData((current) => ({ ...current, beachlocation: DEFAULT_BEACH_ADDRESS }))}
-                          className="font-display mt-1.5 ml-4 text-sm text-brand-navy-500 hover:underline dark:text-brand-teal-300"
+                          className="font-display mt-1.5 ml-4 text-sm text-brand-navy-500 hover:underline dark:text-[#F4BF3E]"
                         >
                           Reset to default
                         </button>
@@ -1023,20 +1014,11 @@ export default function BeachOwnerApplicationPage() {
               {/* ── STEP 3: ESTABLISHMENT DETAILS (Stacked Vertically with Inline Red Error Text) ── */}
               {currentStep === 3 && (
                 <div className="space-y-6 animate-in fade-in duration-200">
-                  <div className="border-b border-[#1F3F74]/25 dark:border-[#4987BA]/40 pb-3 mb-6 sm:mb-8">
-                    <h2 className="font-display text-lg sm:text-xl font-bold text-brand-navy-500 dark:text-brand-teal-300">
-                      Establishment Details
-                    </h2>
-                    <p className="font-display text-[11px] sm:text-xs text-slate-500 dark:text-white mt-1">
-                      Enter your registered business name and public resort name.
-                    </p>
-                  </div>
-
                   {/* Stacked single column layout */}
                   <div className="space-y-4 max-w-xl mx-auto">
                     {/* Registered Business Name */}
                     <div>
-                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 mb-1.5">
+                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E] mb-1.5">
                         Registered Business Name <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -1045,10 +1027,10 @@ export default function BeachOwnerApplicationPage() {
                         value={formData.businessname}
                         onChange={(e) => setFormData({ ...formData, businessname: e.target.value })}
                         placeholder="Rañola Beach Resort Inc."
-                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-neutral-900 border rounded-full caret-brand-navy-500 dark:caret-brand-teal-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
+                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-black border rounded-full caret-brand-navy-500 dark:caret-[#F4BF3E] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
                           getBusinessNameError()
                             ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
-                            : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
+                            : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 focus:border-[#1F3F74] dark:focus:border-[#F4BF3E] focus:ring-[#1F3F74]/30 dark:focus:ring-[#F4BF3E]/30'
                         }`}
                       />
                       {getBusinessNameError() && (
@@ -1061,7 +1043,7 @@ export default function BeachOwnerApplicationPage() {
 
                     {/* Beach / Resort Name (Stacked at bottom) */}
                     <div>
-                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 mb-1.5">
+                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E] mb-1.5">
                         Beach / Resort Name <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -1070,10 +1052,10 @@ export default function BeachOwnerApplicationPage() {
                         value={formData.beachname}
                         onChange={(e) => setFormData({ ...formData, beachname: e.target.value })}
                         placeholder="Rañola Beach"
-                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-neutral-900 border rounded-full caret-brand-navy-500 dark:caret-brand-teal-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
+                        className={`font-display w-full px-5 py-3 text-[11px] sm:text-xs bg-white dark:bg-black border rounded-full caret-brand-navy-500 dark:caret-[#F4BF3E] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 font-normal shadow-2xs transition-all ${
                           getBeachNameError()
                             ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
-                            : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
+                            : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 focus:border-[#1F3F74] dark:focus:border-[#F4BF3E] focus:ring-[#1F3F74]/30 dark:focus:ring-[#F4BF3E]/30'
                         }`}
                       />
                       {getBeachNameError() && (
@@ -1111,27 +1093,18 @@ export default function BeachOwnerApplicationPage() {
               {/* ── STEP 4: PERMITS & VERIFICATION ──────────── */}
               {currentStep === 4 && (
                 <form onSubmit={handleSubmit} className="space-y-8 animate-in fade-in duration-200">
-                  <div className="border-b border-[#1F3F74]/25 dark:border-[#4987BA]/40 pb-3 mb-6 sm:mb-8">
-                    <h2 className="font-display text-lg sm:text-xl font-bold text-brand-navy-500 dark:text-brand-teal-300">
-                      Permits &amp; Verification
-                    </h2>
-                    <p className="font-display text-[11px] sm:text-xs text-slate-500 dark:text-white mt-1">
-                      Upload your required permits and complete your live selfie verification.
-                    </p>
-                  </div>
-
                   {/* Upload Dropzones Side-by-Side (Enhanced Standard UI) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     
                     {/* Document 1: Mayor's / Business Permit */}
                     <div className="space-y-1.5">
-                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">
+                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E]">
                         Mayor&apos;s / Business Permit <span className="text-red-500">*</span>
                       </label>
 
                       {permitPreview ? (
-                        /* Blue Outline Preview Card */
-                        <div className="relative rounded-2xl border-2 border-brand-navy-500 dark:border-brand-teal-600 bg-white dark:bg-neutral-900 p-3.5 flex flex-col justify-between space-y-2.5 shadow-2xs transition-all">
+                        /* Blue / Yellow Outline Preview Card */
+                        <div className="relative rounded-2xl border-2 border-brand-navy-500 dark:border-[#F4BF3E]/60 bg-white dark:bg-black p-3.5 flex flex-col justify-between space-y-2.5 shadow-2xs transition-all">
                           <button
                             type="button"
                             onClick={() => removeFile('permit')}
@@ -1142,7 +1115,7 @@ export default function BeachOwnerApplicationPage() {
                           </button>
 
                           {permitPreview.isImage ? (
-                            <div className="w-full h-32 rounded-xl overflow-hidden bg-white dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 flex items-center justify-center">
+                            <div className="w-full h-32 rounded-xl overflow-hidden bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 flex items-center justify-center">
                               <img
                                 src={permitPreview.url}
                                 alt="Permit Preview"
@@ -1150,8 +1123,8 @@ export default function BeachOwnerApplicationPage() {
                               />
                             </div>
                           ) : (
-                            <div className="w-full h-32 rounded-xl bg-white dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 flex flex-col items-center justify-center p-3 text-center space-y-1">
-                              <div className="font-display w-10 h-10 rounded-lg bg-brand-navy-100 text-brand-navy-500 flex items-center justify-center font-bold text-xs">
+                            <div className="w-full h-32 rounded-xl bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 flex flex-col items-center justify-center p-3 text-center space-y-1">
+                              <div className="font-display w-10 h-10 rounded-lg bg-brand-navy-100 dark:bg-neutral-900 text-brand-navy-500 dark:text-[#F4BF3E] flex items-center justify-center font-bold text-xs">
                                 PDF
                               </div>
                               <span className="font-display text-xs font-bold text-slate-800 dark:text-white truncate max-w-[180px]">
@@ -1166,8 +1139,8 @@ export default function BeachOwnerApplicationPage() {
                               <div className="font-display font-bold text-slate-900 dark:text-white truncate text-[11px]">
                                 {permitPreview.name}
                               </div>
-                              <div className="font-display text-[10px] text-brand-navy-500 dark:text-brand-teal-300 font-semibold flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-brand-navy-500 dark:text-brand-teal-300" />
+                              <div className="font-display text-[10px] text-brand-navy-500 dark:text-[#F4BF3E] font-semibold flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-brand-navy-500 dark:text-[#F4BF3E]" />
                                 <span className="font-display">Attached ({permitPreview.compressionSummary || permitPreview.size})</span>
                               </div>
                             </div>
@@ -1175,7 +1148,7 @@ export default function BeachOwnerApplicationPage() {
                             <button
                               type="button"
                               onClick={() => permitInputRef.current?.click()}
-                              className="font-display text-[11px] font-bold text-brand-navy-500 dark:text-brand-teal-300 hover:underline flex-shrink-0 cursor-pointer"
+                              className="font-display text-[11px] font-bold text-brand-navy-500 dark:text-[#F4BF3E] hover:underline flex-shrink-0 cursor-pointer"
                             >
                               Replace
                             </button>
@@ -1188,10 +1161,10 @@ export default function BeachOwnerApplicationPage() {
                           className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group ${
                             attemptedStep4 && !permitPreview
                               ? 'border-red-500 bg-red-50/20 dark:bg-red-950/20'
-                              : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 hover:border-[#1F3F74] dark:hover:border-[#4987BA] bg-white/50 dark:bg-neutral-900/40 hover:bg-brand-navy-50/20'
+                              : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 hover:border-[#1F3F74] dark:hover:border-[#F4BF3E] bg-white/50 dark:bg-black hover:bg-brand-navy-50/20'
                           }`}
                         >
-                          <div className="font-display w-11 h-11 rounded-full bg-brand-navy-50 dark:bg-brand-navy-900/70 text-brand-navy-500 dark:text-brand-teal-300 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
+                          <div className="font-display w-11 h-11 rounded-full bg-brand-navy-50 dark:bg-neutral-900 text-brand-navy-500 dark:text-[#F4BF3E] flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
                             <Upload className="w-5 h-5 stroke-[2]" />
                           </div>
                           <div className="space-y-0.5">
@@ -1222,13 +1195,13 @@ export default function BeachOwnerApplicationPage() {
 
                     {/* Document 2: Proof of Ownership / Lease */}
                     <div className="space-y-1.5">
-                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">
+                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E]">
                         Proof of Ownership / Lease <span className="text-red-500">*</span>
                       </label>
 
                       {ownershipPreview ? (
-                        /* Blue Outline Preview Card */
-                        <div className="relative rounded-2xl border-2 border-brand-navy-500 dark:border-brand-teal-600 bg-white dark:bg-neutral-900 p-3.5 flex flex-col justify-between space-y-2.5 shadow-2xs transition-all">
+                        /* Blue / Yellow Outline Preview Card */
+                        <div className="relative rounded-2xl border-2 border-brand-navy-500 dark:border-[#F4BF3E]/60 bg-white dark:bg-black p-3.5 flex flex-col justify-between space-y-2.5 shadow-2xs transition-all">
                           <button
                             type="button"
                             onClick={() => removeFile('ownership')}
@@ -1239,7 +1212,7 @@ export default function BeachOwnerApplicationPage() {
                           </button>
 
                           {ownershipPreview.isImage ? (
-                            <div className="w-full h-32 rounded-xl overflow-hidden bg-white dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 flex items-center justify-center">
+                            <div className="w-full h-32 rounded-xl overflow-hidden bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 flex items-center justify-center">
                               <img
                                 src={ownershipPreview.url}
                                 alt="Ownership Proof Preview"
@@ -1247,8 +1220,8 @@ export default function BeachOwnerApplicationPage() {
                               />
                             </div>
                           ) : (
-                            <div className="w-full h-32 rounded-xl bg-white dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 flex flex-col items-center justify-center p-3 text-center space-y-1">
-                              <div className="font-display w-10 h-10 rounded-lg bg-brand-navy-100 text-brand-navy-500 flex items-center justify-center font-bold text-xs">
+                            <div className="w-full h-32 rounded-xl bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 flex flex-col items-center justify-center p-3 text-center space-y-1">
+                              <div className="font-display w-10 h-10 rounded-lg bg-brand-navy-100 dark:bg-neutral-900 text-brand-navy-500 dark:text-[#F4BF3E] flex items-center justify-center font-bold text-xs">
                                 PDF
                               </div>
                               <span className="font-display text-xs font-bold text-slate-800 dark:text-white truncate max-w-[180px]">
@@ -1263,8 +1236,8 @@ export default function BeachOwnerApplicationPage() {
                               <div className="font-display font-bold text-slate-900 dark:text-white truncate text-[11px]">
                                 {ownershipPreview.name}
                               </div>
-                              <div className="font-display text-[10px] text-brand-navy-500 dark:text-brand-teal-300 font-semibold flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-brand-navy-500 dark:text-brand-teal-300" />
+                              <div className="font-display text-[10px] text-brand-navy-500 dark:text-[#F4BF3E] font-semibold flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-brand-navy-500 dark:text-[#F4BF3E]" />
                                 <span className="font-display">Attached ({ownershipPreview.compressionSummary || ownershipPreview.size})</span>
                               </div>
                             </div>
@@ -1272,7 +1245,7 @@ export default function BeachOwnerApplicationPage() {
                             <button
                               type="button"
                               onClick={() => ownershipInputRef.current?.click()}
-                              className="font-display text-[11px] font-bold text-brand-navy-500 dark:text-brand-teal-300 hover:underline flex-shrink-0 cursor-pointer"
+                              className="font-display text-[11px] font-bold text-brand-navy-500 dark:text-[#F4BF3E] hover:underline flex-shrink-0 cursor-pointer"
                             >
                               Replace
                             </button>
@@ -1285,10 +1258,10 @@ export default function BeachOwnerApplicationPage() {
                           className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group ${
                             attemptedStep4 && !ownershipPreview
                               ? 'border-red-500 bg-red-50/20 dark:bg-red-950/20'
-                              : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 hover:border-[#1F3F74] dark:hover:border-[#4987BA] bg-white/50 dark:bg-neutral-900/40 hover:bg-brand-navy-50/20'
+                              : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 hover:border-[#1F3F74] dark:hover:border-[#F4BF3E] bg-white/50 dark:bg-black hover:bg-brand-navy-50/20'
                           }`}
                         >
-                          <div className="font-display w-11 h-11 rounded-full bg-brand-navy-50 dark:bg-brand-navy-900/70 text-brand-navy-500 dark:text-brand-teal-300 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
+                          <div className="font-display w-11 h-11 rounded-full bg-brand-navy-50 dark:bg-neutral-900 text-brand-navy-500 dark:text-[#F4BF3E] flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
                             <Upload className="w-5 h-5 stroke-[2]" />
                           </div>
                           <div className="space-y-0.5">
@@ -1319,13 +1292,13 @@ export default function BeachOwnerApplicationPage() {
 
                     {/* Document 3: Valid ID */}
                     <div className="space-y-1.5">
-                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">
+                      <label className="font-display block font-display text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E]">
                         Valid ID <span className="text-red-500">*</span>
                       </label>
 
                       {idPreview ? (
-                        /* Blue Outline Preview Card */
-                        <div className="relative rounded-2xl border-2 border-brand-navy-500 dark:border-brand-teal-600 bg-white dark:bg-neutral-900 p-3.5 flex flex-col justify-between space-y-2.5 shadow-2xs transition-all">
+                        /* Blue / Yellow Outline Preview Card */
+                        <div className="relative rounded-2xl border-2 border-brand-navy-500 dark:border-[#F4BF3E]/60 bg-white dark:bg-black p-3.5 flex flex-col justify-between space-y-2.5 shadow-2xs transition-all">
                           <button
                             type="button"
                             onClick={() => removeFile('id')}
@@ -1336,7 +1309,7 @@ export default function BeachOwnerApplicationPage() {
                           </button>
 
                           {idPreview.isImage ? (
-                            <div className="w-full h-32 rounded-xl overflow-hidden bg-white dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 flex items-center justify-center">
+                            <div className="w-full h-32 rounded-xl overflow-hidden bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 flex items-center justify-center">
                               <img
                                 src={idPreview.url}
                                 alt="ID Preview"
@@ -1344,8 +1317,8 @@ export default function BeachOwnerApplicationPage() {
                               />
                             </div>
                           ) : (
-                            <div className="w-full h-32 rounded-xl bg-white dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 flex flex-col items-center justify-center p-3 text-center space-y-1">
-                              <div className="font-display w-10 h-10 rounded-lg bg-brand-navy-100 text-brand-navy-500 flex items-center justify-center font-bold text-xs">
+                            <div className="w-full h-32 rounded-xl bg-white dark:bg-black border border-slate-200 dark:border-neutral-800 flex flex-col items-center justify-center p-3 text-center space-y-1">
+                              <div className="font-display w-10 h-10 rounded-lg bg-brand-navy-100 dark:bg-neutral-900 text-brand-navy-500 dark:text-[#F4BF3E] flex items-center justify-center font-bold text-xs">
                                 PDF
                               </div>
                               <span className="font-display text-xs font-bold text-slate-800 dark:text-white truncate max-w-[180px]">
@@ -1360,8 +1333,8 @@ export default function BeachOwnerApplicationPage() {
                               <div className="font-display font-bold text-slate-900 dark:text-white truncate text-[11px]">
                                 {idPreview.name}
                               </div>
-                              <div className="font-display text-[10px] text-brand-navy-500 dark:text-brand-teal-300 font-semibold flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-brand-navy-500 dark:text-brand-teal-300" />
+                              <div className="font-display text-[10px] text-brand-navy-500 dark:text-[#F4BF3E] font-semibold flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-brand-navy-500 dark:text-[#F4BF3E]" />
                                 <span className="font-display">Attached ({idPreview.compressionSummary || idPreview.size})</span>
                               </div>
                             </div>
@@ -1369,7 +1342,7 @@ export default function BeachOwnerApplicationPage() {
                             <button
                               type="button"
                               onClick={() => idCaptureRef.current?.open()}
-                              className="font-display text-[11px] font-bold text-brand-navy-500 dark:text-brand-teal-300 hover:underline flex-shrink-0 cursor-pointer"
+                              className="font-display text-[11px] font-bold text-brand-navy-500 dark:text-[#F4BF3E] hover:underline flex-shrink-0 cursor-pointer"
                             >
                               Replace
                             </button>
@@ -1413,7 +1386,7 @@ export default function BeachOwnerApplicationPage() {
                         <Link
                           href="/privacy"
                           target="_blank"
-                          className="font-display text-brand-navy-500 dark:text-brand-teal-300 font-bold underline hover:opacity-80"
+                          className="font-display text-brand-navy-500 dark:text-[#F4BF3E] font-bold underline hover:opacity-80"
                         >
                           Privacy Policy (RA 10173)
                         </Link>{' '}
@@ -1421,7 +1394,7 @@ export default function BeachOwnerApplicationPage() {
                         <Link
                           href="/terms"
                           target="_blank"
-                          className="font-display text-brand-navy-500 dark:text-brand-teal-300 font-bold underline hover:opacity-80"
+                          className="font-display text-brand-navy-500 dark:text-[#F4BF3E] font-bold underline hover:opacity-80"
                         >
                           Terms of Service
                         </Link>

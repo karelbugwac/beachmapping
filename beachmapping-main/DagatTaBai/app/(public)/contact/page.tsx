@@ -121,14 +121,14 @@ export default function ContactPage() {
       {/* ── Page Header (Clean Scale, Underline Only on Click/Hover for FAQ Link) ── */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-8 text-center space-y-2">
         <ScrollReveal direction="up" duration={650}>
-          <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-brand-navy-500 dark:text-brand-teal-300 leading-tight">
+          <h1 className="font-brand text-xl sm:text-2xl font-bold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E] leading-tight">
             Contact &amp; Support
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed mt-2">
             Have questions, suggestions, or need to report inaccurate beach info? Reach out below, or browse our{' '}
             <Link
               href="/faq"
-              className="font-bold text-brand-navy-500 dark:text-brand-teal-300 no-underline hover:underline active:underline transition-all cursor-pointer"
+              className="font-bold text-brand-navy-500 dark:text-[#F4BF3E] no-underline hover:underline active:underline transition-all cursor-pointer"
             >
               Frequently Asked Questions (FAQs)
             </Link>
@@ -181,7 +181,7 @@ export default function ContactPage() {
               
               {/* Full Legal Name */}
               <div className="space-y-1.5">
-                <label htmlFor="contact-full-name" className="block text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">
+                <label htmlFor="contact-full-name" className="block text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E]">
                   Full Legal Name <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -210,10 +210,10 @@ export default function ContactPage() {
                   }}
                   aria-invalid={Boolean(fieldErrors.name)}
                   aria-describedby={fieldErrors.name ? 'contact-full-name-error' : undefined}
-                  className={`w-full px-5 py-3 text-xs sm:text-sm bg-white dark:bg-neutral-900 border rounded-full text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 transition-all shadow-2xs ${
+                  className={`w-full px-5 py-3 text-xs sm:text-sm bg-white dark:bg-black border rounded-full text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3F74]/20 dark:focus-visible:ring-[#F4BF3E]/30 transition-all shadow-2xs ${
                     fieldErrors.name
                       ? 'border-red-500 ring-1 ring-red-500'
-                      : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA]'
+                      : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 focus:border-[#1F3F74] dark:focus:border-[#F4BF3E]'
                   }`}
                   placeholder="Anna B. Juan"
                 />
@@ -227,7 +227,7 @@ export default function ContactPage() {
 
               {/* Email Address */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">
+                <label className="block text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E]">
                   Email Address <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -237,10 +237,10 @@ export default function ContactPage() {
                     setFormData({ ...formData, email: e.target.value });
                     if (fieldErrors.email) setFieldErrors({ ...fieldErrors, email: undefined });
                   }}
-                  className={`w-full px-5 py-3 text-xs sm:text-sm bg-white dark:bg-neutral-900 border rounded-full text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 transition-all shadow-2xs ${
+                  className={`w-full px-5 py-3 text-xs sm:text-sm bg-white dark:bg-black border rounded-full text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3F74]/20 dark:focus-visible:ring-[#F4BF3E]/30 transition-all shadow-2xs ${
                     fieldErrors.email
                       ? 'border-red-500 ring-1 ring-red-500'
-                      : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA]'
+                      : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 focus:border-[#1F3F74] dark:focus:border-[#F4BF3E]'
                   }`}
                   placeholder="owner@resort.com"
                 />
@@ -255,21 +255,21 @@ export default function ContactPage() {
 
             {/* Subject Line (Proper Spacing) */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">
+              <label className="block text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E]">
                 Subject Line
               </label>
               <input
                 type="text"
                 value={formData.subject}
                 onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                className="w-full px-5 py-3 text-xs sm:text-sm bg-white dark:bg-neutral-900 border border-[#1F3F74]/40 dark:border-[#4987BA]/40 rounded-full text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4987BA]/30 focus:border-[#1F3F74] dark:focus:border-[#4987BA] transition-all shadow-2xs"
+                className="w-full px-5 py-3 text-xs sm:text-sm bg-white dark:bg-black border border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 rounded-full text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3F74]/20 dark:focus-visible:ring-[#F4BF3E]/30 focus:border-[#1F3F74] dark:focus:border-[#F4BF3E] transition-all shadow-2xs"
                 placeholder="Brief summary of your question or report"
               />
             </div>
 
             {/* Message Details (Proper Spacing) */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">
+              <label className="block text-xs font-bold text-brand-navy-500 dark:text-[#F4BF3E]">
                 Message Details <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -279,10 +279,10 @@ export default function ContactPage() {
                   setFormData({ ...formData, message: e.target.value });
                   if (fieldErrors.message) setFieldErrors({ ...fieldErrors, message: undefined });
                 }}
-                className={`w-full px-5 py-3.5 text-xs sm:text-sm bg-white dark:bg-neutral-900 border rounded-2xl text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 transition-all shadow-2xs ${
+                className={`w-full px-5 py-3.5 text-xs sm:text-sm bg-white dark:bg-black border rounded-2xl text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3F74]/20 dark:focus-visible:ring-[#F4BF3E]/30 transition-all shadow-2xs ${
                   fieldErrors.message
                     ? 'border-red-500 ring-1 ring-red-500'
-                    : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA]'
+                    : 'border-[#1F3F74]/40 dark:border-[#F4BF3E]/40 focus:border-[#1F3F74] dark:focus:border-[#F4BF3E]'
                 }`}
                 placeholder="Please describe your message, question, or specific beach feedback in detail..."
               />

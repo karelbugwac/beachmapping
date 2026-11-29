@@ -187,7 +187,7 @@ export default function AuthenticatedHomePage() {
           </div>
           
           {/* Greeting */}
-          <h1 className="text-2xl sm:text-3xl font-semibold text-white mb-2">
+          <h1 className="text-2xl sm:text-3xl font-brand font-bold text-white mb-2">
             {greeting}
           </h1>
           

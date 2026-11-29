@@ -46,6 +46,7 @@ export default function UserRegisterPage() {
   const nameValidation = validateFullName(formData.name);
   const nameValid = nameValidation.ok && !nameInputError;
   const nameError = nameInputError || nameValidation.error;
+  const shouldShowNameError = Boolean(touched.name && nameError);
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim());
   const passwordChecks = useMemo(
     () => ({
@@ -105,8 +106,10 @@ export default function UserRegisterPage() {
 
       const data = await res.json();
       if (!res.ok || data.error) {
-        if (res.status === 409 && data.error === EMAIL_TAKEN_MESSAGE) {
-          setEmailInputError(EMAIL_TAKEN_MESSAGE);
+        if (res.status === 409 || data.error === EMAIL_TAKEN_MESSAGE || data.error?.includes('already exists')) {
+          const msg = 'An account with this email already exists. Please sign in instead.';
+          setEmailInputError(msg);
+          showToast(msg, 'error');
           return;
         }
         throw new Error(data.error || 'Registration failed.');
@@ -194,7 +197,7 @@ export default function UserRegisterPage() {
               />
             </div>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-brand-navy-500 dark:text-brand-teal-300">
+          <h1 className="text-2xl sm:text-3xl font-brand font-bold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
             Join the Coast
           </h1>
           <p className="text-xs font-display text-slate-500 dark:text-neutral-400 mt-1 font-normal leading-relaxed max-w-xs mx-auto">
@@ -221,29 +224,32 @@ export default function UserRegisterPage() {
                 onChange={(e) => {
                   const rawValue = e.target.value;
                   const validation = validateFullName(rawValue);
-                  setFormData({ ...formData, name: filterFullNameInput(rawValue) });
-                  setNameInputError(validation.error);
-                  setTouched((current) => ({ ...current, name: true }));
+                  setFormData((current) => ({ ...current, name: filterFullNameInput(rawValue) }));
+                  if (validation.ok) {
+                    setNameInputError(null);
+                  } else if (touched.name) {
+                    setNameInputError(validation.error);
+                  }
                 }}
                 onBlur={() => {
                   setTouched((current) => ({ ...current, name: true }));
                   const validation = validateFullName(formData.name);
-                  if (!nameInputError) setNameInputError(validation.error);
-                  if (validation.ok && !nameInputError) {
+                  setNameInputError(validation.error);
+                  if (validation.ok) {
                     setFormData((current) => ({ ...current, name: validation.value }));
                   }
                 }}
-                aria-invalid={Boolean(nameError)}
-                aria-describedby={nameError ? 'register-full-name-error' : undefined}
-                className={inputCls(Boolean(nameError), nameValid, !!formData.name)}
+                aria-invalid={Boolean(shouldShowNameError)}
+                aria-describedby={shouldShowNameError ? 'register-full-name-error' : undefined}
+                className={inputCls(touched.name, nameValid, !!formData.name)}
               />
-              {nameError && (
+              {shouldShowNameError && (
                 <div className="absolute right-4 top-1/2 -translate-y-1/2">
                   <AlertCircle className="w-4 h-4 text-red-500" />
                 </div>
               )}
             </div>
-            {nameError && (
+            {shouldShowNameError && (
               <p
                 id="register-full-name-error"
                 role="alert"
@@ -288,9 +294,15 @@ export default function UserRegisterPage() {
               </p>
             )}
             {emailInputError && (
-              <p id="register-email-error" role="alert" className="text-[11px] text-red-600 flex items-center gap-1 mt-1 ml-2">
+              <p id="register-email-error" role="alert" className="text-[11px] text-red-600 flex items-center gap-1 mt-1 ml-2 flex-wrap">
                 <AlertCircle className="w-3 h-3 flex-shrink-0" />
-                {emailInputError}
+                <span>{emailInputError}</span>
+                <Link
+                  href={`/login?email=${encodeURIComponent(formData.email.trim())}`}
+                  className="font-semibold underline ml-1 text-[#1F3F74] dark:text-[#F4BF3E] hover:opacity-80"
+                >
+                  Sign in here
+                </Link>
               </p>
             )}
           </div>
@@ -391,12 +403,8 @@ export default function UserRegisterPage() {
                 }`}
               />
               <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                {touched.confirmPassword && formData.confirmPassword && (
-                  confirmValid ? (
-                    <CheckCircle2 className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-300" />
-                  ) : (
-                    <AlertCircle className="w-4 h-4 text-red-500" />
-                  )
+                {touched.confirmPassword && formData.confirmPassword && !confirmValid && (
+                  <AlertCircle className="w-4 h-4 text-red-500" />
                 )}
                 <button
                   type="button"
@@ -455,16 +463,16 @@ export default function UserRegisterPage() {
             </label>
           </div>
 
-          {/* Primary Submit Button: Oblong rounded-full, Luxury Resort Font Style, Kept Navy Color */}
+          {/* Primary Submit Button: Yellow like landing page, black medium text, normal-case */}
           <button
             type="submit"
-            disabled={loading || !nameValid}
-            className="group relative w-full py-3.5 mt-2 bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-navy-500 dark:hover:bg-brand-navy-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-display uppercase tracking-[0.14em] font-medium text-xs sm:text-sm rounded-full transition-all duration-200 shadow-md hover:shadow-lg shadow-brand-navy-500/25 flex items-center justify-center cursor-pointer"
+            disabled={loading}
+            className="group relative w-full py-3.5 mt-2 bg-[#F4BF3E] hover:bg-[#e2af35] disabled:opacity-50 disabled:cursor-not-allowed text-black font-display normal-case font-medium text-xs sm:text-sm rounded-full transition-all duration-200 shadow-md hover:shadow-lg shadow-amber-500/20 flex items-center justify-center cursor-pointer"
           >
             {loading ? (
-              <div className="flex items-center justify-center gap-2">
+              <div className="flex items-center justify-center gap-2 text-black">
                 <svg
-                  className="animate-spin w-4 h-4"
+                  className="animate-spin w-4 h-4 text-black"
                   viewBox="0 0 24 24"
                   fill="none"
                 >

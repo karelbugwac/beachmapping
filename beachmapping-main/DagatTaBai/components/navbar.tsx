@@ -83,11 +83,10 @@ export function Navbar() {
 
   // Shared info pages — same categories on desktop and mobile drawer
   const infoLinks = [
-    { id: 'community', label: 'Community Guidelines', shortLabel: 'Guidelines', href: '/community-guidelines' },
-    { id: 'faq', label: 'FAQs', shortLabel: 'FAQs', href: '/faq' },
+    { id: 'about', label: 'About Us', shortLabel: 'About Us', href: '/about' },
     { id: 'feedback', label: 'Feedback', shortLabel: 'Feedback', href: '/feedback' },
-    { id: 'about', label: 'About Us', shortLabel: 'About', href: '/about' },
-    { id: 'contact', label: 'Contact Us', shortLabel: 'Contact', href: '/contact' },
+    { id: 'community', label: 'Community Guidelines', shortLabel: 'Guidelines', href: '/community-guidelines' },
+    { id: 'contact', label: 'Contact Us', shortLabel: 'Contact Us', href: '/contact' },
   ];
 
   // Map page has its own nav links
@@ -103,14 +102,13 @@ export function Navbar() {
   ];
 
   // Only /home hides info links — landing page and other pages show them
-  // Simplified nav pages show: Home, Apply, My application, Weather, Map
+  // Simplified nav pages show: Home, My application (if user), Weather, Map
   const isHomeNav = pathname === '/home';
   const visibleInfoLinks = isHomeNav ? [] : isSimplifiedNav ? mapLinks : infoLinks;
 
   // Desktop navigation links with strictly unique IDs
   const desktopLinks = [
     { id: 'desk-home', label: 'Home', href: user ? '/home' : '/' },
-    { id: 'desk-apply', label: 'Apply', href: '/apply' },
     ...(user ? [{ id: 'desk-status', label: 'My application', href: '/apply/status' }] : []),
     ...visibleInfoLinks.map((link) => ({ id: `desk-${link.id}`, label: link.shortLabel, href: link.href })),
   ];
@@ -118,7 +116,6 @@ export function Navbar() {
   // Mobile drawer links — same categories as desktop
   const mobileDrawerLinks = [
     { id: 'mob-home', label: 'Home', href: user ? '/home' : '/' },
-    { id: 'mob-apply', label: 'Apply as Beach Owner', href: '/apply' },
     ...(user ? [{ id: 'mob-status', label: 'My application', href: '/apply/status' }] : []),
     ...visibleInfoLinks.map((link) => ({ id: `mob-${link.id}`, label: link.label, href: link.href })),
   ];
@@ -356,7 +353,7 @@ export function Navbar() {
 
               {/* Luxury Geometric Resort Typography (Style of Bluewater) */}
               <span
-                className={`font-display font-semibold text-xs sm:text-sm md:text-base tracking-[0.22em] uppercase transition-colors duration-200 inline-flex items-center ${
+                className={`font-brand font-bold text-xs sm:text-sm md:text-base tracking-[0.22em] uppercase transition-colors duration-200 inline-flex items-center translate-y-[2.5px] ${
                   isTransparent
                     ? 'text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]'
                     : 'text-[#1F3F74] dark:text-white'
@@ -390,13 +387,13 @@ export function Navbar() {
                     href={link.href}
                     className={`relative px-3.5 py-1.5 rounded-full font-display uppercase tracking-[0.16em] text-[11px] lg:text-xs font-semibold transition-all duration-150 ${
                       isActive
-                        ? 'text-[#1F3F74] dark:text-[#5B9BD5] font-bold'
+                        ? 'text-[#1F3F74] dark:text-[#F4BF3E] font-bold'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-neutral-800/60'
                     }`}
                   >
                     <span>{link.label}</span>
                     {isActive && (
-                      <span className="absolute left-3.5 right-3.5 -bottom-0.5 h-[2px] rounded-full bg-[#1F3F74] dark:bg-[#5B9BD5]" />
+                      <span className="absolute left-3.5 right-3.5 -bottom-0.5 h-[2px] rounded-full bg-[#1F3F74] dark:bg-[#F4BF3E]" />
                     )}
                   </Link>
                 );
@@ -642,7 +639,7 @@ export function Navbar() {
                     className="object-contain"
                   />
                 </div>
-                <span className="font-display font-semibold text-xs sm:text-sm tracking-[0.22em] uppercase text-[#1F3F74] dark:text-white inline-flex items-center">
+                <span className="font-brand font-bold text-xs sm:text-sm tracking-[0.22em] uppercase text-[#1F3F74] dark:text-white inline-flex items-center translate-y-[2px]">
                   <span>DAGAT TA&nbsp;</span>
                   <span className="text-[#F4BF3E] font-bold">
                     BAI

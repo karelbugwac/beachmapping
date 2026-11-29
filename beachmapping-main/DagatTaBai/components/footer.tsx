@@ -31,7 +31,7 @@ export function Footer() {
                   className="object-contain"
                 />
               </div>
-              <span className="font-display font-semibold text-sm sm:text-base tracking-[0.22em] uppercase text-[#1F3F74] dark:text-white inline-flex items-center">
+              <span className="font-brand font-bold text-sm sm:text-base tracking-[0.22em] uppercase text-[#1F3F74] dark:text-white inline-flex items-center">
                 <span>DAGAT TA&nbsp;</span>
                 <span className="text-[#F4BF3E] dark:text-[#F4BF3E] font-bold">BAI</span>
               </span>
@@ -51,7 +51,7 @@ export function Footer() {
 
             {/* Section 1: Explore */}
             <div className="space-y-3">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-[#1F3F74] dark:text-brand-teal-300 font-display">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-[#1F3F74] dark:text-[#F4BF3E] font-brand">
                 Explore
               </h4>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
@@ -95,7 +95,7 @@ export function Footer() {
 
             {/* Section 2: Legal & Guidelines */}
             <div className="space-y-3">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-[#1F3F74] dark:text-brand-teal-300 font-display">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-[#1F3F74] dark:text-[#F4BF3E] font-brand">
                 Legal &amp; Guidelines
               </h4>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
@@ -124,7 +124,7 @@ export function Footer() {
 
             {/* Section 3: Get in Touch */}
             <div className="space-y-3">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-[#1F3F74] dark:text-brand-teal-300 font-display">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-[#1F3F74] dark:text-[#F4BF3E] font-brand">
                 Get in Touch
               </h4>
               <div className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400">

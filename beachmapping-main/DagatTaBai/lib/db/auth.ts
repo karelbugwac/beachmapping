@@ -5,13 +5,14 @@ import { isSuspensionActive, resolveEffectiveAccountStatus } from '@/lib/utils/a
 import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { EMAIL_TAKEN_MESSAGE, isDuplicateAuthEmailError } from '@/lib/validation/registration';
+import { resolveProfileRole, type AuthRole } from '@/lib/db/auth-role';
 
 export interface AuthUser {
   id: string;
   fullname: string;
   account_full_name?: string | null;
   email: string;
-  role: 'user' | 'beach_owner' | 'beach_manager' | 'admin';
+  role: AuthRole;
   profileimageurl?: string | null;
   location?: string | null;
   status: 'active' | 'suspended';
@@ -92,14 +93,8 @@ export async function getCurrentSession(): Promise<AuthUser | null> {
     metadata.full_name ||
     metadata.name ||
     (email ? email.split('@')[0] : 'User');
-  const profileRole = profile?.role || metadata.role || freshAuthUser.app_metadata?.role || (email.toLowerCase() === 'official.dagattabai@gmail.com' ? 'admin' : undefined);
-  const role: AuthUser['role'] =
-    profileRole === 'user' ||
-    profileRole === 'beach_owner' ||
-    profileRole === 'beach_manager' ||
-    profileRole === 'admin'
-      ? profileRole
-      : 'user';
+  const profileRole = profile?.role;
+  const role = resolveProfileRole(profileRole);
   const profileImageUrl =
     profile?.profileimageurl ||
     metadata.profile_image_url ||
@@ -300,7 +295,22 @@ export async function loginLocalUser(
       }
     }
 
-    if (error || !data.user) return { error: error?.message || 'Invalid email address or password.' };
+    if (error || !data.user) {
+      try {
+        const adminSupabase = createAdminClient();
+        const { data: existingProfile } = await (adminSupabase.from('profiles') as any)
+          .select('id')
+          .eq('email', cleanEmail)
+          .maybeSingle();
+
+        if (!existingProfile) {
+          return { error: 'No account found with this email address.' };
+        }
+        return { error: 'Incorrect password.' };
+      } catch {
+        return { error: error?.message || 'Invalid email address or password.' };
+      }
+    }
 
     let profile: any = null;
     let freshAuthUser: any = data.user;
@@ -323,14 +333,13 @@ export async function loginLocalUser(
         // Ensure a profile row exists for this user
         const metadata = (data.user.user_metadata || {}) as Record<string, any>;
         const fallbackName = metadata.full_name || metadata.name || cleanEmail.split('@')[0];
-        const fallbackRole = metadata.role || 'user';
         const { data: insertedProfile } = await (adminSupabase.from('profiles') as any)
           .upsert(
             {
               id: data.user.id,
               email: data.user.email || cleanEmail,
               fullname: fallbackName,
-              role: fallbackRole,
+              role: 'user',
               updatedat: new Date().toISOString(),
             },
             { onConflict: 'id' }
@@ -373,10 +382,7 @@ export async function loginLocalUser(
       metadata.full_name ||
       metadata.name ||
       cleanEmail.split('@')[0];
-    const role =
-      (profile?.role as AuthUser['role']) ||
-      (metadata.role as AuthUser['role']) ||
-      (cleanEmail.toLowerCase().includes('admin') ? 'admin' : 'user');
+    const role = resolveProfileRole(profile?.role);
     const profileImageUrl =
       profile?.profileimageurl ||
       metadata.profile_image_url ||

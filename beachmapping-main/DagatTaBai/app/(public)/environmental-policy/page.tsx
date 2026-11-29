@@ -12,7 +12,7 @@ export default function EnvironmentalPolicyPage() {
       
       {/* ── Page Header ── */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-6 text-center space-y-2">
-        <h1 className="font-display text-xl sm:text-2xl font-semibold text-[#1F3F74] dark:text-brand-teal-300 tracking-tight leading-tight">
+        <h1 className="font-brand text-xl sm:text-2xl font-bold text-[#1F3F74] dark:text-[#F4BF3E] tracking-tight leading-tight">
           Environmental Policy
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">

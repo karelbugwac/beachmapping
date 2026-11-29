@@ -44,10 +44,11 @@
   }
 
   .dark {
-    --background: 90 4% 7%;
-    --foreground: 42 36% 93%;
-    --surface: 90 4% 11%;
-    --border: 70 4% 18%;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --surface: 0 0% 0%;
+    --border: 43 89% 60%;
+    --brand-teal-300: 244 191 62;
   }
 
   body {
@@ -82,8 +83,8 @@
   }
 
   .dark body {
-    background-color: var(--color-sand-50);
-    color: var(--color-text);
+    background-color: #000000;
+    color: #FFFFFF;
   }
 
   * {
@@ -91,7 +92,7 @@
   }
 
   html {
-    scroll-behavior: auto;
+    scroll-behavior: smooth;
     overflow-x: clip;
     width: 100%;
     max-width: 100vw;
@@ -179,6 +180,32 @@
     opacity: 0.85;
     transform: scale(1.03);
   }
+}
+
+@keyframes dtbHeartbeat {
+  0% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.14);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.18);
+  }
+  70% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-heartbeat {
+  animation: dtbHeartbeat 1.35s ease-in-out infinite;
+  transform-origin: center center;
 }
 
 .animate-float-slow {
@@ -383,22 +410,22 @@ a.bg-brand-navy-500:active {
   }
 
   .dark .bg-slate-50 {
-    background-color: var(--color-sand-50);
+    background-color: #000000;
   }
 
   .dark .bg-slate-100 {
-    background-color: var(--color-sand-100);
+    background-color: #0a0a0a;
   }
 
   .dark .text-slate-900,
   .dark .text-slate-800,
   .dark .text-slate-700 {
-    color: var(--color-text);
+    color: #FFFFFF;
   }
 
   .dark .text-slate-600,
   .dark .text-slate-500 {
-    color: var(--color-muted);
+    color: #FFFFFF;
   }
 
   .text-slate-400,
@@ -424,7 +451,7 @@ a.bg-brand-navy-500:active {
   .dark [class~="dark:text-gray-500"],
   .dark [class~="dark:text-zinc-400"],
   .dark [class~="dark:text-zinc-500"] {
-    color: var(--color-muted);
+    color: #E2E8F0;
   }
 
   .dark .text-sky-300,
@@ -440,7 +467,7 @@ a.bg-brand-navy-500:active {
   .border-slate-300,
   .border-neutral-200,
   .border-neutral-300 {
-    border-color: rgb(18 65 104 / 0.28);
+    border-color: rgb(31 63 116 / 0.3);
   }
 
   .dark .border-slate-200,
@@ -449,7 +476,7 @@ a.bg-brand-navy-500:active {
   .dark .border-neutral-300,
   .dark .border-neutral-700,
   .dark .border-neutral-800 {
-    border-color: rgb(73 135 186 / 0.45);
+    border-color: rgb(244 191 62 / 0.65);
   }
 
   .admin-console .border-slate-200 { border-color: #e2e8f0; }
@@ -533,93 +560,12 @@ a.bg-brand-navy-500:active {
 }
 
 /* ========================================================
-   Sailboat Wave Theme Transition (View Transitions API)
+   Standard Theme Transition (Clean & Smooth Cross-fade)
    ======================================================== */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(sea),
-::view-transition-new(sea),
-::view-transition-old(foam),
-::view-transition-new(foam),
-::view-transition-old(boat),
-::view-transition-new(boat),
-::view-transition-group(root),
-::view-transition-group(sea),
-::view-transition-group(foam),
-::view-transition-group(boat) {
-  animation: none;
-}
-
-::view-transition-old(sea),
-::view-transition-old(foam),
-::view-transition-old(boat) {
-  display: none;
-}
-
-::view-transition-old(root) {
-  z-index: 1;
-}
-
-::view-transition-new(root) {
-  z-index: 2;
-}
-
-::view-transition-group(sea),
-::view-transition-new(sea) {
-  z-index: 3;
-}
-
-::view-transition-group(foam),
-::view-transition-new(foam) {
-  z-index: 4;
-}
-
-::view-transition-group(boat) {
-  z-index: 5;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
-}
-
-/* Helper elements dynamically injected during View Transition */
-html.wave-transitioning *,
-html.wave-transitioning *::before,
-html.wave-transitioning *::after {
-  transition-duration: 0s !important;
-  transition-delay: 0s !important;
-}
-
-.wave-transition-sea {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  background: linear-gradient(180deg, #14b8a6 0%, #0d9488 40%, #0f766e 100%);
-  pointer-events: none;
-  view-transition-name: sea;
-}
-
-.wave-transition-foam {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  background: #ffffff;
-  pointer-events: none;
-  view-transition-name: foam;
-  filter: drop-shadow(0 -1px 2px rgba(15, 23, 42, 0.25));
-}
-
-.wave-transition-boat {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 64px;
-  height: 64px;
-  pointer-events: none;
-  view-transition-name: boat;
+  animation-duration: 250ms;
+  animation-timing-function: ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -638,4 +584,149 @@ img[loading="lazy"] {
 /* 3D Carousel Perspective */
 .perspective-1000 {
   perspective: 1000px;
+}
+
+/* ========================================================
+   3D Coverflow Stage & Card Perspectives
+   ======================================================== */
+.coverflow-stage {
+  perspective: 1000px;
+  perspective-origin: center center;
+}
+
+.coverflow-track {
+  transform-style: preserve-3d;
+}
+
+.coverflow-item {
+  transform-style: preserve-3d;
+  will-change: transform, box-shadow, opacity;
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.25);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.coverflow-item:hover {
+  box-shadow: 0 20px 45px -8px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverflow-item {
+    transition: none !important;
+  }
+}
+
+/* ========================================================
+   Editorial Magazine Landing — Organic Wavy Clip-Paths
+   ======================================================== */
+
+/* Desktop: Image bleeds to the right, wavy organic edge on the right side */
+.editorial-clip-right {
+  clip-path: polygon(
+    0% 0%,
+    85% 0%,
+    90% 8%,
+    87% 18%,
+    92% 28%,
+    88% 38%,
+    91% 48%,
+    86% 58%,
+    90% 68%,
+    87% 78%,
+    91% 88%,
+    85% 100%,
+    0% 100%
+  );
+}
+
+/* Desktop: Image bleeds to the left, wavy organic edge on the left side */
+.editorial-clip-left {
+  clip-path: polygon(
+    15% 0%,
+    100% 0%,
+    100% 100%,
+    15% 100%,
+    10% 90%,
+    13% 80%,
+    9% 70%,
+    12% 60%,
+    8% 50%,
+    13% 40%,
+    9% 30%,
+    12% 20%,
+    8% 10%,
+    15% 0%
+  );
+}
+
+/* Mobile: Image bleeds full-width, wavy organic bottom edge */
+.editorial-clip-bottom {
+  clip-path: polygon(
+    0% 0%,
+    100% 0%,
+    100% 88%,
+    92% 90%,
+    85% 93%,
+    78% 89%,
+    70% 92%,
+    62% 88%,
+    55% 91%,
+    48% 87%,
+    40% 90%,
+    32% 86%,
+    25% 89%,
+    18% 85%,
+    10% 88%,
+    0% 85%
+  );
+}
+
+/* Large decorative numbers behind text */
+.editorial-number {
+  font-family: var(--font-cinzel), serif;
+  -webkit-text-stroke: 0;
+  z-index: 0;
+}
+
+/* Beach section subtle alternating bg */
+.editorial-beach-section:nth-child(even) {
+  background-color: #fafaf8;
+}
+
+.editorial-beach-section:nth-child(odd) {
+  background-color: #ffffff;
+}
+
+.dark .editorial-beach-section:nth-child(even) {
+  background-color: #0b0f14;
+}
+
+.dark .editorial-beach-section:nth-child(odd) {
+  background-color: #000000;
+}
+
+/* Animated Color Shifting for BINONGKALAN Hero Title */
+@keyframes heroShimmerShift {
+  0% {
+    color: #ffffff;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75), 0 0 35px rgba(255, 255, 255, 0.25);
+  }
+  35% {
+    color: #fef08a; /* soft luminous sunshine */
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8), 0 0 45px rgba(244, 191, 62, 0.5);
+  }
+  70% {
+    color: #F4BF3E; /* signature brand yellow */
+    text-shadow: 0 4px 28px rgba(0, 0, 0, 0.85), 0 0 60px rgba(244, 191, 62, 0.75);
+  }
+  100% {
+    color: #ffffff;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75), 0 0 35px rgba(255, 255, 255, 0.25);
+  }
+}
+
+.animate-binongkalan-title {
+  animation: heroShimmerShift 5.5s ease-in-out infinite;
+  display: inline-block;
+  will-change: color, text-shadow;
 }

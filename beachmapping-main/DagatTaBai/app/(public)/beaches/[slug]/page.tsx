@@ -235,7 +235,7 @@ export default function BeachProfilePage({
         {/* Clean Hero Bottom: Title & Rating ONLY (No overlay buttons or badges) */}
         <div className="absolute bottom-6 left-4 right-4 sm:left-8 sm:right-8 flex items-end justify-between gap-4 text-white z-20">
           <div className="space-y-1">
-            <h1 className="font-display text-xl font-semibold tracking-tight text-white drop-shadow-md sm:text-2xl">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-white dark:text-[#F4BF3E] drop-shadow-md sm:text-2xl">
               {beach.name}
             </h1>
             <p className="font-display text-[11px] sm:text-xs text-brand-teal-200 flex items-center gap-1 font-medium">
@@ -793,10 +793,10 @@ export default function BeachProfilePage({
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 w-full">
                   <button
                     onClick={() => setReviewCategory('all')}
-                    className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
+                    className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                       reviewCategory === 'all'
-                        ? 'bg-brand-navy-500 text-white'
-                        : 'bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 border border-slate-200 dark:border-neutral-800'
+                        ? 'bg-brand-navy-500 text-white dark:bg-[#F4BF3E] dark:text-black font-bold'
+                        : 'bg-white dark:bg-black text-slate-700 dark:text-white border border-slate-200 dark:border-[#F4BF3E]/40 dark:hover:border-[#F4BF3E]'
                     }`}
                   >
                     All ({beachReviews.length})
@@ -805,10 +805,10 @@ export default function BeachProfilePage({
                     <button
                       key={rating}
                       onClick={() => setReviewCategory(rating as any)}
-                      className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
+                      className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                         reviewCategory === rating
-                          ? 'bg-brand-navy-500 text-white'
-                          : 'bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 border border-slate-200 dark:border-neutral-800'
+                          ? 'bg-brand-navy-500 text-white dark:bg-[#F4BF3E] dark:text-black font-bold'
+                          : 'bg-white dark:bg-black text-slate-700 dark:text-white border border-slate-200 dark:border-[#F4BF3E]/40 dark:hover:border-[#F4BF3E]'
                       }`}
                     >
                       {rating}★ ({beachReviews.filter((r) => r.rating === rating).length})
