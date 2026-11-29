@@ -19,14 +19,59 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   const action = typeof body === 'object' && body !== null && 'action' in body
     ? (body as { action: unknown }).action
     : null;
-  if (action !== 'read' && action !== 'confirmed' && action !== 'unrecognized' && action !== 'logout_device') {
+  if (action !== 'read' && action !== 'unread' && action !== 'confirmed' && action !== 'unrecognized' && action !== 'logout_device' && action !== 'delete') {
     return NextResponse.json({ error: 'Choose a valid notification action.' }, { status: 400 });
   }
 
   const now = new Date().toISOString();
-  const update = action === 'read' || action === 'logout_device'
-    ? { readat: now }
-    : { readat: now, response: action, respondedat: now };
+  const update = action === 'unread'
+    ? { readat: null }
+    : action === 'read' || action === 'logout_device'
+      ? { readat: now }
+      : { readat: now, response: action, respondedat: now };
+
+  // Handle delete action
+  if (action === 'delete') {
+    try {
+      const supabase = await createServerSupabaseClient();
+      // Try to delete from database
+      const { error } = await (supabase.from('usernotifications') as any)
+        .delete()
+        .eq('id', id)
+        .eq('userid', user.id);
+
+      if (!error) {
+        return NextResponse.json({ success: true });
+      }
+    } catch (err) {
+      console.warn('DB notification delete bypassed:', err);
+    }
+
+    // Try to delete from location notifications in metadata
+    try {
+      const admin = createAdminClient();
+      const { data: authUserData } = await admin.auth.admin.getUserById(user.id);
+      const metadata = authUserData?.user?.user_metadata || {};
+      const locationNotifications: any[] = Array.isArray(metadata.location_notifications)
+        ? [...metadata.location_notifications]
+        : [];
+
+      const filteredNotifications = locationNotifications.filter((item) => item.id !== id);
+
+      await admin.auth.admin.updateUserById(user.id, {
+        user_metadata: {
+          ...metadata,
+          location_notifications: filteredNotifications,
+        },
+      });
+
+      return NextResponse.json({ success: true });
+    } catch (err) {
+      console.error('Location notification delete failed:', err);
+    }
+
+    return NextResponse.json({ error: 'Notification not found.' }, { status: 404 });
+  }
 
   // 1. Try updating database table first
   let dbNotification: any = null;
@@ -36,7 +81,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       .update(update)
       .eq('id', id)
       .eq('userid', user.id);
-    if (action !== 'read') query = query.is('response', null).neq('type', 'tour_status');
+    if (action !== 'read' && action !== 'unread') query = query.is('response', null).neq('type', 'tour_status');
 
     const { data } = await query
       .select('id, type, title, message, actionurl, createdat, readat, response, device:logindevices!user_notifications_login_device_id_fkey(browser, platform)')
@@ -110,9 +155,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       const existing = locationNotifications[targetIdx];
       const updatedItem = {
         ...existing,
-        readat: now,
-        response: action === 'read' ? existing.response : action,
-        respondedat: action === 'read' ? (existing.respondedat ?? existing.responded_at ?? null) : now,
+        readat: action === 'unread' ? null : now,
+        response: action === 'read' || action === 'unread' ? existing.response : action,
+        respondedat: action === 'read' || action === 'unread' ? (existing.respondedat ?? existing.responded_at ?? null) : now,
       };
 
       locationNotifications[targetIdx] = updatedItem;

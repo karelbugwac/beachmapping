@@ -332,8 +332,8 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                         onClick={() => setSelectedIndex(entry.index)}
                         className={`h-11 sm:h-12 rounded-2xl flex flex-col items-center justify-center transition-all duration-200 cursor-pointer border ${
                           isSelected
-                            ? 'bg-[#1F3F74] dark:bg-[#F4BF3E] text-white dark:text-black border-[#1F3F74] dark:border-[#F4BF3E] shadow-md scale-105 ring-2 ring-[#F4BF3E]/50 dark:ring-[#F4BF3E]/40'
-                            : 'bg-[#F4BF3E]/20 dark:bg-[#F4BF3E]/15 text-[#1F3F74] dark:text-[#F4BF3E] border-[#F4BF3E]/70 hover:bg-[#F4BF3E]/40 hover:scale-105 font-semibold'
+                            ? 'bg-[#1F3F74] dark:bg-[#4987BA] text-white dark:text-black border-[#1F3F74] dark:border-[#4987BA] shadow-md scale-105 ring-2 ring-[#F4BF3E]/50 dark:ring-[#4987BA]/40'
+                            : 'bg-[#F4BF3E]/20 dark:bg-[#4987BA]/15 text-[#1F3F74] dark:text-[#4987BA] border-[#F4BF3E]/70 hover:bg-[#F4BF3E]/40 hover:scale-105 font-semibold'
                         }`}
                       >
                         <span className="text-xs font-bold leading-none">{cell.dayNum}</span>

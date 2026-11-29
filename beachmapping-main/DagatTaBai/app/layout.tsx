@@ -7,6 +7,7 @@ import {
   Alex_Brush,
   Parisienne,
   Sacramento,
+  Caveat,
 } from 'next/font/google';
 import 'leaflet/dist/leaflet.css';
 import './globals.css';
@@ -70,6 +71,12 @@ const sigSouthampton = Sacramento({
   display: 'swap',
 });
 
+const sigCaveat = Caveat({
+  subsets: ['latin'],
+  variable: '--font-sig-caveat',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'Dagat Ta Bai',
   description:
@@ -96,7 +103,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${cinzel.variable} ${montserrat.variable} ${sigBrittany.variable} ${sigAutography.variable} ${sigAmsterdam.variable} ${sigSouthampton.variable}`}
+      className={`${inter.variable} ${cinzel.variable} ${montserrat.variable} ${sigBrittany.variable} ${sigAutography.variable} ${sigAmsterdam.variable} ${sigSouthampton.variable} ${sigCaveat.variable}`}
       suppressHydrationWarning
     >
       <body className="flex flex-col min-h-screen bg-slate-50 dark:bg-black text-slate-900 dark:text-zinc-100 transition-colors duration-200">

@@ -236,7 +236,7 @@ export default function AdminLayout({
   // Redirecting unauthenticated user
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-black text-brand-navy-500 dark:text-brand-teal-300">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-black text-brand-navy-500 dark:text-white">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-current" />
       </div>
     );
@@ -281,7 +281,7 @@ export default function AdminLayout({
       {mobileOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-colors active:bg-black/70 lg:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-colors active:bg-black/70 lg:hidden"
           onClick={closeMobileMenu}
           aria-label="Close navigation"
         />
@@ -325,7 +325,7 @@ export default function AdminLayout({
               <button
                 type="button"
                 onClick={() => setCollapsed(false)}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand-700 active:bg-slate-200 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-sky-300 dark:active:bg-neutral-800"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand-700 active:bg-slate-200 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white dark:active:bg-neutral-800"
                 title="Expand sidebar"
                 aria-label="Expand sidebar"
                 aria-expanded={false}
@@ -345,7 +345,7 @@ export default function AdminLayout({
                         setCollapsed(true);
                       }
                     }}
-                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-700 active:bg-slate-200 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-sky-300 dark:active:bg-neutral-800"
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-700 active:bg-slate-200 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-white dark:active:bg-neutral-800"
                     title="Collapse sidebar"
                     aria-label="Collapse sidebar"
                     aria-expanded={true}
@@ -358,7 +358,7 @@ export default function AdminLayout({
                 <Link
                   href="/admin/dashboard"
                   prefetch={false}
-                  className="flex flex-col items-center gap-3 group rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                  className="flex flex-col items-center gap-3 group rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F3F74] dark:focus-visible:outline-[#4987BA]"
                   title="Barangay Binongkalan Admin Portal"
                 >
                   <Image
@@ -410,7 +410,7 @@ export default function AdminLayout({
                     title={collapsed ? item.label : undefined}
                     className={`group relative flex items-center ${
                       collapsed ? 'justify-center px-2 py-4' : 'justify-between px-4 py-4'
-                    } rounded-2xl text-xs sm:text-sm font-medium transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
+                    } rounded-2xl text-xs sm:text-sm font-medium transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F3F74] dark:focus-visible:outline-[#4987BA] ${
                       isActive
                         ? 'bg-brand-700 text-white shadow-md font-semibold'
                         : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-900 hover:text-brand-700 dark:hover:text-white'

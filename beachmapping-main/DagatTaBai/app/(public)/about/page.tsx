@@ -399,7 +399,7 @@ export default function AboutPage() {
             
             {/* Pillar 1: Trust Over Trends */}
             <ScrollReveal direction="up" delay={100} duration={600} className="flex flex-col">
-              <div className="flex-1 p-6 sm:p-7 rounded-2xl bg-white dark:bg-neutral-950 border border-[#1F3F74]/20 dark:border-[#F4BF3E]/30 hover:border-[#1F3F74] dark:hover:border-[#F4BF3E] transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 flex flex-col justify-between group">
+              <div className="flex-1 p-6 sm:p-7 rounded-2xl bg-white dark:bg-neutral-950 border border-[#1F3F74]/20 dark:border-[#4987BA]/30 hover:border-[#1F3F74] dark:hover:border-[#4987BA] transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 flex flex-col justify-between group">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="p-3 rounded-xl bg-[#1F3F74]/10 dark:bg-[#F4BF3E]/15 text-[#1F3F74] dark:text-[#F4BF3E] transition-transform duration-300 group-hover:scale-110">
@@ -425,7 +425,7 @@ export default function AboutPage() {
 
             {/* Pillar 2: More Than a Quick Search */}
             <ScrollReveal direction="up" delay={200} duration={600} className="flex flex-col">
-              <div className="flex-1 p-6 sm:p-7 rounded-2xl bg-white dark:bg-neutral-950 border border-[#1F3F74]/20 dark:border-[#F4BF3E]/30 hover:border-[#1F3F74] dark:hover:border-[#F4BF3E] transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 flex flex-col justify-between group">
+              <div className="flex-1 p-6 sm:p-7 rounded-2xl bg-white dark:bg-neutral-950 border border-[#1F3F74]/20 dark:border-[#4987BA]/30 hover:border-[#1F3F74] dark:hover:border-[#4987BA] transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 flex flex-col justify-between group">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="p-3 rounded-xl bg-[#1F3F74]/10 dark:bg-[#F4BF3E]/15 text-[#1F3F74] dark:text-[#F4BF3E] transition-transform duration-300 group-hover:scale-110">
@@ -451,7 +451,7 @@ export default function AboutPage() {
 
             {/* Pillar 3: Shared Growth, Shared Value */}
             <ScrollReveal direction="up" delay={300} duration={600} className="flex flex-col">
-              <div className="flex-1 p-6 sm:p-7 rounded-2xl bg-white dark:bg-neutral-950 border border-[#1F3F74]/20 dark:border-[#F4BF3E]/30 hover:border-[#1F3F74] dark:hover:border-[#F4BF3E] transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 flex flex-col justify-between group">
+              <div className="flex-1 p-6 sm:p-7 rounded-2xl bg-white dark:bg-neutral-950 border border-[#1F3F74]/20 dark:border-[#4987BA]/30 hover:border-[#1F3F74] dark:hover:border-[#4987BA] transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1.5 flex flex-col justify-between group">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="p-3 rounded-xl bg-[#1F3F74]/10 dark:bg-[#F4BF3E]/15 text-[#1F3F74] dark:text-[#F4BF3E] transition-transform duration-300 group-hover:scale-110">

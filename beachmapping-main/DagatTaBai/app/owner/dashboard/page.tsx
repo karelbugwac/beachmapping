@@ -121,13 +121,13 @@ export default function OwnerDashboardPage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <p className="text-base sm:text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300">
+      <p className="text-base sm:text-lg font-bold text-brand-navy-500 dark:text-white">
         {greeting}
       </p>
       
       {/* ── 1. Hero Overview Header (Clean, Corporate, Date ONLY under name) ── */}
       <div className="pb-3 border-b border-slate-200 dark:border-neutral-800">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy-500 dark:text-brand-teal-300 tracking-tight font-sans">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy-500 dark:text-white tracking-tight font-sans">
           {beachName}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mt-1 font-medium">
@@ -169,7 +169,7 @@ export default function OwnerDashboardPage() {
               <Star className="w-5 h-5 text-brand-navy-700 fill-brand-sun-500" />
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl sm:text-3xl font-black text-brand-navy-500 dark:text-brand-teal-300">
+              <span className="text-2xl sm:text-3xl font-black text-brand-navy-500 dark:text-white">
                 {rating > 0 ? rating.toFixed(1) : '0.0'}
               </span>
               <span className="text-xs text-slate-400 dark:text-neutral-500 font-medium">/ 5.0</span>
@@ -186,10 +186,10 @@ export default function OwnerDashboardPage() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">Total Visits</span>
-              <Eye className="w-5 h-5 text-brand-navy-500 dark:text-brand-teal-300" />
+              <Eye className="w-5 h-5 text-brand-navy-500 dark:text-white" />
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl sm:text-3xl font-black text-brand-navy-500 dark:text-brand-teal-300">
+              <span className="text-2xl sm:text-3xl font-black text-brand-navy-500 dark:text-white">
                 {totalVisits}
               </span>
             </div>
@@ -210,7 +210,7 @@ export default function OwnerDashboardPage() {
               <Building className="w-5 h-5 text-brand-teal-700" />
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl sm:text-3xl font-black text-brand-navy-500 dark:text-brand-teal-300">
+              <span className="text-2xl sm:text-3xl font-black text-brand-navy-500 dark:text-white">
                 Available
               </span>
             </div>
@@ -233,7 +233,7 @@ export default function OwnerDashboardPage() {
             </div>
             <div className="flex items-center gap-2">
               <span className={`w-2.5 h-2.5 rounded-full ${hasTour ? 'bg-emerald-500' : 'bg-brand-sun-500'}`} />
-              <span className="text-sm sm:text-base font-bold text-brand-navy-500 dark:text-brand-teal-300 truncate">
+              <span className="text-sm sm:text-base font-bold text-brand-navy-500 dark:text-white truncate">
                 {hasTour ? 'Active' : 'Available'}
               </span>
             </div>
@@ -259,13 +259,13 @@ export default function OwnerDashboardPage() {
       {/* ── 4. Recent Guest Reviews Feed (Clean, unboxed) ── */}
       <section className="p-6 bg-white dark:bg-neutral-900 rounded-2xl border border-slate-200/90 dark:border-neutral-800 shadow-2xs space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base sm:text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans flex items-center gap-2">
+          <h2 className="text-base sm:text-lg font-bold text-brand-navy-500 dark:text-white font-sans flex items-center gap-2">
             <Star className="w-4.5 h-4.5 text-brand-navy-700 fill-brand-sun-500" />
             <span>Recent Guest Reviews</span>
           </h2>
           <Link
             href="/owner/reviews"
-            className="text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-brand-navy-500 dark:text-white hover:underline flex items-center gap-1"
           >
             <span>View All ({reviewCount})</span>
             <ChevronRight className="w-3.5 h-3.5" />

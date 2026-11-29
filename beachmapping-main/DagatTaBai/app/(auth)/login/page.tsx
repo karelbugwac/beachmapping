@@ -359,7 +359,7 @@ function UserLoginForm() {
               />
             </div>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-brand font-bold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
+          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-brand-navy-500 dark:text-white">
             Welcome back
           </h1>
           <p className="text-xs font-display text-slate-500 dark:text-neutral-400 mt-1 font-normal leading-relaxed max-w-xs mx-auto">

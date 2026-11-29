@@ -1,5 +1,4 @@
 import React from 'react';
-import Image from 'next/image';
 
 interface LogoLoaderProps {
   className?: string;
@@ -8,24 +7,17 @@ interface LogoLoaderProps {
 
 export function LogoLoader({ className = '', size = 'md' }: LogoLoaderProps) {
   const sizeClasses = {
-    sm: 'w-14 h-14',
-    md: 'w-20 h-20 sm:w-24 sm:h-24',
-    lg: 'w-28 h-28 sm:w-32 sm:h-32',
+    sm: 'w-10 h-10 border-2',
+    md: 'w-14 h-14 sm:w-16 sm:h-16 border-3',
+    lg: 'w-20 h-20 sm:w-24 sm:h-24 border-4',
   }[size];
 
   return (
     <div className={`relative flex items-center justify-center ${className}`}>
-      {/* Icon itself with realistic Heartbeat (lub-dub rhythm) */}
-      <div className={`relative ${sizeClasses} animate-heartbeat select-none`}>
-        <Image
-          src="/logo.png"
-          alt="Dagat Ta Bai Loading"
-          fill
-          priority
-          sizes="(max-width: 640px) 80px, 96px"
-          className="object-contain select-none pointer-events-none drop-shadow-md"
-        />
-      </div>
+      <div
+        className={`${sizeClasses} animate-spin rounded-full border-slate-300 dark:border-neutral-700 border-t-[#1F3F74] dark:border-t-[#F4BF3E]`}
+        aria-label="Loading"
+      />
     </div>
   );
 }

@@ -87,11 +87,11 @@ export default function ApplicationStatusPage() {
     <main className="min-h-screen bg-slate-50 px-4 py-12 font-display text-slate-900 dark:bg-black dark:text-zinc-100">
       <section className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:p-10">
         <div className="mb-8 flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-teal-100 text-brand-teal-700 dark:bg-brand-teal-700/30 dark:text-brand-teal-300">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-teal-100 text-brand-teal-700 dark:bg-brand-teal-700/30 dark:text-white">
             <FileText className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-display text-xl font-semibold tracking-tight text-brand-navy-700 dark:text-[#F4BF3E] sm:text-2xl">My application</h1>
+            <h1 className="font-display text-xl font-semibold tracking-tight text-brand-navy-700 dark:text-white sm:text-2xl">My application</h1>
             <p className="text-sm text-slate-500 dark:text-neutral-400">Track your beach owner application.</p>
           </div>
         </div>
@@ -155,7 +155,7 @@ export default function ApplicationStatusPage() {
                         }`} aria-current={current ? 'step' : undefined}>
                           {complete ? <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> : <Clock3 className="h-5 w-5" aria-hidden="true" />}
                         </span>
-                        <span className={`text-xs font-bold sm:text-sm ${current ? 'text-brand-navy-700 dark:text-brand-teal-300' : 'text-slate-500 dark:text-neutral-400'}`}>
+                        <span className={`text-xs font-bold sm:text-sm ${current ? 'text-brand-navy-700 dark:text-white' : 'text-slate-500 dark:text-neutral-400'}`}>
                           {step.label}
                         </span>
                       </li>
@@ -192,7 +192,7 @@ export default function ApplicationStatusPage() {
                   else setHistory(null);
                 }}
                 aria-expanded={history !== null || historyLoading}
-                className="text-sm font-bold text-brand-navy-600 underline underline-offset-4 dark:text-brand-teal-300"
+                className="text-sm font-bold text-brand-navy-600 underline underline-offset-4 dark:text-white"
               >
                 {history !== null || historyLoading ? 'Hide application history' : 'View application history'}
               </button>

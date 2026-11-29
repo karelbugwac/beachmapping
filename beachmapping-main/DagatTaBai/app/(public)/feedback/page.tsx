@@ -105,7 +105,7 @@ export default function PlatformFeedbackPage() {
     <div className="min-h-screen bg-white font-display dark:bg-black">
       <div className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6">
       <header className="space-y-1 text-center">
-        <h1 className="font-brand text-xl font-bold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E] sm:text-2xl">
+        <h1 className="font-brand text-xl font-bold tracking-tight text-brand-navy-500 dark:text-white sm:text-2xl">
           Platform Feedback
         </h1>
         <p className="text-xs text-slate-600 dark:text-white sm:text-sm">
@@ -199,7 +199,7 @@ export default function PlatformFeedbackPage() {
                 className={`shrink-0 snap-start whitespace-nowrap rounded-full px-3 py-2.5 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs sm:flex-1 sm:snap-none ${
                   isSelected
                     ? 'bg-brand-navy-500 text-white dark:bg-[#F4BF3E] dark:text-black font-bold'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-[#F4BF3E]/40 dark:bg-black dark:text-white dark:hover:border-[#F4BF3E]'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-[#4987BA]/40 dark:bg-black dark:text-white dark:hover:border-[#4987BA]'
                 }`}
               >
                 <span>{cat === 'all' ? 'All' : `${cat} Star${cat > 1 ? 's' : ''}`}</span>

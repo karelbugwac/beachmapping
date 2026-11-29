@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentSession } from '@/lib/db/auth';
 import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server';
 
@@ -83,4 +83,89 @@ export async function GET() {
     notifications: combined,
     unreadCount: combined.filter((notification) => !notification.readat).length,
   }, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
+}
+
+export async function PATCH(request: NextRequest) {
+  const user = await getCurrentSession();
+  if (!user) return NextResponse.json({ error: 'Sign in to manage notifications.' }, { status: 401 });
+
+  const body: unknown = await request.json().catch(() => null);
+  const action = typeof body === 'object' && body !== null && 'action' in body
+    ? (body as { action: unknown }).action
+    : 'read';
+
+  const now = new Date().toISOString();
+
+  if (action === 'read') {
+    // Mark all DB notifications as read
+    try {
+      const supabase = await createServerSupabaseClient();
+      await (supabase.from('usernotifications') as any)
+        .update({ readat: now })
+        .eq('userid', user.id)
+        .is('readat', null);
+    } catch (err) {
+      console.warn('Mark all DB notifications as read failed:', err);
+    }
+
+    // Mark all location notifications as read
+    try {
+      const admin = createAdminClient();
+      const { data: authUserData } = await admin.auth.admin.getUserById(user.id);
+      const metadata = authUserData?.user?.user_metadata || {};
+      const locationNotifications: any[] = Array.isArray(metadata.location_notifications)
+        ? [...metadata.location_notifications]
+        : [];
+
+      const updatedNotifications = locationNotifications.map((item) => ({
+        ...item,
+        readat: item.readat || now,
+      }));
+
+      await admin.auth.admin.updateUserById(user.id, {
+        user_metadata: {
+          ...metadata,
+          location_notifications: updatedNotifications,
+        },
+      });
+    } catch (err) {
+      console.error('Mark all location notifications as read failed:', err);
+    }
+  } else if (action === 'unread') {
+    // Mark all DB notifications as unread
+    try {
+      const supabase = await createServerSupabaseClient();
+      await (supabase.from('usernotifications') as any)
+        .update({ readat: null })
+        .eq('userid', user.id);
+    } catch (err) {
+      console.warn('Mark all DB notifications as unread failed:', err);
+    }
+
+    // Mark all location notifications as unread
+    try {
+      const admin = createAdminClient();
+      const { data: authUserData } = await admin.auth.admin.getUserById(user.id);
+      const metadata = authUserData?.user?.user_metadata || {};
+      const locationNotifications: any[] = Array.isArray(metadata.location_notifications)
+        ? [...metadata.location_notifications]
+        : [];
+
+      const updatedNotifications = locationNotifications.map((item) => ({
+        ...item,
+        readat: null,
+      }));
+
+      await admin.auth.admin.updateUserById(user.id, {
+        user_metadata: {
+          ...metadata,
+          location_notifications: updatedNotifications,
+        },
+      });
+    } catch (err) {
+      console.error('Mark all location notifications as unread failed:', err);
+    }
+  }
+
+  return NextResponse.json({ success: true });
 }

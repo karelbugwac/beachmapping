@@ -363,7 +363,7 @@ export default function AuthenticatedHomePage() {
 
           {/* Search Bar */}
           <form onSubmit={handleSearchSubmit} className="relative max-w-lg mx-auto">
-            <div className="flex items-center rounded-full bg-white dark:bg-neutral-900 shadow-lg border border-white/60 dark:border-neutral-700 px-3.5 sm:px-4 py-1.5 focus-within:ring-2 focus-within:ring-[#F4BF3E]">
+            <div className="flex items-center rounded-full bg-white dark:bg-neutral-900 shadow-lg border border-white/60 dark:border-neutral-700 px-3.5 sm:px-4 py-1.5">
               <Search className="w-4 h-4 text-slate-400 shrink-0" />
               <input
                 type="text"
@@ -376,7 +376,7 @@ export default function AuthenticatedHomePage() {
               />
               <button
                 type="submit"
-                className="px-4 py-2 rounded-full bg-[#1F3F74] hover:bg-[#17315c] text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#1F3F74] hover:bg-[#17315c] text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus:ring-0"
               >
                 Search
               </button>

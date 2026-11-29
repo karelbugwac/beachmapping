@@ -12,7 +12,7 @@ export default function EnvironmentalPolicyPage() {
       
       {/* ── Page Header ── */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-6 text-center space-y-2">
-        <h1 className="font-brand text-xl sm:text-2xl font-bold text-[#1F3F74] dark:text-[#F4BF3E] tracking-tight leading-tight">
+        <h1 className="font-brand text-xl sm:text-2xl font-bold text-[#1F3F74] dark:text-white tracking-tight leading-tight">
           Environmental Policy
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
@@ -25,7 +25,7 @@ export default function EnvironmentalPolicyPage() {
         
         {/* Section 1: Environmental Protection & Waste Management */}
         <section className="space-y-3">
-          <h2 className="font-display text-base font-medium text-[#1F3F74] dark:text-brand-teal-300 sm:text-lg">
+          <h2 className="font-display text-base font-medium text-[#1F3F74] dark:text-white sm:text-lg">
             1. Ecological Solid Waste Management (RA 9003)
           </h2>
 
@@ -48,7 +48,7 @@ export default function EnvironmentalPolicyPage() {
 
         {/* Section 2: Marine Sanctuary & Coral Reef Etiquette */}
         <section className="space-y-3 border-t border-slate-200 dark:border-neutral-800 pt-6">
-          <h2 className="font-display text-base font-medium text-[#1F3F74] dark:text-brand-teal-300 sm:text-lg">
+          <h2 className="font-display text-base font-medium text-[#1F3F74] dark:text-white sm:text-lg">
             2. Marine Life &amp; Coral Sanctuary Preservation
           </h2>
 
@@ -71,7 +71,7 @@ export default function EnvironmentalPolicyPage() {
 
         {/* Section 3: Report Inquiries */}
         <section className="space-y-3 border-t border-slate-200 dark:border-neutral-800 pt-6">
-          <h2 className="font-display text-base font-medium text-[#1F3F74] dark:text-brand-teal-300 sm:text-lg">
+          <h2 className="font-display text-base font-medium text-[#1F3F74] dark:text-white sm:text-lg">
             3. Report Inquiries
           </h2>
 
@@ -82,7 +82,7 @@ export default function EnvironmentalPolicyPage() {
           <p>
             <a
               href="mailto:contact.dagattabai@gmail.com"
-              className="font-semibold text-[#1F3F74] dark:text-brand-teal-300 hover:underline break-all"
+              className="font-semibold text-[#1F3F74] dark:text-white hover:underline break-all"
             >
               contact.dagattabai@gmail.com
             </a>

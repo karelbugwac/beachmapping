@@ -369,22 +369,25 @@ export default function HomePage() {
         <div className="absolute inset-0 hidden dark:block bg-black/45 pointer-events-none" />
 
         {/* Hero Text Content — Center Aligned */}
-        <div className="absolute inset-0 flex flex-col justify-end items-center text-center pb-20 sm:pb-24 lg:pb-28 px-6 sm:px-10 lg:px-20">
-          <ScrollReveal direction="up" duration={1000} delay={0}>
-            <p
-              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-white drop-shadow-lg select-none mb-1 sm:mb-2"
-              style={{ fontFamily: 'var(--font-sig-southampton), cursive', lineHeight: 1.15 }}
-            >
-              Dagat Ta Bai
-            </p>
-          </ScrollReveal>
+        <div className="absolute inset-0 flex flex-col justify-center items-center text-center px-6 sm:px-10 lg:px-20">
           <ScrollReveal direction="up" duration={900}>
-            <h1 className="font-brand text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold uppercase leading-[0.95] tracking-tight max-w-4xl mx-auto animate-binongkalan-title select-none">
-              Binongkalan
+            <h1
+              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-semibold uppercase leading-[1.1] tracking-normal max-w-4xl mx-auto animate-binongkalan-title select-none"
+              style={{ fontFamily: 'var(--font-sig-caveat), cursive' }}
+            >
+              BINONGKALAN
             </h1>
           </ScrollReveal>
+          <ScrollReveal direction="up" duration={800} delay={100}>
+            <p
+              className="text-lg sm:text-xl md:text-2xl text-white/90 drop-shadow-md select-none font-normal"
+              style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
+            >
+              CATMON, PHILIPPINES
+            </p>
+          </ScrollReveal>
           <ScrollReveal direction="up" duration={800} delay={200}>
-            <div className="mt-5 sm:mt-6 flex flex-col items-center justify-center text-center gap-3.5 max-w-xl mx-auto">
+            <div className="mt-24 sm:mt-28 md:mt-32 flex flex-col items-center justify-center text-center gap-3.5 max-w-xl mx-auto">
               {/* Start Exploring Button */}
               <div>
                 <Link
@@ -432,7 +435,7 @@ export default function HomePage() {
           <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.28em] text-[#F4BF3E] uppercase block mb-2">
             Explore Catmon Coastlines
           </span>
-          <h2 className="font-brand text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
             Choose Your Beach
           </h2>
           <div className="w-12 h-0.5 bg-[#F4BF3E] mx-auto mt-4" />
@@ -480,7 +483,10 @@ export default function HomePage() {
 
                 <ScrollReveal direction={isEven ? 'left' : 'right'} duration={700}>
                   <div className="relative z-10 max-w-md">
-                    <h3 className="font-brand text-2xl xl:text-3xl font-bold text-slate-900 dark:text-[#F4BF3E] uppercase tracking-wide leading-tight">
+                    <h3
+                      className="text-2xl xl:text-3xl font-semibold text-slate-900 dark:text-white uppercase tracking-normal leading-tight"
+                      style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
+                    >
                       {beach.name}
                     </h3>
 
@@ -547,7 +553,10 @@ export default function HomePage() {
 
                 <ScrollReveal direction="up" duration={650}>
                   <div className="relative z-10 max-w-lg">
-                    <h3 className="font-brand text-xl sm:text-2xl font-bold text-slate-900 dark:text-[#F4BF3E] uppercase tracking-wide leading-tight">
+                    <h3
+                      className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white uppercase tracking-normal leading-tight"
+                      style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
+                    >
                       {beach.name}
                     </h3>
 
@@ -602,7 +611,7 @@ export default function HomePage() {
               <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.28em] text-[#F4BF3E] uppercase block">
                 Next-Gen Coastal Guide
               </span>
-              <h2 className="font-brand text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
                 What to Expect on Dagat Ta Bai
               </h2>
               <div className="w-12 h-0.5 bg-[#F4BF3E] mx-auto mt-4" />
@@ -845,7 +854,7 @@ export default function HomePage() {
               <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.28em] text-[#F4BF3E] uppercase block mb-2">
                 Visitor Experiences
               </span>
-              <h2 className="font-brand text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
                 What People Are Saying
               </h2>
               <div className="w-12 h-0.5 bg-[#F4BF3E] mx-auto mt-4" />
@@ -860,11 +869,11 @@ export default function HomePage() {
                   className="w-[82vw] max-w-[320px] flex-shrink-0 snap-center sm:w-auto sm:max-w-none sm:flex-shrink"
                 >
                   <ScrollReveal direction="up" delay={index * 100} duration={600} className="h-full">
-                    <div className="h-full min-h-[200px] p-6 sm:p-7 bg-white dark:bg-black border border-[#1F3F74]/25 dark:border-[#F4BF3E]/40 shadow-sm hover:shadow-lg flex flex-col justify-between gap-4 hover:border-[#1F3F74] dark:hover:border-[#F4BF3E] transition-all duration-200">
+                    <div className="h-full min-h-[200px] p-6 sm:p-7 bg-white dark:bg-black border border-[#1F3F74]/25 dark:border-[#4987BA]/40 shadow-sm hover:shadow-lg flex flex-col justify-between gap-4 hover:border-[#1F3F74] dark:hover:border-[#4987BA] transition-all duration-200">
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1F3F74]/10 dark:bg-neutral-800 text-xs font-bold text-[#1F3F74] dark:text-[#F4BF3E] border border-[#1F3F74]/30 dark:border-[#F4BF3E]/50">
+                            <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1F3F74]/10 dark:bg-neutral-800 text-xs font-bold text-[#1F3F74] dark:text-[#4987BA] border border-[#1F3F74]/30 dark:border-[#4987BA]/50">
                               <span>{item.user_name?.trim().charAt(0).toUpperCase() || 'U'}</span>
                               {item.profileimageurl && (
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -921,8 +930,8 @@ export default function HomePage() {
             </div>
           ) : (
             <ScrollReveal direction="up" duration={600}>
-              <div className="mx-auto max-w-md border border-[#1F3F74]/30 bg-white dark:bg-[#0c0c0c] dark:border-[#F4BF3E]/60 p-8 text-center space-y-2">
-                <h3 className="font-brand text-sm sm:text-base font-semibold text-slate-900 dark:text-white uppercase">
+              <div className="mx-auto max-w-md border border-[#1F3F74]/30 bg-white dark:bg-[#0c0c0c] dark:border-[#4987BA]/60 p-8 text-center space-y-2">
+                <h3 className="font-display text-sm sm:text-base font-semibold text-slate-900 dark:text-white uppercase">
                   Community Feedback
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -965,7 +974,7 @@ export default function HomePage() {
             <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.25em] text-[#F4BF3E] uppercase block">
               Partner with Dagat Ta Bai
             </span>
-            <h2 className="mt-3 font-brand text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight leading-[1.1] text-white dark:text-white">
+            <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight leading-[1.1] text-white dark:text-white">
               Own a Beach or Resort in Binongkalan?
             </h2>
             <p className="mt-4 text-sm sm:text-base text-slate-200 font-display leading-relaxed max-w-2xl mx-auto">

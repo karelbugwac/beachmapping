@@ -28,63 +28,23 @@ export function getBeachPinColor(id: string, beaches?: BeachRecord[]): string {
   return PIN_PALETTE[Math.abs(hash) % PIN_PALETTE.length];
 }
 
-// 3D Pin with depth: gradient body, specular highlight, inner shadow, and numbered center
+// Simple flat pin design with numbered center
 function createTeardropPinSvg(color: string, isSelected: boolean, pinNumber?: number): string {
-  const scale = isSelected ? 1.18 : 1.0;
-  const width = Math.round(44 * scale);
-  const height = Math.round(60 * scale);
+  const scale = isSelected ? 1.15 : 1.0;
+  const width = Math.round(36 * scale);
+  const height = Math.round(48 * scale);
   const uid = pinNumber ?? Math.abs(color.split('').reduce((a, c) => a + c.charCodeAt(0), 0));
 
-  const shadeMap: Record<string, { highlight: string; top: string; mid: string; bottom: string; ring: string }> = {
-    '#1F3F74': { highlight: '#5B8DD9', top: '#3668B5', mid: '#1F3F74', bottom: '#0E1F3A', ring: '#A8C8F0' },
-    '#F4BF3E': { highlight: '#FDE68A', top: '#FACC15', mid: '#F4BF3E', bottom: '#B8860B', ring: '#FEF3C7' },
-    '#38BDF8': { highlight: '#93E4FC', top: '#56C8F9', mid: '#38BDF8', bottom: '#0284C7', ring: '#BAE6FD' },
-  };
-  const p = shadeMap[color] ?? { highlight: color, top: color, mid: color, bottom: color, ring: '#fff' };
-
   return `
-    <svg width="${width}" height="${height}" viewBox="0 0 44 60" fill="none" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">
-      <defs>
-        <linearGradient id="pBody-${uid}" x1="14" y1="2" x2="30" y2="52" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="${p.top}"/>
-          <stop offset="50%" stop-color="${p.mid}"/>
-          <stop offset="100%" stop-color="${p.bottom}"/>
-        </linearGradient>
-        <radialGradient id="pSheen-${uid}" cx="0.35" cy="0.25" r="0.55">
-          <stop offset="0%" stop-color="${p.highlight}" stop-opacity="0.6"/>
-          <stop offset="100%" stop-color="${p.highlight}" stop-opacity="0"/>
-        </radialGradient>
-        <filter id="pShadow-${uid}" x="-30%" y="-10%" width="160%" height="160%">
-          <feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.35"/>
-        </filter>
-        <filter id="pInner-${uid}" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/>
-          <feOffset dx="0" dy="1" result="off"/>
-          <feComposite in2="SourceAlpha" operator="arithmetic" k2="-1" k3="1" result="comp"/>
-          <feFlood flood-color="${p.bottom}" flood-opacity="0.4" result="color"/>
-          <feComposite in="color" in2="comp" operator="in"/>
-        </filter>
-      </defs>
-
-      <!-- Ground shadow ellipse -->
-      <ellipse cx="22" cy="57" rx="8" ry="2.5" fill="rgba(15,23,42,0.22)"/>
-
-      <g filter="url(#pShadow-${uid})">
-        <!-- Pin body -->
-        <path d="M22 2C11.5 2 3 10.5 3 21C3 28.2 7 34.4 12.9 37.5L22 55L31.1 37.5C37 34.4 41 28.2 41 21C41 10.5 32.5 2 22 2Z" fill="url(#pBody-${uid})"/>
-        <!-- Specular highlight arc -->
-        <path d="M22 2C11.5 2 3 10.5 3 21C3 28.2 7 34.4 12.9 37.5L22 55L31.1 37.5C37 34.4 41 28.2 41 21C41 10.5 32.5 2 22 2Z" fill="url(#pSheen-${uid})"/>
-        <!-- White center disc -->
-        <circle cx="22" cy="21" r="10.5" fill="#FFFFFF"/>
-        <!-- Subtle inner shadow on disc -->
-        <circle cx="22" cy="21" r="10.5" filter="url(#pInner-${uid})" opacity="0.5"/>
-        <!-- Thin colored ring around disc -->
-        <circle cx="22" cy="21" r="10.5" fill="none" stroke="${p.ring}" stroke-width="0.8" opacity="0.5"/>
-      </g>
-
+    <svg width="${width}" height="${height}" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Pin body -->
+      <path d="M18 2C10 2 4 8 4 16C4 22 7.5 27 11.5 30.5L18 45L24.5 30.5C28.5 27 32 22 32 16C32 8 26 2 18 2Z" fill="${color}"/>
+      <!-- White center circle -->
+      <circle cx="18" cy="16" r="8" fill="#FFFFFF"/>
+      <!-- Number -->
       ${
         pinNumber !== undefined
-          ? `<text x="22" y="25.5" text-anchor="middle" fill="${p.bottom}" font-size="12.5" font-weight="800" font-family="system-ui,-apple-system,sans-serif">${pinNumber}</text>`
+          ? `<text x="18" y="19" text-anchor="middle" fill="${color}" font-size="10" font-weight="600" font-family="system-ui,-apple-system,sans-serif">${pinNumber}</text>`
           : ''
       }
     </svg>
@@ -336,10 +296,7 @@ export function MapView({
   if (!isClient || !L || !RL) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-black text-slate-500">
-        <div className="flex flex-col items-center gap-2 text-xs">
-          <div className="w-6 h-6 border-2 border-brand-navy-500 border-t-transparent rounded-full animate-spin" />
-          <span className="font-medium">Anchoring Catmon Shoreline Map...</span>
-        </div>
+        <div className="w-6 h-6 border-2 border-brand-navy-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -440,9 +397,8 @@ export function MapView({
               className="beach-map-label"
             >
               <span
-                className="font-display"
+                className="font-display text-slate-600 dark:text-slate-300"
                 style={{
-                  color: '#000000',
                   fontWeight: 500,
                   fontSize: '12px',
                   letterSpacing: '-0.01em',

@@ -22,6 +22,9 @@ import {
   Trash,
   X,
   AlertCircle,
+  FileText,
+  Shield,
+  MessageCircle,
 } from 'lucide-react';
 import { useTheme } from '@/components/themeprovider';
 import { showToast } from '@/components/ui/feedback-toasts';
@@ -76,6 +79,18 @@ const profileCategories = [
     description: 'View and manage the reviews you have shared.',
     icon: Star,
   },
+  {
+    id: 'legal',
+    label: 'Legal',
+    description: 'Terms of Use and Privacy Policy.',
+    icon: FileText,
+  },
+  {
+    id: 'contact',
+    label: 'Contact Us',
+    description: 'Get in touch with our support team.',
+    icon: MessageCircle,
+  },
 ] as const;
 
 export default function ProfilePage() {
@@ -85,7 +100,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<ProfileData | null>(null);
 
-  const [activeCategory, setActiveCategory] = useState<'personal' | 'appearance' | 'reviews' | null>(null);
+  const [activeCategory, setActiveCategory] = useState<'personal' | 'appearance' | 'reviews' | 'legal' | 'contact' | null>(null);
 
   // Personal Info Edit State
   const [name, setName] = useState('');
@@ -626,7 +641,7 @@ export default function ProfilePage() {
         </div>
 
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-white">
+          <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-brand-navy-500 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
             {user.name}
           </h1>
           <p className="break-all text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -637,7 +652,7 @@ export default function ProfilePage() {
       </div>
 
       {activeCategory ? (
-        <div className="mx-auto max-w-2xl flex items-center gap-3 pt-2 pb-2 border-b border-slate-100 dark:border-neutral-800">
+        <div className="mx-auto max-w-full sm:max-w-2xl flex items-center gap-3 pt-2 pb-2 border-b border-slate-100 dark:border-neutral-800">
           <button
             type="button"
             onClick={() => setActiveCategory(null)}
@@ -647,7 +662,7 @@ export default function ProfilePage() {
             <ChevronLeft className="h-5 w-5" />
           </button>
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-brand-navy-500 dark:text-white tracking-tight">
+            <h2 className="text-lg sm:text-xl font-normal text-brand-navy-500 dark:text-white tracking-tight" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
               {profileCategories.find((category) => category.id === activeCategory)?.label}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -656,20 +671,20 @@ export default function ProfilePage() {
           </div>
         </div>
       ) : (
-        <nav aria-label="Profile settings" className="mx-auto max-w-2xl space-y-3.5 pt-3 sm:space-y-4">
+        <nav aria-label="Profile settings" className="mx-auto max-w-full sm:max-w-2xl space-y-3.5 pt-3 sm:space-y-4">
           {profileCategories.map(({ id, label, description, icon: Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => setActiveCategory(id)}
-              className="group flex w-full items-center justify-between gap-4 rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white px-4 py-4.5 text-left shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-navy-500/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900/90 dark:hover:border-brand-teal-400/40 dark:focus-visible:ring-brand-teal-400 dark:focus-visible:ring-offset-neutral-950 sm:px-6 sm:py-5 cursor-pointer"
+              className="group flex w-full items-center justify-between gap-3 sm:gap-4 rounded-2xl border border-slate-200/90 bg-white px-3 py-3.5 sm:px-4 sm:py-4.5 text-left shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-navy-500/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus-visible:ring-offset-2 dark:border-neutral-800 dark:bg-neutral-900/90 dark:hover:border-brand-teal-400/40 dark:focus-visible:ring-brand-teal-400 dark:focus-visible:ring-offset-neutral-950 sm:px-6 sm:py-5 cursor-pointer"
             >
               <span className="flex min-w-0 items-center gap-4 sm:gap-4.5">
                 <span className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-navy-500/[0.08] text-brand-navy-500 transition-all duration-200 group-hover:bg-brand-navy-500 group-hover:text-white dark:bg-brand-teal-700/60 dark:text-brand-teal-400 dark:group-hover:bg-brand-teal-400 dark:group-hover:text-neutral-950 shadow-2xs">
                   <Icon className="h-5 w-5 sm:h-5.5 sm:w-5.5" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-base sm:text-lg font-extrabold text-brand-navy-500 dark:text-brand-teal-400 tracking-tight group-hover:translate-x-0.5 transition-transform duration-200">
+                  <span className="block text-sm sm:text-base font-normal text-brand-navy-500 dark:text-brand-teal-400 tracking-tight group-hover:translate-x-0.5 transition-transform duration-200" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
                     {label}
                   </span>
                   <span className="mt-0.5 sm:mt-1 block text-xs sm:text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
@@ -691,11 +706,11 @@ export default function ProfilePage() {
         {/* CATEGORY 1: PERSONAL INFORMATION (Clean, Senior Designer Layout)       */}
         {/* ===================================================================== */}
         {activeCategory === 'personal' && (
-          <div id="personal-settings" role="tabpanel" aria-labelledby="personal-tab" className="max-w-2xl space-y-8">
+          <div id="personal-settings" role="tabpanel" aria-labelledby="personal-tab" className="max-w-full sm:max-w-2xl space-y-8">
             {/* Header & Auto-Save Badge */}
             <div className="border-b border-slate-200 pb-4 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-bold text-brand-navy-500 dark:text-white tracking-tight">
+                <h2 className="text-sm font-normal text-brand-navy-500 dark:text-white tracking-tight" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
                   Basic Info
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -728,7 +743,7 @@ export default function ProfilePage() {
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="profile-overview-full-name" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label htmlFor="profile-overview-full-name" className="block text-xs font-normal text-slate-700 dark:text-slate-300 mb-1.5" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
                     Display Name
                   </label>
                   <div className="relative">
@@ -780,7 +795,7 @@ export default function ProfilePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-normal text-slate-700 dark:text-slate-300 mb-1.5" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
                     Location
                   </label>
                   <div className="relative">
@@ -801,7 +816,7 @@ export default function ProfilePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-normal text-slate-700 dark:text-slate-300 mb-1.5" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
                   Email Address
                 </label>
                 <div className="relative">
@@ -819,12 +834,12 @@ export default function ProfilePage() {
             {/* Account Status for Owners/Managers */}
             {(user.role === 'beach_owner' || user.role === 'beach_manager') && (
               <section className="border-t border-slate-200 pt-6 dark:border-neutral-800" aria-label="Account status">
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white">Account Status</h3>
+                <h3 className="text-xs font-normal text-slate-800 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Account Status</h3>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800">
                   <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                     {user.role === 'beach_owner' ? 'Beach Owner' : 'Beach Manager'}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-normal text-emerald-600 dark:text-emerald-400" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     Active &amp; Verified
                   </span>
@@ -835,7 +850,7 @@ export default function ProfilePage() {
             {/* Account Security (Reset Password) */}
             <section className="border-t border-slate-200 pt-6 dark:border-neutral-800 space-y-3" aria-label="Account security">
               <div>
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white">Account Password</h3>
+                <h3 className="text-xs font-normal text-slate-800 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Account Password</h3>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   We&apos;ll email you a secure link to choose a new password.
                 </p>
@@ -844,7 +859,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={handleSendPasswordResetEmail}
                 disabled={isSendingReset}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-navy-500 px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-neutral-950 shadow-2xs sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-navy-500 px-5 py-2.5 text-xs font-normal text-white transition-colors hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-neutral-950 shadow-2xs sm:w-auto"
               >
                 {isSendingReset && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>Reset Password</span>
@@ -854,7 +869,7 @@ export default function ProfilePage() {
             {/* Danger Zone */}
             <section className="border-t border-slate-200 pt-6 dark:border-neutral-800 space-y-3" aria-label="Account deletion">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-400">
+                <h3 className="text-xs font-normal uppercase tracking-wider text-red-600 dark:text-red-400" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
                   Danger Zone
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -863,7 +878,7 @@ export default function ProfilePage() {
               </div>
               <Link
                 href="/contact?subject=Account%20Deletion%20Request"
-                className="inline-flex w-full items-center justify-center rounded-full bg-red-600 px-5 py-2.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950 sm:w-auto"
+                className="inline-flex w-full items-center justify-center rounded-full bg-red-600 px-5 py-2.5 text-xs font-normal text-white shadow-2xs transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950 sm:w-auto"
               >
                 Request Account Deletion
               </Link>
@@ -875,9 +890,9 @@ export default function ProfilePage() {
         {/* CATEGORY 2: PREFERENCES (Senior UI Design, Smooth Toggle Cards)       */}
         {/* ===================================================================== */}
         {activeCategory === 'appearance' && (
-          <div id="appearance-settings" role="tabpanel" aria-labelledby="appearance-tab" className="max-w-2xl space-y-6">
+          <div id="appearance-settings" role="tabpanel" aria-labelledby="appearance-tab" className="max-w-full sm:max-w-2xl space-y-6">
             <div className="border-b border-slate-200 pb-4 dark:border-neutral-800">
-              <h3 className="text-base font-bold text-brand-navy-500 dark:text-white">Theme Mode</h3>
+              <h3 className="text-sm font-normal text-brand-navy-500 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Theme Mode</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Choose the visual appearance that feels comfortable for your coastal exploration.
               </p>
@@ -901,7 +916,7 @@ export default function ProfilePage() {
                       <Sun className="h-5 w-5" />
                     </div>
                     <div className="text-left">
-                      <span className="block text-sm font-bold text-slate-900 dark:text-white">Light Mode</span>
+                      <span className="block text-xs font-normal text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Light Mode</span>
                       <span className="block text-[11px] text-slate-500 dark:text-neutral-400">Crisp coastal daylight</span>
                     </div>
                   </div>
@@ -927,7 +942,7 @@ export default function ProfilePage() {
                       <Moon className="h-5 w-5" />
                     </div>
                     <div className="text-left">
-                      <span className="block text-sm font-bold text-slate-900 dark:text-white">Dark Mode</span>
+                      <span className="block text-xs font-normal text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Dark Mode</span>
                       <span className="block text-[11px] text-slate-500 dark:text-neutral-400">Deep night ocean ambience</span>
                     </div>
                   </div>
@@ -944,9 +959,9 @@ export default function ProfilePage() {
         )}
 
         {activeCategory === 'reviews' && (
-          <section id="reviews-settings" className="max-w-2xl space-y-5">
+          <section id="reviews-settings" className="max-w-full sm:max-w-2xl space-y-5">
             <div className="border-b border-slate-200 pb-4 dark:border-neutral-800">
-              <h3 className="text-base font-bold text-brand-navy-500 dark:text-white">My Reviews &amp; Feedback</h3>
+              <h3 className="text-sm font-normal text-brand-navy-500 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>My Reviews &amp; Feedback</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Reviews and community feedback submitted under your account.
               </p>
@@ -962,7 +977,7 @@ export default function ProfilePage() {
                 <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-brand-navy-500/[0.08] text-brand-navy-500 dark:bg-brand-teal-700/60 dark:text-brand-teal-400">
                   <MessageSquare className="h-6 w-6" />
                 </div>
-                <h4 className="text-sm font-bold text-slate-800 dark:text-white">No reviews yet</h4>
+                <h4 className="text-xs font-normal text-slate-800 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>No reviews yet</h4>
                 <p className="text-xs text-slate-500 dark:text-neutral-400 max-w-sm">
                   You haven&apos;t shared any beach reviews or platform feedback yet. Explore beaches and share your experience!
                 </p>
@@ -980,7 +995,7 @@ export default function ProfilePage() {
                           {review.beachname || 'Beach Resort'}
                         </h4>
                         {review.review_type === 'platform' && (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-teal-100 text-brand-navy-500 dark:bg-brand-teal-700/70 dark:text-brand-teal-300">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-normal uppercase tracking-wider bg-brand-teal-100 text-brand-navy-500 dark:bg-brand-teal-700/70 dark:text-brand-teal-300" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
                             Platform Feedback
                           </span>
                         )}
@@ -1019,6 +1034,93 @@ export default function ProfilePage() {
           </section>
         )}
 
+        {activeCategory === 'legal' && (
+          <section id="legal-settings" className="max-w-full sm:max-w-2xl space-y-5">
+            <div className="border-b border-slate-200 pb-4 dark:border-neutral-800">
+              <h3 className="text-sm font-normal text-brand-navy-500 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Legal &amp; Guidelines</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Terms of Use, Privacy Policy, and community guidelines.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <Link
+                href="/terms"
+                className="flex items-center justify-between p-4 rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 shadow-2xs hover:border-brand-navy-300 dark:hover:border-brand-teal-600 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-navy-50 text-brand-navy-500 dark:bg-brand-navy-900/60 dark:text-brand-teal-300">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-normal text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Terms of Use</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Read our terms and conditions
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" />
+              </Link>
+
+              <Link
+                href="/privacy"
+                className="flex items-center justify-between p-4 rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 shadow-2xs hover:border-brand-navy-300 dark:hover:border-brand-teal-600 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-navy-50 text-brand-navy-500 dark:bg-brand-navy-900/60 dark:text-brand-teal-300">
+                    <Shield className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-normal text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Privacy Policy</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Learn how we protect your data
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" />
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {activeCategory === 'contact' && (
+          <section id="contact-settings" className="max-w-full sm:max-w-2xl space-y-5">
+            <div className="border-b border-slate-200 pb-4 dark:border-neutral-800">
+              <h3 className="text-sm font-normal text-brand-navy-500 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Contact Us</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Get in touch with our support team.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 shadow-2xs">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-navy-50 text-brand-navy-500 dark:bg-brand-navy-900/60 dark:text-brand-teal-300">
+                    <Mail className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-normal text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Email Support</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      support@dagattabai.com
+                    </p>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  For general inquiries, technical support, or feedback, feel free to reach out to us via email. We typically respond within 24-48 hours.
+                </p>
+              </div>
+
+              <Link
+                href="/contact"
+                className="flex items-center justify-center gap-2 w-full p-4 rounded-2xl border border-brand-navy-200 bg-brand-navy-500 text-white hover:bg-brand-navy-600 transition-colors"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span className="text-sm font-semibold">Send us a message</span>
+              </Link>
+            </div>
+          </section>
+        )}
+
       </div>
 
       {avatarEditorOpen && (
@@ -1039,7 +1141,7 @@ export default function ProfilePage() {
           >
             <header className="flex items-start justify-between gap-4">
               <div>
-                <h2 id="avatar-editor-title" className="text-base font-bold text-slate-900 dark:text-white">
+                <h2 id="avatar-editor-title" className="text-sm font-normal text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>
                   Profile photo
                 </h2>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -1061,7 +1163,7 @@ export default function ProfilePage() {
             </header>
 
             <div
-              className={`relative mx-auto flex h-48 w-48 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-5xl font-bold text-brand-navy-500 dark:bg-neutral-900 dark:text-brand-teal-300 ${
+              className={`relative mx-auto flex h-48 w-48 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-5xl font-normal text-brand-navy-500 dark:bg-neutral-900 dark:text-brand-teal-300 ${
                 avatarDraft ? 'cursor-grab touch-none active:cursor-grabbing' : ''
               }`}
               role={avatarDraft ? 'group' : undefined}
@@ -1170,7 +1272,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={avatarUploading}
-                className="w-full rounded-full border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-neutral-700 dark:text-slate-200 dark:hover:bg-neutral-900"
+                className="w-full rounded-full border border-slate-300 px-4 py-2.5 text-xs font-normal text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-neutral-700 dark:text-slate-200 dark:hover:bg-neutral-900" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
               >
                 {avatarDraft || user.picture ? 'Choose a different photo' : 'Choose a photo'}
               </button>
@@ -1221,7 +1323,7 @@ export default function ProfilePage() {
                   onClick={handleApplyAvatar}
                   disabled={avatarUploading}
                   aria-busy={avatarUploading}
-                  className="inline-flex items-center gap-2 rounded-full bg-brand-navy-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-navy-600 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-full bg-brand-navy-500 px-5 py-2.5 text-xs font-normal text-white hover:bg-brand-navy-600 disabled:opacity-50" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
                 >
                   {avatarUploading && <Loader2 className="h-4 w-4 animate-spin" />}
                   {avatarUploading ? 'Applying...' : 'Apply photo'}
@@ -1231,7 +1333,7 @@ export default function ProfilePage() {
                   type="button"
                   onClick={() => setAvatarEditorOpen(false)}
                   disabled={avatarUploading}
-                  className="rounded-full bg-brand-navy-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-navy-600 disabled:opacity-50"
+                  className="rounded-full bg-brand-navy-500 px-5 py-2.5 text-xs font-normal text-white hover:bg-brand-navy-600 disabled:opacity-50" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
                 >
                   Done
                 </button>

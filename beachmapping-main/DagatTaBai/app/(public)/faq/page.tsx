@@ -82,7 +82,7 @@ export default function FaqPage() {
       {/* ── Page Header (Matching Homepage Typography Scale) ──────── */}
       <section className="pt-12 sm:pt-16 pb-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-center space-y-3">
         <ScrollReveal direction="up" duration={650}>
-          <h1 className="font-brand text-xl sm:text-2xl font-bold tracking-tight text-[#1F3F74] dark:text-[#F4BF3E] leading-tight">
+          <h1 className="font-brand text-xl sm:text-2xl font-bold tracking-tight text-[#1F3F74] dark:text-white leading-tight">
             Frequently Asked Questions
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed mt-2">
@@ -144,7 +144,7 @@ export default function FaqPage() {
                     className="w-full flex items-center justify-between text-left gap-4 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 cursor-pointer"
                     aria-expanded={isOpen}
                   >
-                    <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-brand-navy-500 dark:group-hover:text-brand-teal-300 transition-colors leading-relaxed">
+                    <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-brand-navy-500 dark:group-hover:text-white transition-colors leading-relaxed">
                       {faq.q}
                     </span>
                     <div

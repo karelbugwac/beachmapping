@@ -1005,7 +1005,7 @@ export function AiChatWidget() {
                             key={item.label}
                             type="button"
                             onClick={() => void submitQuestion(item.question)}
-                            className="border border-slate-200 bg-white px-3 py-2 text-[11px] font-medium text-[#1F3F74] rounded-full transition-colors hover:border-[#F4BF3E] hover:bg-[#FFF9E6] dark:border-slate-700 dark:bg-brand-navy-800 dark:text-slate-200 dark:hover:bg-brand-navy-700 cursor-pointer"
+                            className="border border-slate-200 bg-white px-3 py-2 text-[11px] font-medium text-[#1F3F74] rounded-full transition-colors hover:border-[#F4BF3E] hover:bg-[#FFF9E6] dark:border-slate-700 dark:bg-brand-navy-800 dark:text-slate-200 dark:hover:border-[#4987BA] dark:hover:bg-brand-navy-700 cursor-pointer"
                           >
                             {item.label}
                           </button>
@@ -1070,7 +1070,7 @@ export function AiChatWidget() {
                   onSubmit={handleSend}
                   className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white p-3 dark:border-neutral-800 dark:bg-[#0c1424]"
                 >
-                  <div className="relative flex flex-1 items-center rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 transition-colors focus-within:border-[#1F3F74] focus-within:bg-white dark:border-slate-800 dark:bg-[#132035] dark:focus-within:border-[#4987BA]">
+                  <div className="relative flex flex-1 items-center rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 transition-colors dark:border-slate-800 dark:bg-[#132035]">
                     <input
                       type="text"
                       value={input}

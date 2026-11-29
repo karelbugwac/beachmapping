@@ -192,7 +192,7 @@ export default function OwnerReviewsPage() {
       {/* ── Top Header (Clean corporate style, No View Public Page) ── */}
       <div className="pb-3 border-b border-slate-200 dark:border-neutral-800">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy-500 dark:text-brand-teal-300 tracking-tight font-sans">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy-500 dark:text-white tracking-tight font-sans">
             Guest Reviews &amp; Feedback
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mt-1 font-medium">
@@ -218,7 +218,7 @@ export default function OwnerReviewsPage() {
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-brand-navy-500 dark:text-brand-teal-300">
+            <span className="text-3xl font-black text-brand-navy-500 dark:text-white">
               {avg > 0 ? avg.toFixed(1) : '0.0'}
             </span>
             <span className="text-xs font-semibold text-slate-400 dark:text-neutral-500">/ 5.0</span>
@@ -244,12 +244,12 @@ export default function OwnerReviewsPage() {
         <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-slate-200/90 dark:border-neutral-800 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">Verified Reviews</span>
-            <div className="w-9 h-9 rounded-full bg-brand-navy-50 dark:bg-brand-navy-900/60 flex items-center justify-center text-brand-navy-500 dark:text-brand-teal-300">
+            <div className="w-9 h-9 rounded-full bg-brand-navy-50 dark:bg-brand-navy-900/60 flex items-center justify-center text-brand-navy-500 dark:text-white">
               <Users className="w-4.5 h-4.5" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-brand-navy-500 dark:text-brand-teal-300">
+            <span className="text-3xl font-black text-brand-navy-500 dark:text-white">
               {totalReviews}
             </span>
             <span className="text-xs font-semibold text-slate-400 dark:text-neutral-500">submissions</span>
@@ -263,7 +263,7 @@ export default function OwnerReviewsPage() {
         <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-slate-200/90 dark:border-neutral-800 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">Recommendation</span>
-            <div className="w-9 h-9 rounded-full bg-brand-teal-50 dark:bg-brand-teal-700/20 flex items-center justify-center text-brand-teal-700 dark:text-brand-teal-300">
+            <div className="w-9 h-9 rounded-full bg-brand-teal-50 dark:bg-brand-teal-700/20 flex items-center justify-center text-brand-teal-700 dark:text-white">
               <ThumbsUp className="w-4.5 h-4.5" />
             </div>
           </div>
@@ -282,7 +282,7 @@ export default function OwnerReviewsPage() {
       {/* ── 2. Rating Breakdown Bar Chart & Oblong Filter Pills ── */}
       <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-slate-200/90 dark:border-neutral-800 p-6 sm:p-8 space-y-6 shadow-2xs">
         <div>
-          <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+          <h2 className="text-lg font-bold text-brand-navy-500 dark:text-white font-sans">
             Rating Distribution
           </h2>
           <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
@@ -349,7 +349,7 @@ export default function OwnerReviewsPage() {
 
       {/* ── 3. Reviews Feed List (Unboxed, clean divider list with Star icon) ── */}
       <div className="space-y-4">
-        <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+        <h2 className="text-lg font-bold text-brand-navy-500 dark:text-white font-sans">
           Visitor Submissions ({filteredReviews.length})
         </h2>
 
@@ -379,7 +379,7 @@ export default function OwnerReviewsPage() {
                           <span className="text-sm font-bold text-slate-900 dark:text-white">
                             {maskReviewerName(r.user_name)}
                           </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-navy-50 dark:bg-brand-navy-900/40 text-brand-navy-500 dark:text-brand-teal-300 border border-brand-navy-200 dark:border-brand-navy-900">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-navy-50 dark:bg-brand-navy-900/40 text-brand-navy-500 dark:text-white border border-brand-navy-200 dark:border-brand-navy-900">
                             Verified Guest
                           </span>
                         </div>
@@ -439,7 +439,7 @@ export default function OwnerReviewsPage() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl p-6 sm:p-8 max-w-lg w-full space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div>
-              <h3 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+              <h3 className="text-lg font-bold text-brand-navy-500 dark:text-white font-sans">
                 Report Review to Municipal Admin
               </h3>
               <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1">

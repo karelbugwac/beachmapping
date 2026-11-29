@@ -105,7 +105,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="p-2 text-slate-600 dark:text-neutral-300 hover:text-brand-navy-500 dark:hover:text-brand-teal-300 hover:bg-slate-100 dark:hover:bg-neutral-900 rounded-xl transition-colors cursor-pointer"
+                className="p-2 text-slate-600 dark:text-neutral-300 hover:text-brand-navy-500 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-neutral-900 rounded-xl transition-colors cursor-pointer"
                 title="Expand sidebar"
                 aria-label="Expand sidebar"
               >
@@ -120,7 +120,7 @@ export function Sidebar({
                       if (mobileOpen) onClose();
                       else onToggleCollapse();
                     }}
-                    className="p-1.5 rounded-lg text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-brand-teal-300 hover:bg-slate-100 dark:hover:bg-neutral-900 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-neutral-900 transition-colors cursor-pointer"
                     title="Toggle sidebar"
                     aria-label="Toggle sidebar"
                   >
@@ -134,7 +134,7 @@ export function Sidebar({
                   <p className="text-xs font-medium text-slate-600 dark:text-neutral-400 truncate" title={beachName}>
                     {beachName}
                   </p>
-                  <p className="text-[10px] font-bold text-brand-navy-500 dark:text-brand-teal-300 uppercase tracking-wider">
+                  <p className="text-[10px] font-bold text-brand-navy-500 dark:text-white uppercase tracking-wider">
                     Beach Owner Portal
                   </p>
                   <button
@@ -168,7 +168,7 @@ export function Sidebar({
                     title={collapsed ? item.label : undefined}
                     className={`group relative flex items-center ${
                       collapsed ? 'justify-center px-2 py-4' : 'justify-between px-4 py-4'
-                    } rounded-2xl text-xs sm:text-sm font-medium transition-all ${
+                    } rounded-2xl text-xs sm:text-sm font-medium transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F3F74] dark:focus-visible:outline-[#4987BA] ${
                       isActive
                         ? 'bg-brand-navy-500 text-white shadow-md font-semibold'
                         : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-900 hover:text-brand-navy-500 dark:hover:text-white'

@@ -22,7 +22,8 @@ import {
   ChevronUp,
   ChevronRight,
   ChevronLeft,
-  MonitorSmartphone,
+  Laptop,
+  Smartphone,
   MapPin,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/themetoggle';
@@ -359,8 +360,8 @@ export function Navbar() {
 
                 {/* Signature Brand Typography */}
                 <span
-                  style={{ fontFamily: 'var(--font-sig-brittany), cursive' }}
-                  className={`text-xl sm:text-2xl md:text-[26px] font-normal tracking-normal normal-case transition-colors duration-200 inline-flex items-center translate-y-[2px] ${
+                  style={{ fontFamily: 'var(--font-sig-caveat), cursive' }}
+                  className={`text-2xl sm:text-3xl md:text-[32px] font-semibold tracking-normal normal-case transition-colors duration-200 inline-flex items-center translate-y-[2px] ${
                     isTransparent
                       ? 'text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]'
                       : 'text-[#1F3F74] dark:text-white'
@@ -482,12 +483,61 @@ export function Navbar() {
                         <div className="absolute right-0 top-full mt-2 w-80 max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-xl z-50 p-3">
                         <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-neutral-800">
                           <span className="text-xs font-bold text-slate-900 dark:text-white">Notifications</span>
-                          <Link
-                            href="/notifications"
-                            className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline"
-                          >
-                            View all
-                          </Link>
+                          <div className="flex items-center gap-2">
+                            {unreadNotifications > 0 ? (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    const response = await fetch('/api/notifications', {
+                                      method: 'PATCH',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ action: 'read' }),
+                                    });
+                                    if (response.ok) {
+                                      setNotifications((current) => current.map((n) => ({ ...n, readat: new Date().toISOString() })));
+                                      setUnreadNotifications(0);
+                                      window.dispatchEvent(new Event('dtb_notifications_updated'));
+                                    }
+                                  } catch (err) {
+                                    console.error('Failed to mark all as read:', err);
+                                  }
+                                }}
+                                className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline"
+                              >
+                                Mark all as read
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    const response = await fetch('/api/notifications', {
+                                      method: 'PATCH',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ action: 'unread' }),
+                                    });
+                                    if (response.ok) {
+                                      setNotifications((current) => current.map((n) => ({ ...n, readat: null })));
+                                      setUnreadNotifications(notifications.length);
+                                      window.dispatchEvent(new Event('dtb_notifications_updated'));
+                                    }
+                                  } catch (err) {
+                                    console.error('Failed to mark all as unread:', err);
+                                  }
+                                }}
+                                className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline"
+                              >
+                                Mark all as unread
+                              </button>
+                            )}
+                            <Link
+                              href="/notifications"
+                              className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline"
+                            >
+                              View all
+                            </Link>
+                          </div>
                         </div>
                         {loadingNotifications ? (
                           <div className="flex items-center justify-center py-8">
@@ -511,7 +561,13 @@ export function Navbar() {
                               >
                                 <div className="flex items-start gap-2">
                                   {notif.type === 'new_device_login' && (
-                                    <MonitorSmartphone className="w-4 h-4 shrink-0 text-brand-navy-500 dark:text-brand-teal-300 mt-0.5" />
+                                    <>
+                                      {(notif.platform === 'Android' || notif.platform === 'iOS') ? (
+                                        <Smartphone className="w-4 h-4 shrink-0 text-brand-navy-500 dark:text-brand-teal-300 mt-0.5" />
+                                      ) : (
+                                        <Laptop className="w-4 h-4 shrink-0 text-brand-navy-500 dark:text-brand-teal-300 mt-0.5" />
+                                      )}
+                                    </>
                                   )}
                                   {notif.type === 'new_location_login' && (
                                     <MapPin className="w-4 h-4 shrink-0 text-brand-teal-500 dark:text-brand-teal-300 mt-0.5" />
@@ -521,7 +577,11 @@ export function Navbar() {
                                   )}
                                   <div className="flex-1 min-w-0">
                                     <p className="font-semibold text-[11px] text-slate-900 dark:text-white">
-                                      {notif.title || 'Notification'}
+                                      {notif.type === 'tour_status'
+                                        ? notif.title || 'Tour Update'
+                                        : notif.type === 'new_location_login'
+                                          ? 'New sign-in location detected'
+                                          : 'New sign-in detected'}
                                     </p>
                                     <p className="text-[10px] text-slate-600 dark:text-neutral-400 line-clamp-2">
                                       {notif.message || ''}
@@ -656,8 +716,8 @@ export function Navbar() {
                   />
                 </div>
                 <span
-                  style={{ fontFamily: 'var(--font-sig-brittany), cursive' }}
-                  className="text-xl sm:text-2xl font-normal tracking-normal normal-case text-[#1F3F74] dark:text-white inline-flex items-center translate-y-[2px]"
+                  style={{ fontFamily: 'var(--font-sig-caveat), cursive' }}
+                  className="text-2xl sm:text-3xl font-semibold tracking-normal normal-case text-[#1F3F74] dark:text-white inline-flex items-center translate-y-[2px]"
                 >
                   <span>Dagat Ta&nbsp;</span>
                   <span className="text-[#F4BF3E]">
