@@ -255,7 +255,7 @@ export default function AdminApplicationDetailPage({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 font-sans">
+    <div className="max-w-3xl mx-auto space-y-6 font-display">
       <Link
         href="/admin/applications"
         className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-white transition-colors"
@@ -562,7 +562,7 @@ export default function AdminApplicationDetailPage({
                 ? 'Live verification must pass before approval.'
                 : undefined}
               onClick={handleApprove}
-              className="px-5 py-2 bg-brand-navy-500 hover:bg-brand-navy-600 active:bg-brand-navy-700 disabled:opacity-50 text-white font-bold text-xs rounded-full transition-colors shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-5 py-2 bg-[#F4BF3E] hover:bg-[#e2af35] disabled:opacity-50 text-slate-950 font-bold text-xs rounded-full transition-colors shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{status === 'approved' ? 'Resend PIN' : 'Approve'}</span>

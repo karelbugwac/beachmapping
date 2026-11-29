@@ -63,7 +63,7 @@ export default function AdminSettingsPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 font-sans">
+    <div className="max-w-7xl mx-auto space-y-6 font-display">
       {/* Header */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-white">
@@ -192,7 +192,7 @@ export default function AdminSettingsPage() {
               type="button"
               onClick={handleRequestPasswordReset}
               disabled={sendingReset || resetSent}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-teal-600 dark:hover:bg-brand-navy-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-2xs transition-all cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 text-xs font-bold shadow-sm transition-all cursor-pointer"
             >
               {sendingReset ? (
                 <>

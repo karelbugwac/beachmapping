@@ -151,7 +151,7 @@ export default function AdminDashboardPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto space-y-7 font-sans">
+    <div className="max-w-7xl mx-auto space-y-7 font-display">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -166,7 +166,7 @@ export default function AdminDashboardPage() {
           type="button"
           onClick={() => void handleRefresh()}
           disabled={refreshing}
-          className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-brand-700 shadow-2xs transition-colors hover:border-brand-500 active:bg-sand-100 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-sky-300 dark:active:bg-neutral-800"
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] px-5 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition-colors disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>Refresh</span>
@@ -204,7 +204,7 @@ export default function AdminDashboardPage() {
             <p className="max-w-xs text-sm leading-5 text-white/80">
               Owner applications waiting for an administrator decision.
             </p>
-            <span className="rounded-lg border border-white/30 px-3 py-2 text-xs font-bold text-white transition-colors group-hover:bg-white/10">
+            <span className="rounded-full bg-[#F4BF3E] px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition-colors group-hover:bg-[#e2af35]">
               Review applications
             </span>
           </div>

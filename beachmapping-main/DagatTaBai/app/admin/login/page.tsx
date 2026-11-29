@@ -185,7 +185,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="admin-console min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[#f8fafc] dark:bg-black transition-colors duration-200 font-sans">
+    <div className="admin-console min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[#f8fafc] dark:bg-black transition-colors duration-200 font-display">
       {/* ── Top Page Loader Line Indicator ── */}
       {loading && (
         <div className="fixed top-0 left-0 right-0 h-1 bg-brand-navy-500 dark:bg-brand-teal-600 z-[400] animate-pulse overflow-hidden">
@@ -264,7 +264,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading || pin.length !== 6}
-            className="w-full py-3.5 bg-brand-navy-500 hover:bg-brand-navy-600 active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm tracking-wide rounded-full transition-all shadow-md flex items-center justify-center cursor-pointer"
+            className="w-full py-3.5 bg-[#F4BF3E] hover:bg-[#e2af35] active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-bold text-sm tracking-wide rounded-full transition-all shadow-md flex items-center justify-center cursor-pointer"
           >
             <span>Login</span>
           </button>

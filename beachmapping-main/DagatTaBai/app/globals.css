@@ -343,6 +343,11 @@ a.bg-brand-navy-500:active {
     --admin-surface-rgb: 255 255 255;
     background-color: rgb(var(--dtb-sand-50));
     color: #202a32;
+    font-family: var(--font-montserrat), var(--font-inter), system-ui, sans-serif;
+  }
+
+  .admin-console .font-sans {
+    font-family: var(--font-montserrat), var(--font-inter), system-ui, sans-serif;
   }
 
   .dark .admin-console {
@@ -378,26 +383,9 @@ a.bg-brand-navy-500:active {
     background-color: rgb(var(--dtb-sand-100) / var(--tw-bg-opacity, 1));
   }
 
-  .admin-console [class~="rounded-xl"],
-  .admin-console [class~="rounded-2xl"],
-  .admin-console [class~="rounded-3xl"] {
-    border-radius: 3px;
-  }
-
-  .admin-console [class~="rounded-lg"] {
-    border-radius: 2px;
-  }
-
-  .admin-console button[class~="rounded-full"],
-  .admin-console a[class~="rounded-full"],
-  .admin-console input[class~="rounded-full"],
-  .admin-console select[class~="rounded-full"] {
-    border-radius: 3px;
-  }
-
   .admin-console [class~="shadow-2xs"],
   .admin-console [class~="shadow-xs"] {
-    box-shadow: none;
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
   }
 
   .admin-console :focus-visible {

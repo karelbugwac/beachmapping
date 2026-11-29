@@ -276,7 +276,7 @@ export default function AdminLayout({
   ];
 
   return (
-    <div className="admin-console h-screen h-[100dvh] w-full flex overflow-hidden bg-slate-50 dark:bg-black font-sans text-slate-900 dark:text-neutral-100">
+    <div className="admin-console h-screen h-[100dvh] w-full flex overflow-hidden bg-slate-50 dark:bg-black font-display text-slate-900 dark:text-neutral-100">
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <button
@@ -409,10 +409,10 @@ export default function AdminLayout({
                     }}
                     title={collapsed ? item.label : undefined}
                     className={`group relative flex items-center ${
-                      collapsed ? 'justify-center px-2 py-4' : 'justify-between px-4 py-4'
-                    } rounded-2xl text-xs sm:text-sm font-medium transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
+                      collapsed ? 'justify-center px-2 py-3.5' : 'justify-between px-4 py-3.5'
+                    } rounded-xl text-xs sm:text-sm font-medium transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
                       isActive
-                        ? 'bg-brand-700 text-white shadow-md font-semibold'
+                        ? 'bg-[#F4BF3E] text-slate-950 shadow-sm font-bold'
                         : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-900 hover:text-brand-700 dark:hover:text-white'
                     }`}
                   >
@@ -420,7 +420,7 @@ export default function AdminLayout({
                       <Icon
                         className={`w-5 h-5 flex-shrink-0 transition-colors ${
                           isActive
-                            ? 'text-white'
+                            ? 'text-slate-950'
                             : 'text-slate-500 dark:text-neutral-400 group-hover:text-brand-700 dark:group-hover:text-sky-300'
                         }`}
                         strokeWidth={1.8}
