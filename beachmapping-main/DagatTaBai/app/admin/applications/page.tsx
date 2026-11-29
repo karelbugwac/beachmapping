@@ -547,7 +547,7 @@ export default function AdminApplicationsPage() {
     : false;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 font-sans">
+    <div className="max-w-7xl mx-auto space-y-6 font-display">
       {/* Frameless Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -748,21 +748,14 @@ export default function AdminApplicationsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] table-fixed text-xs">
-              <colgroup>
-                <col className="w-[34%]" />
-                <col className="w-[26%]" />
-                <col className="w-[14%]" />
-                <col className="w-[16%]" />
-                <col className="w-[10%]" />
-              </colgroup>
+            <table className="w-full min-w-[760px] text-left text-xs">
               <thead className="bg-slate-50/80 dark:bg-black/40 border-b border-slate-200 dark:border-neutral-800 text-slate-500 dark:text-neutral-400 uppercase tracking-wider font-bold text-[11px]">
                 <tr>
-                  <th scope="col" className="py-4 px-6">Applicant</th>
-                  <th scope="col" className="py-4 px-6 whitespace-nowrap">Beach</th>
-                  <th scope="col" className="py-4 px-6 text-center whitespace-nowrap">Status</th>
-                  <th scope="col" className="py-4 px-6 text-center whitespace-nowrap">Date</th>
-                  <th scope="col" className="py-4 px-6 text-right whitespace-nowrap">Actions</th>
+                  <th scope="col" className="py-4 px-5">Applicant</th>
+                  <th scope="col" className="py-4 px-5 whitespace-nowrap">Beach</th>
+                  <th scope="col" className="py-4 px-5 text-center whitespace-nowrap">Status</th>
+                  <th scope="col" className="py-4 px-5 text-center whitespace-nowrap">Date</th>
+                  <th scope="col" className="py-4 px-5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-neutral-800/80 text-slate-700 dark:text-neutral-300">
@@ -771,12 +764,12 @@ export default function AdminApplicationsPage() {
                     key={app.id}
                     className="hover:bg-slate-50/80 dark:hover:bg-neutral-800/30 transition-colors"
                   >
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-brand-teal-100 dark:bg-brand-teal-700/80 text-brand-teal-700 dark:text-brand-teal-300 flex items-center justify-center font-bold text-xs uppercase flex-shrink-0">
                           {app.applicantfullname ? app.applicantfullname.charAt(0) : 'A'}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 max-w-[240px]">
                           <span className="font-bold text-sm text-slate-900 dark:text-white block truncate">
                             {app.applicantfullname}
                           </span>
@@ -803,16 +796,18 @@ export default function AdminApplicationsPage() {
                       </div>
                     </td>
 
-                    <td className="py-4 px-6 whitespace-nowrap">
-                      <span className="font-bold text-sm text-brand-navy-500 dark:text-brand-teal-300 block">
-                        {app.beachname}
-                      </span>
-                      <span className="text-slate-400 text-xs dark:text-neutral-400 block">
-                        {app.businessname}
-                      </span>
+                    <td className="py-4 px-5">
+                      <div className="min-w-0 max-w-[220px]">
+                        <span className="font-bold text-sm text-brand-navy-500 dark:text-brand-teal-300 block truncate">
+                          {app.beachname}
+                        </span>
+                        <span className="text-slate-400 text-xs dark:text-neutral-400 block truncate">
+                          {app.businessname}
+                        </span>
+                      </div>
                     </td>
 
-                    <td className="py-4 px-6 text-center whitespace-nowrap">
+                    <td className="py-4 px-5 text-center whitespace-nowrap">
                       <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold capitalize ${
                           app.status === 'approved'
@@ -835,7 +830,7 @@ export default function AdminApplicationsPage() {
                       </span>
                     </td>
 
-                    <td className="py-4 px-6 text-center whitespace-nowrap text-slate-500 dark:text-neutral-400 font-medium tabular-nums">
+                    <td className="py-4 px-5 text-center whitespace-nowrap text-slate-500 dark:text-neutral-400 font-medium tabular-nums">
                       {new Date(app.createdat).toLocaleDateString(undefined, {
                         year: 'numeric',
                         month: 'short',
@@ -843,11 +838,11 @@ export default function AdminApplicationsPage() {
                       })}
                     </td>
 
-                    <td className="py-4 px-6 text-right whitespace-nowrap">
+                    <td className="py-4 px-5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={(event) => void handleOpenView(app, event.currentTarget)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-navy-500 hover:bg-brand-navy-600 text-white dark:bg-brand-teal-600 dark:hover:bg-brand-teal-600 rounded-full font-bold text-xs transition-all shadow-xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#F4BF3E] hover:bg-[#e2af35] text-slate-950 rounded-full font-bold text-xs transition-all shadow-sm cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>View</span>
@@ -1094,7 +1089,7 @@ export default function AdminApplicationsPage() {
                   type="button"
                   disabled={submitting}
                   onClick={() => void handleApprove()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy-500 px-5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-brand-navy-600 active:bg-brand-navy-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#F4BF3E] px-5 py-2 text-xs font-bold text-slate-950 shadow-sm transition-colors hover:bg-[#e2af35] disabled:opacity-50"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>Approve</span>

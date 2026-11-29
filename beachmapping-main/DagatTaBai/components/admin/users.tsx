@@ -672,7 +672,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 font-sans">
+    <div className="max-w-7xl mx-auto space-y-6 font-display">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -1142,7 +1142,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                     setSelectedUser(null);
                     openEditModal(target);
                   }}
-                  className="px-4 py-2 text-xs font-bold text-white bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-teal-600 dark:hover:bg-brand-teal-600 rounded-xl transition-colors inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold text-slate-950 bg-[#F4BF3E] hover:bg-[#e2af35] rounded-full transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Edit</span>

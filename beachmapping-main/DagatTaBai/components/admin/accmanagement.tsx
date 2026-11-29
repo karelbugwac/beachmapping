@@ -592,7 +592,7 @@ export function AdminAccountManagement() {
     : Boolean(suspendDate && validateSuspensionEndDate(suspendDate).ok);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 font-sans">
+    <div className="mx-auto max-w-7xl space-y-5 font-display">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-brand-navy-500 dark:text-white sm:text-3xl">User Management</h1>
@@ -678,18 +678,18 @@ export function AdminAccountManagement() {
               <tr>
                 <th className="px-5 py-3.5">Account</th>
                 <th className="px-5 py-3.5">Role</th>
-                <th className="px-5 py-3.5">Beach</th>
+                {roleTab === 'beach_owner' && <th className="px-5 py-3.5">Beach</th>}
                 <th className="px-5 py-3.5">Joined</th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700 dark:divide-neutral-800 dark:text-neutral-300">
               {loading ? (
-                <tr><td colSpan={5} className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-brand-teal-600" /></td></tr>
+                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-brand-teal-600" /></td></tr>
               ) : loadError ? (
-                <tr><td colSpan={5} className="py-12 text-center text-rose-600">{loadError}</td></tr>
+                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-rose-600">{loadError}</td></tr>
               ) : !result?.accounts.length ? (
-                <tr><td colSpan={5} className="py-12 text-center text-slate-400">No accounts found.</td></tr>
+                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-slate-400">No accounts found.</td></tr>
               ) : result.accounts.map((account) => {
                 const disabled = account.id === result.currentAdminId;
                 const isAdmin = account.role === 'admin';
@@ -724,9 +724,11 @@ export function AdminAccountManagement() {
                         {formatRole(account.role)}
                       </span>
                     </td>
-                    <td className="px-5 py-4 font-medium">
-                      {account.role === 'beach_owner' ? account.beach_names.join(', ') || 'No beach linked' : '—'}
-                    </td>
+                    {roleTab === 'beach_owner' && (
+                      <td className="px-5 py-4 font-medium">
+                        {account.beach_names.join(', ') || 'No beach linked'}
+                      </td>
+                    )}
                     <td className="whitespace-nowrap px-5 py-4 text-slate-500 dark:text-neutral-400">{formatDate(account.joined)}</td>
                     <td className="px-5 py-4 text-right">
                       <div className="relative inline-block text-left">
@@ -1045,7 +1047,7 @@ export function AdminAccountManagement() {
                 type="button"
                 disabled={submitting || Boolean(modalSuccess) || Boolean(internalNote && !validateSafeText(internalNote, { max: 500 }).ok)}
                 onClick={() => void submitStatus()}
-                className="inline-flex min-w-24 items-center justify-center gap-2 rounded-full bg-brand-navy-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-50 hover:bg-brand-navy-600"
+                className="inline-flex min-w-24 items-center justify-center gap-2 rounded-full bg-[#F4BF3E] px-5 py-2 text-sm font-bold text-slate-950 shadow-sm disabled:opacity-50 hover:bg-[#e2af35]"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {targetStatus === 'under_review' ? 'Set under review' : 'Enable account'}
@@ -1137,7 +1139,7 @@ export function AdminAccountManagement() {
           {modalSuccess && <p role="status" className="mt-3 rounded-lg bg-brand-teal-50 px-3 py-2 text-xs font-semibold text-brand-teal-800 dark:bg-brand-teal-900/30 dark:text-brand-teal-200">{modalSuccess}</p>}
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" disabled={submitting} onClick={() => { setResetAccount(null); setModalSuccess(''); }} className="rounded-full border border-slate-300 px-4 py-2 text-sm font-bold dark:border-neutral-700">{modalSuccess ? 'Close' : 'Cancel'}</button>
-            <button type="button" disabled={submitting || Boolean(modalSuccess)} onClick={() => void confirmReset()} className="inline-flex items-center gap-2 rounded-full bg-brand-navy-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+            <button type="button" disabled={submitting || Boolean(modalSuccess)} onClick={() => void confirmReset()} className="inline-flex items-center gap-2 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] px-5 py-2 text-sm font-bold text-slate-950 shadow-sm disabled:opacity-50">
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}Confirm
             </button>
           </div>

@@ -151,7 +151,7 @@ export default function AdminDashboardPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto space-y-7 font-sans">
+    <div className="max-w-7xl mx-auto space-y-7 font-display">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -204,7 +204,7 @@ export default function AdminDashboardPage() {
             <p className="max-w-xs text-sm leading-5 text-white/80">
               Owner applications waiting for an administrator decision.
             </p>
-            <span className="rounded-lg border border-white/30 px-3 py-2 text-xs font-bold text-white transition-colors group-hover:bg-white/10">
+            <span className="rounded-full bg-[#F4BF3E] px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition-colors group-hover:bg-[#e2af35]">
               Review applications
             </span>
           </div>
