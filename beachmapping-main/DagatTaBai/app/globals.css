@@ -1081,3 +1081,44 @@ img[loading="lazy"] {
 [class~="border-[#FCBE76]"] {
   border-color: var(--color-peach);
 }
+
+/* ========================================================
+   Mobile button sizing — shrink oversized utility padding
+   on small screens so buttons don't look huge.
+   ======================================================== */
+@media (max-width: 767px) {
+  button.py-3\.5,
+  a.py-3\.5,
+  [role='button'].py-3\.5 {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+
+  button.py-3,
+  a.py-3,
+  [role='button'].py-3 {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  button.py-4,
+  a.py-4,
+  [role='button'].py-4 {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+
+  button.px-8,
+  a.px-8,
+  [role='button'].px-8 {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  button.px-12,
+  a.px-12,
+  [role='button'].px-12 {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
