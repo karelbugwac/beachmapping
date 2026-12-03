@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server';
 import { FULL_NAME_MESSAGES, validateFullName } from '@/lib/validation/fullName';
 import { isAccountSuspended } from '@/lib/utils/account-suspension';
@@ -26,7 +27,21 @@ export interface AuthUser {
 export async function getCurrentSession(): Promise<AuthUser | null> {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return null;
+  if (error || !data.user) {
+    const code = (error as { code?: string } | null)?.code;
+    const message = (error as { message?: string } | null)?.message || '';
+    if (code === 'refresh_token_not_found' || /refresh token/i.test(message)) {
+      try {
+        const cookieStore = await cookies();
+        for (const cookie of cookieStore.getAll()) {
+          if (cookie.name.startsWith('sb-')) cookieStore.delete(cookie.name);
+        }
+      } catch {
+        // cookies() is read-only in some Server Component contexts
+      }
+    }
+    return null;
+  }
 
   type SessionProfile = {
     fullname?: string | null;

@@ -89,21 +89,32 @@ export async function proxy(request: NextRequest) {
   );
 
   const { data, error } = await supabase.auth.getUser();
+  const deadSession = Boolean(error) && (
+    (error as { code?: string })?.code === 'refresh_token_not_found' ||
+    /refresh token/i.test((error as { message?: string })?.message || '')
+  );
+  const clearAuthCookies = (res: NextResponse) => {
+    if (!deadSession) return res;
+    for (const cookie of request.cookies.getAll()) {
+      if (cookie.name.startsWith('sb-')) res.cookies.delete(cookie.name);
+    }
+    return res;
+  };
   if (error || !data.user) {
     if (isProtectedApiRoute) {
-      return setPrivateHeaders(NextResponse.json({ error: 'Authentication required.' }, { status: 401 }));
+      return clearAuthCookies(setPrivateHeaders(NextResponse.json({ error: 'Authentication required.' }, { status: 401 })));
     }
     if (isApiRoute || (!isAdminRoute && !isOwnerRoute && !isProfileRoute && !isApplicationStatusRoute && !isNotificationsPage)) {
-      return NextResponse.next();
+      return clearAuthCookies(NextResponse.next());
     }
     if (isAdminRoute) {
       const loginUrl = new URL('/admin/login', request.url);
       loginUrl.searchParams.set('redirect', `${pathname}${request.nextUrl.search}`);
-      return setPrivateHeaders(NextResponse.redirect(loginUrl));
+      return clearAuthCookies(setPrivateHeaders(NextResponse.redirect(loginUrl)));
     }
     const loginUrl = new URL(isOwnerRoute ? '/owner/login' : '/login', request.url);
     loginUrl.searchParams.set('redirect', `${pathname}${request.nextUrl.search}`);
-    return setPrivateHeaders(NextResponse.redirect(loginUrl));
+    return clearAuthCookies(setPrivateHeaders(NextResponse.redirect(loginUrl)));
   }
 
   let profileStatus: {
