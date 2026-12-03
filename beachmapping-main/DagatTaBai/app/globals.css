@@ -7,36 +7,36 @@
 @layer base {
   :root {
     --navbar-height: 4.0625rem;
-    --brand-navy-50: 234 241 247;
-    --brand-navy-100: 208 223 236;
-    --brand-navy-200: 163 191 215;
-    --brand-navy-300: 111 151 186;
-    --brand-navy-400: 63 110 150;
-    --brand-navy-500: 18 65 104;
-    --brand-navy-600: 15 55 87;
-    --brand-navy-700: 12 45 71;
-    --brand-navy-800: 9 35 54;
-    --brand-navy-900: 6 24 38;
-    --brand-sun-50: 255 248 230;
-    --brand-sun-100: 254 237 191;
-    --brand-sun-200: 253 223 146;
-    --brand-sun-300: 252 208 115;
-    --brand-sun-400: 252 194 85;
-    --brand-sun-500: 232 169 46;
-    --brand-sun-600: 201 138 20;
-    --brand-sun-700: 163 106 0;
-    --brand-sand-50: 252 247 238;
-    --brand-sand-100: 249 238 218;
-    --brand-sand-200: 246 220 177;
-    --brand-sand-300: 235 200 133;
-    --brand-teal-50: 238 246 247;
-    --brand-teal-100: 217 235 238;
-    --brand-teal-200: 183 216 221;
-    --brand-teal-300: 147 194 202;
-    --brand-teal-400: 106 171 181;
-    --brand-teal-500: 74 143 155;
-    --brand-teal-600: 47 122 135;
-    --brand-teal-700: 37 99 110;
+    --brand-navy-50: 239 245 251;
+    --brand-navy-100: 213 227 242;
+    --brand-navy-200: 168 199 224;
+    --brand-navy-300: 117 158 199;
+    --brand-navy-400: 70 117 168;
+    --brand-navy-500: 20 70 121;
+    --brand-navy-600: 17 60 105;
+    --brand-navy-700: 14 50 87;
+    --brand-navy-800: 11 40 69;
+    --brand-navy-900: 8 30 52;
+    --brand-sun-50: 255 250 240;
+    --brand-sun-100: 255 241 214;
+    --brand-sun-200: 255 224 165;
+    --brand-sun-300: 253 206 116;
+    --brand-sun-400: 251 197 90;
+    --brand-sun-500: 250 189 74;
+    --brand-sun-600: 224 160 48;
+    --brand-sun-700: 181 127 27;
+    --brand-sand-50: 250 250 248;
+    --brand-sand-100: 246 244 238;
+    --brand-sand-200: 238 233 224;
+    --brand-sand-300: 224 216 202;
+    --brand-teal-50: 240 248 250;
+    --brand-teal-100: 221 240 244;
+    --brand-teal-200: 187 224 231;
+    --brand-teal-300: 148 199 210;
+    --brand-teal-400: 108 181 194;
+    --brand-teal-500: 98 167 183;
+    --brand-teal-600: 82 142 160;
+    --brand-teal-700: 67 117 133;
     --background: 40 56% 96%;
     --foreground: 190 36% 13%;
     --surface: 45 100% 99%;
@@ -945,4 +945,139 @@ img[loading="lazy"] {
       padding: 10px 22px;
     }
   }
+}
+
+/* ========================================================
+   Global UI Standard — remap hardcoded brand hex utilities
+   to the token palette so every page follows the standard.
+   ======================================================== */
+
+/* Gold family -> --color-gold (#fabd4a) */
+[class~="text-[#F4BF3E]"],
+[class~="text-[#E2AF35]"],
+[class~="text-[#E0A92E]"],
+[class~="text-[#FCC255]"],
+[class~="text-[#FBBF24]"],
+[class~="text-[#EAB12A]"],
+[class~="text-[#E0A835]"],
+.dark [class~="dark:text-[#F4BF3E]"],
+.dark [class~="dark:text-[#E2AF35]"],
+.dark [class~="dark:text-[#E0A92E]"],
+.dark [class~="dark:text-[#FCC255]"] {
+  color: var(--color-gold);
+}
+
+[class~="bg-[#F4BF3E]"],
+[class~="bg-[#E2AF35]"],
+[class~="bg-[#E0A92E]"],
+[class~="bg-[#FCC255]"],
+[class~="bg-[#FBBF24]"],
+[class~="bg-[#EAB12A]"],
+[class~="bg-[#E0A835]"] {
+  background-color: var(--color-gold);
+}
+
+[class~="border-[#F4BF3E]"],
+[class~="border-[#E2AF35]"],
+[class~="border-[#E0A92E]"],
+[class~="border-[#FCC255]"] {
+  border-color: var(--color-gold);
+}
+
+[class~="hover:bg-[#F4BF3E]"]:hover,
+[class~="hover:bg-[#E2AF35]"]:hover,
+[class~="hover:bg-[#E0A92E]"]:hover,
+[class~="hover:bg-[#FCC255]"]:hover,
+[class~="dark:hover:bg-[#F4BF3E]"]:hover,
+[class~="dark:hover:bg-[#E2AF35]"]:hover {
+  background-color: var(--color-gold);
+}
+
+[class~="hover:text-[#F4BF3E]"]:hover,
+[class~="dark:hover:text-[#F4BF3E]"]:hover {
+  color: var(--color-gold);
+}
+
+[class~="ring-[#F4BF3E]"] {
+  --tw-ring-color: var(--color-gold);
+}
+
+/* Navy family -> --color-navy (#144679) */
+[class~="text-[#1E3A5F]"],
+[class~="text-[#124168]"],
+[class~="text-[#122B48]"],
+[class~="text-[#18325C]"],
+[class~="text-[#183460]"],
+.dark [class~="dark:text-[#1E3A5F]"],
+.dark [class~="dark:text-[#124168]"],
+.dark [class~="dark:text-[#122B48]"] {
+  color: var(--color-navy);
+}
+
+[class~="bg-[#1E3A5F]"],
+[class~="bg-[#124168]"],
+[class~="bg-[#122B48]"],
+[class~="bg-[#18325C]"],
+[class~="bg-[#183460]"] {
+  background-color: var(--color-navy);
+}
+
+[class~="border-[#1E3A5F]"],
+[class~="border-[#124168]"],
+[class~="border-[#122B48]"],
+[class~="border-[#18325C]"] {
+  border-color: var(--color-navy);
+}
+
+[class~="hover:bg-[#1E3A5F]"]:hover,
+[class~="hover:bg-[#124168]"]:hover,
+[class~="hover:bg-[#122B48]"]:hover,
+[class~="dark:hover:bg-[#1E3A5F]"]:hover,
+[class~="dark:hover:bg-[#124168]"]:hover {
+  background-color: var(--color-navy);
+}
+
+[class~="ring-[#1E3A5F]"],
+[class~="ring-[#124168]"],
+[class~="ring-[#122B48]"] {
+  --tw-ring-color: var(--color-navy);
+}
+
+/* Teal family -> --color-teal (#62a7b7) */
+[class~="text-[#2D7374]"],
+[class~="text-[#276B69]"],
+[class~="text-[#145A66]"],
+.dark [class~="dark:text-[#2D7374]"],
+.dark [class~="dark:text-[#276B69]"] {
+  color: var(--color-teal);
+}
+
+[class~="bg-[#2D7374]"],
+[class~="bg-[#276B69]"],
+[class~="bg-[#145A66]"] {
+  background-color: var(--color-teal);
+}
+
+[class~="border-[#2D7374]"],
+[class~="border-[#276B69]"] {
+  border-color: var(--color-teal);
+}
+
+[class~="hover:bg-[#2D7374]"]:hover,
+[class~="hover:bg-[#276B69]"]:hover,
+[class~="dark:hover:bg-[#2D7374]"]:hover {
+  background-color: var(--color-teal);
+}
+
+/* Peach accent -> --color-peach (#fcbe76) */
+[class~="text-[#FCBE76]"] {
+  color: var(--color-peach);
+}
+
+[class~="bg-[#FCBE76]"] {
+  background-color: var(--color-peach);
+}
+
+[class~="border-[#FCBE76]"] {
+  border-color: var(--color-peach);
 }
