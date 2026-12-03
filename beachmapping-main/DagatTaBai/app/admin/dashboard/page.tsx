@@ -151,7 +151,7 @@ export default function AdminDashboardPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto space-y-7 font-sans">
+    <div className="max-w-7xl mx-auto space-y-7 font-display">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -166,7 +166,7 @@ export default function AdminDashboardPage() {
           type="button"
           onClick={() => void handleRefresh()}
           disabled={refreshing}
-          className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-brand-700 shadow-2xs transition-colors hover:border-brand-500 active:bg-sand-100 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-sky-300 dark:active:bg-neutral-800"
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-brand-700 shadow-2xs transition-colors hover:border-brand-500 active:bg-sand-100 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white dark:active:bg-neutral-800"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>Refresh</span>
@@ -185,7 +185,7 @@ export default function AdminDashboardPage() {
       >
         <Link
           href="/admin/applications"
-          className="group flex min-h-52 flex-col justify-between border-l-4 border-brand-600 bg-brand-700 p-5 text-white transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 dark:border-y dark:border-r dark:border-neutral-800 dark:border-l-4 dark:bg-neutral-900 dark:hover:bg-neutral-800 sm:p-6"
+          className="group flex min-h-52 flex-col justify-between border-l-4 border-brand-600 bg-brand-700 p-5 text-white transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F3F74] dark:focus-visible:outline-[#4987BA] dark:border-y dark:border-r dark:border-neutral-800 dark:border-l-4 dark:bg-neutral-900 dark:hover:bg-neutral-800 sm:p-6"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -204,7 +204,7 @@ export default function AdminDashboardPage() {
             <p className="max-w-xs text-sm leading-5 text-white/80">
               Owner applications waiting for an administrator decision.
             </p>
-            <span className="rounded-lg border border-white/30 px-3 py-2 text-xs font-bold text-white transition-colors group-hover:bg-white/10">
+            <span className="rounded-full bg-[#F4BF3E] px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition-colors group-hover:bg-[#e2af35]">
               Review applications
             </span>
           </div>
@@ -213,9 +213,9 @@ export default function AdminDashboardPage() {
         <div className="grid grid-cols-1 divide-y divide-slate-200 border-y border-slate-200 bg-white dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:border">
           <Link
             href="/admin/beaches"
-            className="group flex min-h-32 flex-col justify-between p-5 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600 dark:hover:bg-neutral-800"
+            className="group flex min-h-32 flex-col justify-between p-5 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1F3F74] dark:focus-visible:outline-[#4987BA] dark:hover:bg-neutral-800"
           >
-            <BeachCottage size={22} className="text-sky-700 dark:text-sky-300" aria-hidden="true" />
+            <BeachCottage size={22} className="text-sky-700 dark:text-white" aria-hidden="true" />
             <div>
               <div className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
                 {stats.loading ? '...' : stats.activeBeaches?.toLocaleString() ?? 'Unavailable'}
@@ -225,9 +225,9 @@ export default function AdminDashboardPage() {
           </Link>
           <Link
             href="/admin/reviews"
-            className="group flex min-h-32 flex-col justify-between p-5 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600 dark:hover:bg-neutral-800"
+            className="group flex min-h-32 flex-col justify-between p-5 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1F3F74] dark:focus-visible:outline-[#4987BA] dark:hover:bg-neutral-800"
           >
-            <MessageSquareText className="h-[22px] w-[22px] text-brand-700 dark:text-sky-300" aria-hidden="true" />
+            <MessageSquareText className="h-[22px] w-[22px] text-brand-700 dark:text-white" aria-hidden="true" />
             <div>
               <div className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
                 {stats.loading ? '...' : stats.totalReviews?.toLocaleString() ?? 'Unavailable'}
@@ -237,9 +237,9 @@ export default function AdminDashboardPage() {
           </Link>
           <Link
             href="/admin/users"
-            className="group flex min-h-32 flex-col justify-between p-5 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600 dark:hover:bg-neutral-800"
+            className="group flex min-h-32 flex-col justify-between p-5 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1F3F74] dark:focus-visible:outline-[#4987BA] dark:hover:bg-neutral-800"
           >
-            <Users className="h-[22px] w-[22px] text-brand-700 dark:text-sky-300" aria-hidden="true" />
+            <Users className="h-[22px] w-[22px] text-brand-700 dark:text-white" aria-hidden="true" />
             <div>
               <div className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
                 {stats.loading ? '...' : stats.totalUsers?.toLocaleString() ?? 'Unavailable'}

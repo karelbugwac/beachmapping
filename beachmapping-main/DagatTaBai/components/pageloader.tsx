@@ -2,7 +2,16 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
+import { LogoLoader } from '@/components/ui/logo-loader';
+
+function isExcludedRoute(path?: string | null): boolean {
+  if (!path) return false;
+  return (
+    path.startsWith('/admin') ||
+    path.startsWith('/owner') ||
+    path.startsWith('/staff')
+  );
+}
 
 export function PageLoader() {
   const pathname = usePathname();
@@ -18,6 +27,7 @@ export function PageLoader() {
     timers.current = [];
   };
 
+  // Route change completion
   useEffect(() => {
     if (previousRoute.current === routeKey) return;
     previousRoute.current = routeKey;
@@ -26,33 +36,50 @@ export function PageLoader() {
     clearTimers();
     const timer = window.setTimeout(() => {
       setVisible(false);
-      setLoading(false);
-    }, 400);
+      const hideTimer = window.setTimeout(() => {
+        setLoading(false);
+      }, 300);
+      timers.current.push(hideTimer);
+    }, 350);
     return () => window.clearTimeout(timer);
   }, [routeKey, loading]);
 
+  // Intercept navigation link clicks on user-side pages
   useEffect(() => {
+    if (isExcludedRoute(pathname)) {
+      setLoading(false);
+      setVisible(false);
+      return;
+    }
+
     const handleClick = (e: MouseEvent) => {
       const target = e.target instanceof Element ? e.target.closest('a') : null;
       if (!target) return;
 
       const href = target.getAttribute('href');
       const targetAttr = target.getAttribute('target');
+
+      // Do NOT trigger loader for external links, anchors, or admin/owner routes
       if (
         href &&
         href.startsWith('/') &&
         !href.startsWith('//') &&
         !href.startsWith('/#') &&
         targetAttr !== '_blank' &&
+        !isExcludedRoute(href) &&
         href !== `${pathname}${window.location.search}` &&
         href !== pathname
       ) {
         clearTimers();
         setLoading(true);
         setVisible(true);
-        timers.current = [
-          window.setTimeout(() => setVisible(true), 50),
-        ];
+
+        // Safety fallback: auto-dismiss after 4s so UI never gets permanently blocked
+        const fallbackTimer = window.setTimeout(() => {
+          setVisible(false);
+          setLoading(false);
+        }, 4000);
+        timers.current = [fallbackTimer];
       }
     };
 
@@ -63,26 +90,21 @@ export function PageLoader() {
     };
   }, [pathname]);
 
+  // NEVER render on admin or beach owner pages
+  if (isExcludedRoute(pathname)) {
+    return null;
+  }
+
   if (!loading && !visible) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-white/80 dark:bg-black/80 backdrop-blur-sm transition-opacity duration-300 ${
+      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-white/80 dark:bg-black/80 backdrop-blur-sm transition-opacity duration-300 pointer-events-none ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
       aria-hidden="true"
     >
-      <div className="flex flex-col items-center gap-4">
-        <div className="relative w-16 h-16">
-          <Image
-            src="/logo.png"
-            alt="Loading"
-            fill
-            className="object-contain animate-spin"
-          />
-        </div>
-        <div className="w-8 h-8 border-2 border-brand-navy-500 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <LogoLoader size="md" />
     </div>
   );
 }

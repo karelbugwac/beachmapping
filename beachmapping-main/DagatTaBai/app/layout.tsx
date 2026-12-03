@@ -1,5 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Cinzel, Montserrat } from 'next/font/google';
+import {
+  Inter,
+  Cinzel,
+  Montserrat,
+  Great_Vibes,
+  Alex_Brush,
+  Parisienne,
+  Sacramento,
+  Caveat,
+} from 'next/font/google';
 import 'leaflet/dist/leaflet.css';
 import './globals.css';
 import { Navbar } from '@/components/navbar';
@@ -34,6 +43,40 @@ const montserrat = Montserrat({
   display: 'swap',
 });
 
+const sigBrittany = Great_Vibes({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-sig-brittany',
+  display: 'swap',
+});
+
+const sigAutography = Alex_Brush({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-sig-autography',
+  display: 'swap',
+});
+
+const sigAmsterdam = Parisienne({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-sig-amsterdam',
+  display: 'swap',
+});
+
+const sigSouthampton = Sacramento({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-sig-southampton',
+  display: 'swap',
+});
+
+const sigCaveat = Caveat({
+  subsets: ['latin'],
+  variable: '--font-sig-caveat',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'Dagat Ta Bai',
   description:
@@ -60,7 +103,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${cinzel.variable} ${montserrat.variable}`}
+      className={`${inter.variable} ${cinzel.variable} ${montserrat.variable} ${sigBrittany.variable} ${sigAutography.variable} ${sigAmsterdam.variable} ${sigSouthampton.variable} ${sigCaveat.variable}`}
       suppressHydrationWarning
     >
       <body className="flex flex-col min-h-screen bg-slate-50 dark:bg-black text-slate-900 dark:text-zinc-100 transition-colors duration-200">

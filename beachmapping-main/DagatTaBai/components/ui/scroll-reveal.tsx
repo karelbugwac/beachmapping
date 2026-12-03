@@ -19,7 +19,7 @@ export function ScrollReveal({
   direction = 'up',
   distance = 24,
   duration = 700,
-  once = true,
+  once = false,
 }: ScrollRevealProps) {
   const [isVisible, setIsVisible] = useState(false);
   const elementRef = useRef<HTMLDivElement>(null);

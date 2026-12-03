@@ -165,7 +165,7 @@ export default function BeachProfilePage({
   // 1st Image Requirement: Spinning indicator only (no text)
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-white dark:bg-black text-brand-navy-500 dark:text-brand-teal-300">
+      <div className="min-h-[70vh] flex items-center justify-center bg-white dark:bg-black text-brand-navy-500 dark:text-white">
         <div className="animate-spin rounded-full h-9 w-9 border-3 border-brand-navy-500 dark:border-brand-teal-600 border-t-transparent" />
       </div>
     );
@@ -174,8 +174,8 @@ export default function BeachProfilePage({
   if (notFound || !beach) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 bg-white dark:bg-black text-center px-4">
-        <Compass className="w-12 h-12 text-brand-navy-500 dark:text-brand-teal-300 opacity-60" />
-        <h2 className="text-xl font-extrabold text-brand-navy-500 dark:text-brand-teal-300">Beach destination not found</h2>
+        <Compass className="w-12 h-12 text-brand-navy-500 dark:text-white opacity-60" />
+        <h2 className="text-xl font-extrabold text-brand-navy-500 dark:text-white">Beach destination not found</h2>
         <p className="text-xs text-slate-500 dark:text-neutral-400 max-w-sm">
           We couldn&apos;t locate this beach listing. It may have been updated or moved.
         </p>
@@ -235,7 +235,7 @@ export default function BeachProfilePage({
         {/* Clean Hero Bottom: Title & Rating ONLY (No overlay buttons or badges) */}
         <div className="absolute bottom-6 left-4 right-4 sm:left-8 sm:right-8 flex items-end justify-between gap-4 text-white z-20">
           <div className="space-y-1">
-            <h1 className="font-display text-xl font-semibold tracking-tight text-white drop-shadow-md sm:text-2xl">
+            <h1 className="font-display text-xl font-semibold tracking-tight text-white dark:text-white drop-shadow-md sm:text-2xl">
               {beach.name}
             </h1>
             <p className="font-display text-[11px] sm:text-xs text-brand-teal-200 flex items-center gap-1 font-medium">
@@ -272,8 +272,8 @@ export default function BeachProfilePage({
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 font-display text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all cursor-pointer relative ${
                   isActive
-                    ? 'text-brand-navy-500 dark:text-brand-teal-300'
-                    : 'text-slate-600 dark:text-neutral-400 hover:text-brand-navy-500 dark:hover:text-brand-teal-300'
+                    ? 'text-brand-navy-500 dark:text-white'
+                    : 'text-slate-600 dark:text-neutral-400 hover:text-brand-navy-500 dark:hover:text-white'
                 }`}
               >
                 <span>{tab.label}</span>
@@ -295,12 +295,12 @@ export default function BeachProfilePage({
           <div className="space-y-6 order-1 lg:order-2">
             {/* Operating Schedule */}
             <div className="space-y-3">
-              <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-brand-teal-300">Operating Hours</h3>
+              <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">Operating Hours</h3>
               <div className="space-y-2">
                 {formatOpeningHoursGroups(beach.openinghours).map((group) => (
                   <div key={`${group.days}-${group.hours}`} className="flex justify-between items-center">
                     <span className="font-display text-[11px] sm:text-xs font-medium text-slate-600 dark:text-neutral-300">{group.days}</span>
-                    <span className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">{group.hours}</span>
+                    <span className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">{group.hours}</span>
                   </div>
                 ))}
               </div>
@@ -308,14 +308,14 @@ export default function BeachProfilePage({
 
             {/* Entrance Fees */}
             <div className="space-y-3">
-              <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-brand-teal-300">Entrance Fees</h3>
+              <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">Entrance Fees</h3>
               <div className="space-y-2">
                 {Object.entries(getEntranceFeeValues(beach)).map(([label, amount]) => (
                   <div key={label} className="flex justify-between items-center">
                     <span className="font-display text-[11px] sm:text-xs font-medium text-slate-600 dark:text-neutral-300">
                       {label === 'adults' ? 'Adult' : 'Children / Senior'}
                     </span>
-                    <span className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">{amount}</span>
+                    <span className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">{amount}</span>
                   </div>
                 ))}
               </div>
@@ -323,14 +323,14 @@ export default function BeachProfilePage({
 
             {/* Contact & Social */}
             <div className="space-y-4">
-              <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-brand-teal-300">Contact & Social</h3>
+              <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">Contact & Social</h3>
               
               {beach.contactphone && (
                 <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-300" />
+                  <Phone className="w-4 h-4 text-brand-navy-500 dark:text-white" />
                   <a
                     href={`tel:${beach.contactphone}`}
-                    className="font-display text-[11px] sm:text-xs text-brand-navy-500 dark:text-brand-teal-300 hover:underline font-medium"
+                    className="font-display text-[11px] sm:text-xs text-brand-navy-500 dark:text-white hover:underline font-medium"
                   >
                     {beach.contactphone}
                   </a>
@@ -339,10 +339,10 @@ export default function BeachProfilePage({
 
               {beach.contactemail && (
                 <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-300" />
+                  <Mail className="w-4 h-4 text-brand-navy-500 dark:text-white" />
                   <a
                     href={`mailto:${beach.contactemail}`}
-                    className="font-display text-[11px] sm:text-xs text-brand-navy-500 dark:text-brand-teal-300 hover:underline font-medium"
+                    className="font-display text-[11px] sm:text-xs text-brand-navy-500 dark:text-white hover:underline font-medium"
                   >
                     {beach.contactemail}
                   </a>
@@ -358,7 +358,7 @@ export default function BeachProfilePage({
                     href={beach.facebookurl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-display text-[11px] sm:text-xs text-brand-navy-500 dark:text-brand-teal-300 hover:underline font-medium inline-flex items-center gap-1"
+                    className="font-display text-[11px] sm:text-xs text-brand-navy-500 dark:text-white hover:underline font-medium inline-flex items-center gap-1"
                   >
                     Visit Facebook Page
                     <ExternalLink className="w-3 h-3" />
@@ -418,7 +418,7 @@ export default function BeachProfilePage({
             <div className="space-y-8">
               {/* About Section */}
               <div className="space-y-3">
-                <h2 className="font-display text-base font-semibold text-brand-navy-500 dark:text-brand-teal-300">
+                <h2 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">
                   About {beach.name}
                 </h2>
                 <div className="font-display text-[11px] sm:text-xs leading-relaxed text-slate-700 dark:text-neutral-300 text-justify">
@@ -433,7 +433,7 @@ export default function BeachProfilePage({
                           <p>{description}</p>
                           <button
                             onClick={() => setShowFullDescription(false)}
-                            className="text-brand-navy-500 dark:text-brand-teal-300 font-bold hover:underline"
+                            className="text-brand-navy-500 dark:text-white font-bold hover:underline"
                           >
                             See less
                           </button>
@@ -449,7 +449,7 @@ export default function BeachProfilePage({
                         <p>{preview}. </p>
                         <button
                           onClick={() => setShowFullDescription(true)}
-                          className="text-brand-navy-500 dark:text-brand-teal-300 font-bold hover:underline"
+                          className="text-brand-navy-500 dark:text-white font-bold hover:underline"
                         >
                           See more
                         </button>
@@ -461,7 +461,7 @@ export default function BeachProfilePage({
 
               {/* 360 Virtual Tour */}
               <div className="space-y-3">
-                <h2 className="font-display text-base font-semibold text-brand-navy-500 dark:text-brand-teal-300">
+                <h2 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">
                   360° Virtual Tour
                 </h2>
                 {beach.virtualtoururl ? (
@@ -476,7 +476,7 @@ export default function BeachProfilePage({
                   </div>
                 ) : (
                   <div className="p-8 text-center bg-white/50 dark:bg-neutral-900/30 space-y-2">
-                    <Compass className="w-8 h-8 mx-auto text-brand-navy-500 dark:text-brand-teal-300 opacity-70" />
+                    <Compass className="w-8 h-8 mx-auto text-brand-navy-500 dark:text-white opacity-70" />
                     <p className="text-xs font-bold text-slate-700 dark:text-neutral-300">
                       No virtual tour available yet
                     </p>
@@ -489,25 +489,25 @@ export default function BeachProfilePage({
 
               {/* Quick Facts */}
               <div className="space-y-3">
-                <h2 className="font-display text-base font-semibold text-brand-navy-500 dark:text-brand-teal-300">
+                <h2 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">
                   Quick Facts
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className="p-4 rounded-xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800">
                     <p className="font-display text-[10px] font-bold text-slate-400 uppercase">Shoreline</p>
-                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">Sandy & Pebble</p>
+                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">Sandy & Pebble</p>
                   </div>
                   <div className="p-4 rounded-xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800">
                     <p className="font-display text-[10px] font-bold text-slate-400 uppercase">Best For</p>
-                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">Swim & Sunset</p>
+                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">Swim & Sunset</p>
                   </div>
                   <div className="p-4 rounded-xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800">
                     <p className="font-display text-[10px] font-bold text-slate-400 uppercase">Parking</p>
-                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">On-site Area</p>
+                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">On-site Area</p>
                   </div>
                   <div className="p-4 rounded-xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800">
                     <p className="font-display text-[10px] font-bold text-slate-400 uppercase">Vibe</p>
-                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">Family Friendly</p>
+                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">Family Friendly</p>
                   </div>
                 </div>
               </div>
@@ -589,11 +589,11 @@ export default function BeachProfilePage({
                   <div className="p-5 rounded-2xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800 flex items-center justify-between shadow-2xs">
                     <div>
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Base Cottage Daily Rate</span>
-                      <div className="text-lg font-extrabold text-brand-navy-500 dark:text-brand-teal-300">
+                      <div className="text-lg font-extrabold text-brand-navy-500 dark:text-white">
                         {beach.cottagefee.startsWith('₱') ? beach.cottagefee : `₱${beach.cottagefee}`}
                       </div>
                     </div>
-                    <Ticket className="w-10 h-10 text-brand-navy-500 dark:text-brand-teal-300 opacity-60" />
+                    <Ticket className="w-10 h-10 text-brand-navy-500 dark:text-white opacity-60" />
                   </div>
                 )}
 
@@ -698,7 +698,7 @@ export default function BeachProfilePage({
               <div className="w-full space-y-6">
                 {/* Interactive Review Drop Form (Same as Feedback Page) */}
                 <div className="w-full space-y-4">
-                  <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-brand-teal-300">Leave a Review</h3>
+                  <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">Leave a Review</h3>
                   {!signedIn ? (
                     <div className="text-center py-4">
                       <p className="font-display text-[11px] sm:text-xs text-slate-600 dark:text-neutral-400 mb-3">
@@ -793,10 +793,10 @@ export default function BeachProfilePage({
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 w-full">
                   <button
                     onClick={() => setReviewCategory('all')}
-                    className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
+                    className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                       reviewCategory === 'all'
-                        ? 'bg-brand-navy-500 text-white'
-                        : 'bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 border border-slate-200 dark:border-neutral-800'
+                        ? 'bg-brand-navy-500 text-white dark:bg-[#F4BF3E] dark:text-black font-bold'
+                        : 'bg-white dark:bg-black text-slate-700 dark:text-white border border-slate-200 dark:border-[#4987BA]/40 dark:hover:border-[#4987BA]'
                     }`}
                   >
                     All ({beachReviews.length})
@@ -805,10 +805,10 @@ export default function BeachProfilePage({
                     <button
                       key={rating}
                       onClick={() => setReviewCategory(rating as any)}
-                      className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
+                      className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                         reviewCategory === rating
-                          ? 'bg-brand-navy-500 text-white'
-                          : 'bg-white dark:bg-neutral-900 text-slate-700 dark:text-neutral-300 border border-slate-200 dark:border-neutral-800'
+                          ? 'bg-brand-navy-500 text-white dark:bg-[#F4BF3E] dark:text-black font-bold'
+                          : 'bg-white dark:bg-black text-slate-700 dark:text-white border border-slate-200 dark:border-[#4987BA]/40 dark:hover:border-[#4987BA]'
                       }`}
                     >
                       {rating}★ ({beachReviews.filter((r) => r.rating === rating).length})

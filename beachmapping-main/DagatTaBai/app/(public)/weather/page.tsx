@@ -613,7 +613,7 @@ export default function WeatherPage() {
         
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="w-full min-w-0 text-center">
-            <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]">
+            <h1 className="font-brand text-xl sm:text-2xl font-bold tracking-tight leading-tight text-white dark:text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]">
               Weather Forecast
             </h1>
             <p className="font-display mt-1 flex flex-col items-center justify-center gap-0.5 text-sm font-medium leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.75)] sm:flex-row sm:gap-1.5">

@@ -144,8 +144,7 @@ export default function ResetPasswordPage() {
             <div className="w-16 h-16 rounded-full border-2 border-brand-navy-500 dark:border-brand-teal-600 bg-transparent text-brand-navy-500 dark:text-brand-teal-300 flex items-center justify-center mx-auto">
               <Check className="w-8 h-8 stroke-[2.5]" />
             </div>
-
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-brand-teal-300">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
               Password Updated!
             </h1>
 
@@ -176,8 +175,7 @@ export default function ResetPasswordPage() {
                   />
                 </div>
               </Link>
-
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-brand-teal-300">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
                 Set New Password
               </h1>
 

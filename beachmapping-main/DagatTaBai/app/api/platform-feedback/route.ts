@@ -15,12 +15,18 @@ export async function GET() {
     const supabase = createAdminClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase.from('platformreviews') as any)
-      .select('id, rating, comment, createdat, profiles:profiles!platform_reviews_user_id_fkey(fullname, profileimageurl, role)')
+      .select('id, rating, comment, createdat, userid, profiles:profiles!platform_reviews_user_id_fkey(id, fullname, profileimageurl, role)')
+      .not('userid', 'is', null)
       .order('createdat', { ascending: false })
       .limit(100);
     if (error) throw error;
 
-    return NextResponse.json((data || []).map((review: PlatformReviewRow) => ({
+    // Filter out deleted users or invalid profiles
+    const validReviews = (data || []).filter(
+      (review: any) => review.profiles && review.profiles.fullname && review.profiles.fullname.trim() !== ''
+    );
+
+    return NextResponse.json(validReviews.map((review: any) => ({
       id: review.id,
       user_name: review.profiles?.fullname || 'Dagat Ta Bai user',
       profileimageurl: review.profiles?.profileimageurl || null,
@@ -28,7 +34,7 @@ export async function GET() {
       rating: Number(review.rating),
       comment: review.comment,
       createdat: review.createdat,
-    })), { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' } });
+    })), { headers: { 'Cache-Control': 'no-store, max-age=0' } });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Could not load platform feedback.';
     return NextResponse.json({ error: message }, { status: 500 });

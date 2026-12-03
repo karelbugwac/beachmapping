@@ -1,47 +1,64 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   MapPin,
-  CloudSun,
-  Sun,
-  Cloud,
-  CloudRain,
-  Droplets,
-  ShieldCheck,
   CheckCircle,
   XCircle,
   Clock,
-  FileText,
   ArrowRight,
-  Trash2,
+  Search,
 } from 'lucide-react';
 import { useRealtimeSync } from '@/lib/realtime-sync';
 import type { BeachRecord } from '@/lib/db/beaches';
+import type { WeatherData } from '@/lib/services/weather';
+import { HomeBeachPlanner } from '@/components/homebeachplanner';
+import { WeatherIcon } from '@/components/weathericon';
 
-interface WeatherData {
-  temperature: number;
-  conditionLabel: string;
-  weatherCode: number;
-  relativeHumidity: number;
-  windSpeed: number;
-  dailyForecast: Array<{
-    date: string;
-    weatherCode: number;
-    conditionLabel: string;
-    high: number;
-    low: number;
-    precipitationProbability: number | null;
-  }>;
+interface TideApiResponse {
+  current?: {
+    height?: number;
+    trend?: 'rising' | 'falling';
+    nextExtreme?: {
+      type: 'high' | 'low';
+      time: string;
+      height: number;
+    } | null;
+  };
 }
 
 interface ApplicationStatus {
   status: 'pending' | 'approved' | 'rejected' | 'none';
   submittedAt?: string;
   applicationId?: string;
+}
+
+function formatFirstName(fullname?: string | null, email?: string | null): string {
+  const raw = fullname?.trim();
+  if (raw) {
+    if (raw.includes(',')) {
+      const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        return parts[1].split(/\s+/)[0].replace(/[^a-zA-Z0-9'-]/g, '') || 'Bai';
+      }
+      return parts[0].replace(/[^a-zA-Z0-9'-]/g, '') || 'Bai';
+    }
+    return raw.split(/\s+/)[0].replace(/[^a-zA-Z0-9'-]/g, '') || 'Bai';
+  }
+  return email?.split('@')[0] || 'Bai';
+}
+
+function getWeatherBackdropClass(code: number | undefined): string {
+  if (code === undefined || code === 0) {
+    return 'from-[#1B6EC2] via-[#2B8AE2] to-[#53B0F5] dark:from-[#0C2948] dark:via-[#143D6B] dark:to-[#1B4F85]';
+  }
+  if (code >= 51) {
+    return 'from-[#243B55] via-[#345473] to-[#4A6E8D] dark:from-[#0B1726] dark:via-[#14273C] dark:to-[#1D3650]';
+  }
+  return 'from-[#2B5D8E] via-[#4176A8] to-[#6398C4] dark:from-[#0E243B] dark:via-[#173654] dark:to-[#224B70]';
 }
 
 function getBisayaGreeting(name: string): string {
@@ -52,17 +69,162 @@ function getBisayaGreeting(name: string): string {
   return `Maayong gabii, ${name}!`;
 }
 
-function getWeatherIcon(code: number): React.ReactNode {
-  // Open-Meteo weather codes
-  if (code === 0) return <Sun className="w-8 h-8" />; // Clear sky
-  if (code >= 1 && code <= 3) return <CloudSun className="w-8 h-8" />; // Mainly clear, partly cloudy, overcast
-  if (code >= 45 && code <= 48) return <Cloud className="w-8 h-8" />; // Fog
-  if (code >= 51 && code <= 67) return <CloudRain className="w-8 h-8" />; // Drizzle and rain
-  if (code >= 71 && code <= 77) return <CloudRain className="w-8 h-8" />; // Snow
-  if (code >= 80 && code <= 82) return <CloudRain className="w-8 h-8" />; // Rain showers
-  if (code >= 85 && code <= 86) return <CloudRain className="w-8 h-8" />; // Snow showers
-  if (code >= 95) return <CloudRain className="w-8 h-8" />; // Thunderstorm
-  return <CloudSun className="w-8 h-8" />;
+/* ── Realistic vector icons for Before You Hit the Beach ── */
+function SunVectorIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+      <circle cx="18" cy="18" r="7.5" fill="#FBBF24" />
+      <g stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round">
+        <line x1="18" y1="3.5" x2="18" y2="7" />
+        <line x1="18" y1="29" x2="18" y2="32.5" />
+        <line x1="3.5" y1="18" x2="7" y2="18" />
+        <line x1="29" y1="18" x2="32.5" y2="18" />
+        <line x1="7.7" y1="7.7" x2="10.2" y2="10.2" />
+        <line x1="25.8" y1="25.8" x2="28.3" y2="28.3" />
+        <line x1="28.3" y1="7.7" x2="25.8" y2="10.2" />
+        <line x1="10.2" y1="25.8" x2="7.7" y2="28.3" />
+      </g>
+    </svg>
+  );
+}
+
+function UmbrellaRainVectorIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+      <path d="M18 6C10.5 6 5 11.2 4.5 18h27C31 11.2 25.5 6 18 6Z" fill="#0EA5E9" />
+      <path d="M18 6c-3.5 0-6.5 5.2-6.8 12h13.6C24.5 11.2 21.5 6 18 6Z" fill="#38BDF8" />
+      <path d="M18 18v9.5a3 3 0 0 1-6 0" stroke="#1E3A5F" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <line x1="18" y1="4" x2="18" y2="6" stroke="#1E3A5F" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="9" cy="24" r="1.4" fill="#38BDF8" />
+      <circle cx="27" cy="25" r="1.4" fill="#38BDF8" />
+    </svg>
+  );
+}
+
+function PartlyCloudyVectorIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+      <circle cx="13" cy="14" r="5.5" fill="#FBBF24" />
+      <path
+        d="M12 26h14.5a4.5 4.5 0 0 0 .5-8.97A6.5 6.5 0 0 0 14.4 15.6 5.2 5.2 0 0 0 12 26Z"
+        fill="#E2E8F0"
+        stroke="#94A3B8"
+        strokeWidth="1.2"
+      />
+    </svg>
+  );
+}
+
+function LifeVestVectorIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+      <path
+        d="M11 6h4l3 4 3-4h4l3 7v14a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V13l3-7Z"
+        fill="#F97316"
+      />
+      <path d="M15 6h6l-3 5-3-5Z" fill="#0F172A" opacity="0.2" />
+      <rect x="16.5" y="11" width="3" height="18" fill="#1E3A5F" />
+      <rect x="8" y="19" width="20" height="3" rx="1" fill="#FBBF24" />
+      <rect x="8" y="24" width="20" height="2.2" rx="1" fill="#1E3A5F" opacity="0.8" />
+    </svg>
+  );
+}
+
+function GarbageBagVectorIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+      <path
+        d="M14 9l-2-3h12l-2 3c3.8 2.5 6 7 6 13.5 0 4.5-2.5 7.5-10 7.5S8 27 8 22.5C8 16 10.2 11.5 14 9Z"
+        fill="#334155"
+      />
+      <path d="M13 10.5c3.2.8 6.8.8 10 0" stroke="#F4BF3E" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <path d="M13 17c-.5 3-.2 6 .8 8" stroke="#64748B" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+function WaterBottleVectorIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+      <rect x="15" y="4" width="6" height="3.5" rx="1" fill="#1E3A5F" />
+      <path
+        d="M14 9.5h8l1.5 3.5V29a2.5 2.5 0 0 1-2.5 2.5h-6A2.5 2.5 0 0 1 12.5 29V13L14 9.5Z"
+        fill="#38BDF8"
+      />
+      <rect x="12.5" y="17" width="11" height="6" fill="#FFFFFF" opacity="0.7" />
+    </svg>
+  );
+}
+
+function SunscreenSunglassesVectorIcon() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+      {/* Sunscreen lotion bottle */}
+      <rect x="7" y="10" width="11" height="20" rx="3" fill="#FBBF24" />
+      <rect x="10" y="6" width="5" height="4" rx="1" fill="#F97316" />
+      <circle cx="12.5" cy="19" r="3" fill="#FFFFFF" opacity="0.85" />
+      {/* Sunglasses */}
+      <rect x="17" y="20" width="7" height="5" rx="2" fill="#0F172A" />
+      <rect x="26" y="20" width="7" height="5" rx="2" fill="#0F172A" />
+      <line x1="24" y1="22" x2="26" y2="22" stroke="#0F172A" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+function buildSimpleCoastalReminders(weather: WeatherData | null, tides: TideApiResponse | null) {
+  const todayForecast = weather?.dailyForecast?.[0];
+  const rainProb = todayForecast?.precipitationProbability ?? 0;
+  const temp = weather ? Math.round(weather.temperature) : null;
+  const uv = weather?.uvIndex ?? todayForecast?.uvIndexMax ?? null;
+  const wind = weather ? Math.round(weather.windSpeed) : null;
+  const wave = weather?.waveHeight ?? null;
+  const tideInfo = tides?.current;
+
+  const isRainy = Boolean(weather && (weather.weatherCode >= 51 || rainProb >= 40));
+  const isCloudy = Boolean(weather && !isRainy && weather.weatherCode >= 2);
+  const isHotOrHighUv = Boolean((uv !== null && uv >= 7) || (temp !== null && temp >= 30));
+
+  const weatherIcon = isRainy ? (
+    <UmbrellaRainVectorIcon />
+  ) : isCloudy ? (
+    <PartlyCloudyVectorIcon />
+  ) : (
+    <SunVectorIcon />
+  );
+
+  const weatherText = isRainy
+    ? `Rain chance is ${rainProb}% today. Bring an umbrella or dry bag.`
+    : weather
+      ? `${weather.conditionLabel} today (${temp}°C). Great time to check the shore.`
+      : 'Check today\u2019s weather before your beach trip.';
+
+  const seaText =
+    wind !== null
+      ? `Wind is ${wind} km/h${wave !== null ? ` with ${wave.toFixed(1)} m waves` : ''}. Watch the tide and swim safely.`
+      : tideInfo?.trend
+        ? `Tide is currently ${tideInfo.trend}. Stay inside safe swimming areas.`
+        : 'Be mindful of sea conditions and resort safety signs.';
+
+  const shoreText = 'Bring a garbage bag for your trash and help keep Binongkalan clean.';
+
+  const essentialsIcon = isHotOrHighUv ? (
+    <SunscreenSunglassesVectorIcon />
+  ) : (
+    <WaterBottleVectorIcon />
+  );
+
+  const essentialsText = isRainy
+    ? 'Pack a drinking bottle, towel, and dry extra clothes in your bag.'
+    : isHotOrHighUv
+      ? 'Bring a drinking bottle, sunscreen lotion, and sunglasses for the sun.'
+      : 'Bring a drinking bottle, sunglasses, and sunscreen lotion for your trip.';
+
+  return [
+    { id: 'weather', icon: weatherIcon, text: weatherText },
+    { id: 'sea', icon: <LifeVestVectorIcon />, text: seaText },
+    { id: 'shore', icon: <GarbageBagVectorIcon />, text: shoreText },
+    { id: 'essentials', icon: essentialsIcon, text: essentialsText },
+  ];
 }
 
 export default function AuthenticatedHomePage() {
@@ -71,26 +233,24 @@ export default function AuthenticatedHomePage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [beaches, setBeaches] = useState<BeachRecord[]>([]);
   const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [tides, setTides] = useState<TideApiResponse | null>(null);
   const [applicationStatus, setApplicationStatus] = useState<ApplicationStatus>({ status: 'none' });
+  const [searchQuery, setSearchQuery] = useState('');
 
-  // Check auth session
   useEffect(() => {
     let active = true;
     fetch('/api/auth/session', { cache: 'no-store' })
       .then(async (res) => {
         const data = await res.json();
-        console.log('Auth session response:', { status: res.status, ok: res.ok, data });
         if (!active) return;
         if (data?.user) {
           setUser(data.user);
         } else {
-          console.log('No user in session, redirecting to login');
           router.replace('/login?redirect=/home');
         }
         setAuthChecked(true);
       })
-      .catch((err) => {
-        console.error('Auth session fetch error:', err);
+      .catch(() => {
         if (!active) return;
         router.replace('/login?redirect=/home');
       });
@@ -100,12 +260,12 @@ export default function AuthenticatedHomePage() {
     };
   }, [router]);
 
-  // Load beaches, weather, and application status
   const loadContent = async () => {
     try {
-      const [bRes, wRes, aRes] = await Promise.all([
+      const [bRes, wRes, tRes, aRes] = await Promise.all([
         fetch('/api/beaches', { cache: 'no-store' }),
         fetch('/api/weather', { cache: 'no-store' }),
+        fetch('/api/tides', { cache: 'no-store' }),
         fetch('/api/applications/status', { cache: 'no-store' }),
       ]);
       if (bRes.ok) {
@@ -115,6 +275,10 @@ export default function AuthenticatedHomePage() {
       if (wRes.ok) {
         const wData = await wRes.json();
         if (wData) setWeather(wData);
+      }
+      if (tRes.ok) {
+        const tData = await tRes.json();
+        if (tData) setTides(tData);
       }
       if (aRes.ok) {
         const aData = await aRes.json();
@@ -132,24 +296,39 @@ export default function AuthenticatedHomePage() {
   };
 
   useEffect(() => {
-    void loadContent();
+    const timer = setTimeout(() => {
+      void loadContent();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useRealtimeSync(() => {
     void loadContent();
   });
 
-  const displayName = user?.fullname?.split(' ')[0] || user?.email?.split('@')[0] || 'Bai';
+  const displayName = formatFirstName(user?.fullname, user?.email);
   const greeting = getBisayaGreeting(displayName);
-  const heroImage = beaches[0]?.cover_image || beaches[0]?.images?.[0]?.photo_url || '/ranola.jpg';
-  
-  // Sort beaches by rating (highest first) and get top-rated ones
-  const topRatedBeaches = [...beaches]
-    .sort((a, b) => b.averagerating - a.averagerating)
-    .filter(b => b.averagerating >= 4.5)
-    .slice(0, 3);
+  const simpleReminders = useMemo(
+    () => buildSimpleCoastalReminders(weather, tides),
+    [weather, tides]
+  );
 
-  console.log('Home page state:', { user, beachesCount: beaches.length, topRatedBeachesCount: topRatedBeaches.length, heroImage });
+  const matchingBeaches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return beaches
+      .filter((b) => b.name.toLowerCase().includes(q))
+      .slice(0, 5);
+  }, [beaches, searchQuery]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (matchingBeaches.length > 0) {
+      router.push(`/beaches/${matchingBeaches[0].slug}`);
+    } else {
+      router.push('/beaches');
+    }
+  };
 
   if (!authChecked) {
     return (
@@ -160,202 +339,300 @@ export default function AuthenticatedHomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black text-slate-900 dark:text-white font-display pb-24">
-      
-      {/* ── 1. HERO HEADER CARD ── */}
-      <div className="relative w-full h-[400px] sm:h-[450px] bg-gradient-to-br from-[#1F3F74] to-[#16305a] overflow-hidden shadow-lg">
-        {/* Background Image */}
-        {heroImage && (
-          <Image
-            src={heroImage}
-            alt="Beach background"
-            fill
-            className="object-cover opacity-40"
-            priority
-            loading="eager"
-            onError={() => console.log('Hero image failed to load:', heroImage)}
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1F3F74]/90 via-[#1F3F74]/50 to-transparent" />
-        
-        {/* Content */}
-        <div className="relative z-10 h-full flex flex-col justify-end p-6 sm:p-8">
-          {/* Location Tag */}
-          <div className="inline-flex items-center gap-2 w-fit bg-white/20 backdrop-blur-sm rounded-full px-3 py-1.5 mb-4">
-            <MapPin className="w-4 h-4 text-white" />
-            <span className="text-sm font-medium text-white">Catmon, Cebu</span>
-          </div>
-          
-          {/* Greeting */}
-          <h1 className="text-2xl sm:text-3xl font-semibold text-white mb-2">
+    <div className="min-h-screen bg-slate-50 dark:bg-black text-slate-900 dark:text-white font-display">
+      {/* ═══ 1. HERO SECTION — homecover.jpg background, centered greeting, search bar, Explore Beaches ═══ */}
+      <section className="relative w-full min-h-[460px] sm:min-h-[520px] flex items-center justify-center overflow-hidden">
+        <Image
+          src="/homecover.jpg"
+          alt="Binongkalan beach shoreline"
+          fill
+          priority
+          className="object-cover object-center"
+          sizes="100vw"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/65" />
+
+        <div className="relative z-10 w-full max-w-2xl mx-auto px-5 sm:px-6 py-16 text-center space-y-5">
+          <h1 className="text-3xl sm:text-5xl font-display font-normal normal-case text-white tracking-tight leading-tight drop-shadow-sm">
             {greeting}
           </h1>
-          
-          {/* Subtext */}
-          <p className="text-sm sm:text-base text-white/90 mb-6 max-w-md">
-            Ready to discover the best beaches in Binongkalan, Catmon, Cebu?
-          </p>
-          
-          {/* Explore Button */}
-          <Link
-            href="/beaches"
-            className="inline-flex items-center justify-center gap-2 w-fit px-6 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black font-semibold text-sm shadow-md transition-all"
-          >
-            <span>Explore Beaches</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </div>
 
-      {/* ── 2. TOP-RATED BEACHES ── */}
-      {topRatedBeaches.length > 0 && (
-        <div className="px-4 sm:px-6 mt-8">
-          <h2 className="text-lg font-semibold text-[#1F3F74] dark:text-white mb-4">
-            Top-Rated Beaches
-          </h2>
-          <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-hide">
-            {topRatedBeaches.map((beach) => (
-              <Link
-                key={beach.id}
-                href={`/beaches/${beach.slug}`}
-                className="flex-shrink-0 w-64 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800 hover:shadow-lg transition-shadow"
+          <p className="text-sm sm:text-base text-white/90 max-w-lg mx-auto leading-relaxed">
+            Search for a beach below, or click Explore Beaches to discover spots in Binongkalan.
+          </p>
+
+          {/* Search Bar */}
+          <form onSubmit={handleSearchSubmit} className="relative max-w-lg mx-auto">
+            <div className="flex items-center rounded-full bg-white dark:bg-neutral-900 shadow-lg border border-white/60 dark:border-neutral-700 px-3.5 sm:px-4 py-1.5">
+              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search beaches in Binongkalan"
+                aria-label="Search beaches in Binongkalan"
+                style={{ outline: 'none', boxShadow: 'none' }}
+                className="w-full bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 px-2.5 sm:px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-full bg-[#1F3F74] hover:bg-[#17315c] text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus:ring-0"
               >
-                <div className="relative h-32">
-                  {beach.cover_image || beach.images?.[0]?.photo_url ? (
-                    <Image
-                      src={beach.cover_image || beach.images[0].photo_url}
-                      alt={beach.name}
-                      fill
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-[#1F3F74] to-[#16305a]" />
-                  )}
-                  <div className="absolute top-2 right-2 bg-[#F4BF3E] text-black text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1">
-                    <span>★</span>
-                    <span>{beach.averagerating.toFixed(1)}</span>
+                Search
+              </button>
+            </div>
+
+            {matchingBeaches.length > 0 && (
+              <div className="absolute left-0 right-0 mt-2 rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-xl overflow-hidden text-left z-30">
+                {matchingBeaches.map((b) => (
+                  <Link
+                    key={b.id}
+                    href={`/beaches/${b.slug}`}
+                    className="flex items-center justify-between px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-neutral-800 transition-colors"
+                  >
+                    <span className="font-medium">{b.name}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </form>
+
+          {/* Explore Beaches CTA below Search Bar */}
+          <div className="pt-1">
+            <Link
+              href="/beaches"
+              className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#eab12a] text-black font-semibold text-xs sm:text-sm shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+            >
+              <span>Explore Beaches</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ MAIN DASHBOARD CONTAINER ═══ */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+        {/* ═══ 2. WEATHER CARD WITH LAYERED OCEAN WAVES ═══ */}
+        <section aria-label="Coastal weather">
+          <div
+            className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${getWeatherBackdropClass(
+              weather?.weatherCode
+            )} text-white p-6 sm:p-8 shadow-lg`}
+          >
+            {/* Soft sky glow */}
+            <div className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/15 blur-3xl" />
+
+            {/* Layered Ocean Waves Vector at Bottom */}
+            <svg
+              viewBox="0 0 1200 120"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute bottom-0 left-0 right-0 w-full h-14 sm:h-20 opacity-30"
+              aria-hidden="true"
+            >
+              <path
+                d="M0,65 C220,110 420,25 650,65 C880,105 1040,40 1200,70 L1200,120 L0,120 Z"
+                fill="#7DD3FC"
+              />
+              <path
+                d="M0,85 C260,45 480,115 760,80 C980,52 1100,90 1200,82 L1200,120 L0,120 Z"
+                fill="#BAE6FD"
+              />
+            </svg>
+
+            {/* Top Bar */}
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/15">
+              <div className="flex items-center gap-2 text-xs text-white/95">
+                <MapPin className="w-3.5 h-3.5 text-[#F4BF3E] shrink-0" />
+                <span className="font-semibold text-white">Binongkalan, Catmon, Cebu</span>
+              </div>
+
+              <Link
+                href="/weather"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/90 hover:bg-[#F4BF3E] text-[#1F3F74] hover:text-black text-xs font-semibold shadow-xs transition-all"
+              >
+                <span>View Weather Details</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {/* Weather Hero */}
+            <div className="relative z-10 pt-6 pb-2 flex flex-col lg:flex-row lg:items-center justify-between gap-7">
+              <div className="flex items-center gap-5">
+                <WeatherIcon
+                  code={weather?.weatherCode ?? 0}
+                  alt={weather?.conditionLabel || 'Current weather'}
+                  className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 drop-shadow-[0_12px_24px_rgba(0,0,0,0.25)]"
+                />
+                <div>
+                  <div className="flex items-baseline gap-3">
+                    <span className="text-5xl sm:text-6xl font-light tracking-tight text-white">
+                      {weather ? `${Math.round(weather.temperature)}°C` : '\u2014'}
+                    </span>
+                    <span className="text-base sm:text-lg font-medium text-white/95">
+                      {weather ? weather.conditionLabel : 'Loading forecast...'}
+                    </span>
                   </div>
-                </div>
-                <div className="p-3">
-                  <h3 className="font-display text-sm font-semibold text-[#1F3F74] dark:text-white mb-1 truncate">
-                    {beach.name}
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
-                    {beach.location}
+                  <p className="text-xs sm:text-sm text-white/85 mt-1.5">
+                    {weather
+                      ? `Feels like ${weather.heatIndex?.heatIndexCelsius ? Math.round(weather.heatIndex.heatIndexCelsius) : Math.round(weather.temperature)}°C${
+                          weather.dailyForecast?.[0]
+                            ? `  •  High ${Math.round(weather.dailyForecast[0].high)}°  •  Low ${Math.round(weather.dailyForecast[0].low)}°`
+                            : ''
+                        }`
+                      : 'Loading Catmon weather data'}
                   </p>
                 </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── 3. CURRENT WEATHER ── */}
-      <div className="px-4 sm:px-6 mt-8">
-        {weather && (
-          <div className="bg-gradient-to-br from-[#1F3F74] to-[#16305a] rounded-2xl p-6 text-white shadow-md">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm font-medium text-white/80 mb-1">Today - Catmon, Cebu</p>
-                <p className="text-lg font-semibold mb-2">
-                  {weather.conditionLabel} - Calm Seas
-                </p>
-                <p className="text-4xl font-bold">{weather.temperature}°C</p>
               </div>
-              <div className="text-5xl">
-                {getWeatherIcon(weather.weatherCode)}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
 
-      {/* ── 4. COASTAL REMINDERS ── */}
-      <div className="px-4 sm:px-6 mt-8">
-        <h2 className="text-lg font-semibold text-[#1F3F74] dark:text-white mb-4">
-          Coastal Reminders
-        </h2>
-        
-        <div className="space-y-3">
-          {/* Reminder 1 */}
-          <div className="flex items-start gap-3 bg-slate-50 dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800">
-            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
-              <CloudSun className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            </div>
-            <p className="text-sm text-slate-700 dark:text-slate-300">
-              Check weather & tide updates before swimming.
-            </p>
-          </div>
-          
-          {/* Reminder 2 */}
-          <div className="flex items-start gap-3 bg-slate-50 dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800">
-            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-              <Droplets className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            </div>
-            <p className="text-sm text-slate-700 dark:text-slate-300">
-              Bring drinking water & reef-safe sunscreen.
-            </p>
-          </div>
-          
-          {/* Reminder 3 */}
-          <div className="flex items-start gap-3 bg-slate-50 dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800">
-            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5 text-green-600 dark:text-green-400" />
-            </div>
-            <p className="text-sm text-slate-700 dark:text-slate-300">
-              Follow local beach safety guidelines.
-            </p>
-          </div>
-          
-          {/* Reminder 4 */}
-          <div className="flex items-start gap-3 bg-slate-50 dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800">
-            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center">
-              <Trash2 className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-            </div>
-            <p className="text-sm text-slate-700 dark:text-slate-300">
-              Keep the Catmon coastline clean.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 5. CALL TO ACTION - APPLY NOW ── */}
-      <div className="px-4 sm:px-6 mt-8 mb-6">
-        <div className="bg-gradient-to-br from-[#1F3F74] via-[#16305a] to-[#0c1a30] rounded-2xl p-6 text-white shadow-md">
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0 w-12 h-12 rounded-full bg-[#F4BF3E]/20 flex items-center justify-center">
-              <FileText className="w-6 h-6 text-[#F4BF3E]" />
-            </div>
-            <div className="flex-1">
-              <h3 className="text-lg font-semibold mb-2">
-                Own a Beach or Resort?
-              </h3>
-              <p className="text-sm text-white/90 mb-4">
-                Showcase your destination and let more travelers discover it.
-              </p>
-              {applicationStatus.status === 'none' ? (
-                <Link
-                  href="/apply"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black font-semibold text-sm shadow-md transition-all"
-                >
-                  <span>Apply Now</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              ) : (
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20">
-                  {applicationStatus.status === 'pending' && <Clock className="w-4 h-4 text-amber-400" />}
-                  {applicationStatus.status === 'approved' && <CheckCircle className="w-4 h-4 text-green-400" />}
-                  {applicationStatus.status === 'rejected' && <XCircle className="w-4 h-4 text-red-400" />}
-                  <span className="text-sm font-semibold capitalize">
-                    {applicationStatus.status}
-                  </span>
+              {/* Clean Metric Columns with Accurate Icons */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 lg:min-w-[440px] divide-y-0 sm:divide-x divide-white/20">
+                <div className="px-3 py-2 text-center">
+                  <div className="flex justify-center mb-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/weather-icons/humidity.svg" alt="" className="w-7 h-7" />
+                  </div>
+                  <p className="text-[11px] font-medium text-white/80">Humidity</p>
+                  <p className="text-base font-semibold text-white mt-0.5">
+                    {weather ? `${weather.relativeHumidity}%` : '\u2014'}
+                  </p>
                 </div>
-              )}
+
+                <div className="px-3 py-2 text-center">
+                  <div className="flex justify-center mb-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/weather-icons/wind.svg" alt="" className="w-7 h-7" />
+                  </div>
+                  <p className="text-[11px] font-medium text-white/80">Wind</p>
+                  <p className="text-base font-semibold text-white mt-0.5">
+                    {weather ? `${Math.round(weather.windSpeed)} km/h` : '\u2014'}
+                  </p>
+                </div>
+
+                <div className="px-3 py-2 text-center">
+                  <div className="flex justify-center mb-1">
+                    <svg viewBox="0 0 32 32" className="w-7 h-7" aria-hidden="true">
+                      <path
+                        d="M3 18c2.5-6 7.5-10 13.5-10 4.2 0 7 2.2 7 5 0 2-1.7 3.5-3.8 3.5-1.6 0-2.8-1-2.8-2.3 0-1 .7-1.8 1.6-2-.7-.8-1.8-1.2-3.1-1.2-3.7 0-6.7 3-8 7H3Z"
+                        fill="#FFFFFF"
+                        opacity="0.95"
+                      />
+                      <path
+                        d="M3 22.5c3.5-2 6.5-2 10 0s6.5 2 10 0c1.8-1 3.5-1.5 5-1.5"
+                        stroke="#BAE6FD"
+                        strokeWidth="2.3"
+                        strokeLinecap="round"
+                        fill="none"
+                      />
+                    </svg>
+                  </div>
+                  <p className="text-[11px] font-medium text-white/80">Waves</p>
+                  <p className="text-base font-semibold text-white mt-0.5">
+                    {weather?.waveHeight !== null && weather?.waveHeight !== undefined
+                      ? `${weather.waveHeight.toFixed(1)} m`
+                      : 'Calm'}
+                  </p>
+                </div>
+
+                <div className="px-3 py-2 text-center">
+                  <div className="flex justify-center mb-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/weather-icons/uv-index.svg" alt="" className="w-7 h-7" />
+                  </div>
+                  <p className="text-[11px] font-medium text-white/80">UV Index</p>
+                  <p className="text-base font-semibold text-white mt-0.5">
+                    {weather?.uvIndex !== null && weather?.uvIndex !== undefined
+                      ? weather.uvIndex.toFixed(1)
+                      : '\u2014'}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
+
+        {/* ═══ 3. INTERACTIVE 4-DAY BEACH PLANNER ═══ */}
+        <HomeBeachPlanner weather={weather} />
+
+        {/* ═══ 4. BEFORE YOU HIT THE BEACH — Clean 4-column horizontal coastal strip, no dots, simple words ═══ */}
+        <section aria-label="Coastal reminders">
+          <div className="rounded-3xl bg-sky-50/85 dark:bg-neutral-950 border border-sky-200/70 dark:border-neutral-800 shadow-xs overflow-hidden">
+            <div className="px-5 sm:px-6 py-4 border-b border-sky-200/60 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 text-center sm:text-left">
+              <h2 className="font-display text-base sm:text-lg font-bold text-[#1F3F74] dark:text-white">
+                Before You Hit the Beach
+              </h2>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Simple reminders for today&apos;s forecast
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-sky-200/60 dark:divide-neutral-800">
+              {simpleReminders.map((item) => (
+                <div key={item.id} className="px-5 py-4 sm:py-5 flex items-center gap-3.5">
+                  {item.icon}
+                  <p className="text-xs sm:text-[13px] font-medium text-[#122B48] dark:text-slate-200 leading-snug">
+                    {item.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       </div>
 
+      {/* ═══ 5. FULL-WIDTH BEACH OWNER PARTNERSHIP SECTION (CENTERED) ═══ */}
+      <section
+        aria-label="Partner with Dagat Ta Bai"
+        className="relative w-full bg-[#122B48] text-white overflow-hidden"
+      >
+        <Image
+          src="/apply.jpg"
+          alt="Catmon Beach Resort"
+          fill
+          className="object-cover object-center opacity-40"
+          sizes="100vw"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0c1d36]/85 via-[#122B48]/80 to-[#0c1d36]/90" />
+
+        <div className="relative z-10 max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 flex flex-col items-center text-center justify-center gap-5">
+          <div className="space-y-2.5">
+            <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F4BF3E]">
+              Partner With Dagat Ta Bai
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight">
+              Own a Beach or Resort in Binongkalan?
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl mx-auto">
+              Showcase your cottages, entrance fees, and 360° virtual tours so more travelers can discover your destination.
+            </p>
+          </div>
+
+          <div>
+            {applicationStatus.status === 'none' ? (
+              <Link
+                href="/apply"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#F4BF3E] hover:bg-[#eab12a] text-black font-semibold text-xs sm:text-sm shadow-lg transition-all hover:-translate-y-0.5"
+              >
+                <span>Apply as Beach Owner</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            ) : (
+              <Link
+                href="/apply/status"
+                className="inline-flex items-center gap-2.5 px-5 py-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 transition-colors"
+              >
+                {applicationStatus.status === 'pending' && <Clock className="w-4 h-4 text-amber-400" />}
+                {applicationStatus.status === 'approved' && <CheckCircle className="w-4 h-4 text-green-400" />}
+                {applicationStatus.status === 'rejected' && <XCircle className="w-4 h-4 text-red-400" />}
+                <span className="text-xs sm:text-sm font-semibold capitalize">
+                  Application {applicationStatus.status}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

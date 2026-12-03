@@ -4,9 +4,11 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import type { BeachRecord } from '@/lib/db/beaches';
 import { getValidBeachCoordinates } from '@/lib/utils/beach-coordinates';
 
-// Curated Coastal Palette: All pins are blue
+// Curated Coastal Palette: Blue, Yellow, Skyblue (3 colors)
 export const PIN_PALETTE = [
-  '#1F3F74', // Signature Dive Blue
+  '#1F3F74', // Blue
+  '#F4BF3E', // Yellow
+  '#38BDF8', // Skyblue
 ];
 
 export function getBeachPinColorByIndex(index: number): string {
@@ -26,23 +28,25 @@ export function getBeachPinColor(id: string, beaches?: BeachRecord[]): string {
   return PIN_PALETTE[Math.abs(hash) % PIN_PALETTE.length];
 }
 
-// Senior Frontend Custom SVG Marker: Ultra-crisp, elegant coastal palm teardrop with micro-elevation & selection pulse
-function createTeardropPinSvg(color: string, isSelected: boolean): string {
+// Simple flat pin design with numbered center
+function createTeardropPinSvg(color: string, isSelected: boolean, pinNumber?: number): string {
   const scale = isSelected ? 1.15 : 1.0;
-  const width = Math.round(40 * scale);
+  const width = Math.round(36 * scale);
   const height = Math.round(48 * scale);
+  const uid = pinNumber ?? Math.abs(color.split('').reduce((a, c) => a + c.charCodeAt(0), 0));
 
   return `
-    <svg width="${width}" height="${height}" viewBox="0 0 40 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 4px 8px rgba(15,23,42,0.3)); overflow: visible;">
-      <!-- Chubby Teardrop Pin -->
-      <path d="M20 2C11.16 2 4 9.16 4 18C4 30 17.5 44.5 18.6 45.6C19.1 46.1 20.9 46.1 21.4 45.6C22.5 44.5 36 30 36 18C36 9.16 28.84 2 20 2Z"
-        fill="${color}" />
-
-      <!-- Inner White Circle (Hole) -->
-      <circle cx="20" cy="16" r="8.5" fill="#FFFFFF" />
-
-      <!-- Inner Blue Circle -->
-      <circle cx="20" cy="16" r="4" fill="#1F3F74" />
+    <svg width="${width}" height="${height}" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Pin body -->
+      <path d="M18 2C10 2 4 8 4 16C4 22 7.5 27 11.5 30.5L18 45L24.5 30.5C28.5 27 32 22 32 16C32 8 26 2 18 2Z" fill="${color}"/>
+      <!-- White center circle -->
+      <circle cx="18" cy="16" r="8" fill="#FFFFFF"/>
+      <!-- Number -->
+      ${
+        pinNumber !== undefined
+          ? `<text x="18" y="19" text-anchor="middle" fill="${color}" font-size="10" font-weight="600" font-family="system-ui,-apple-system,sans-serif">${pinNumber}</text>`
+          : ''
+      }
     </svg>
   `;
 }
@@ -85,6 +89,7 @@ interface MapViewProps {
   center?: [number, number];
   zoom?: number;
   flyToKey?: number;
+  previewOnly?: boolean;
 }
 
 const DEFAULT_BINONGKALAN_CENTER: [number, number] = [10.6348, 124.0275];
@@ -102,6 +107,7 @@ export function MapView({
   center = DEFAULT_BINONGKALAN_CENTER,
   zoom = 15,
   flyToKey = 0,
+  previewOnly = false,
 }: MapViewProps) {
   const [isClient, setIsClient] = useState(false);
   const [L, setL] = useState<any>(null);
@@ -256,14 +262,14 @@ export function MapView({
       const coordinates = getValidBeachCoordinates(beach.latitude, beach.longitude);
       if (!coordinates) return null;
       
-      const iconHtml = createTeardropPinSvg(pinColor, isSelected);
+      const iconHtml = createTeardropPinSvg(pinColor, isSelected, index + 1);
       const customIcon = L.divIcon({
         className: 'beach-pin-marker',
         html: iconHtml,
-        iconSize: isSelected ? [46, 56] : [40, 48],
-        iconAnchor: isSelected ? [23, 56] : [20, 48],
+        iconSize: isSelected ? [52, 71] : [44, 60],
+        iconAnchor: isSelected ? [26, 67] : [22, 57],
       });
-      const labelDirection: 'right' | 'left' = index % 2 === 0 ? 'right' : 'left';
+      const labelDirection: 'right' | 'left' = 'right';
       return {
         beach,
         pinColor,
@@ -290,10 +296,7 @@ export function MapView({
   if (!isClient || !L || !RL) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-black text-slate-500">
-        <div className="flex flex-col items-center gap-2 text-xs">
-          <div className="w-6 h-6 border-2 border-brand-navy-500 border-t-transparent rounded-full animate-spin" />
-          <span className="font-medium">Anchoring Catmon Shoreline Map...</span>
-        </div>
+        <div className="w-6 h-6 border-2 border-brand-navy-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -308,11 +311,16 @@ export function MapView({
             mapRef.current = instance;
           }
         }}
-        center={DEFAULT_BINONGKALAN_CENTER}
-        zoom={15}
+        center={center}
+        zoom={zoom}
         maxZoom={19}
         zoomControl={false}
-        scrollWheelZoom={true}
+        scrollWheelZoom={!previewOnly}
+        dragging={!previewOnly}
+        doubleClickZoom={!previewOnly}
+        touchZoom={!previewOnly}
+        boxZoom={!previewOnly}
+        keyboard={!previewOnly}
         className="w-full h-full"
       >
         <TileLayer
@@ -321,7 +329,7 @@ export function MapView({
           maxZoom={19}
         />
 
-        <ZoomControl position="bottomright" />
+        {!previewOnly && <ZoomControl position="bottomright" />}
 
         {/* Real SOLID Road Route Polyline (No Broken Lines) */}
         {routeActive && routeCoordinates && routeCoordinates.length > 0 && (
@@ -389,9 +397,8 @@ export function MapView({
               className="beach-map-label"
             >
               <span
-                className="font-display"
+                className="font-display text-slate-600 dark:text-slate-300"
                 style={{
-                  color: '#000000',
                   fontWeight: 500,
                   fontSize: '12px',
                   letterSpacing: '-0.01em',

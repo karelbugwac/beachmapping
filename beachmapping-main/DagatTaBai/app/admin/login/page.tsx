@@ -8,7 +8,6 @@ import { showToast } from '@/components/ui/feedback-toasts';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
 import { signOutAndClearClientState } from '@/lib/client/logout';
-import { pinToAuthPassword } from '@/lib/utils/pin';
 
 export default function AdminLoginPage() {
   const username = 'Administrator';
@@ -19,27 +18,34 @@ export default function AdminLoginPage() {
   const submittingRef = useRef(false);
 
   useEffect(() => {
-    // Clear any existing non-admin session when visiting login page
-    const clearSession = async () => {
+    // Check existing session when visiting login page:
+    // If already an admin, redirect straight to the dashboard;
+    // otherwise clear any non-admin session.
+    const checkOrClearSession = async () => {
       try {
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          const { data: profileData } = await supabase.from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-          const profile = profileData as { role: string | null } | null;
-          if (profile?.role !== 'admin') {
-            await signOutAndClearClientState(user.id);
+          const isAdmin =
+            user.email?.toLowerCase() === 'official.dagattabai@gmail.com' ||
+            user.user_metadata?.role === 'admin' ||
+            user.app_metadata?.role === 'admin';
+          if (isAdmin) {
+            const redirect = getSafeInternalRedirect(
+              new URLSearchParams(window.location.search).get('redirect'),
+              '/admin/dashboard'
+            );
+            window.location.replace(redirect);
+            return;
           }
+          await signOutAndClearClientState(user.id);
         }
       } catch (error) {
-        console.error('Error clearing non-admin session:', error);
+        console.error('Error checking/clearing session on admin login:', error);
       }
     };
 
-    void clearSession();
+    void checkOrClearSession();
     // Focus first PIN input on mount
     setTimeout(() => {
       inputRefs.current[0]?.focus();
@@ -127,15 +133,27 @@ export default function AdminLoginPage() {
         throw new Error(data.error || 'Invalid 6-digit Administrator PIN.');
       }
 
-      // Establish client-side Supabase session
+      // Establish client-side Supabase session if needed
       const supabase = createClient();
-      const authPassword = data.authPassword || pinToAuthPassword(nextPin);
-      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-        email: data.email || 'official.dagattabai@gmail.com',
-        password: authPassword,
-      });
-      if (authError || !authData.session) {
-        throw new Error(authError?.message || 'Could not establish an admin session. Please try again.');
+      const { data: existingSession } = await supabase.auth.getSession();
+      if (!existingSession.session) {
+        if (data.accessToken && data.refreshToken) {
+          const { error: setSessionError } = await supabase.auth.setSession({
+            access_token: data.accessToken,
+            refresh_token: data.refreshToken,
+          });
+          if (setSessionError) {
+            console.warn('Client setSession fallback warning:', setSessionError.message);
+          }
+        } else if (data.tokenHash) {
+          const { error: otpError } = await supabase.auth.verifyOtp({
+            token_hash: data.tokenHash,
+            type: 'magiclink',
+          });
+          if (otpError) {
+            console.warn('Client verifyOtp fallback warning:', otpError.message);
+          }
+        }
       }
 
       showToast('Successful Login!', 'success');
@@ -172,7 +190,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="admin-console min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[#f8fafc] dark:bg-black transition-colors duration-200 font-sans">
+    <div className="admin-console min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[#f8fafc] dark:bg-black transition-colors duration-200 font-display">
       {/* ── Top Page Loader Line Indicator ── */}
       {loading && (
         <div className="fixed top-0 left-0 right-0 h-1 bg-brand-navy-500 dark:bg-brand-teal-600 z-[400] animate-pulse overflow-hidden">
@@ -197,7 +215,7 @@ export default function AdminLoginPage() {
               />
             </div>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-brand-teal-300">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
             Admin Portal
           </h1>
           <p className="text-xs text-slate-500 dark:text-neutral-400 max-w-xs mx-auto mt-1 leading-relaxed">
@@ -251,7 +269,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading || pin.length !== 6}
-            className="w-full py-3.5 bg-brand-navy-500 hover:bg-brand-navy-600 active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm tracking-wide rounded-full transition-all shadow-md flex items-center justify-center cursor-pointer"
+            className="w-full py-3.5 bg-[#F4BF3E] hover:bg-[#e2af35] active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-bold text-sm tracking-wide rounded-full transition-all shadow-md flex items-center justify-center cursor-pointer"
           >
             <span>Login</span>
           </button>
