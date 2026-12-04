@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Bell, Check, Clock3, LogOut, Laptop, Smartphone, AlertTriangle, MoreVertical } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
+import { confirmAction } from '@/components/ui/confirm-dialog';
+import { signOutAndClearClientState } from '@/lib/client/logout';
 import { VerifiedSanctuary, ShorelineMarker } from '@/components/ui/coastal-icons';
 
 interface NotificationItem {
@@ -33,6 +35,7 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [signingOutAll, setSigningOutAll] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const router = useRouter();
 
@@ -126,12 +129,43 @@ export default function NotificationsPage() {
     }
   };
 
+  const handleLogoutAllDevices = async () => {
+    if (signingOutAll) return;
+    const confirmed = await confirmAction({
+      title: 'Log out from all devices',
+      message: 'This will sign you out on this device and every other browser or device where your account is logged in.',
+      confirmLabel: 'Log out all devices',
+    });
+    if (!confirmed) return;
+
+    setSigningOutAll(true);
+    try {
+      const response = await fetch('/api/auth/sign-out-all', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(result?.error || 'Could not sign out from all devices.');
+      }
+      await signOutAndClearClientState().catch(() => {});
+      showToast('Signed out from all devices.');
+      window.location.replace('/login');
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error ? error.message : 'Could not sign out from all devices.',
+        'error'
+      );
+      setSigningOutAll(false);
+    }
+  };
+
   const unreadCount = notifications.filter((item) => !item.readat).length;
 
   return (
     <main className="min-h-[70vh] bg-white dark:bg-black px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto max-w-3xl">
-        <header className="mb-10 flex items-center justify-between gap-4">
+        <header className="mb-10 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-bold tracking-tight text-brand-navy-500 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Notifications</h1>
             {unreadCount > 0 && (
@@ -140,23 +174,34 @@ export default function NotificationsPage() {
               </span>
             )}
           </div>
-          {unreadCount > 0 ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {unreadCount > 0 ? (
+              <button
+                type="button"
+                onClick={handleMarkAllAsRead}
+                className="text-xs font-semibold text-brand-navy-600 hover:text-brand-navy-700 dark:text-brand-teal-200 dark:hover:text-brand-teal-100"
+              >
+                Mark all as read
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleMarkAllAsUnread}
+                className="text-xs font-semibold text-brand-navy-600 hover:text-brand-navy-700 dark:text-brand-teal-200 dark:hover:text-brand-teal-100"
+              >
+                Mark all as unread
+              </button>
+            )}
             <button
               type="button"
-              onClick={handleMarkAllAsRead}
-              className="text-xs font-semibold text-brand-navy-600 hover:text-brand-navy-700 dark:text-brand-teal-200 dark:hover:text-brand-teal-100"
+              disabled={signingOutAll}
+              onClick={() => void handleLogoutAllDevices()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-wait disabled:opacity-60 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/50"
             >
-              Mark all as read
+              <LogOut className="h-3.5 w-3.5" />
+              <span>{signingOutAll ? 'Signing out...' : 'Log out from all devices'}</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleMarkAllAsUnread}
-              className="text-xs font-semibold text-brand-navy-600 hover:text-brand-navy-700 dark:text-brand-teal-200 dark:hover:text-brand-teal-100"
-            >
-              Mark all as unread
-            </button>
-          )}
+          </div>
         </header>
 
         {loading ? (
@@ -315,15 +360,15 @@ export default function NotificationsPage() {
                           >
                             This wasn&apos;t me
                           </button>
-                          {isDeviceAlert && (
+                          {(isDeviceAlert || isLocationAlert) && (
                             <button
                               type="button"
-                              disabled={busyId === notification.id}
-                              onClick={() => void handleAction(notification, 'logout_device')}
+                              disabled={signingOutAll}
+                              onClick={() => void handleLogoutAllDevices()}
                               className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60 dark:border-neutral-700 dark:text-slate-300 dark:hover:bg-neutral-800"
                             >
                               <LogOut className="h-3.5 w-3.5 inline-block mr-1" />
-                              Log out from this device
+                              Log out from all devices
                             </button>
                           )}
                         </div>

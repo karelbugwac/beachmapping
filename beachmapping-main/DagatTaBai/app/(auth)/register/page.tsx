@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -35,12 +35,54 @@ export default function UserRegisterPage() {
   const [loading, setLoading] = useState(false);
   const [nameInputError, setNameInputError] = useState<string | null>(null);
   const [emailInputError, setEmailInputError] = useState<string | null>(null);
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
   const [touched, setTouched] = useState({
     name: false,
     email: false,
     password: false,
     confirmPassword: false,
   });
+
+  // Restore login lockout on mount so Google sign-in cannot bypass an active lockout
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('dtb_login_lockout_until');
+      if (stored) {
+        const until = Number(stored);
+        const now = Date.now();
+        if (Number.isFinite(until) && until > now) {
+          setLockoutSeconds(Math.ceil((until - now) / 1000));
+        } else {
+          localStorage.removeItem('dtb_login_lockout_until');
+        }
+      }
+    } catch {}
+  }, []);
+
+  // Tick the lockout countdown every second
+  useEffect(() => {
+    if (lockoutSeconds <= 0) return;
+    const timer = setInterval(() => {
+      try {
+        const stored = localStorage.getItem('dtb_login_lockout_until');
+        if (stored) {
+          const until = Number(stored);
+          const remaining = Math.ceil((until - Date.now()) / 1000);
+          if (remaining <= 0) {
+            localStorage.removeItem('dtb_login_lockout_until');
+            setLockoutSeconds(0);
+          } else {
+            setLockoutSeconds(remaining);
+          }
+        } else {
+          setLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+        }
+      } catch {
+        setLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockoutSeconds > 0]);
 
   // ── Validation ──────────────────────────────────────────────
   const nameValidation = validateFullName(formData.name);
@@ -115,7 +157,14 @@ export default function UserRegisterPage() {
         throw new Error(data.error || 'Registration failed.');
       }
 
-      showToast('Account created! Please sign in with your password.');
+      if (lockoutSeconds > 0) {
+        const mins = Math.floor(lockoutSeconds / 60);
+        const secs = lockoutSeconds % 60;
+        const waitLabel = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+        showToast(`Account created! Please wait ${waitLabel} for the lockout to end before signing in.`);
+      } else {
+        showToast('Account created! Please sign in with your password.');
+      }
       router.push(`/login?email=${encodeURIComponent(formData.email.trim())}`);
       router.refresh();
     } catch (err: unknown) {
@@ -127,6 +176,9 @@ export default function UserRegisterPage() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (lockoutSeconds > 0) {
+      return;
+    }
     try {
       const supabase = createClient();
       const redirectTo = `${window.location.origin}/api/auth/callback/google`;
@@ -511,7 +563,8 @@ export default function UserRegisterPage() {
         <button
           type="button"
           onClick={handleGoogleSignIn}
-          className="w-full py-3.5 px-5 bg-white dark:bg-neutral-900 border border-[#1F3F74]/40 dark:border-[#4987BA]/40 hover:bg-white dark:hover:bg-neutral-900 rounded-full text-slate-700 dark:text-neutral-200 text-xs sm:text-sm font-display font-medium tracking-wide transition-all duration-200 flex items-center justify-center gap-3 shadow-2xs hover:shadow-xs cursor-pointer"
+          disabled={loading || lockoutSeconds > 0}
+          className="w-full py-3.5 px-5 bg-white dark:bg-neutral-900 border border-[#1F3F74]/40 dark:border-[#4987BA]/40 hover:bg-white dark:hover:bg-neutral-900 disabled:opacity-50 disabled:cursor-not-allowed rounded-full text-slate-700 dark:text-neutral-200 text-xs sm:text-sm font-display font-medium tracking-wide transition-all duration-200 flex items-center justify-center gap-3 shadow-2xs hover:shadow-xs cursor-pointer"
         >
           <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24">
             <path
@@ -533,6 +586,18 @@ export default function UserRegisterPage() {
           </svg>
           <span>Continue with Google</span>
         </button>
+
+        {lockoutSeconds > 0 && (
+          <p role="alert" className="mt-2.5 text-center text-[11px] font-medium text-amber-700 dark:text-amber-400">
+            Temporary Security Lockout: Google sign-in is disabled. You can still create an account, then wait{' '}
+            <span className="font-bold underline">
+              {Math.floor(lockoutSeconds / 60) > 0
+                ? `${Math.floor(lockoutSeconds / 60)}m ${lockoutSeconds % 60}s`
+                : `${lockoutSeconds}s`}
+            </span>{' '}
+            to sign in.
+          </p>
+        )}
 
         {/* ── Link to Login (Line above completely removed) ── */}
         <p className="text-center text-sm font-display text-slate-600 dark:text-neutral-400 pt-5">

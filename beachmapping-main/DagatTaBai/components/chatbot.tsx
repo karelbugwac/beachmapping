@@ -63,7 +63,7 @@ function renderInlineLinks(text: string, isUser: boolean, keyPrefix: string): Re
   let match: RegExpExecArray | null;
   const regex = new RegExp(LINK_TOKEN_REGEX.source, 'g');
   const linkClass = isUser
-    ? 'underline underline-offset-2 font-semibold text-blue-100 hover:text-white break-words'
+    ? 'underline underline-offset-2 font-semibold !text-white hover:opacity-90 break-words'
     : 'underline underline-offset-2 font-semibold text-[#1F3F74] dark:text-[#60A5FA] hover:opacity-80 break-words';
 
   while ((match = regex.exec(text)) !== null) {
@@ -185,7 +185,11 @@ function renderFormattedText(text: string, isUser = false) {
     if (part.startsWith('**') && part.endsWith('**')) {
       const inner = part.slice(2, -2);
       return (
-        <strong key={idx} className="font-bold">
+        <strong
+          key={idx}
+          className={`font-bold ${isUser ? '!text-white' : ''}`}
+          style={isUser ? { color: '#ffffff' } : undefined}
+        >
           {renderInlineLinks(inner, isUser, `b-${idx}`)}
         </strong>
       );
@@ -957,18 +961,25 @@ export function AiChatWidget() {
                         />
                       )}
                       <div
+                        style={msg.sender === 'user' ? { backgroundColor: '#1F3F74', color: '#ffffff' } : undefined}
                         className={`max-w-[84%] min-w-0 space-y-1 px-3.5 py-2.5 shadow-2xs ${
                           msg.sender === 'user'
-                            ? 'rounded-2xl rounded-br-sm bg-[#1F3F74] text-white'
+                            ? 'rounded-2xl rounded-br-sm bg-[#1F3F74] !text-white'
                             : 'rounded-2xl rounded-bl-sm border border-slate-200/90 bg-white text-slate-800 dark:border-slate-800 dark:bg-brand-navy-800 dark:text-slate-100'
                         }`}
                       >
-                        <p className="break-words whitespace-pre-line leading-relaxed [overflow-wrap:anywhere] text-xs">
+                        <p
+                          style={msg.sender === 'user' ? { color: '#ffffff' } : undefined}
+                          className={`break-words whitespace-pre-line leading-relaxed [overflow-wrap:anywhere] text-xs ${
+                            msg.sender === 'user' ? '!text-white' : 'text-slate-800 dark:text-slate-100'
+                          }`}
+                        >
                           {renderFormattedText(msg.text, msg.sender === 'user')}
                         </p>
                         <span
+                          style={msg.sender === 'user' ? { color: 'rgba(255, 255, 255, 0.8)' } : undefined}
                           className={`block text-right text-[9px] font-medium ${
-                            msg.sender === 'user' ? 'text-blue-100/80' : 'text-slate-400 dark:text-slate-500'
+                            msg.sender === 'user' ? '!text-white/80' : 'text-slate-400 dark:text-slate-500'
                           }`}
                         >
                           {msg.timestamp}
