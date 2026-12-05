@@ -120,7 +120,7 @@ export default function PlatformFeedbackPage() {
                 <legend className="ui-label">
                   Your rating
                 </legend>
-                <span className="text-xs font-semibold text-[var(--color-title)]">
+                <span className="text-[length:var(--font-label)] font-semibold text-[var(--color-title)]">
                   {activeDisplayRating} {activeDisplayRating === 1 ? 'Star' : 'Stars'} &bull; {RATING_LABELS[activeDisplayRating]}
                 </span>
               </div>
@@ -194,14 +194,14 @@ export default function PlatformFeedbackPage() {
                   key={cat}
                   type="button"
                   onClick={() => setActiveCategory(cat)}
-                  className={`shrink-0 min-h-11 snap-start whitespace-nowrap rounded-full border px-3 py-2 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:flex-1 sm:snap-none ${
+                  className={`shrink-0 min-h-11 snap-start whitespace-nowrap rounded-full border px-3 py-2 text-[length:var(--font-button)] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:flex-1 sm:snap-none ${
                     isSelected
                       ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/20'
                       : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
                   }`}
                 >
                   <span>{cat === 'all' ? 'All' : `${cat} Star${cat > 1 ? 's' : ''}`}</span>
-                  <span className="text-xs opacity-75">
+                  <span className="text-[length:var(--font-label)] opacity-75">
                     ({count})
                   </span>
                 </button>
@@ -212,7 +212,7 @@ export default function PlatformFeedbackPage() {
           {filteredReviews.length === 0 ? (
             <div className="py-14 flex flex-col items-center justify-center text-center space-y-2">
               <Star className="w-8 h-8 text-[var(--color-text-secondary)] opacity-50 stroke-1" />
-              <p className="text-sm font-semibold text-[var(--color-title)]">
+              <p className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                 No ratings yet
               </p>
             </div>
@@ -223,9 +223,9 @@ export default function PlatformFeedbackPage() {
                   key={review.id}
                   className="ui-card space-y-2 p-4"
                 >
-                  <div className="flex items-center justify-between gap-4 text-sm">
+                  <div className="flex items-center justify-between gap-4 text-[length:var(--font-card-body)]">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] text-sm font-bold text-[var(--color-title)]">
+                      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] text-[length:var(--font-card-body)] font-bold text-[var(--color-title)]">
                         {review.user_name?.trim().charAt(0).toUpperCase() || 'U'}
                         {review.profileimageurl && (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -268,7 +268,7 @@ export default function PlatformFeedbackPage() {
                     {review.comment}
                   </p>
 
-                  <time className="block text-xs text-[var(--color-text-secondary)]" dateTime={review.createdat}>
+                  <time className="block text-[length:var(--font-label)] text-[var(--color-text-secondary)]" dateTime={review.createdat}>
                     {new Date(review.createdat).toLocaleDateString()}
                   </time>
                 </article>

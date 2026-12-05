@@ -18,7 +18,7 @@ interface TestimonialCardProps {
 
 export function TestimonialCard({
   authorName,
-  badgeLabel = 'Verified Visitor',
+  badgeLabel = 'Visitor',
   rating,
   comment,
   dateLabel,

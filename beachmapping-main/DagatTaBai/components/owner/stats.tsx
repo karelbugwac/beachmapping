@@ -53,7 +53,7 @@ export function StatLedger({
           <div className="flex items-baseline gap-2">
             {hasReviews ? (
               <>
-                <span className="text-2xl sm:text-3xl font-bold text-[var(--color-title)] tabular-nums">
+                <span className="text-[length:var(--font-h2)] font-bold text-[var(--color-title)] tabular-nums">
                   {rating.toFixed(1)}
                 </span>
                 <span className="ui-card-body">/ 5.0</span>
@@ -87,7 +87,7 @@ export function StatLedger({
 
           <div className="flex items-baseline gap-2">
             {hasPhotos ? (
-              <span className="text-2xl sm:text-3xl font-bold text-[var(--color-title)] tabular-nums">
+              <span className="text-[length:var(--font-h2)] font-bold text-[var(--color-title)] tabular-nums">
                 {photoCount}
               </span>
             ) : (
@@ -145,7 +145,7 @@ export function StatLedger({
           <div className="flex items-baseline gap-2">
             {hasRecommendation ? (
               <>
-                <span className="text-2xl sm:text-3xl font-bold text-[var(--color-title)] tabular-nums">
+                <span className="text-[length:var(--font-h2)] font-bold text-[var(--color-title)] tabular-nums">
                   {recommendationRate}%
                 </span>
                 <span className="ui-feedback font-medium text-[var(--color-success)]">positive</span>

@@ -138,7 +138,7 @@ export default function ResetPasswordPage() {
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 bg-rose-700 text-white rounded-full shadow-xl max-w-[90vw]">
           <AlertCircle className="w-4 h-4 text-white flex-shrink-0" />
 
-          <span className="text-xs sm:text-sm font-medium">
+          <span className="text-[length:var(--font-feedback)] font-medium">
             {errorMessage.charAt(0).toUpperCase() +
               errorMessage.slice(1)}
           </span>

@@ -102,7 +102,7 @@ export default function ApplicationStatusPage() {
             Loading your application...
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200" role="alert">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-[length:var(--font-card-body)] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200" role="alert">
             <p>{error}</p>
             <div className="mt-3 flex flex-wrap gap-3">
               {error.includes('sign in') && (
@@ -138,7 +138,7 @@ export default function ApplicationStatusPage() {
                   <XCircle className="h-5 w-5" aria-hidden="true" />
                   Application not approved
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-rose-900 dark:text-rose-100">
+                <p className="mt-2 whitespace-pre-wrap text-[length:var(--font-card-body)] text-rose-900 dark:text-rose-100">
                   {application.rejectionreason || application.statusnote || 'Your application was not approved.'}
                 </p>
               </div>
@@ -157,7 +157,7 @@ export default function ApplicationStatusPage() {
                         }`} aria-current={current ? 'step' : undefined}>
                           {complete ? <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> : <Clock3 className="h-5 w-5" aria-hidden="true" />}
                         </span>
-                        <span className={`text-xs font-semibold sm:text-sm ${current ? 'text-[var(--color-title)]' : 'text-[var(--color-text-secondary)]'}`}>
+                        <span className={`text-[length:var(--font-label)] font-semibold ${current ? 'text-[var(--color-title)]' : 'text-[var(--color-text-secondary)]'}`}>
                           {step.label}
                         </span>
                       </li>
@@ -165,7 +165,7 @@ export default function ApplicationStatusPage() {
                   })}
                 </ol>
                 {isNeedsChanges && (
-                  <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 dark:border-[var(--color-border)] dark:bg-[var(--color-surface)] dark:text-amber-200">
+                  <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-[length:var(--font-card-body)] text-amber-950 dark:border-[var(--color-border)] dark:bg-[var(--color-surface)] dark:text-amber-200">
                     <p className="font-semibold">Changes requested</p>
                     <p className="mt-1 whitespace-pre-wrap">{application.statusnote}</p>
                     <Link
@@ -178,7 +178,7 @@ export default function ApplicationStatusPage() {
                   </div>
                 )}
                 {!isNeedsChanges && application.statusnote && (
-                  <div className="mt-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm">
+                  <div className="mt-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-[length:var(--font-card-body)]">
                     <p className="font-semibold text-[var(--color-title)]">Message from the review team</p>
                     <p className="mt-1 whitespace-pre-wrap text-[var(--color-text-secondary)]">{application.statusnote}</p>
                   </div>
@@ -200,13 +200,13 @@ export default function ApplicationStatusPage() {
               </button>
               {(history !== null || historyLoading || historyError) && (
                 <div className="mt-4 space-y-3">
-                  {historyLoading && <p className="text-sm text-[var(--color-text-secondary)]" role="status">Loading history...</p>}
-                  {historyError && <p className="text-sm text-rose-700 dark:text-rose-300" role="alert">{historyError}</p>}
+                  {historyLoading && <p className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]" role="status">Loading history...</p>}
+                  {historyError && <p className="text-[length:var(--font-feedback)] text-rose-700 dark:text-rose-300" role="alert">{historyError}</p>}
                   {history?.map((item) => (
-                    <div key={item.id} className="border-l-2 border-[var(--field-focus)] pl-4 text-sm">
+                    <div key={item.id} className="border-l-2 border-[var(--field-focus)] pl-4 text-[length:var(--font-card-body)]">
                       <p className="font-semibold capitalize text-[var(--color-title)]">{item.tostatus.replaceAll('_', ' ')}</p>
                       {item.note && <p className="whitespace-pre-wrap text-[var(--color-text-secondary)]">{item.note}</p>}
-                      <time className="text-xs text-[var(--color-text-secondary)]" dateTime={item.createdat}>
+                      <time className="text-[length:var(--font-label)] text-[var(--color-text-secondary)]" dateTime={item.createdat}>
                         {new Date(item.createdat).toLocaleString()}
                       </time>
                     </div>

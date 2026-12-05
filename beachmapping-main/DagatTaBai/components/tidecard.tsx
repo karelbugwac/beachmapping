@@ -141,7 +141,7 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
       <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
         <div>
           <span className="ui-feedback text-[var(--color-text-secondary)]">Estimated Tide Height</span>
-          <div className="text-lg sm:text-xl font-bold text-[var(--color-title)] tracking-tight">
+          <div className="text-[length:var(--font-h2)] font-bold text-[var(--color-title)] tracking-tight">
             {currentTide ? `${currentTide.currentHeight.toFixed(1)} m` : '--'}
           </div>
           <span className="ui-feedback text-[var(--color-text-secondary)]">
@@ -153,7 +153,7 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
           <span className="ui-feedback text-[var(--color-text-secondary)]">
             Next: {nextTide?.type === 'high' ? 'High Tide' : 'Low Tide'}
           </span>
-          <div className="text-lg sm:text-xl font-bold text-[var(--color-title)] tracking-tight">
+          <div className="text-[length:var(--font-h2)] font-bold text-[var(--color-title)] tracking-tight">
             {nextTide ? formatTime(nextTide.time) : '--'}
           </div>
           <span className="ui-feedback text-[var(--color-text-secondary)]">
@@ -260,13 +260,13 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
                     : 'border-[var(--color-border)] bg-[var(--color-bg)]'
                 }`}
               >
-                <div className="text-[11px] font-semibold flex items-center justify-center gap-1">
+                <div className="text-[length:var(--font-label)] font-semibold flex items-center justify-center gap-1">
                   <span className="text-[var(--color-title)]">
                     {extreme.type === 'high' ? 'High' : 'Low'}
                   </span>
                   {isNext && <span className="text-[10px] bg-[var(--color-navy)] text-white px-1.5 rounded-xs">Next</span>}
                 </div>
-                <div className="ui-card-title text-sm mt-0.5">{time}</div>
+                <div className="ui-card-title mt-0.5">{time}</div>
                 <div className="ui-feedback text-[var(--color-text-secondary)]">{extreme.height.toFixed(1)} m</div>
               </div>
             );

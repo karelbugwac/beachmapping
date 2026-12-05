@@ -125,7 +125,7 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
                   )}
 
                   {isCover && (
-                    <span className="absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-brand-navy-100 px-2 py-1 text-[11px] font-medium text-brand-navy-800">
+                    <span className="absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-brand-navy-100 px-2 py-1 text-[length:var(--font-label)] font-medium text-brand-navy-800">
                       <Star className="h-3 w-3 fill-current" aria-hidden="true" />
                       Cover
                     </span>
@@ -156,14 +156,14 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
                       aria-label="Confirm photo removal"
                       className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-white/95 p-2 text-center dark:bg-neutral-900/95"
                     >
-                      <span className="text-xs font-medium text-slate-800 dark:text-neutral-100">
+                      <span className="text-[length:var(--font-label)] font-medium text-slate-800 dark:text-neutral-100">
                         Remove this photo?
                       </span>
                       <div className="flex gap-2">
                         <button
                           type="button"
                           onClick={() => setConfirmingPhotoId(null)}
-                          className="rounded-full border border-slate-300 px-2.5 py-1 text-[11px] font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-600 dark:text-neutral-200"
+                          className="rounded-full border border-slate-300 px-2.5 py-1 text-[length:var(--font-button)] font-medium text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-600 dark:text-neutral-200"
                         >
                           Cancel
                         </button>
@@ -173,7 +173,7 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
                             setConfirmingPhotoId(null);
                             onRemove(photo);
                           }}
-                          className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus-visible:ring-offset-2"
+                          className="rounded-full bg-red-600 px-2.5 py-1 text-[length:var(--font-button)] font-medium text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus-visible:ring-offset-2"
                         >
                           Remove
                         </button>
@@ -183,25 +183,25 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
                 </div>
 
                 {photo.status === 'uploading' && (
-                  <span className="block text-[11px] text-slate-500 dark:text-neutral-400">
+                  <span className="block text-[length:var(--font-feedback)] text-slate-500 dark:text-neutral-400">
                     {photo.progress === 0 ? 'Optimizing image...' : `Uploading... ${photo.progress}%`}
                   </span>
                 )}
                 {photo.status === 'saved' && (
-                  <span className="block text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                  <span className="block text-[length:var(--font-feedback)] font-medium text-emerald-700 dark:text-emerald-400">
                     Saved
                   </span>
                 )}
                 {photo.status === 'error' && (
                   <div className="space-y-1">
-                    <span className="block text-[11px] text-red-600 dark:text-red-400" role="alert">
+                    <span className="block text-[length:var(--font-feedback)] text-red-600 dark:text-red-400" role="alert">
                       {photo.error || 'Upload failed'}
                     </span>
                     <button
                       type="button"
                       disabled={retryDisabled}
                       onClick={() => onRetry(photo)}
-                      className="w-full rounded-full border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                      className="w-full rounded-full border border-slate-300 px-2 py-1 text-[length:var(--font-button)] font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
                     >
                       Retry
                     </button>
@@ -209,7 +209,7 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
                 )}
 
                 {photo.sizeSummary && (
-                  <span className="block text-[10px] text-slate-500 dark:text-neutral-400">
+                  <span className="block text-[length:var(--font-label)] text-slate-500 dark:text-neutral-400">
                     {photo.sizeSummary}
                   </span>
                 )}
@@ -222,7 +222,7 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
                       title={isCover ? 'Already the cover photo' : 'Move photo earlier'}
                       disabled={index === 0}
                       onClick={() => movePhoto(photo, -1)}
-                      className="flex flex-1 items-center justify-center gap-1 rounded-full border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                      className="flex flex-1 items-center justify-center gap-1 rounded-full border border-slate-300 px-2 py-1 text-[length:var(--font-button)] font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
                     >
                       <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                       Earlier
@@ -232,7 +232,7 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
                       aria-label={`Move photo ${index + 1} later`}
                       disabled={index === photos.length - 1}
                       onClick={() => movePhoto(photo, 1)}
-                      className="flex flex-1 items-center justify-center gap-1 rounded-full border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                      className="flex flex-1 items-center justify-center gap-1 rounded-full border border-slate-300 px-2 py-1 text-[length:var(--font-button)] font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
                     >
                       <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                       Later

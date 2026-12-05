@@ -36,14 +36,14 @@ export default function DataSubjectRequestPage() {
       <div className="mx-auto max-w-2xl space-y-6 px-7 py-12 sm:px-8 lg:px-8">
         <Link
           href="/privacy"
-          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[length:var(--font-button)] font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Privacy Policy</span>
         </Link>
 
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] text-xs font-semibold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] text-[length:var(--font-label)] font-semibold">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>NPC Compliance Channel</span>
           </div>

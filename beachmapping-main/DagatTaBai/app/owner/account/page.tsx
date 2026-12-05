@@ -221,8 +221,8 @@ export default function OwnerSettingsPage() {
           role={toast.type === 'error' ? 'alert' : 'status'}
           className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 flex max-w-[90vw] items-center gap-2.5 rounded-full shadow-2xl animate-in fade-in slide-in-from-top-4 duration-300 text-white tracking-wide ${
             toast.type === 'success'
-              ? 'px-6 py-3.5 text-xs font-medium sm:text-sm bg-emerald-600'
-              : 'px-3 py-2 text-xs font-normal sm:px-6 sm:py-3.5 sm:text-sm sm:font-medium bg-red-600'
+              ? 'px-6 py-3.5 text-[length:var(--font-feedback)] font-medium bg-emerald-600'
+              : 'px-3 py-2 text-[length:var(--font-feedback)] font-normal sm:px-6 sm:py-3.5 sm:font-medium bg-red-600'
           }`}
         >
           {toast.type === 'success' ? (

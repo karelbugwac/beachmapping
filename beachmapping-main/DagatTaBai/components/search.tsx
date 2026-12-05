@@ -26,7 +26,7 @@ export function SearchBar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search by beach name, location, or activity..."
-          className="w-full pl-10 pr-9 py-2 text-xs sm:text-sm bg-white dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-teal-400 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500"
+          className="w-full pl-10 pr-9 py-2 text-[length:var(--font-input)] bg-white dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-teal-400 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500"
         />
         {searchQuery && (
           <button
@@ -41,7 +41,7 @@ export function SearchBar({
       </div>
 
       {/* Star Rating Pills */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-[length:var(--font-label)]">
         <span className="text-slate-500 dark:text-zinc-400 font-semibold mr-1">Minimum Rating:</span>
         {[5, 4, 3].map((stars) => {
           const isSelected = selectedRating === stars;
@@ -50,7 +50,7 @@ export function SearchBar({
               key={stars}
               type="button"
               onClick={() => onRatingFilterChange(isSelected ? null : stars)}
-              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[length:var(--font-button)] font-semibold transition-colors ${
                 isSelected
                   ? 'bg-brand-sun-400 text-brand-navy-700 shadow-2xs'
                   : 'bg-white dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-700'

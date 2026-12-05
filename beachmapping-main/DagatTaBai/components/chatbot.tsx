@@ -712,7 +712,7 @@ export function AiChatWidget() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <h3 className="font-display text-sm font-bold leading-tight text-white">Bai</h3>
+                    <h3 className="font-display text-[length:var(--font-h3)] font-bold leading-tight text-white">Bai</h3>
                     <GripHorizontal className="w-3.5 h-3.5 text-white/50" />
                   </div>
                   {loading && (
@@ -803,7 +803,7 @@ export function AiChatWidget() {
                 <button
                   type="button"
                   onClick={() => setHistoryOpen(false)}
-                  className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-[var(--color-title)] hover:underline cursor-pointer"
+                  className="inline-flex min-h-10 items-center gap-1 text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline cursor-pointer"
                 >
                   <ChevronLeft size={14} />
                   <span>Back to chat</span>
@@ -817,7 +817,7 @@ export function AiChatWidget() {
                       void handleStartNewChat();
                     }
                   }}
-                  className="btn-primary !min-h-10 !px-3.5 !py-1.5 rounded-full gap-1.5 !text-xs shadow-2xs"
+                  className="btn-primary !min-h-10 !px-3.5 !py-1.5 rounded-full gap-1.5 shadow-2xs"
                 >
                   <SquarePen size={12} />
                   <span>New chat</span>
@@ -838,11 +838,11 @@ export function AiChatWidget() {
                   ) : null
                 ) : historyError ? (
                   <div className="py-10 px-4 text-center space-y-2">
-                    <p className="text-xs text-rose-700 dark:text-rose-400">{historyError}</p>
+                    <p className="text-[length:var(--font-feedback)] text-rose-700 dark:text-rose-400">{historyError}</p>
                     <button
                       type="button"
                       onClick={() => void loadConversationHistory(activeConversationId)}
-                      className="btn-secondary !min-h-10 !px-4 !py-1.5 rounded-full !text-xs"
+                      className="btn-secondary !min-h-10 !px-4 !py-1.5 rounded-full"
                     >
                       Try again
                     </button>
@@ -850,10 +850,10 @@ export function AiChatWidget() {
                 ) : conversations.length === 0 ? (
                   <div className="py-12 px-4 text-center space-y-2">
                     <MessageSquare className="w-8 h-8 text-[var(--color-text-secondary)] opacity-50 mx-auto" />
-                    <p className="text-xs font-medium text-[var(--color-text)]">
+                    <p className="text-[length:var(--font-card-body)] font-medium text-[var(--color-text)]">
                       No saved conversations yet
                     </p>
-                    <p className="text-xs text-[var(--color-text-secondary)]">
+                    <p className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                       Ask Bai a question to start your first saved chat.
                     </p>
                   </div>
@@ -874,10 +874,10 @@ export function AiChatWidget() {
                           onClick={() => void handleSelectConversation(conv.id)}
                           className="flex-1 min-w-0 text-left cursor-pointer"
                         >
-                          <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                          <p className="text-[length:var(--font-card-body)] font-semibold text-slate-900 dark:text-white truncate">
                             {conv.title || 'Previous chat'}
                           </p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">
+                          <p className="text-[length:var(--font-label)] text-slate-400 mt-0.5">
                             {formatConversationDate(conv.updatedat || conv.createdat)}
                           </p>
                         </button>
@@ -906,7 +906,7 @@ export function AiChatWidget() {
                   <button
                     type="button"
                     onClick={() => setConfirmAction({ type: 'delete_all' })}
-                    className="w-full py-2 rounded-full border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full py-2 rounded-full border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[length:var(--font-button)] font-semibold transition-colors cursor-pointer"
                   >
                     Delete all history
                   </button>
@@ -921,7 +921,7 @@ export function AiChatWidget() {
                   role="log"
                   aria-live="polite"
                   aria-relevant="additions text"
-                  className="relative z-10 h-full space-y-3 overflow-y-auto px-3.5 py-3.5 text-xs"
+                  className="relative z-10 h-full space-y-3 overflow-y-auto px-3.5 py-3.5 text-[length:var(--font-card-body)]"
                 >
                 {!signedIn && visibleMessages.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-full space-y-5 text-center px-4">
@@ -933,10 +933,10 @@ export function AiChatWidget() {
                       className="w-24 h-24 object-contain"
                     />
                     <div className="space-y-3">
-                      <p className="text-sm font-semibold text-[var(--color-title)]">
+                      <p className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">
                         Sign in to talk with Bai
                       </p>
-                      <p className="text-[11px] text-[var(--color-text-secondary)] leading-relaxed max-w-[230px]">
+                      <p className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)] leading-relaxed max-w-[230px]">
                         Get answers about beaches, directions, and local tips, with your chats saved automatically.
                       </p>
                       <Link

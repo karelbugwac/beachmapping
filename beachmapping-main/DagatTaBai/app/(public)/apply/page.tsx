@@ -826,7 +826,7 @@ export default function BeachOwnerApplicationPage() {
       {floatingError && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center gap-2.5 px-6 py-3 bg-rose-700 text-white rounded-full shadow-xl max-w-[90vw] pointer-events-none">
           <AlertCircle className="w-4 h-4 text-white flex-shrink-0" />
-          <span className="text-xs sm:text-sm font-medium text-center">
+          <span className="text-[length:var(--font-feedback)] font-medium text-center">
             {floatingError}
           </span>
         </div>
@@ -844,7 +844,7 @@ export default function BeachOwnerApplicationPage() {
       <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-16">
         {applicationLoadError && (
           <div
-            className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
+            className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-[length:var(--font-card-body)] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
             role="alert"
           >
             {applicationLoadError}
@@ -853,7 +853,7 @@ export default function BeachOwnerApplicationPage() {
 
         {pendingApplication && (
           <div
-            className="mb-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-4 text-sm text-[var(--color-text)]"
+            className="mb-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-4 text-[length:var(--font-card-body)] text-[var(--color-text)]"
             role="status"
           >
             <p>{PENDING_APPLICATION_MESSAGE}</p>
@@ -881,7 +881,7 @@ export default function BeachOwnerApplicationPage() {
 
               <p className="ui-card-body text-[var(--color-text-secondary)] max-w-md mx-auto">
                 Your beach owner application is successfully filed under the status{' '}
-                <span className="px-2.5 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] text-xs font-semibold uppercase tracking-wide">
+                <span className="px-2.5 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] text-[length:var(--font-label)] font-semibold uppercase tracking-wide">
                   Pending Review
                 </span>
                 . Please check your email within 1 to 3 business days for review updates.
@@ -943,7 +943,7 @@ export default function BeachOwnerApplicationPage() {
                       >
                         <div className="h-12 flex items-center justify-center">
                           <div
-                            className={`transition-all duration-300 flex items-center justify-center font-semibold text-xs sm:text-sm rounded-full ${
+                            className={`transition-all duration-300 flex items-center justify-center font-semibold text-[length:var(--font-label)] rounded-full ${
                               isActive
                                 ? 'w-11 h-11 sm:w-12 sm:h-12 bg-[var(--field-focus)] text-white dark:text-[#1a1a1a] ring-4 ring-[var(--field-focus)]/25 shadow-md scale-105'
                                 : isCompleted
@@ -961,7 +961,7 @@ export default function BeachOwnerApplicationPage() {
 
                         <div className="text-center mt-2 w-full px-1">
                           <span
-                            className={`block text-xs font-semibold leading-tight ${
+                            className={`block text-[length:var(--font-label)] font-semibold leading-tight ${
                               isActive || isCompleted
                                 ? 'text-[var(--color-title)]'
                                 : 'text-[var(--color-text-secondary)]'
@@ -1024,12 +1024,12 @@ export default function BeachOwnerApplicationPage() {
                         key={i}
                         className="ui-card flex items-start gap-3.5 p-4"
                       >
-                        <span className="text-base font-bold text-[var(--color-title)] leading-none pt-0.5 flex-shrink-0">
+                        <span className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)] leading-none pt-0.5 flex-shrink-0">
                           {req.num}
                         </span>
 
                         <div className="space-y-0.5 min-w-0">
-                          <h3 className="text-sm font-semibold text-[var(--color-title)]">
+                          <h3 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">
                             {req.title}
                           </h3>
 
@@ -1139,7 +1139,7 @@ export default function BeachOwnerApplicationPage() {
                       )}
 
                       {accountName && formData.applicantfullname === accountName && (
-                        <p className="mt-1.5 ml-4 text-xs text-[var(--color-text-secondary)]">
+                        <p className="mt-1.5 ml-4 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                           We filled this in from your account. Please use your full legal name exactly as it appears on your valid ID. You can edit it.
                         </p>
                       )}
@@ -1160,7 +1160,7 @@ export default function BeachOwnerApplicationPage() {
                             setFullNameInputError(validation.error);
                             setFullNameTouched(true);
                           }}
-                          className="mt-1.5 ml-4 text-sm font-semibold text-[var(--color-title)] underline underline-offset-2 cursor-pointer"
+                          className="mt-1.5 ml-4 text-[length:var(--font-button)] font-semibold text-[var(--color-title)] underline underline-offset-2 cursor-pointer"
                         >
                           Use my account name
                         </button>
@@ -1214,7 +1214,7 @@ export default function BeachOwnerApplicationPage() {
                             : 'border-[var(--field-border)] focus-within:border-[var(--field-focus)] focus-within:ring-[var(--field-focus)]/20'
                         }`}
                       >
-                        <span className="px-4 py-2.5 bg-[var(--color-surface)] text-[var(--color-title)] font-semibold text-sm border-r border-[var(--field-border)] select-none">
+                        <span className="px-4 py-2.5 bg-[var(--color-surface)] text-[var(--color-title)] font-semibold text-[length:var(--font-card-body)] border-r border-[var(--field-border)] select-none">
                           +63
                         </span>
 
@@ -1237,7 +1237,7 @@ export default function BeachOwnerApplicationPage() {
                             });
                           }}
                           placeholder="917 123 4567"
-                          className="w-full px-4 py-2.5 text-base bg-transparent placeholder:text-[var(--field-placeholder)] text-[var(--field-text)] focus-visible:outline-none"
+                          className="w-full px-4 py-2.5 text-[length:var(--font-input)] bg-transparent placeholder:text-[var(--field-placeholder)] text-[var(--field-text)] focus-visible:outline-none"
                         />
                       </div>
 
@@ -1306,7 +1306,7 @@ export default function BeachOwnerApplicationPage() {
 
                       <p
                         id="beach-address-help"
-                        className="mt-1.5 ml-4 text-xs text-[var(--color-text-secondary)]"
+                        className="mt-1.5 ml-4 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]"
                       >
                         {BEACH_ADDRESS_MESSAGES.helper}
                       </p>
@@ -1314,7 +1314,7 @@ export default function BeachOwnerApplicationPage() {
                       {addressWarning && (
                         <p
                           id="beach-address-warning"
-                          className="mt-1.5 ml-4 text-xs text-amber-700 dark:text-amber-300"
+                          className="mt-1.5 ml-4 text-[length:var(--font-feedback)] text-amber-700 dark:text-amber-300"
                         >
                           {addressWarning}
                         </p>
@@ -1329,7 +1329,7 @@ export default function BeachOwnerApplicationPage() {
                               beachlocation: DEFAULT_BEACH_ADDRESS,
                             }))
                           }
-                          className="mt-1.5 ml-4 text-sm font-medium text-[var(--color-title)] hover:underline cursor-pointer"
+                          className="mt-1.5 ml-4 text-[length:var(--font-button)] font-medium text-[var(--color-title)] hover:underline cursor-pointer"
                         >
                           Reset to default
                         </button>
@@ -1513,27 +1513,27 @@ export default function BeachOwnerApplicationPage() {
                             </div>
                           ) : (
                             <div className="w-full h-32 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] flex flex-col items-center justify-center p-3 text-center space-y-1">
-                              <div className="w-10 h-10 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-title)] flex items-center justify-center font-bold text-xs">
+                              <div className="w-10 h-10 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-title)] flex items-center justify-center font-bold text-[length:var(--font-label)]">
                                 PDF
                               </div>
 
-                              <span className="text-xs font-semibold text-[var(--color-title)] truncate max-w-[180px]">
+                              <span className="text-[length:var(--font-label)] font-semibold text-[var(--color-title)] truncate max-w-[180px]">
                                 {permitPreview.name}
                               </span>
 
-                              <span className="text-xs text-[var(--color-text-secondary)]">
+                              <span className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                                 PDF Document
                               </span>
                             </div>
                           )}
 
-                          <div className="flex items-center justify-between text-xs pt-1">
+                          <div className="flex items-center justify-between text-[length:var(--font-feedback)] pt-1">
                             <div className="min-w-0 pr-2">
                               <div className="font-semibold text-[var(--color-title)] truncate">
                                 {permitPreview.name}
                               </div>
 
-                              <div className="text-xs text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
+                              <div className="text-[length:var(--font-feedback)] text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
                                 <CheckCircle2 className="w-3 h-3" />
                                 <span>
                                   Attached ({permitPreview.compressionSummary || permitPreview.size})
@@ -1544,7 +1544,7 @@ export default function BeachOwnerApplicationPage() {
                             <button
                               type="button"
                               onClick={() => permitInputRef.current?.click()}
-                              className="text-xs font-semibold text-[var(--color-title)] hover:underline flex-shrink-0 cursor-pointer"
+                              className="text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline flex-shrink-0 cursor-pointer"
                             >
                               Replace
                             </button>
@@ -1564,11 +1564,11 @@ export default function BeachOwnerApplicationPage() {
                           </div>
 
                           <div className="space-y-0.5">
-                            <span className="block text-xs font-semibold text-[var(--color-title)]">
+                            <span className="block text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                               Click to upload or drag &amp; drop
                             </span>
 
-                            <span className="block text-xs text-[var(--color-text-secondary)]">
+                            <span className="block text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                               PDF, JPG, or WebP (max. 10MB)
                             </span>
                           </div>
@@ -1621,27 +1621,27 @@ export default function BeachOwnerApplicationPage() {
                             </div>
                           ) : (
                             <div className="w-full h-32 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] flex flex-col items-center justify-center p-3 text-center space-y-1">
-                              <div className="w-10 h-10 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-title)] flex items-center justify-center font-bold text-xs">
+                              <div className="w-10 h-10 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-title)] flex items-center justify-center font-bold text-[length:var(--font-label)]">
                                 PDF
                               </div>
 
-                              <span className="text-xs font-semibold text-[var(--color-title)] truncate max-w-[180px]">
+                              <span className="text-[length:var(--font-label)] font-semibold text-[var(--color-title)] truncate max-w-[180px]">
                                 {ownershipPreview.name}
                               </span>
 
-                              <span className="text-xs text-[var(--color-text-secondary)]">
+                              <span className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                                 PDF Document
                               </span>
                             </div>
                           )}
 
-                          <div className="flex items-center justify-between text-xs pt-1">
+                          <div className="flex items-center justify-between text-[length:var(--font-feedback)] pt-1">
                             <div className="min-w-0 pr-2">
                               <div className="font-semibold text-[var(--color-title)] truncate">
                                 {ownershipPreview.name}
                               </div>
 
-                              <div className="text-xs text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
+                              <div className="text-[length:var(--font-feedback)] text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
                                 <CheckCircle2 className="w-3 h-3" />
                                 <span>
                                   Attached ({ownershipPreview.compressionSummary || ownershipPreview.size})
@@ -1652,7 +1652,7 @@ export default function BeachOwnerApplicationPage() {
                             <button
                               type="button"
                               onClick={() => ownershipInputRef.current?.click()}
-                              className="text-xs font-semibold text-[var(--color-title)] hover:underline flex-shrink-0 cursor-pointer"
+                              className="text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline flex-shrink-0 cursor-pointer"
                             >
                               Replace
                             </button>
@@ -1672,11 +1672,11 @@ export default function BeachOwnerApplicationPage() {
                           </div>
 
                           <div className="space-y-0.5">
-                            <span className="block text-xs font-semibold text-[var(--color-title)]">
+                            <span className="block text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                               Click to upload or drag &amp; drop
                             </span>
 
-                            <span className="block text-xs text-[var(--color-text-secondary)]">
+                            <span className="block text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                               PDF, JPG, or WebP (max. 10MB)
                             </span>
                           </div>
@@ -1729,27 +1729,27 @@ export default function BeachOwnerApplicationPage() {
                             </div>
                           ) : (
                             <div className="w-full h-32 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] flex flex-col items-center justify-center p-3 text-center space-y-1">
-                              <div className="w-10 h-10 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-title)] flex items-center justify-center font-bold text-xs">
+                              <div className="w-10 h-10 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-title)] flex items-center justify-center font-bold text-[length:var(--font-label)]">
                                 PDF
                               </div>
 
-                              <span className="text-xs font-semibold text-[var(--color-title)] truncate max-w-[180px]">
+                              <span className="text-[length:var(--font-label)] font-semibold text-[var(--color-title)] truncate max-w-[180px]">
                                 {idPreview.name}
                               </span>
 
-                              <span className="text-xs text-[var(--color-text-secondary)]">
+                              <span className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                                 PDF Document
                               </span>
                             </div>
                           )}
 
-                          <div className="flex items-center justify-between text-xs pt-1">
+                          <div className="flex items-center justify-between text-[length:var(--font-feedback)] pt-1">
                             <div className="min-w-0 pr-2">
                               <div className="font-semibold text-[var(--color-title)] truncate">
                                 {idPreview.name}
                               </div>
 
-                              <div className="text-xs text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
+                              <div className="text-[length:var(--font-feedback)] text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
                                 <CheckCircle2 className="w-3 h-3" />
                                 <span>
                                   Attached ({idPreview.compressionSummary || idPreview.size})
@@ -1760,7 +1760,7 @@ export default function BeachOwnerApplicationPage() {
                             <button
                               type="button"
                               onClick={() => idCaptureRef.current?.open()}
-                              className="text-xs font-semibold text-[var(--color-title)] hover:underline flex-shrink-0 cursor-pointer"
+                              className="text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline flex-shrink-0 cursor-pointer"
                             >
                               Replace
                             </button>
@@ -1805,7 +1805,7 @@ export default function BeachOwnerApplicationPage() {
                         className="mt-0.5 w-4 h-4 rounded accent-[var(--field-focus)] border-[var(--field-border)] dark:[color-scheme:dark] cursor-pointer"
                       />
 
-                      <span className="text-xs sm:text-sm text-[var(--color-text)] leading-relaxed">
+                      <span className="text-[length:var(--font-feedback)] text-[var(--color-text)] leading-relaxed">
                         I certify under penalty of law that all submitted information and uploaded permits are authentic,
                         and I have read and accept the{' '}
                         <Link

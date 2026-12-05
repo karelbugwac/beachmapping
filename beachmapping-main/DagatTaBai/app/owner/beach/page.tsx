@@ -144,7 +144,7 @@ function ModalStatusBanner({ status }: { status: ModalStatus | null }) {
   return (
     <div
       role={isSuccess ? 'status' : 'alert'}
-      className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium ${
+      className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-[length:var(--font-feedback)] font-medium ${
         isSuccess
           ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
           : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200'
@@ -1836,7 +1836,7 @@ export default function ManageInformationPage() {
       {/* ── Floating Message Banner (Centered, slim, standard production level) ── */}
       {toast && (
         <div
-          className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-1.5 sm:px-5 sm:py-2 rounded-full shadow-lg max-w-[90vw] animate-in fade-in slide-in-from-top-3 duration-300 text-white font-semibold text-xs tracking-wide text-center pointer-events-none ${
+          className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-1.5 sm:px-5 sm:py-2 rounded-full shadow-lg max-w-[90vw] animate-in fade-in slide-in-from-top-3 duration-300 text-white font-semibold text-[length:var(--font-feedback)] tracking-wide text-center pointer-events-none ${
             toast.type === 'delete'
               ? 'bg-rose-600'
               : toast.type === 'success'
@@ -2543,7 +2543,7 @@ export default function ManageInformationPage() {
             <div className="space-y-6">
               <div className="ui-card p-5 shadow-2xs space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-[var(--color-navy)] text-white flex items-center justify-center font-bold text-xs">
+                  <div className="w-9 h-9 rounded-full bg-[var(--color-navy)] text-white flex items-center justify-center font-bold text-[length:var(--font-label)]">
                     {formData.name ? formData.name.charAt(0) : 'R'}
                   </div>
                   <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
@@ -2623,14 +2623,14 @@ export default function ManageInformationPage() {
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-[var(--color-navy)] text-white flex items-center justify-center font-bold text-xs">
+                        <div className="w-8 h-8 rounded-full bg-[var(--color-navy)] text-white flex items-center justify-center font-bold text-[length:var(--font-label)]">
                           {formData.name ? formData.name.charAt(0) : 'R'}
                         </div>
                         <div>
-                          <span className="text-xs font-bold text-slate-900 dark:text-white block">
+                          <span className="text-[length:var(--font-card-body)] font-bold text-slate-900 dark:text-white block">
                             {formData.name || 'Resort Admin'}
                           </span>
-                          <span className="text-[10px] text-slate-400 font-medium">
+                          <span className="text-[length:var(--font-label)] text-slate-400 font-medium">
                             {post.createdat} &bull; Public Post
                           </span>
                         </div>
@@ -3050,23 +3050,23 @@ export default function ManageInformationPage() {
                     setTourHistoryExpanded(expanded);
                     if (expanded) void loadTourHistory();
                   }}
-                  className="text-xs font-bold text-brand-navy-600 hover:underline dark:text-brand-teal-200"
+                  className="text-[length:var(--font-button)] font-bold text-brand-navy-600 hover:underline dark:text-brand-teal-200"
                 >
                   {tourHistoryExpanded ? 'Hide tour timeline' : 'View tour timeline'}
                 </button>
                 {tourHistoryExpanded && (
                   tourHistoryLoading
-                    ? <p className="mt-3 text-xs text-slate-500">Loading timeline...</p>
+                    ? <p className="mt-3 text-[length:var(--font-feedback)] text-slate-500">Loading timeline...</p>
                     : (
                       <ol className="mt-3 space-y-3">
                         {tourHistory.map((item) => (
                           <li key={item.id} className="border-l-2 border-brand-teal-400 pl-3">
-                            <p className="text-xs font-semibold text-slate-800 dark:text-neutral-100">
+                            <p className="text-[length:var(--font-card-body)] font-semibold text-slate-800 dark:text-neutral-100">
                               {item.fromstatus ? `${item.fromstatus.replace('_', ' ')} → ` : ''}{item.tostatus.replace('_', ' ')}
                               {' · '}{item.changed_by_name || (item.changed_by_role === 'admin' ? 'Admin' : 'Owner')}
                             </p>
-                            <p className="text-[11px] text-slate-500 dark:text-neutral-400">{new Date(item.createdat).toLocaleString()}</p>
-                            {item.note && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-600 dark:text-neutral-300">{item.note}</p>}
+                            <p className="text-[length:var(--font-label)] text-slate-500 dark:text-neutral-400">{new Date(item.createdat).toLocaleString()}</p>
+                            {item.note && <p className="mt-1 whitespace-pre-wrap text-[length:var(--font-card-body)] text-slate-600 dark:text-neutral-300">{item.note}</p>}
                           </li>
                         ))}
                       </ol>
@@ -3286,7 +3286,7 @@ export default function ManageInformationPage() {
                     Daily Rate *
                   </label>
                   <div className="relative flex items-center">
-                    <span className="absolute left-3.5 text-sm font-semibold text-[var(--color-title)]">₱</span>
+                    <span className="absolute left-3.5 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">₱</span>
                     <input
                       type="number"
                       value={newCottage.price}
@@ -3572,7 +3572,7 @@ export default function ManageInformationPage() {
                   <div className="space-y-1">
                     <label className="ui-label">Rental Rate / Fee</label>
                     <div className="relative flex items-center">
-                      <span className="absolute left-3.5 text-sm font-semibold text-[var(--color-title)]">₱</span>
+                      <span className="absolute left-3.5 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">₱</span>
                       <input
                         type="text"
                         value={newFacility.price}
@@ -3590,7 +3590,7 @@ export default function ManageInformationPage() {
 
               {(newFacility.category === 'comfort_room' || newFacility.category === 'parking') && (
                 <section className="space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
-                  <h4 className="ui-card-title text-sm">
+                  <h4 className="ui-card-title">
                     {newFacility.category === 'parking' ? 'Vehicle Type and Rates' : 'Usage Type and Rates'}
                   </h4>
                   <div className="space-y-3">
@@ -3599,7 +3599,7 @@ export default function ManageInformationPage() {
                       const error = facilityRateErrors[option.key];
                       return (
                         <div key={option.key} className="space-y-2">
-                          <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                          <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-[length:var(--font-button)] font-semibold transition-colors ${
                             selected
                               ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/20'
                               : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
@@ -3632,7 +3632,7 @@ export default function ManageInformationPage() {
                                 {option.label} Rate / Fee
                               </label>
                               <div className="relative flex items-center">
-                                <span className="absolute left-3.5 text-sm font-semibold text-[var(--color-title)]">₱</span>
+                                <span className="absolute left-3.5 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">₱</span>
                                 <input
                                   id={`facility-rate-${option.key}`}
                                   type="text"
@@ -3693,7 +3693,7 @@ export default function ManageInformationPage() {
                           <div className="space-y-1">
                             <label htmlFor={`custom-rate-amount-${rate.localId}`} className="ui-label">Rate / Fee</label>
                             <div className="relative flex items-center">
-                              <span className="absolute left-3 text-sm font-semibold text-[var(--color-title)]">₱</span>
+                              <span className="absolute left-3 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">₱</span>
                               <input
                                 id={`custom-rate-amount-${rate.localId}`}
                                 type="text"
@@ -3743,7 +3743,7 @@ export default function ManageInformationPage() {
                       facilityHasChangesRef.current = true;
                       setCustomFacilityRates((current) => [...current, { localId: generateUUID(), label: '', amount: '' }]);
                     }}
-                    className="btn-secondary text-xs min-h-11"
+                    className="btn-secondary min-h-11"
                   >
                     + Add other rate
                   </button>
@@ -3848,7 +3848,7 @@ export default function ManageInformationPage() {
               <h3 className="ui-modal-title">
                 {editingRuleId ? 'Edit Resort Guideline / Policy' : 'Add Resort Guideline / Policy'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1">
+              <p className="text-[length:var(--font-feedback)] text-slate-500 dark:text-neutral-400 mt-1">
                 Configure guidelines, safety warnings, and rules for tourists visiting your resort.
               </p>
             </div>
@@ -3900,7 +3900,7 @@ export default function ManageInformationPage() {
                   <button
                     type="button"
                     onClick={() => setNewRule({ ...newRule, type: 'do' })}
-                    className={`min-h-11 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    className={`min-h-11 rounded-lg text-[length:var(--font-button)] font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       newRule.type === 'do'
                         ? 'border border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-xs'
                         : 'text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
@@ -3912,7 +3912,7 @@ export default function ManageInformationPage() {
                   <button
                     type="button"
                     onClick={() => setNewRule({ ...newRule, type: 'dont' })}
-                    className={`min-h-11 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    className={`min-h-11 rounded-lg text-[length:var(--font-button)] font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       newRule.type === 'dont'
                         ? 'bg-rose-700 text-white shadow-xs'
                         : 'text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]'

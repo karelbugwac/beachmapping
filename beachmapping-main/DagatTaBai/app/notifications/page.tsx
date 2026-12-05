@@ -268,7 +268,7 @@ export default function NotificationsPage() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="ui-card-title text-sm">
+                        <h2 className="ui-card-title">
                           {isTourAlert
                             ? notification.title || 'Tour Update'
                             : isLocationAlert
@@ -293,7 +293,7 @@ export default function NotificationsPage() {
                                     type="button"
                                     disabled={busyId === notification.id}
                                     onClick={() => void handleAction(notification, 'unread')}
-                                    className="block w-full px-3 py-2 text-left text-xs text-[var(--color-text)] hover:bg-[var(--color-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+                                    className="block w-full px-3 py-2 text-left text-[length:var(--font-button)] text-[var(--color-text)] hover:bg-[var(--color-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                                   >
                                     Mark as unread
                                   </button>
@@ -302,7 +302,7 @@ export default function NotificationsPage() {
                                     type="button"
                                     disabled={busyId === notification.id}
                                     onClick={() => void handleAction(notification, 'read')}
-                                    className="block w-full px-3 py-2 text-left text-xs text-[var(--color-text)] hover:bg-[var(--color-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+                                    className="block w-full px-3 py-2 text-left text-[length:var(--font-button)] text-[var(--color-text)] hover:bg-[var(--color-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                                   >
                                     Mark as read
                                   </button>
@@ -311,7 +311,7 @@ export default function NotificationsPage() {
                                   type="button"
                                   disabled={busyId === notification.id}
                                   onClick={() => void handleAction(notification, 'delete')}
-                                  className="block w-full px-3 py-2 text-left text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+                                  className="block w-full px-3 py-2 text-left text-[length:var(--font-button)] text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                                 >
                                   Delete
                                 </button>
@@ -344,7 +344,7 @@ export default function NotificationsPage() {
                           {notification.actionurl && (
                             <Link
                               href={notification.actionurl}
-                              className="btn-primary min-h-10 text-xs"
+                              className="btn-primary min-h-10"
                             >
                               View tour
                             </Link>
@@ -354,7 +354,7 @@ export default function NotificationsPage() {
                               type="button"
                               disabled={busyId === notification.id}
                               onClick={() => void handleAction(notification, 'read')}
-                              className="btn-secondary min-h-10 text-xs"
+                              className="btn-secondary min-h-10"
                             >
                               Mark as read
                             </button>
@@ -376,7 +376,7 @@ export default function NotificationsPage() {
                             type="button"
                             disabled={busyId === notification.id}
                             onClick={() => void handleAction(notification, 'confirmed')}
-                            className="btn-primary min-h-10 text-xs disabled:cursor-wait disabled:opacity-60"
+                            className="btn-primary min-h-10 disabled:cursor-wait disabled:opacity-60"
                           >
                             This was me
                           </button>
@@ -384,7 +384,7 @@ export default function NotificationsPage() {
                             type="button"
                             disabled={busyId === notification.id}
                             onClick={() => void handleAction(notification, 'unrecognized')}
-                            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-2 text-xs font-medium text-[var(--color-danger)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+                            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-2 text-[length:var(--font-button)] font-medium text-[var(--color-danger)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                           >
                             This wasn&apos;t me
                           </button>
@@ -393,7 +393,7 @@ export default function NotificationsPage() {
                               type="button"
                               disabled={signingOutAll}
                               onClick={() => void handleLogoutAllDevices()}
-                              className="btn-secondary min-h-10 text-xs disabled:cursor-wait disabled:opacity-60"
+                              className="btn-secondary min-h-10 disabled:cursor-wait disabled:opacity-60"
                             >
                               <LogOut className="h-3.5 w-3.5 inline-block mr-1" />
                               Log out from all devices

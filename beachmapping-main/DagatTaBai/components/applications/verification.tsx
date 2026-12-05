@@ -674,12 +674,12 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Camera className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-300" />
-          <h3 className="font-display text-xs sm:text-sm font-bold text-brand-navy-500 dark:text-brand-teal-300">
+          <h3 className="font-display text-[length:var(--font-h3)] font-bold text-brand-navy-500 dark:text-brand-teal-300">
             Live Verification <span className="text-red-500">*</span>
           </h3>
         </div>
         {verified && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[length:var(--font-label)] font-bold bg-emerald-600 text-white">
             <Check className="w-3.5 h-3.5" />
             Verified
           </span>
@@ -723,12 +723,12 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
               )}
             </div>
           )}
-          <p aria-live="polite" className="font-display min-h-6 text-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <p aria-live="polite" className="font-display min-h-6 text-center text-[length:var(--font-card-body)] font-semibold text-slate-700 dark:text-slate-200">
             {cameraActive && !cameraError && status === 'Starting camera...' ? <Loader2 className="inline h-4 w-4 animate-spin" /> : null}
             {cameraError || status}
           </p>
           {cameraError && (
-            <div className="font-display flex flex-col items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-center text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            <div className="font-display flex flex-col items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-center text-[length:var(--font-feedback)] text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
               <span className="inline-flex items-center gap-1.5">
                 <AlertCircle className="h-4 w-4" />
                 {cameraError === LIVE_VERIFICATION_MESSAGES.permissionDenied
@@ -744,11 +744,11 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
               )}
             </div>
           )}
-          {verified && <p className="font-display text-center text-xs font-semibold text-emerald-700 dark:text-emerald-300">Your live check is complete.</p>}
+          {verified && <p className="font-display text-center text-[length:var(--font-feedback)] font-semibold text-emerald-700 dark:text-emerald-300">Your live check is complete.</p>}
           <canvas ref={canvasRef} className="hidden" />
         </>
       )}
-      {attemptCount > 0 && <p className="font-display text-center text-[11px] text-slate-500">Attempts: {attemptCount}</p>}
+      {attemptCount > 0 && <p className="font-display text-center text-[length:var(--font-label)] text-slate-500">Attempts: {attemptCount}</p>}
     </section>
   );
 }

@@ -145,15 +145,7 @@ export default function AboutPage() {
 
         <div className="relative z-10 text-center px-7 space-y-3 max-w-3xl mx-auto">
           <ScrollReveal direction="up" duration={700}>
-            <nav aria-label="Breadcrumb" className="flex items-center justify-center gap-2 text-xs sm:text-sm tracking-widest uppercase text-white/75">
-              <Link href="/" className="hover:text-white transition-colors">
-                Home
-              </Link>
-              <span className="text-white/60 font-bold">/</span>
-              <span className="text-white font-semibold">About Us</span>
-            </nav>
-
-            <h1 className="mt-2 ui-page-title !text-white uppercase tracking-tight drop-shadow-md">
+            <h1 className="ui-page-title !text-white uppercase tracking-tight drop-shadow-md">
               About Us
             </h1>
             <div className="w-14 h-0.5 bg-white/70 mx-auto mt-3" />
@@ -168,7 +160,7 @@ export default function AboutPage() {
           <ScrollReveal direction="up" duration={700}>
             <div className="space-y-6">
               <div>
-                <span className="text-xs font-semibold tracking-[0.2em] text-[var(--color-text-secondary)] uppercase block mb-2">
+                <span className="text-[length:var(--font-label)] font-semibold tracking-[0.2em] text-[var(--color-text-secondary)] uppercase block mb-2">
                   About Dagat Ta Bai
                 </span>
                 <h2 className="ui-section-title uppercase tracking-tight">
@@ -177,7 +169,7 @@ export default function AboutPage() {
               </div>
 
               <div className="pl-4 border-l-4 border-[var(--color-border)] py-1">
-                <p className="text-sm sm:text-base font-semibold text-[var(--color-title)] leading-relaxed italic text-justify">
+                <p className="text-[length:var(--font-body)] font-semibold text-[var(--color-title)] leading-relaxed italic text-justify">
                   Dagat Ta Bai bridges travelers and resort owners with verified shoreline telemetry, accurate cottage rates, and interactive 360° virtual tours.
                 </p>
               </div>
@@ -191,7 +183,7 @@ export default function AboutPage() {
           <ScrollReveal direction="up" delay={200} duration={700}>
             <div className="space-y-6">
               <div>
-                <span className="text-xs font-semibold tracking-[0.2em] text-[var(--color-text-secondary)] uppercase block mb-2">
+                <span className="text-[length:var(--font-label)] font-semibold tracking-[0.2em] text-[var(--color-text-secondary)] uppercase block mb-2">
                   Why Dagat Ta Bai
                 </span>
                 <h2 className="ui-section-title uppercase tracking-tight">
@@ -206,25 +198,25 @@ export default function AboutPage() {
               {/* Two Statistical Counters */}
               <div className="grid grid-cols-2 gap-6 pt-2 pb-2">
                 <div className="border-l-2 border-[var(--color-border)] pl-4">
-                  <div className="text-3xl sm:text-4xl font-bold text-[var(--color-title)]">
+                  <div className="text-[length:var(--font-h1)] font-bold text-[var(--color-title)]">
                     4+
                   </div>
-                  <div className="text-xs font-semibold text-[var(--color-title)] uppercase tracking-wider mt-1">
+                  <div className="text-[length:var(--font-label)] font-semibold text-[var(--color-title)] uppercase tracking-wider mt-1">
                     Verified Resorts
                   </div>
-                  <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+                  <p className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)] mt-0.5">
                     Active shoreline destinations
                   </p>
                 </div>
 
                 <div className="border-l-2 border-[var(--color-border)] pl-4">
-                  <div className="text-3xl sm:text-4xl font-bold text-[var(--color-title)]">
+                  <div className="text-[length:var(--font-h1)] font-bold text-[var(--color-title)]">
                     100%
                   </div>
-                  <div className="text-xs font-semibold text-[var(--color-title)] uppercase tracking-wider mt-1">
+                  <div className="text-[length:var(--font-label)] font-semibold text-[var(--color-title)] uppercase tracking-wider mt-1">
                     On-Site Verified
                   </div>
-                  <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+                  <p className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)] mt-0.5">
                     True rates &amp; coordinates
                   </p>
                 </div>
@@ -233,7 +225,7 @@ export default function AboutPage() {
               {/* Telemetry Progress Meters */}
               <div className="space-y-4 pt-2">
                 <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs font-semibold text-[var(--color-title)]">
+                  <div className="flex justify-between text-[length:var(--font-label)] font-semibold text-[var(--color-title)]">
                     <span>GPS Road &amp; Shoreline Mapping Accuracy</span>
                     <span className="font-mono">98%</span>
                   </div>
@@ -243,7 +235,7 @@ export default function AboutPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs font-semibold text-[var(--color-title)]">
+                  <div className="flex justify-between text-[length:var(--font-label)] font-semibold text-[var(--color-title)]">
                     <span>Local Community Verification &amp; Trust</span>
                     <span className="font-mono">100%</span>
                   </div>
@@ -264,7 +256,7 @@ export default function AboutPage() {
           
           <ScrollReveal direction="up" duration={650}>
             <div className="text-center max-w-2xl mx-auto space-y-2">
-              <span className="text-xs font-semibold tracking-[0.2em] text-[var(--color-text-secondary)] uppercase block">
+              <span className="text-[length:var(--font-label)] font-semibold tracking-[0.2em] text-[var(--color-text-secondary)] uppercase block">
                 Our Core Principles
               </span>
               <h2 className="ui-section-title uppercase tracking-tight">
@@ -287,7 +279,7 @@ export default function AboutPage() {
                     <div className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
                       <HeartHandshake className="w-6 h-6" />
                     </div>
-                    <span className="font-mono text-xs font-semibold text-[var(--color-text-secondary)]">
+                    <span className="font-mono text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)]">
                       01
                     </span>
                   </div>
@@ -298,7 +290,7 @@ export default function AboutPage() {
                     We put credibility before popularity. Destinations deserve recognition based on what they genuinely offer, not just how viral they become.
                   </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-[var(--color-border)] text-xs font-semibold text-[var(--color-title)] uppercase tracking-wider flex items-center gap-1">
+                <div className="mt-6 pt-4 border-t border-[var(--color-border)] text-[length:var(--font-label)] font-semibold text-[var(--color-title)] uppercase tracking-wider flex items-center gap-1">
                   <span>Credibility First</span>
                   <span>&rarr;</span>
                 </div>
@@ -312,7 +304,7 @@ export default function AboutPage() {
                     <div className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
                       <Search className="w-6 h-6" />
                     </div>
-                    <span className="font-mono text-xs font-semibold text-[var(--color-text-secondary)]">
+                    <span className="font-mono text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)]">
                       02
                     </span>
                   </div>
@@ -323,7 +315,7 @@ export default function AboutPage() {
                     Travel decisions deserve more than scattered posts and random recommendations. We bring meaningful destination information together to help people make informed choices.
                   </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-[var(--color-border)] text-xs font-semibold text-[var(--color-title)] uppercase tracking-wider flex items-center gap-1">
+                <div className="mt-6 pt-4 border-t border-[var(--color-border)] text-[length:var(--font-label)] font-semibold text-[var(--color-title)] uppercase tracking-wider flex items-center gap-1">
                   <span>Unified Intelligence</span>
                   <span>&rarr;</span>
                 </div>
@@ -337,7 +329,7 @@ export default function AboutPage() {
                     <div className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
                       <HandHeart className="w-6 h-6" />
                     </div>
-                    <span className="font-mono text-xs font-semibold text-[var(--color-text-secondary)]">
+                    <span className="font-mono text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)]">
                       03
                     </span>
                   </div>
@@ -348,7 +340,7 @@ export default function AboutPage() {
                     We believe tourism should benefit everyone, creating opportunities for local establishments while making coastal destinations more accessible to visitors.
                   </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-[var(--color-border)] text-xs font-semibold text-[var(--color-title)] uppercase tracking-wider flex items-center gap-1">
+                <div className="mt-6 pt-4 border-t border-[var(--color-border)] text-[length:var(--font-label)] font-semibold text-[var(--color-title)] uppercase tracking-wider flex items-center gap-1">
                   <span>Community Impact</span>
                   <span>&rarr;</span>
                 </div>
@@ -366,7 +358,7 @@ export default function AboutPage() {
           
           <ScrollReveal direction="up" duration={650}>
             <div className="text-center max-w-2xl mx-auto space-y-2">
-              <span className="text-xs font-semibold tracking-[0.2em] text-[var(--color-text-secondary)] uppercase block">
+              <span className="text-[length:var(--font-label)] font-semibold tracking-[0.2em] text-[var(--color-text-secondary)] uppercase block">
                 The Minds Behind The Platform
               </span>
               <h2 className="ui-section-title uppercase tracking-tight">
@@ -400,7 +392,7 @@ export default function AboutPage() {
                     <User className="h-full w-full p-3 stroke-[1.6] text-[var(--color-text-secondary)] sm:p-5" />
                   )}
                 </div>
-                <span className="mt-2.5 block w-full truncate text-xs font-medium text-[var(--color-text-secondary)]">
+                <span className="mt-2.5 block w-full truncate text-[length:var(--font-label)] font-medium text-[var(--color-text-secondary)]">
                   {prevMember.name}
                 </span>
               </div>
@@ -429,7 +421,7 @@ export default function AboutPage() {
                     <User className="h-full w-full p-3 stroke-[1.6] text-[var(--color-text-secondary)] sm:p-5" />
                   )}
                 </div>
-                <span className="mt-2.5 block w-full truncate text-xs font-medium text-[var(--color-text-secondary)]">
+                <span className="mt-2.5 block w-full truncate text-[length:var(--font-label)] font-medium text-[var(--color-text-secondary)]">
                   {nextMember.name}
                 </span>
               </div>
@@ -440,7 +432,7 @@ export default function AboutPage() {
             <div className="text-center mt-3 sm:mt-5">
               <p
                 aria-live="polite"
-                className="text-sm sm:text-base font-bold text-[var(--color-title)] uppercase tracking-wider"
+                className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)] uppercase tracking-wider"
               >
                 {currentMember.name}
               </p>

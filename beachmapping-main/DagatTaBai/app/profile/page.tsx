@@ -660,7 +660,7 @@ export default function ProfilePage() {
             <h1 className="ui-section-title">
               {user.name}
             </h1>
-            <p className="break-all text-sm text-[var(--color-text-secondary)] mt-0.5">
+            <p className="break-all text-[length:var(--font-card-body)] text-[var(--color-text-secondary)] mt-0.5">
               {user.email}
             </p>
           </div>
@@ -728,7 +728,7 @@ export default function ProfilePage() {
                   </p>
                 </div>
 
-                <div aria-live="polite" className="text-xs font-medium shrink-0">
+                <div aria-live="polite" className="text-[length:var(--font-label)] font-medium shrink-0">
                   {profileSaveState === 'saving' && (
                     <span className="inline-flex items-center gap-1.5 text-[var(--color-title)] bg-[var(--color-surface)] border border-[var(--color-border)] px-3 py-1 rounded-full">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -829,11 +829,11 @@ export default function ProfilePage() {
                   <label className="ui-label block mb-1.5">
                     Email Address
                   </label>
-                  <div className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)]">
+                  <div className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2.5 text-[length:var(--font-card-body)] text-[var(--color-text-secondary)]">
                     <Mail className="h-4 w-4 shrink-0 text-[var(--field-placeholder)]" />
                     <span className="min-w-0 break-all">{email}</span>
                   </div>
-                  <p className="text-xs text-[var(--color-text-secondary)] mt-1 pl-1">
+                  <p className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] mt-1 pl-1">
                     Email is linked to your authentication provider.
                   </p>
                 </div>
@@ -843,10 +843,10 @@ export default function ProfilePage() {
                 <section className="border-t border-[var(--color-border)] pt-6" aria-label="Account status">
                   <h3 className="ui-card-title">Account Status</h3>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3 ui-surface px-4 py-3">
-                    <span className="text-sm font-medium text-[var(--color-text)]">
+                    <span className="text-[length:var(--font-card-body)] font-medium text-[var(--color-text)]">
                       {user.role === 'beach_owner' ? 'Beach Owner' : 'Beach Manager'}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                    <span className="inline-flex items-center gap-1.5 text-[length:var(--font-card-body)] font-medium text-emerald-700 dark:text-emerald-400">
                       <span className="h-2 w-2 rounded-full bg-emerald-500" />
                       Active &amp; Verified
                     </span>
@@ -883,7 +883,7 @@ export default function ProfilePage() {
                 </div>
                 <Link
                   href="/contact?subject=Account%20Deletion%20Request"
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-rose-700 hover:bg-rose-800 px-5 py-2.5 text-sm font-medium text-white shadow-2xs transition-colors sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-rose-700 hover:bg-rose-800 px-5 py-2.5 text-[length:var(--font-button)] font-medium text-white shadow-2xs transition-colors sm:w-auto"
                 >
                   Request Account Deletion
                 </Link>
@@ -919,8 +919,8 @@ export default function ProfilePage() {
                         <Sun className="h-5 w-5" />
                       </div>
                       <div className="text-left">
-                        <span className="block text-sm font-semibold text-[var(--color-title)]">Light Mode</span>
-                        <span className="block text-xs text-[var(--color-text-secondary)]">Crisp coastal daylight</span>
+                        <span className="block text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Light Mode</span>
+                        <span className="block text-[length:var(--font-label)] text-[var(--color-text-secondary)]">Crisp coastal daylight</span>
                       </div>
                     </div>
                     {theme === 'light' && (
@@ -945,8 +945,8 @@ export default function ProfilePage() {
                         <Moon className="h-5 w-5" />
                       </div>
                       <div className="text-left">
-                        <span className="block text-sm font-semibold text-[var(--color-title)]">Dark Mode</span>
-                        <span className="block text-xs text-[var(--color-text-secondary)]">Neutral charcoal night view</span>
+                        <span className="block text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Dark Mode</span>
+                        <span className="block text-[length:var(--font-label)] text-[var(--color-text-secondary)]">Neutral charcoal night view</span>
                       </div>
                     </div>
                     {theme === 'dark' && (
@@ -1000,11 +1000,11 @@ export default function ProfilePage() {
                     >
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-semibold text-[var(--color-title)]">
+                          <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">
                             {review.beachname || 'Beach Resort'}
                           </h4>
                           {review.review_type === 'platform' && (
-                            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
+                            <span className="px-2.5 py-0.5 rounded-full text-[length:var(--font-label)] font-medium bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
                               Platform Feedback
                             </span>
                           )}
@@ -1020,7 +1020,7 @@ export default function ProfilePage() {
                               }`}
                             />
                           ))}
-                          <time className="ml-2 text-xs text-[var(--color-text-secondary)]" dateTime={review.createdat}>
+                          <time className="ml-2 text-[length:var(--font-label)] text-[var(--color-text-secondary)]" dateTime={review.createdat}>
                             {new Date(review.createdat).toLocaleDateString()}
                           </time>
                         </div>
@@ -1062,8 +1062,8 @@ export default function ProfilePage() {
                       <FileText className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-semibold text-[var(--color-title)]">Terms of Use</h4>
-                      <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+                      <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Terms of Use</h4>
+                      <p className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] mt-0.5">
                         Read our terms and conditions
                       </p>
                     </div>
@@ -1080,8 +1080,8 @@ export default function ProfilePage() {
                       <Shield className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-semibold text-[var(--color-title)]">Privacy Policy</h4>
-                      <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+                      <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Privacy Policy</h4>
+                      <p className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] mt-0.5">
                         Learn how we protect your data
                       </p>
                     </div>
@@ -1108,8 +1108,8 @@ export default function ProfilePage() {
                       <Mail className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-semibold text-[var(--color-title)]">Email Support</h4>
-                      <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+                      <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Email Support</h4>
+                      <p className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] mt-0.5">
                         support@dagattabai.com
                       </p>
                     </div>
@@ -1288,7 +1288,7 @@ export default function ProfilePage() {
 
               {avatarDraft && (
                 <div className="space-y-3">
-                  <p className="text-center text-xs text-[var(--color-text-secondary)]">
+                  <p className="text-center text-[length:var(--font-label)] text-[var(--color-text-secondary)]">
                     Drag the photo to reposition it. Use the arrow keys when the preview is focused.
                   </p>
                   <label className="ui-label block">
@@ -1318,7 +1318,7 @@ export default function ProfilePage() {
                   onClick={handleRemoveAvatar}
                   disabled={avatarUploading}
                   aria-busy={avatarUploading}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 disabled:opacity-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-[length:var(--font-button)] font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 disabled:opacity-50 dark:hover:bg-rose-950/30 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                   Remove photo

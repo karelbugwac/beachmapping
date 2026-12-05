@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" class="sea-art" role="img" aria-labelledby="t404 d404">
+  <title id="t404">404 – Page not found</title>
+  <desc id="d404">A message in a bottle drifting on ocean waves under a large 404 whose middle zero is a life ring.</desc>
+  <style>
+    .sea-art{--sky:#E8F4FA;--orb:#FFC857;--sea-1:#9FD0EA;--sea-2:#4C9AC9;--sea-3:#1E6091;--foam:#FFFFFF;--ink:#0B2E4A;--accent:#FF6B5B;--glass:#7FC8A9;--paper:#FFF6E3;--cork:#C8915A}
+    @media (prefers-color-scheme:dark){.sea-art{--sky:#0B1B2B;--orb:#F4F1DE;--sea-1:#1F6E95;--sea-2:#145374;--sea-3:#0A2E4A;--foam:#BFE0F2;--ink:#E6F1F8;--accent:#FF8577;--glass:#5FB39A;--paper:#F3E6C8;--cork:#A8774A}}
+    :root[data-theme="light"] .sea-art,.light .sea-art{--sky:#E8F4FA;--orb:#FFC857;--sea-1:#9FD0EA;--sea-2:#4C9AC9;--sea-3:#1E6091;--foam:#FFFFFF;--ink:#0B2E4A;--accent:#FF6B5B;--glass:#7FC8A9;--paper:#FFF6E3;--cork:#C8915A}
+    :root[data-theme="dark"] .sea-art,.dark .sea-art{--sky:#0B1B2B;--orb:#F4F1DE;--sea-1:#1F6E95;--sea-2:#145374;--sea-3:#0A2E4A;--foam:#BFE0F2;--ink:#E6F1F8;--accent:#FF8577;--glass:#5FB39A;--paper:#F3E6C8;--cork:#A8774A}
+    .s404-bob{transform-box:fill-box;transform-origin:center;animation:s404-bob 4s ease-in-out infinite}
+    .s404-ring{transform-box:fill-box;transform-origin:center;animation:s404-spin 14s linear infinite}
+    .s404-drift{animation:s404-drift 7s ease-in-out infinite}
+    .s404-drift2{animation:s404-drift 5s ease-in-out infinite reverse}
+    @keyframes s404-bob{50%{transform:translateY(7px) rotate(-26deg)}}
+    @keyframes s404-spin{to{transform:rotate(360deg)}}
+    @keyframes s404-drift{50%{transform:translateX(-20px)}}
+    @media (prefers-reduced-motion:reduce){.sea-art *{animation:none!important}}
+  </style>
+  <defs><clipPath id="c404"><rect width="480" height="360" rx="24"/></clipPath></defs>
+  <g clip-path="url(#c404)">
+    <rect width="480" height="360" fill="var(--sky)"/>
+    <circle cx="410" cy="62" r="24" fill="var(--orb)"/>
+    <g fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" opacity=".55">
+      <path d="M58 60q8-8 16 0q8-8 16 0"/>
+      <path d="M92 84q6-6 12 0q6-6 12 0"/>
+    </g>
+
+    <!-- 404 -->
+    <g fill="none" stroke="var(--ink)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+      <path transform="translate(126 58)" d="M40 4L6 58H60M40 4V88"/>
+      <path transform="translate(298 58)" d="M40 4L6 58H60M40 4V88"/>
+    </g>
+    <g class="s404-ring">
+      <circle cx="240" cy="104" r="34" fill="none" stroke="var(--accent)" stroke-width="18"/>
+      <circle cx="240" cy="104" r="34" fill="none" stroke="var(--foam)" stroke-width="18" stroke-dasharray="17 36.4"/>
+    </g>
+
+    <!-- back wave -->
+    <path class="s404-drift" fill="var(--sea-1)" d="M-40 232q40-16 80 0t80 0t80 0t80 0t80 0t80 0t80 0V360H-40Z"/>
+
+    <!-- bottle -->
+    <g class="s404-bob" transform="translate(160 214) rotate(-20)">
+      <rect x="0" y="0" width="74" height="32" rx="14" fill="var(--glass)" opacity=".9"/>
+      <rect x="70" y="9" width="22" height="14" rx="4" fill="var(--glass)" opacity=".9"/>
+      <rect x="89" y="10" width="11" height="12" rx="3" fill="var(--cork)"/>
+      <rect x="14" y="9" width="42" height="14" rx="6" fill="var(--paper)"/>
+      <path d="M20 13h28M20 18h20" stroke="var(--cork)" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+      <path d="M10 7q10-4 24-4" fill="none" stroke="var(--foam)" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+    </g>
+
+    <path class="s404-drift2" fill="var(--sea-2)" d="M-40 266q40-18 80 0t80 0t80 0t80 0t80 0t80 0t80 0V360H-40Z"/>
+    <path class="s404-drift" fill="var(--sea-3)" d="M-40 304q40-16 80 0t80 0t80 0t80 0t80 0t80 0t80 0V360H-40Z"/>
+    <g fill="var(--foam)" opacity=".7">
+      <circle cx="70" cy="282" r="3"/><circle cx="84" cy="286" r="2"/>
+      <circle cx="330" cy="280" r="3"/><circle cx="420" cy="318" r="2.5"/>
+      <circle cx="210" cy="322" r="2"/>
+    </g>
+  </g>
+</svg>

@@ -13,7 +13,7 @@ export default function OwnerRequirementsPage() {
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
       <main className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6">
         <header className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Beach Owner Listings</p>
+          <p className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Beach Owner Listings</p>
           <h1 className="ui-section-title">Application requirements</h1>
           <p className="max-w-2xl ui-body text-[var(--color-text-secondary)]">Prepare these details and documents before applying. Your documents are uploaded to private storage and reviewed by the administrator.</p>
         </header>

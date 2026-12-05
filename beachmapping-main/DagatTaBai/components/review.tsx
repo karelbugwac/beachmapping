@@ -30,7 +30,7 @@ export function ReviewCard({ review, canDelete = false, onDelete }: ReviewCardPr
 
   const badgeText = review.review_type
     ? review.review_type.replace(/_/g, ' ')
-    : 'Verified Visitor';
+    : 'Visitor';
 
   return (
     <TestimonialCard

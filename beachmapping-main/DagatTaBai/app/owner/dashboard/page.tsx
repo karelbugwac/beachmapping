@@ -241,7 +241,7 @@ export default function OwnerDashboardPage() {
             </span>
           </div>
           <div className="mt-4 flex-1">
-            <p className="text-xl font-bold text-[var(--color-title)]">
+            <p className="text-[length:var(--font-h2)] font-bold text-[var(--color-title)]">
               {reviewCount > 0 ? `${rating.toFixed(1)} / 5` : 'No ratings yet'}
             </p>
           </div>
@@ -258,7 +258,7 @@ export default function OwnerDashboardPage() {
               <Eye aria-hidden="true" className="h-5 w-5" />
             </span>
           </div>
-          <p className="mt-4 flex-1 text-3xl font-bold tabular-nums text-[var(--color-title)]">
+          <p className="mt-4 flex-1 text-[length:var(--font-h2)] font-bold tabular-nums text-[var(--color-title)]">
             {totalVisits.toLocaleString('en-US')}
           </p>
           <p className="mt-4 text-[length:var(--font-card-body)] font-medium text-[var(--color-text-secondary)]">
@@ -276,7 +276,7 @@ export default function OwnerDashboardPage() {
               <Building aria-hidden="true" className="h-5 w-5" />
             </span>
           </div>
-          <p className="mt-4 flex-1 text-2xl font-bold tabular-nums text-[var(--color-title)]">
+          <p className="mt-4 flex-1 text-[length:var(--font-h2)] font-bold tabular-nums text-[var(--color-title)]">
             {cottageCount === null ? 'Not available' : `${cottageCount} listed`}
           </p>
           <p className="mt-4 flex items-center gap-1 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] group-hover:underline">

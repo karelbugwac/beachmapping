@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" class="sea-art" role="img" aria-labelledby="t500 d500">
+  <title id="t500">500 – Server error</title>
+  <desc id="d500">An underwater scene with a sunken server resting on the sea floor among seaweed, a blinking red light, and a large 500 whose zeros are rising bubbles.</desc>
+  <style>
+    .sea-art{--deep-top:#CDEBF5;--deep-bot:#6FB8D8;--sand:#F2D9A6;--sand-2:#E3C388;--weed:#2E9E7E;--weed-2:#5CC2A0;--ink:#0B2E4A;--bubble:#FFFFFF;--metal:#3D5A73;--metal-2:#5B7A94;--alert:#FF4D4D;--ok:#62D68F;--fish:#FF9F43}
+    @media (prefers-color-scheme:dark){.sea-art{--deep-top:#0C2A40;--deep-bot:#04121F;--sand:#3E3424;--sand-2:#2F271A;--weed:#1E6B57;--weed-2:#2C8C70;--ink:#E6F1F8;--bubble:#9FD3EE;--metal:#22384B;--metal-2:#34516A;--alert:#FF6B6B;--ok:#3FAF6E;--fish:#E8863A}}
+    :root[data-theme="light"] .sea-art,.light .sea-art{--deep-top:#CDEBF5;--deep-bot:#6FB8D8;--sand:#F2D9A6;--sand-2:#E3C388;--weed:#2E9E7E;--weed-2:#5CC2A0;--ink:#0B2E4A;--bubble:#FFFFFF;--metal:#3D5A73;--metal-2:#5B7A94;--alert:#FF4D4D;--ok:#62D68F;--fish:#FF9F43}
+    :root[data-theme="dark"] .sea-art,.dark .sea-art{--deep-top:#0C2A40;--deep-bot:#04121F;--sand:#3E3424;--sand-2:#2F271A;--weed:#1E6B57;--weed-2:#2C8C70;--ink:#E6F1F8;--bubble:#9FD3EE;--metal:#22384B;--metal-2:#34516A;--alert:#FF6B6B;--ok:#3FAF6E;--fish:#E8863A}
+    .s500-float{animation:s500-float 3.5s ease-in-out infinite}
+    .s500-float2{animation:s500-float 4.5s ease-in-out infinite .8s}
+    .s500-sway{transform-box:fill-box;transform-origin:bottom center;animation:s500-sway 3s ease-in-out infinite}
+    .s500-sway2{transform-box:fill-box;transform-origin:bottom center;animation:s500-sway 4s ease-in-out infinite reverse}
+    .s500-blink{animation:s500-blink 1.2s steps(2,start) infinite}
+    .s500-rise{animation:s500-rise 5s linear infinite}
+    .s500-rise2{animation:s500-rise 6s linear infinite 2s}
+    .s500-swim{animation:s500-swim 9s ease-in-out infinite}
+    @keyframes s500-float{50%{transform:translateY(-6px)}}
+    @keyframes s500-sway{50%{transform:rotate(6deg)}}
+    @keyframes s500-blink{to{opacity:.2}}
+    @keyframes s500-rise{from{transform:translateY(0);opacity:.9}to{transform:translateY(-110px);opacity:0}}
+    @keyframes s500-swim{50%{transform:translateX(-40px)}}
+    @media (prefers-reduced-motion:reduce){.sea-art *{animation:none!important}}
+  </style>
+  <defs>
+    <clipPath id="c500"><rect width="480" height="360" rx="24"/></clipPath>
+    <linearGradient id="g500" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--deep-top)"/>
+      <stop offset="1" style="stop-color:var(--deep-bot)"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#c500)">
+    <rect width="480" height="360" fill="url(#g500)"/>
+    <!-- light rays -->
+    <g fill="var(--bubble)" opacity=".08">
+      <path d="M60 0h40L40 360H0Z"/><path d="M200 0h30l-60 360h-30Z"/><path d="M360 0h36l-40 360h-36Z"/>
+    </g>
+
+    <!-- 5 -->
+    <path transform="translate(112 56)" fill="none" stroke="var(--ink)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"
+      d="M54 6H18L14 40Q30 32 44 38Q60 48 54 66Q46 88 12 84"/>
+    <!-- bubble zeros -->
+    <g class="s500-float">
+      <circle cx="236" cy="102" r="34" fill="var(--bubble)" fill-opacity=".12" stroke="var(--bubble)" stroke-width="14"/>
+      <path d="M218 88q6-10 18-12" fill="none" stroke="var(--bubble)" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+    </g>
+    <g class="s500-float2">
+      <circle cx="326" cy="102" r="34" fill="var(--bubble)" fill-opacity=".12" stroke="var(--bubble)" stroke-width="14"/>
+      <path d="M308 88q6-10 18-12" fill="none" stroke="var(--bubble)" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+    </g>
+
+    <!-- fish -->
+    <g class="s500-swim">
+      <g transform="translate(400 190)" fill="var(--fish)">
+        <ellipse cx="0" cy="0" rx="16" ry="9"/><path d="M14 0l12-8v16Z"/>
+        <circle cx="-8" cy="-2" r="2" fill="var(--deep-bot)"/>
+      </g>
+    </g>
+
+    <!-- sea floor -->
+    <path fill="var(--sand-2)" d="M0 300q60-18 120-6t120 4t120-8t120 2V360H0Z"/>
+    <path fill="var(--sand)" d="M0 318q80-14 160-2t160 0t160-6V360H0Z"/>
+
+    <!-- seaweed -->
+    <path class="s500-sway" fill="var(--weed)" d="M70 312q-14-30 0-56q12-26-2-52q22 24 10 52q-12 28 4 56Z"/>
+    <path class="s500-sway2" fill="var(--weed-2)" d="M92 314q-10-24 2-44q10-20 0-40q18 20 8 42q-10 22 2 42Z"/>
+    <path class="s500-sway2" fill="var(--weed)" d="M392 316q-12-26 0-50q12-24 0-48q20 22 10 48q-10 26 2 50Z"/>
+
+    <!-- sunken server -->
+    <g transform="translate(182 238) rotate(-8)">
+      <rect width="120" height="74" rx="10" fill="var(--metal)"/>
+      <rect x="10" y="10" width="100" height="14" rx="4" fill="var(--metal-2)"/>
+      <rect x="10" y="30" width="100" height="14" rx="4" fill="var(--metal-2)"/>
+      <rect x="10" y="50" width="100" height="14" rx="4" fill="var(--metal-2)"/>
+      <circle cx="98" cy="17" r="3.5" fill="var(--ok)" opacity=".4"/>
+      <circle class="s500-blink" cx="98" cy="37" r="3.5" fill="var(--alert)"/>
+      <circle cx="98" cy="57" r="3.5" fill="var(--ok)" opacity=".4"/>
+      <path d="M20 17h40M20 37h30M20 57h46" stroke="var(--metal)" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- bubbles leaking from server -->
+    <g fill="none" stroke="var(--bubble)" stroke-width="2.5">
+      <circle class="s500-rise" cx="270" cy="226" r="5"/>
+      <circle class="s500-rise2" cx="258" cy="232" r="3.5"/>
+      <circle class="s500-rise" cx="284" cy="236" r="3" style="animation-delay:1.2s"/>
+    </g>
+  </g>
+</svg>

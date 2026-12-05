@@ -58,7 +58,7 @@ export default function CommunityGuidelinesPage() {
 
       <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-20 space-y-6 ui-body">
         
-        <p className="text-[var(--color-text-secondary)] font-medium">
+        <p className="text-[var(--color-text-secondary)] font-medium text-justify">
           Dagat Ta Bai is built around a community of travelers and local beach and resort owners. These guidelines help keep our platform respectful, honest, and welcoming to everyone.
         </p>
 
@@ -70,7 +70,7 @@ export default function CommunityGuidelinesPage() {
             <h2 className="ui-card-title">
               {item.num}. {item.title}
             </h2>
-            <p className="text-[var(--color-text-secondary)]">
+            <p className="text-[var(--color-text-secondary)] text-justify">
               {item.desc}
             </p>
           </section>

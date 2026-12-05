@@ -31,10 +31,10 @@ export function OpeningStatusPill({ hours }: { hours: OpeningHours }) {
 
   return (
     <div aria-live="polite" aria-atomic="true" className="flex min-w-0 flex-col items-start gap-1 transition-colors duration-300 sm:items-end">
-      <span className={`text-[11px] font-bold transition-colors duration-300 ${statusClasses[status.state]}`}>
+      <span className={`text-[length:var(--font-label)] font-bold transition-colors duration-300 ${statusClasses[status.state]}`}>
         {status.label}
       </span>
-      {status.detail && <span className="text-[11px] text-slate-500 dark:text-neutral-400">{status.detail}</span>}
+      {status.detail && <span className="text-[length:var(--font-feedback)] text-slate-500 dark:text-neutral-400">{status.detail}</span>}
     </div>
   );
 }

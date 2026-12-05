@@ -106,12 +106,12 @@ export function VirtualTourModal({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-brand-navy-500/20 text-brand-navy-400 border border-brand-navy-500/30">
+                <span className="inline-flex items-center gap-1 text-[length:var(--font-label)] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-brand-navy-500/20 text-brand-navy-400 border border-brand-navy-500/30">
                   <Sparkles className="w-3 h-3" />
                   360° Virtual Tour
                 </span>
               </div>
-              <h2 className="text-sm sm:text-base font-bold text-white truncate mt-0.5">
+              <h2 className="text-[length:var(--font-h3)] font-bold text-white truncate mt-0.5">
                 {beachName}
               </h2>
             </div>
@@ -160,8 +160,8 @@ export function VirtualTourModal({
               {loading && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950 text-zinc-300 z-10 space-y-3">
                   <div className="w-12 h-12 rounded-full border-2 border-brand-navy-500/30 border-t-brand-teal-400 animate-spin" />
-                  <p className="text-sm font-medium">Loading 360° interactive tour...</p>
-                  <p className="text-xs text-zinc-500">Preparing panorama and viewport controls</p>
+                  <p className="text-[length:var(--font-card-body)] font-medium">Loading 360° interactive tour...</p>
+                  <p className="text-[length:var(--font-label)] text-zinc-500">Preparing panorama and viewport controls</p>
                 </div>
               )}
               <iframe
@@ -178,8 +178,8 @@ export function VirtualTourModal({
               <div className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto text-zinc-400">
                 <HelpCircle className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-white">No 360° Tour Available</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <h3 className="text-[length:var(--font-h3)] font-bold text-white">No 360° Tour Available</h3>
+              <p className="text-[length:var(--font-card-body)] text-zinc-400 leading-relaxed">
                 The resort owner has not yet configured a 360° virtual tour link or embed code for this beach.
               </p>
             </div>
@@ -187,14 +187,14 @@ export function VirtualTourModal({
         </div>
 
         {/* Bottom Helper Bar */}
-        <div className="px-4 sm:px-6 py-2.5 bg-zinc-900/90 border-t border-zinc-800/80 flex flex-wrap items-center justify-between text-xs text-zinc-400 gap-2 flex-shrink-0">
+        <div className="px-4 sm:px-6 py-2.5 bg-zinc-900/90 border-t border-zinc-800/80 flex flex-wrap items-center justify-between text-[length:var(--font-label)] text-zinc-400 gap-2 flex-shrink-0">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>Interactive 360° View</span>
             <span className="hidden sm:inline text-zinc-600">•</span>
             <span className="hidden sm:inline">Click & drag to look around or use arrow keys</span>
           </div>
-          <span className="text-[11px] text-zinc-500">
+          <span className="text-[length:var(--font-label)] text-zinc-500">
             Supports VR &amp; Gyroscope over HTTPS (use &ldquo;Open in Tab&rdquo; on mobile if VR is blocked)
           </span>
         </div>

@@ -368,7 +368,7 @@ export default function OwnerLoginPage() {
                       onChange={(e) => handleDigitChange(i, e.target.value)}
                       onKeyDown={(e) => handleDigitKeyDown(i, e)}
                       onPaste={handleDigitPaste}
-                      className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-base font-bold font-mono rounded-xl border transition-colors ${
+                      className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-[length:var(--font-input)] font-bold font-mono rounded-xl border transition-colors ${
                         digit
                           ? 'border-[var(--field-focus)] bg-[var(--field-bg)] text-[var(--color-title)]'
                           : 'border-[var(--field-border)] bg-[var(--field-bg)] text-[var(--field-text)]'

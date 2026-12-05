@@ -636,16 +636,16 @@ export default function WeatherPage() {
             <h1 className="ui-page-title !text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.65)]">
               Weather Forecast
             </h1>
-            <p className="mt-1 flex flex-col items-center justify-center gap-0.5 text-sm font-medium leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.65)] sm:flex-row sm:gap-1.5">
+            <p className="mt-1 flex flex-col items-center justify-center gap-0.5 text-[length:var(--font-card-body)] font-medium leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.65)] sm:flex-row sm:gap-1.5">
               <span>Barangay Binongkalan, Catmon, Cebu</span>
               <span className="hidden text-white/80 sm:inline">•</span>
-              <span className="font-mono text-xs text-white/90">
+              <span className="font-mono text-[length:var(--font-label)] text-white/90">
                 {BINONGKALAN_LATITUDE.toFixed(4)}° N, {BINONGKALAN_LONGITUDE.toFixed(4)}° E
               </span>
             </p>
           </div>
 
-          <div className="flex items-center justify-center text-sm font-medium text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.65)]">
+          <div className="flex items-center justify-center text-[length:var(--font-card-body)] font-medium text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.65)]">
             <span className="text-center">
               {formatDate(now)} · <time dateTime={now.toISOString()}>{formatTime(now)}</time>
             </span>
@@ -653,7 +653,7 @@ export default function WeatherPage() {
         </div>
 
         {dataError && (
-          <div role="status" className="ui-card flex items-center gap-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-[var(--color-border)] dark:bg-[var(--color-surface)] dark:text-amber-200">
+          <div role="status" className="ui-card flex items-center gap-2 border-amber-300 bg-amber-50 px-4 py-3 text-[length:var(--font-card-body)] text-amber-900 dark:border-[var(--color-border)] dark:bg-[var(--color-surface)] dark:text-amber-200">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{dataError}</span>
           </div>
@@ -684,10 +684,10 @@ export default function WeatherPage() {
               </div>
 
               <div className="space-y-0.5">
-                <div className="text-3xl sm:text-5xl font-bold tracking-tight text-white">
+                <div className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white">
                   {weather ? `${weather.temperature.toFixed(1)}°C` : '--'}
                 </div>
-                <div className="text-sm sm:text-base text-white/90 font-medium">
+                <div className="text-[length:var(--font-body)] text-white/90 font-medium">
                   {weather?.conditionLabel || 'Current conditions unavailable'}
                 </div>
               </div>
@@ -697,63 +697,63 @@ export default function WeatherPage() {
               
               {/* Feels like */}
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
-                <div className="flex items-center gap-1.5 text-white/80 text-xs">
+                <div className="flex items-center gap-1.5 text-white/80 text-[length:var(--font-label)]">
                   <Thermometer className="w-3.5 h-3.5" />
                   <span>Feels like</span>
                 </div>
-                <div className="text-base sm:text-lg font-bold text-white mt-1">
+                <div className="text-[length:var(--font-h3)] font-bold text-white mt-1">
                   {weather ? `${(weather.heatIndex?.heatIndexCelsius ?? weather.temperature).toFixed(1)}°C` : 'Unavailable'}
                 </div>
-                <div className="text-xs text-white/75">Heat index</div>
+                <div className="text-[length:var(--font-feedback)] text-white/75">Heat index</div>
               </div>
 
               {/* Wind Speed & Direction */}
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
-                <div className="flex items-center gap-1.5 text-white/80 text-xs">
+                <div className="flex items-center gap-1.5 text-white/80 text-[length:var(--font-label)]">
                   <Wind className="w-3.5 h-3.5" />
                   <span>Wind</span>
                 </div>
-                <div className="text-base sm:text-lg font-bold text-white mt-1">
+                <div className="text-[length:var(--font-h3)] font-bold text-white mt-1">
                   {weather ? `${weather.windSpeed.toFixed(0)} km/h ${getWindDirection(weather.windDirection)}` : 'Unavailable'}
                 </div>
-                <div className="text-xs text-white/75">Current conditions</div>
+                <div className="text-[length:var(--font-feedback)] text-white/75">Current conditions</div>
               </div>
 
               {/* Humidity */}
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
-                <div className="flex items-center gap-1.5 text-white/80 text-xs">
+                <div className="flex items-center gap-1.5 text-white/80 text-[length:var(--font-label)]">
                   <Droplets className="w-3.5 h-3.5" />
                   <span>Humidity</span>
                 </div>
-                <div className="text-base sm:text-lg font-bold text-white mt-1">
+                <div className="text-[length:var(--font-h3)] font-bold text-white mt-1">
                   {weather ? `${weather.relativeHumidity}%` : 'Unavailable'}
                 </div>
-                <div className="text-xs text-white/75">Relative humidity</div>
+                <div className="text-[length:var(--font-feedback)] text-white/75">Relative humidity</div>
               </div>
 
               {/* UV Index */}
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
-                <div className="text-xs text-white/80">UV Index</div>
-                <div className="text-base sm:text-lg font-bold text-white mt-1">
+                <div className="text-[length:var(--font-label)] text-white/80">UV Index</div>
+                <div className="text-[length:var(--font-h3)] font-bold text-white mt-1">
                   {weather?.uvIndex != null ? weather.uvIndex.toFixed(1) : 'Unavailable'}
                 </div>
-                <div className="text-xs text-white/75">
+                <div className="text-[length:var(--font-feedback)] text-white/75">
                   {weather?.uvIndex == null ? 'Current UV unavailable' : weather.uvIndex >= 6 ? 'High exposure' : 'Current UV'}
                 </div>
               </div>
 
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
-                <div className="text-xs text-white/85">Air quality estimate</div>
-                <div className={`mt-1 text-base font-bold sm:text-lg ${weather?.airQuality ? getAirQualityColor(weather.airQuality.usAqi) : 'text-white'}`}>
+                <div className="text-[length:var(--font-label)] text-white/85">Air quality estimate</div>
+                <div className={`mt-1 text-[length:var(--font-h3)] font-bold ${weather?.airQuality ? getAirQualityColor(weather.airQuality.usAqi) : 'text-white'}`}>
                   {weather?.airQuality ? `AQI ${weather.airQuality.usAqi}` : 'Unavailable'}
                 </div>
-                <div className="text-xs text-white/80">
+                <div className="text-[length:var(--font-feedback)] text-white/80">
                   {weather?.airQuality
                     ? `${getAirQualityLabel(weather.airQuality.usAqi)} · Binongkalan, Catmon model`
                     : 'Model data unavailable'}
                 </div>
                 {weather?.airQuality && (
-                  <div className="mt-1 text-xs text-white/75">
+                  <div className="mt-1 text-[length:var(--font-feedback)] text-white/75">
                     {getParticulateReadings(weather.airQuality)}
                   </div>
                 )}
@@ -779,17 +779,17 @@ export default function WeatherPage() {
                 return (
                   <div key={day.date} className="grid grid-cols-[3.5rem_2.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-3 sm:grid-cols-[4.5rem_3rem_minmax(0,1fr)_auto] sm:gap-3 sm:px-4">
                     <div className="shrink-0 text-center">
-                      <div className="text-xs font-semibold uppercase text-[var(--color-title)]">
+                      <div className="text-[length:var(--font-label)] font-semibold uppercase text-[var(--color-title)]">
                         {date.toLocaleDateString('en-US', { timeZone: 'Asia/Manila', weekday: 'short' }).toUpperCase()}
                       </div>
-                      <div className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                      <div className="mt-0.5 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                         {date.toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' })}
                       </div>
                     </div>
                     <WeatherIcon code={day.weatherCode} className="h-8 w-8 justify-self-center drop-shadow-sm sm:h-9 sm:w-9" />
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-[var(--color-title)]">{day.conditionLabel}</div>
-                      <div className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs text-[var(--color-text-secondary)]">
+                      <div className="truncate text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">{day.conditionLabel}</div>
+                      <div className="mt-0.5 flex flex-wrap gap-x-2.5 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                         <span className="inline-flex items-center gap-1">
                           <Droplets className="h-3.5 w-3.5" />
                           {day.precipitationProbability == null ? 'Rain --' : `Rain ${day.precipitationProbability}%`}
@@ -798,13 +798,13 @@ export default function WeatherPage() {
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <span className="text-lg font-bold text-[var(--color-title)]">{day.high.toFixed(0)}°</span>
-                      <span className="ml-1.5 text-xs text-[var(--color-text-secondary)]">{day.low.toFixed(0)}°</span>
+                      <span className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)]">{day.high.toFixed(0)}°</span>
+                      <span className="ml-1.5 text-[length:var(--font-label)] text-[var(--color-text-secondary)]">{day.low.toFixed(0)}°</span>
                     </div>
                   </div>
                 );
               }) : (
-                <p className="rounded-xl bg-[var(--color-bg)] p-4 text-sm text-[var(--color-text-secondary)]">
+                <p className="rounded-xl bg-[var(--color-bg)] p-4 text-[length:var(--font-card-body)] text-[var(--color-text-secondary)]">
                   The four-day forecast is unavailable from the weather service right now.
                 </p>
               )}
@@ -823,13 +823,13 @@ export default function WeatherPage() {
             <div className="mt-4 flex items-end justify-between">
               <div>
                 <Sunrise className="mb-1 h-5 w-5 text-[var(--color-title)]" />
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Sunrise</div>
-                <div className="text-base font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.sunrise ?? null)}</div>
+                <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Sunrise</div>
+                <div className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.sunrise ?? null)}</div>
               </div>
               <div className="text-right">
                 <Sunset className="mb-1 ml-auto h-5 w-5 text-[var(--color-title)]" />
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Sunset</div>
-                <div className="text-base font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.sunset ?? null)}</div>
+                <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Sunset</div>
+                <div className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.sunset ?? null)}</div>
               </div>
             </div>
             <div className="relative mt-4 h-2 rounded-full bg-[var(--color-border)]" aria-label={daylightProgress === null ? 'Daylight progress unavailable' : `${Math.round(daylightProgress * 100)} percent through daylight`}>
@@ -840,7 +840,7 @@ export default function WeatherPage() {
                 </>
               )}
             </div>
-            <p className="mt-2 text-center text-xs text-[var(--color-text-secondary)]">
+            <p className="mt-2 text-center text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
               {daylightProgress === null ? 'Daylight progress unavailable' : isNight ? 'Nighttime in Binongkalan' : 'Today’s daylight'}
             </p>
           </section>
@@ -849,15 +849,15 @@ export default function WeatherPage() {
             <MoonPhaseIcon phase={moonPhase} />
             <div className="min-w-0 flex-1">
               <div className="ui-card-title">{moonPhase.name}</div>
-              <div className="mb-3 text-xs text-[var(--color-text-secondary)]">{moonPhase.illumination}% illuminated</div>
+              <div className="mb-3 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">{moonPhase.illumination}% illuminated</div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Moonrise</div>
-                  <div className="text-sm font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.moonrise ?? null)}</div>
+                  <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Moonrise</div>
+                  <div className="text-[length:var(--font-card-body)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.moonrise ?? null)}</div>
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Moonset</div>
-                  <div className="text-sm font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.moonset ?? null)}</div>
+                  <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Moonset</div>
+                  <div className="text-[length:var(--font-card-body)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.moonset ?? null)}</div>
                 </div>
               </div>
             </div>
@@ -877,16 +877,16 @@ export default function WeatherPage() {
 
             <div className="space-y-2">
               {activityAssessments.length === 0 ? (
-                <p className="rounded-xl bg-[var(--color-bg)] p-4 text-sm leading-5 text-[var(--color-text-secondary)]">
+                <p className="rounded-xl bg-[var(--color-bg)] p-4 text-[length:var(--font-card-body)] leading-5 text-[var(--color-text-secondary)]">
                   Activity guidance is unavailable until current weather data loads.
                 </p>
               ) : activityAssessments.map((item) => (
                 <div key={item.activity} className="flex flex-col gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-3.5">
                   <div className="min-w-0 pr-2">
-                    <div className="text-sm font-semibold text-[var(--color-title)]">{item.activity}</div>
+                    <div className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">{item.activity}</div>
                     <div className="mt-0.5 break-words ui-card-body text-[var(--color-text-secondary)]">{item.note}</div>
                   </div>
-                  <span className={`w-fit shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${item.statusStyle}`}>
+                  <span className={`w-fit shrink-0 rounded-full px-3 py-1 text-[length:var(--font-label)] font-semibold ${item.statusStyle}`}>
                     {item.status}
                   </span>
                 </div>
@@ -918,7 +918,7 @@ export default function WeatherPage() {
                 </div>
               ))}
               {!weather && (
-                <p className="rounded-xl bg-[var(--color-bg)] p-4 text-sm text-[var(--color-text-secondary)]">
+                <p className="rounded-xl bg-[var(--color-bg)] p-4 text-[length:var(--font-card-body)] text-[var(--color-text-secondary)]">
                   Coastal reminders are unavailable until live weather data loads.
                 </p>
               )}

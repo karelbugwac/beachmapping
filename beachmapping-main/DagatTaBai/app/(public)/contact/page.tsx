@@ -112,7 +112,7 @@ export default function ContactPage() {
       {errorMessage && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center gap-2 px-6 py-3 bg-rose-700 text-white rounded-full shadow-xl max-w-[90vw] pointer-events-none">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
-          <span className="text-xs sm:text-sm font-semibold text-center">
+          <span className="text-[length:var(--font-feedback)] font-semibold text-center">
             {errorMessage}
           </span>
         </div>
@@ -124,7 +124,7 @@ export default function ContactPage() {
           <h1 className="ui-section-title">
             Contact &amp; Support
           </h1>
-          <p className="ui-body text-[var(--color-text-secondary)] max-w-xl mx-auto mt-2">
+          <p className="ui-body text-[var(--color-text-secondary)] max-w-xl mx-auto mt-2 text-justify">
             Have questions, suggestions, or need to report inaccurate beach info? Reach out below, or browse our{' '}
             <Link
               href="/faq"

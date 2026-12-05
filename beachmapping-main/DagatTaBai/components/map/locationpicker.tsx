@@ -492,10 +492,10 @@ export function LocationPickerModal({
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">
+            <h2 className="text-[length:var(--font-h2)] font-bold text-gray-900 dark:text-white">
               {requireApprovalNotice ? 'Request Coordinates & Map Location Update' : 'Set Beach Map Pin & Coordinates'}
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            <p className="text-[length:var(--font-feedback)] text-gray-500 dark:text-gray-400 mt-0.5">
               {requireApprovalNotice
                 ? 'Position your beach pin on the map. Coordinates will be sent to the Admin for approval.'
                 : 'Position your beach pin on the interactive map so visitors can find your beach.'}
@@ -515,12 +515,12 @@ export function LocationPickerModal({
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {/* Interactive Leaflet Map Box */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs gap-2">
+            <div className="flex items-center justify-between text-[length:var(--font-label)] gap-2">
               <span className="font-semibold text-gray-700 dark:text-gray-300">
                 Map Pin
               </span>
               <div className="flex items-center gap-2">
-                <span className="hidden sm:inline text-[11px] text-gray-500 dark:text-gray-400">
+                <span className="hidden sm:inline text-[length:var(--font-feedback)] text-gray-500 dark:text-gray-400">
                   Click map or drag the marker to your shoreline
                 </span>
                 <button

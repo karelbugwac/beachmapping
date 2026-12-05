@@ -390,7 +390,7 @@ export default function MapPageClient() {
               }}
               placeholder="Search beaches or resorts..."
               aria-label="Search beaches or resorts"
-              className="w-full bg-transparent text-base text-[var(--field-text)] placeholder:text-[var(--field-placeholder)] focus-visible:outline-none"
+              className="w-full bg-transparent text-[length:var(--font-input)] text-[var(--field-text)] placeholder:text-[var(--field-placeholder)] focus-visible:outline-none"
             />
             {searchQuery && (
               <button
@@ -420,14 +420,14 @@ export default function MapPageClient() {
         </div>
         {(searchQuery.trim() || locationFilter !== 'all') && (
           <div className="max-w-2xl mx-auto mt-2 max-h-[45vh] overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-xl pointer-events-auto">
-            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-[var(--color-surface)] px-2 py-1.5 text-xs text-[var(--color-text-secondary)] border-b border-[var(--color-border)]">
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-[var(--color-surface)] px-2 py-1.5 text-[length:var(--font-label)] text-[var(--color-text-secondary)] border-b border-[var(--color-border)]">
               <span>{filteredBeaches.length} matching beach listings</span>
               <label className="flex items-center gap-2">
                 <span className="ui-label">Map filter</span>
                 <select
                   value={locationFilter}
                   onChange={(event) => setLocationFilter(event.target.value as typeof locationFilter)}
-                  className="ui-field !w-auto !min-h-10 !py-1 !px-2.5 text-base"
+                  className="ui-field !w-auto !min-h-10 !py-1 !px-2.5 text-[length:var(--font-input)]"
                 >
                   <option value="all">All listings</option>
                   <option value="mapped">With map location</option>
@@ -448,21 +448,21 @@ export default function MapPageClient() {
                     className="flex w-full min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-[var(--color-title)]">
+                      <span className="block truncate text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                         {beach.name}
                       </span>
-                      <span className="block truncate text-xs text-[var(--color-text-secondary)]">
+                      <span className="block truncate text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                         {beach.location || 'Address not provided'}
                       </span>
                     </span>
-                    <span className={`shrink-0 text-xs font-medium ${hasCoordinates ? 'text-emerald-700 dark:text-emerald-400' : 'text-[var(--color-text-secondary)]'}`}>
+                    <span className={`shrink-0 text-[length:var(--font-label)] font-medium ${hasCoordinates ? 'text-emerald-700 dark:text-emerald-400' : 'text-[var(--color-text-secondary)]'}`}>
                       {hasCoordinates ? 'Mapped' : 'Map location missing'}
                     </span>
                   </button>
                 );
               })
             ) : (
-              <p className="px-3 py-4 text-center text-sm text-[var(--color-text-secondary)]">
+              <p className="px-3 py-4 text-center text-[length:var(--font-card-body)] text-[var(--color-text-secondary)]">
                 No listings match this search and filter.
               </p>
             )}
@@ -472,7 +472,7 @@ export default function MapPageClient() {
 
       {/* Geolocation Notice if Error */}
       {beachLoadError && (
-        <div className="absolute top-20 left-1/2 z-30 flex w-[90%] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-xl bg-rose-700 px-4 py-3 text-xs font-medium text-white shadow-lg pointer-events-auto">
+        <div className="absolute top-20 left-1/2 z-30 flex w-[90%] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-xl bg-rose-700 px-4 py-3 text-[length:var(--font-feedback)] font-medium text-white shadow-lg pointer-events-auto">
           <span>Beach listings could not be loaded: {beachLoadError}</span>
           <button
             type="button"
@@ -484,7 +484,7 @@ export default function MapPageClient() {
         </div>
       )}
       {locationError && (
-        <div className="absolute top-18 sm:top-20 left-1/2 -translate-x-1/2 z-30 max-w-md w-[90%] bg-rose-700 text-white text-xs font-medium px-5 py-2.5 rounded-full shadow-lg flex items-center justify-between gap-3 pointer-events-auto">
+        <div className="absolute top-18 sm:top-20 left-1/2 -translate-x-1/2 z-30 max-w-md w-[90%] bg-rose-700 text-white text-[length:var(--font-feedback)] font-medium px-5 py-2.5 rounded-full shadow-lg flex items-center justify-between gap-3 pointer-events-auto">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{locationError}</span>
@@ -512,12 +512,12 @@ export default function MapPageClient() {
                 )}
               </div>
               <div className="space-y-0.5">
-                <div className="text-sm font-semibold flex items-center gap-2 text-[var(--color-title)]">
+                <div className="text-[length:var(--font-card-body)] font-semibold flex items-center gap-2 text-[var(--color-title)]">
                   <span>Your Location</span>
                   <ArrowRight className="w-3.5 h-3.5 text-[var(--color-text-secondary)]" />
                   <span>{selectedBeach.name}</span>
                 </div>
-                <div className="text-xs text-[var(--color-text-secondary)] flex items-center gap-2 pt-0.5">
+                <div className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] flex items-center gap-2 pt-0.5">
                   <span>Distance: <strong className="text-[var(--color-title)]">{routeData.distanceKm} km</strong></span>
                   <span>&bull;</span>
                   <span>Est. Time: <strong className="text-[var(--color-title)]">{routeData.durationFormatted}</strong></span>
@@ -575,7 +575,7 @@ export default function MapPageClient() {
               <h3 className="ui-card-title truncate">
                 {selectedBeach.name}
               </h3>
-              <p className="text-xs text-[var(--color-text-secondary)] flex items-center gap-1 mt-0.5 truncate">
+              <p className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] flex items-center gap-1 mt-0.5 truncate">
                 <Navigation className="w-3 h-3 text-[var(--color-title)] flex-shrink-0" />
                 <span>{selectedBeach.location || 'Binongkalan, Catmon, Cebu'}</span>
               </p>
@@ -618,8 +618,8 @@ export default function MapPageClient() {
               ) : (
                 <div className="relative w-full h-full flex flex-col items-center justify-center bg-[#144679] text-white p-4 text-center">
                   <Navigation className="w-8 h-8 text-[#62a7b7] mb-1" />
-                  <span className="text-sm font-semibold text-white">{selectedBeach.name}</span>
-                  <span className="text-xs text-white/80">
+                  <span className="text-[length:var(--font-card-body)] font-semibold text-white">{selectedBeach.name}</span>
+                  <span className="text-[length:var(--font-label)] text-white/80">
                     {selectedBeach.location || 'Location not provided'}
                   </span>
                 </div>
@@ -627,7 +627,7 @@ export default function MapPageClient() {
 
               {/* Floating Rating Pill Top-Right */}
               {selectedBeach.averagerating > 0 && (
-                <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 border border-white/15 shadow-sm z-10 pointer-events-none">
+                <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white px-2.5 py-1 rounded-full text-[length:var(--font-label)] font-semibold flex items-center gap-1 border border-white/15 shadow-sm z-10 pointer-events-none">
                   <Star className="w-3.5 h-3.5 fill-[var(--color-gold)] text-[var(--color-gold)]" />
                   <span>{selectedBeach.averagerating.toFixed(1)}</span>
                 </div>
@@ -637,7 +637,7 @@ export default function MapPageClient() {
             {/* 1. About Description */}
             {selectedBeach.description && (
               <div className="pt-1">
-                <span className="block text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
+                <span className="block text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
                   About
                 </span>
                 <p className={`ui-card-body ${showFullAbout ? '' : 'line-clamp-3'}`}>
@@ -647,7 +647,7 @@ export default function MapPageClient() {
                   <button
                     type="button"
                     onClick={() => setShowFullAbout(!showFullAbout)}
-                    className="mt-1 text-xs font-semibold text-[var(--color-title)] hover:underline cursor-pointer"
+                    className="mt-1 text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline cursor-pointer"
                   >
                     {showFullAbout ? 'See less' : 'See more'}
                   </button>
@@ -658,7 +658,7 @@ export default function MapPageClient() {
             {/* 2. Official Contact Information */}
             {(selectedBeach.contactphone || selectedBeach.contactemail) && (
               <div className="space-y-1.5 pt-0.5 ui-card-body">
-                <span className="block text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
+                <span className="block text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
                   Contact Information
                 </span>
                 {selectedBeach.contactphone && (
@@ -701,7 +701,7 @@ export default function MapPageClient() {
 
             {/* 5. Travel Mode Selector */}
             <div className="space-y-1.5 pt-1">
-              <span className="block text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+              <span className="block text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Travel Mode
               </span>
               <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Travel mode">
@@ -713,7 +713,7 @@ export default function MapPageClient() {
                       type="button"
                       onClick={() => setTravelMode(mode.id)}
                       aria-pressed={isActive}
-                      className={`rounded-full border min-h-11 py-2 px-1 text-xs font-medium flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                      className={`rounded-full border min-h-11 py-2 px-1 text-[length:var(--font-button)] font-medium flex items-center justify-center gap-1 transition-all cursor-pointer ${
                         isActive
                           ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/20 font-semibold'
                           : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
@@ -728,7 +728,7 @@ export default function MapPageClient() {
             </div>
 
             {!selectedBeachCoordinates && (
-              <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs text-[var(--color-text)]">
+              <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-[length:var(--font-feedback)] text-[var(--color-text)]">
                 No verified map coordinates are available for this listing, so it is not shown as a marker.
                 <Link href="/owner/beach" className="ml-1 font-semibold text-[var(--color-title)] underline">
                   Owners can update its map location.

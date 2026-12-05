@@ -396,14 +396,14 @@ export default function HomePage() {
         <div className="absolute inset-0 flex flex-col justify-center items-center text-center px-7 sm:px-10 lg:px-20">
           <ScrollReveal direction="up" duration={900}>
             <h1
-              className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-semibold uppercase leading-[1.1] tracking-normal max-w-4xl mx-auto text-white drop-shadow-md select-none"
+              className="text-[2.75rem] sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-semibold uppercase leading-[1.1] tracking-normal max-w-4xl mx-auto text-white drop-shadow-md select-none"
               style={{ fontFamily: 'var(--font-sig-caveat), cursive' }}
             >
               BINONGKALAN
             </h1>
           </ScrollReveal>
           <ScrollReveal direction="up" duration={800} delay={100}>
-            <p className="font-heading text-base sm:text-xl md:text-2xl text-white/90 drop-shadow-md select-none font-medium">
+            <p className="font-heading text-[length:var(--font-h3)] md:text-2xl text-white/90 drop-shadow-md select-none font-medium">
               CATMON, CEBU
             </p>
           </ScrollReveal>
@@ -413,7 +413,7 @@ export default function HomePage() {
               <div>
                 <Link
                   href={isAuthenticated ? '/map' : '/register?redirect=/map'}
-                  className="btn-primary rounded-full !px-5 !py-2 sm:!px-6 sm:!py-2.5 text-xs sm:text-sm uppercase tracking-[0.08em] font-semibold group"
+                  className="btn-primary rounded-full !px-5 !py-2 sm:!px-6 sm:!py-2.5 text-[length:var(--font-button)] uppercase tracking-[0.08em] font-semibold group"
                 >
                   <span>Start Exploring</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -421,7 +421,7 @@ export default function HomePage() {
               </div>
 
               {/* Beach Owner Application Anchor Link */}
-              <p className="text-xs sm:text-sm text-white/95 flex items-center justify-center gap-1.5 flex-wrap drop-shadow-md">
+              <p className="text-[length:var(--font-card-body)] text-white/95 flex items-center justify-center gap-1.5 flex-wrap drop-shadow-md">
                 <span>Are you a beach or resort owner who wants to get featured?</span>
                 <a
                   href="#apply-section"
@@ -451,7 +451,7 @@ export default function HomePage() {
       {/* Beach picker section */}
       <section id="choose-beach" className="w-full bg-[var(--color-surface)] pt-8 sm:pt-10 lg:pt-12 pb-4 sm:pb-6 px-7 sm:px-10 lg:px-20 text-center scroll-mt-6">
         <ScrollReveal direction="up" duration={700}>
-          <span className="text-xs font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block mb-2">
+          <span className="text-[length:var(--font-label)] font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block mb-2">
             Explore Coastlines
           </span>
           <h2 className="text-[length:var(--font-h2)] font-semibold leading-[1.3] uppercase tracking-tight text-[var(--color-title)]">
@@ -513,7 +513,7 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => toggleAbout(beach.id)}
-                            className="ml-2 text-[var(--color-title)] font-semibold underline text-xs cursor-pointer hover:opacity-80 transition-opacity inline-block"
+                            className="ml-2 text-[var(--color-title)] font-semibold underline text-[length:var(--font-button)] cursor-pointer hover:opacity-80 transition-opacity inline-block"
                           >
                             {isExpanded ? 'See less' : 'See more'}
                           </button>
@@ -540,7 +540,7 @@ export default function HomePage() {
                           setSelectedTour(beach);
                           setLoadVirtualTour(true);
                         }}
-                        className="btn-secondary gap-2 uppercase tracking-wider text-xs"
+                        className="btn-secondary gap-2 uppercase tracking-wider"
                       >
                         Explore 360°
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -583,7 +583,7 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() => toggleAbout(beach.id)}
-                            className="ml-2 text-[var(--color-title)] font-semibold underline text-xs cursor-pointer hover:opacity-80 transition-opacity inline-block"
+                            className="ml-2 text-[var(--color-title)] font-semibold underline text-[length:var(--font-button)] cursor-pointer hover:opacity-80 transition-opacity inline-block"
                           >
                             {isExpanded ? 'See less' : 'See more'}
                           </button>
@@ -609,7 +609,7 @@ export default function HomePage() {
                           setSelectedTour(beach);
                           setLoadVirtualTour(true);
                         }}
-                        className="btn-secondary gap-2 uppercase tracking-wider text-xs"
+                        className="btn-secondary gap-2 uppercase tracking-wider"
                       >
                         Explore 360°
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -628,7 +628,7 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto space-y-16 sm:space-y-24">
           <ScrollReveal direction="up" duration={700}>
             <div className="text-center max-w-2xl mx-auto space-y-3">
-              <span className="text-xs font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block">
+              <span className="text-[length:var(--font-label)] font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block">
                 Next-Gen Guide
               </span>
               <h2 className="text-[length:var(--font-h2)] font-semibold leading-[1.3] uppercase tracking-tight text-[var(--color-title)]">
@@ -652,7 +652,7 @@ export default function HomePage() {
                 {previewSelectedBeach && (
                   <div className="absolute bottom-3 left-3 right-3 z-[400] flex items-center justify-between gap-2 rounded-xl bg-[var(--color-surface)]/95 backdrop-blur-md px-4 py-2.5 border border-[var(--color-border)] shadow-md">
                     <div className="min-w-0">
-                      <p className="ui-card-title text-sm truncate">
+                      <p className="ui-card-title truncate">
                         {previewSelectedBeach.name}
                       </p>
                       <p className="ui-feedback text-[var(--color-text-secondary)]">
@@ -673,7 +673,7 @@ export default function HomePage() {
             </ScrollReveal>
 
             <ScrollReveal direction="right" duration={700} className="lg:col-span-6 space-y-4">
-              <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
+              <span className="inline-block text-[length:var(--font-label)] font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
                 01 &bull; Shoreline Navigation
               </span>
               <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] leading-tight">
@@ -697,7 +697,7 @@ export default function HomePage() {
           {/* Row 2: Weather & Tide Interactive Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <ScrollReveal direction="left" duration={700} className="lg:col-span-6 order-2 lg:order-1 space-y-4">
-              <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
+              <span className="inline-block text-[length:var(--font-label)] font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
                 02 &bull; Live Marine Data
               </span>
               <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] leading-tight">
@@ -734,20 +734,20 @@ export default function HomePage() {
                     />
                     <div>
                       <div className="flex items-baseline gap-2">
-                        <span className="text-2xl sm:text-3xl font-bold text-white leading-none">
+                        <span className="text-[length:var(--font-h1)] font-bold text-white leading-none">
                           {liveWeather ? `${Math.round(liveWeather.temperature)}°C` : '--'}
                         </span>
-                        <span className="text-xs font-medium text-white/90">
+                        <span className="text-[length:var(--font-label)] font-medium text-white/90">
                           {liveWeather?.conditionLabel || 'Loading...'}
                         </span>
                       </div>
-                      <p className="text-xs text-white/80 mt-1">
+                      <p className="text-[length:var(--font-feedback)] text-white/80 mt-1">
                         Barangay Binongkalan, Catmon, Cebu
                       </p>
                     </div>
                   </div>
 
-                  <div className="hidden sm:grid grid-cols-3 gap-3 text-center text-xs bg-white/10 rounded-xl px-3 py-2">
+                  <div className="hidden sm:grid grid-cols-3 gap-3 text-center text-[length:var(--font-label)] bg-white/10 rounded-xl px-3 py-2">
                     <div>
                       <span className="text-white/75 block text-[11px]">Wind</span>
                       <span className="font-semibold">
@@ -788,7 +788,7 @@ export default function HomePage() {
                 <div className="relative bg-[#144679] px-5 pt-4 pb-6 text-white">
                   <div className="flex items-center gap-2.5">
                     <Image src="/images/bai.png" alt="Bai" width={34} height={34} className="w-8 h-8 object-contain" />
-                    <span className="text-sm font-bold">Bai</span>
+                    <span className="text-[length:var(--font-h3)] font-bold">Bai</span>
                     <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   </div>
                   <svg viewBox="0 0 400 20" preserveAspectRatio="none" className="absolute bottom-0 left-0 right-0 h-3 w-full" aria-hidden="true">
@@ -803,7 +803,7 @@ export default function HomePage() {
                         key={conv.chip}
                         type="button"
                         onClick={() => setActiveAiPrompt(idx)}
-                        className={`min-h-10 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                        className={`min-h-10 px-3 py-1.5 rounded-full text-[length:var(--font-button)] font-medium border transition-all cursor-pointer ${
                           activeAiPrompt === idx
                             ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] font-semibold'
                             : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
@@ -814,7 +814,7 @@ export default function HomePage() {
                     ))}
                   </div>
 
-                  <div className="space-y-2.5 text-sm">
+                  <div className="space-y-2.5 text-[length:var(--font-card-body)]">
                     <div className="flex justify-end">
                       <div className="max-w-[82%] rounded-2xl rounded-br-sm bg-[#144679] text-white px-3.5 py-2.5 leading-relaxed">
                         {PREVIEW_AI_CONVERSATIONS[activeAiPrompt].q}
@@ -832,7 +832,7 @@ export default function HomePage() {
             </ScrollReveal>
 
             <ScrollReveal direction="right" duration={700} className="lg:col-span-6 space-y-4">
-              <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
+              <span className="inline-block text-[length:var(--font-label)] font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
                 03 &bull; 24/7 Local Guide
               </span>
               <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] leading-tight">
@@ -867,7 +867,7 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto">
           <ScrollReveal direction="up" duration={700}>
             <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
-              <span className="text-xs font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block mb-2">
+              <span className="text-[length:var(--font-label)] font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block mb-2">
                 Visitor Experiences
               </span>
               <h2 className="text-[length:var(--font-h2)] font-semibold leading-[1.3] uppercase tracking-tight text-[var(--color-title)]">
@@ -889,7 +889,7 @@ export default function HomePage() {
                       authorName={maskUserName(item.user_name)}
                       badgeLabel={
                         !item.user_role || item.user_role === 'user'
-                          ? 'Verified Visitor'
+                          ? 'Visitor'
                           : formatRole(item.user_role)
                       }
                       rating={item.rating}
@@ -918,7 +918,7 @@ export default function HomePage() {
                 </p>
                 <Link
                   href={isAuthenticated ? '/feedback' : '/register?redirect=/feedback'}
-                  className="mt-3 inline-flex text-xs font-semibold text-[var(--color-title)] hover:underline uppercase tracking-wider"
+                  className="mt-3 inline-flex text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline uppercase tracking-wider"
                 >
                   Leave a feedback &rarr;
                 </Link>
@@ -946,7 +946,7 @@ export default function HomePage() {
 
         <div className="max-w-3xl mx-auto relative z-10 text-center space-y-6">
           <ScrollReveal direction="up" duration={700}>
-            <span className="text-xs font-semibold tracking-[0.22em] text-white/85 uppercase block">
+            <span className="text-[length:var(--font-label)] font-semibold tracking-[0.22em] text-white/85 uppercase block">
               Partner with Dagat Ta Bai
             </span>
             <h2 className="mt-3 text-[length:var(--font-h2)] font-bold uppercase tracking-tight leading-[1.2] text-white">
@@ -986,7 +986,7 @@ export default function HomePage() {
               <div className="flex items-center gap-2">
                 <Link
                   href={isAuthenticated ? `/beaches/${selectedTour.slug}` : `/register?redirect=/beaches/${selectedTour.slug}`}
-                  className="hidden sm:inline-flex btn-secondary min-h-9 text-xs gap-1.5"
+                  className="hidden sm:inline-flex btn-secondary min-h-9 gap-1.5"
                 >
                   <span>View Beach Profile</span>
                   <ExternalLink className="w-3.5 h-3.5" />

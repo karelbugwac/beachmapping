@@ -433,7 +433,7 @@ function UserLoginForm() {
               </label>
               <Link
                 href="/forgot-password"
-                className="text-[0.8125rem] font-medium text-[var(--color-title)] hover:underline transition-colors"
+                className="text-[length:var(--font-label)] font-medium text-[var(--color-title)] hover:underline transition-colors"
               >
                 Forgot password?
               </Link>

@@ -76,7 +76,7 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
         <div className="absolute top-4 right-4 z-10">
           <Link
             href="/owner/beach"
-            className="btn-secondary min-h-11 bg-[var(--color-surface)]/95 text-xs"
+            className="btn-secondary min-h-11 bg-[var(--color-surface)]/95"
           >
             <Camera className="w-4 h-4 text-[var(--color-title)]" strokeWidth={1.75} aria-hidden="true" />
             <span>Change cover</span>
@@ -102,7 +102,7 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
                   sizes="112px"
                 />
               ) : (
-                <span className="text-2xl sm:text-3xl font-bold text-[var(--color-title)]">
+                <span className="text-[length:var(--font-h2)] font-bold text-[var(--color-title)]">
                   {displayName.charAt(0)}
                 </span>
               )}
@@ -111,7 +111,7 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
             {/* Name, Location & Badge */}
             <div className="pb-1 sm:pb-2 space-y-1.5">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                <h2 className="text-2xl sm:text-3xl font-bold leading-tight text-[var(--color-title)]">
+                <h2 className="text-[length:var(--font-h1)] font-bold leading-tight text-[var(--color-title)]">
                   {displayName}
                 </h2>
 

@@ -103,7 +103,7 @@ export default function FaqPage() {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`shrink-0 min-h-11 whitespace-nowrap px-4 py-2 rounded-full border text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                  className={`shrink-0 min-h-11 whitespace-nowrap px-4 py-2 rounded-full border text-[length:var(--font-button)] font-medium transition-all cursor-pointer ${
                     isSelected
                       ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/20 font-semibold'
                       : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
@@ -144,7 +144,7 @@ export default function FaqPage() {
                     className="w-full min-h-11 flex items-center justify-between text-left gap-4 group cursor-pointer"
                     aria-expanded={isOpen}
                   >
-                    <span className="font-semibold text-sm sm:text-base text-[var(--color-title)] leading-relaxed">
+                    <span className="font-semibold text-[length:var(--font-h3)] text-[var(--color-title)] leading-relaxed">
                       {faq.q}
                     </span>
                     <div

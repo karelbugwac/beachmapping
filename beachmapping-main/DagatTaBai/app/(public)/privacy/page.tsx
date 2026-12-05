@@ -222,38 +222,38 @@ export default function PrivacyPolicyPage() {
             Under the Data Privacy Act of 2012, you have the right to exercise the following rights, subject to applicable legal conditions:
           </p>
           <div className="space-y-2 pt-1">
-            <div>
+            <p style={{ textAlign: 'justify' }}>
               <strong className="text-slate-900 dark:text-white">A. Right to Be Informed: </strong>
-              <span style={{ textAlign: 'justify' }}>You have the right to know what personal information is collected, why it is collected, and how it is processed.</span>
-            </div>
-            <div>
+              You have the right to know what personal information is collected, why it is collected, and how it is processed.
+            </p>
+            <p style={{ textAlign: 'justify' }}>
               <strong className="text-slate-900 dark:text-white">B. Right to Access: </strong>
-              <span style={{ textAlign: 'justify' }}>You may request access to your personal information held by Dagat Ta Bai.</span>
-            </div>
-            <div>
+              You may request access to your personal information held by Dagat Ta Bai.
+            </p>
+            <p style={{ textAlign: 'justify' }}>
               <strong className="text-slate-900 dark:text-white">C. Right to Rectification: </strong>
-              <span style={{ textAlign: 'justify' }}>You may request corrections to inaccurate, incomplete, or outdated personal information.</span>
-            </div>
-            <div>
+              You may request corrections to inaccurate, incomplete, or outdated personal information.
+            </p>
+            <p style={{ textAlign: 'justify' }}>
               <strong className="text-slate-900 dark:text-white">D. Right to Erasure or Blocking: </strong>
-              <span style={{ textAlign: 'justify' }}>You may request the removal or blocking of your personal information when the conditions under applicable law are met.</span>
-            </div>
-            <div>
+              You may request the removal or blocking of your personal information when the conditions under applicable law are met.
+            </p>
+            <p style={{ textAlign: 'justify' }}>
               <strong className="text-slate-900 dark:text-white">E. Right to Object: </strong>
-              <span style={{ textAlign: 'justify' }}>You may object to the processing of your personal information when permitted under the Data Privacy Act.</span>
-            </div>
-            <div>
+              You may object to the processing of your personal information when permitted under the Data Privacy Act.
+            </p>
+            <p style={{ textAlign: 'justify' }}>
               <strong className="text-slate-900 dark:text-white">F. Right to Data Portability: </strong>
-              <span style={{ textAlign: 'justify' }}>You may request a copy of your personal information in a commonly used electronic format when the legal requirements for this right are met.</span>
-            </div>
-            <div>
+              You may request a copy of your personal information in a commonly used electronic format when the legal requirements for this right are met.
+            </p>
+            <p style={{ textAlign: 'justify' }}>
               <strong className="text-slate-900 dark:text-white">G. Right to File a Complaint: </strong>
-              <span style={{ textAlign: 'justify' }}>You may file a complaint with the National Privacy Commission if you believe your personal information has been mishandled or your privacy rights have been violated.</span>
-            </div>
-            <div>
+              You may file a complaint with the National Privacy Commission if you believe your personal information has been mishandled or your privacy rights have been violated.
+            </p>
+            <p style={{ textAlign: 'justify' }}>
               <strong className="text-slate-900 dark:text-white">H. Right to Damages: </strong>
-              <span style={{ textAlign: 'justify' }}>You may seek compensation for damages sustained due to inaccurate, incomplete, outdated, false, unlawfully obtained, or unauthorized use of your personal information, subject to applicable law.</span>
-            </div>
+              You may seek compensation for damages sustained due to inaccurate, incomplete, outdated, false, unlawfully obtained, or unauthorized use of your personal information, subject to applicable law.
+            </p>
           </div>
         </section>
 

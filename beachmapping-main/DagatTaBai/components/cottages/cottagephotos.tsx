@@ -260,7 +260,7 @@ export function PhotoViewerModal({
             >
               {selectedPhoto ? (
                 failedPhotos.has(selectedPhotoKey) || !selectedPhoto.imageurl ? (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-brand-navy-700 dark:text-brand-sand-100">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[length:var(--font-card-body)] text-brand-navy-700 dark:text-brand-sand-100">
                     <Camera aria-hidden="true" className="h-8 w-8" />
                     <span>Photo unavailable</span>
                   </div>
@@ -290,7 +290,7 @@ export function PhotoViewerModal({
                   </>
                 )
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-brand-navy-700 dark:text-brand-sand-100">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[length:var(--font-card-body)] text-brand-navy-700 dark:text-brand-sand-100">
                   <Camera aria-hidden="true" className="h-8 w-8" />
                   <span>No photos yet</span>
                 </div>
@@ -298,7 +298,7 @@ export function PhotoViewerModal({
 
               {hasMultiplePhotos && (
                 <>
-                  <span className="absolute left-3 top-3 z-10 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-brand-navy-700 shadow-sm">
+                  <span className="absolute left-3 top-3 z-10 rounded-full bg-white px-3 py-1.5 text-[length:var(--font-card-body)] font-semibold text-brand-navy-700 shadow-sm">
                     {selectedIndex + 1} / {photos.length}
                   </span>
                   {selectedIndex > 0 && (
@@ -369,12 +369,12 @@ export function PhotoViewerModal({
 
           <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-visible bg-white p-6 pt-7 dark:bg-brand-navy-900 lg:overflow-y-auto">
             <header className="sticky top-0 z-10 shrink-0 min-w-0 bg-white pr-12 dark:bg-brand-navy-900">
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-teal-700 dark:text-brand-teal-200">
+              <p className="text-[length:var(--font-label)] font-semibold uppercase tracking-wide text-brand-teal-700 dark:text-brand-teal-200">
                 {categoryLabel}
               </p>
               <h2
                 id={titleId}
-                className="mt-1 break-words text-xl font-semibold text-brand-navy-600 dark:text-brand-sand-100 sm:text-2xl"
+                className="mt-1 break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-600 dark:text-brand-sand-100"
               >
                 {name}
               </h2>
@@ -388,10 +388,10 @@ export function PhotoViewerModal({
                       <Tag aria-hidden="true" className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-600 dark:text-brand-sand-100">{priceLabel}</p>
-                      <p className="break-words text-2xl font-semibold text-brand-navy-700 dark:text-brand-sand-100">{formattedRate}</p>
+                      <p className="text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-brand-sand-100">{priceLabel}</p>
+                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-brand-sand-100">{formattedRate}</p>
                       {priceUnit && formattedRate.toLowerCase() !== 'free' && (
-                        <p className="text-xs text-slate-600 dark:text-brand-sand-100">per {priceUnit}</p>
+                        <p className="text-[length:var(--font-label)] text-slate-600 dark:text-brand-sand-100">per {priceUnit}</p>
                       )}
                     </div>
                   </div>
@@ -405,13 +405,13 @@ export function PhotoViewerModal({
                       <UsersRound aria-hidden="true" className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-600 dark:text-brand-sand-100">Good for</p>
-                      <p className="break-words text-2xl font-semibold text-brand-navy-700 dark:text-brand-sand-100">
+                      <p className="text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-brand-sand-100">Good for</p>
+                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-brand-sand-100">
                         {capacityText}
                         {hasNumericCapacity && <span className="sr-only"> guests</span>}
                       </p>
                       {showCapacitySuffix && (
-                        <p className="text-xs text-slate-600 dark:text-brand-sand-100">guests</p>
+                        <p className="text-[length:var(--font-label)] text-slate-600 dark:text-brand-sand-100">guests</p>
                       )}
                     </div>
                   </div>
@@ -428,10 +428,10 @@ export function PhotoViewerModal({
                       {singleFee ? <Tag aria-hidden="true" className="h-4 w-4" /> : <Camera aria-hidden="true" className="h-4 w-4" />}
                     </span>
                     <div className="min-w-0">
-                      <p className="break-words text-xs font-semibold text-slate-600 dark:text-brand-sand-100">
+                      <p className="break-words text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-brand-sand-100">
                         {singleFee ? 'Fee' : fee.label}
                       </p>
-                      <p className="break-words text-2xl font-semibold text-brand-navy-700 dark:text-brand-sand-100">
+                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-brand-sand-100">
                         {formatFacilityFeeAmount(fee.amount)}
                       </p>
                     </div>
@@ -442,10 +442,10 @@ export function PhotoViewerModal({
 
             {description?.trim() && (
               <div className="min-w-0 border-t border-brand-sand-200 pt-4 dark:border-brand-navy-700">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-brand-sand-100">
+                <p className="mb-2 text-[length:var(--font-label)] font-semibold uppercase tracking-wide text-slate-600 dark:text-brand-sand-100">
                   {aboutLabel}
                 </p>
-                <p className="break-words whitespace-pre-line text-left text-[15px] leading-relaxed text-slate-600 dark:text-brand-sand-100">
+                <p className="break-words whitespace-pre-line text-left text-[length:var(--font-body)] leading-relaxed text-slate-600 dark:text-brand-sand-100">
                   {description}
                 </p>
               </div>

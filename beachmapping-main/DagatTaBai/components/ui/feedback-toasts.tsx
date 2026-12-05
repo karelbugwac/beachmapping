@@ -151,7 +151,7 @@ export function FeedbackToasts() {
             </div>
 
             {/* Message Text: White, clean, not bold, center-aligned */}
-            <div className="flex-1 text-center text-xs sm:text-sm font-normal leading-relaxed text-white break-words">
+            <div className="flex-1 text-center text-[length:var(--font-feedback)] font-normal leading-relaxed text-white break-words">
               <span className="sm:hidden">{toast.mobileMessage}</span>
               <span className="hidden sm:inline">{toast.message}</span>
             </div>

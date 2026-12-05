@@ -55,7 +55,7 @@ export function StarRating({
       })}
 
       {showScore && (
-        <span className="ml-1 text-sm font-semibold text-slate-700">
+        <span className="ml-1 text-[length:var(--font-card-body)] font-semibold text-slate-700 dark:text-neutral-200">
           {rating > 0 ? rating.toFixed(1) : 'No reviews'}
         </span>
       )}

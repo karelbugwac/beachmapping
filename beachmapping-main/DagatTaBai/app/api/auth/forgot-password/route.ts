@@ -3,10 +3,6 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { checkRateLimit, rateLimitExceededResponse } from '@/lib/utils/rate-limit';
 import { passwordRecoverySchema } from '@/lib/validation/auth';
 
-const genericResponse = {
-  message: 'If an account exists for this email address, you will receive password reset instructions shortly.',
-};
-
 const noStoreHeaders = { 'Cache-Control': 'no-store, max-age=0' };
 
 export async function POST(request: NextRequest) {
@@ -47,19 +43,27 @@ export async function POST(request: NextRequest) {
       page += 1;
     }
 
-    if (accountExists) {
-      const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-      const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
-      const requestOrigin = forwardedHost ? `${forwardedProto}://${forwardedHost}` : request.nextUrl.origin;
-      const siteUrl = requestOrigin || process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
-      const redirectTo = new URL('/reset-password', siteUrl).toString();
-      const { error } = await adminClient.auth.resetPasswordForEmail(email, { redirectTo });
-      if (error) throw error;
+    if (!accountExists) {
+      return NextResponse.json(
+        { error: 'No account found with this email.' },
+        { status: 404, headers: noStoreHeaders }
+      );
     }
 
-    return NextResponse.json(genericResponse, { headers: noStoreHeaders });
+    const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+    const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+    const requestOrigin = forwardedHost ? `${forwardedProto}://${forwardedHost}` : request.nextUrl.origin;
+    const siteUrl = requestOrigin || process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
+    const redirectTo = new URL('/reset-password', siteUrl).toString();
+    const { error } = await adminClient.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+
+    return NextResponse.json({ message: 'Recovery email sent.' }, { headers: noStoreHeaders });
   } catch (error: unknown) {
     console.error('Password recovery request failed:', error);
-    return NextResponse.json(genericResponse, { headers: noStoreHeaders });
+    return NextResponse.json(
+      { error: 'Could not send recovery email right now. Please try again.' },
+      { status: 500, headers: noStoreHeaders }
+    );
   }
 }

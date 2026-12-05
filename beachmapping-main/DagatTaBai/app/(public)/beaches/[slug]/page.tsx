@@ -277,7 +277,7 @@ export default function BeachProfilePage({
         <div className="absolute top-5 left-2 right-4 sm:left-4 sm:right-8 flex items-center justify-between z-20">
           <Link
             href="/map"
-            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-white text-sm font-medium transition-all group"
+            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-white text-[length:var(--font-button)] font-medium transition-all group"
           >
             <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
             <span>Back to Map</span>
@@ -290,14 +290,14 @@ export default function BeachProfilePage({
             <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-white drop-shadow-md">
               {beach.name}
             </h1>
-            <p className="text-xs sm:text-sm text-white/90 flex items-center gap-1.5 font-medium">
+            <p className="text-[length:var(--font-card-body)] text-white/90 flex items-center gap-1.5 font-medium">
               <MapPin className="w-4 h-4 text-white flex-shrink-0" />
               <span>{beach.location || 'Location not provided'}</span>
             </p>
           </div>
 
           {Number(beach.averagerating) > 0 && (
-            <div className="bg-black/65 backdrop-blur-md text-white px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-white/20 shadow-md">
+            <div className="bg-black/65 backdrop-blur-md text-white px-3.5 py-1.5 rounded-full text-[length:var(--font-label)] font-semibold flex items-center gap-1.5 border border-white/20 shadow-md">
               <Star className="w-4 h-4 fill-[var(--color-gold)] text-[var(--color-gold)]" />
               <span>{Number(beach.averagerating).toFixed(1)}</span>
             </div>
@@ -545,19 +545,19 @@ export default function BeachProfilePage({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className="ui-card">
                     <p className="ui-label uppercase text-[var(--color-text-secondary)]">Shoreline</p>
-                    <p className="ui-card-title text-sm mt-1">Sandy &amp; Pebble</p>
+                    <p className="ui-card-title text-[length:var(--font-card-body)] mt-1">Sandy &amp; Pebble</p>
                   </div>
                   <div className="ui-card">
                     <p className="ui-label uppercase text-[var(--color-text-secondary)]">Best For</p>
-                    <p className="ui-card-title text-sm mt-1">Swim &amp; Sunset</p>
+                    <p className="ui-card-title text-[length:var(--font-card-body)] mt-1">Swim &amp; Sunset</p>
                   </div>
                   <div className="ui-card">
                     <p className="ui-label uppercase text-[var(--color-text-secondary)]">Parking</p>
-                    <p className="ui-card-title text-sm mt-1">On-site Area</p>
+                    <p className="ui-card-title text-[length:var(--font-card-body)] mt-1">On-site Area</p>
                   </div>
                   <div className="ui-card">
                     <p className="ui-label uppercase text-[var(--color-text-secondary)]">Vibe</p>
-                    <p className="ui-card-title text-sm mt-1">Family Friendly</p>
+                    <p className="ui-card-title text-[length:var(--font-card-body)] mt-1">Family Friendly</p>
                   </div>
                 </div>
               </div>
@@ -596,11 +596,11 @@ export default function BeachProfilePage({
                       className="ui-surface overflow-hidden space-y-3"
                     >
                       <div className="p-4 flex items-center gap-3 border-b border-[var(--color-border)]">
-                        <div className="w-9 h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center font-semibold text-xs">
+                        <div className="w-9 h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center font-semibold text-[length:var(--font-label)]">
                           {beach.name.charAt(0)}
                         </div>
                         <div>
-                          <h4 className="ui-card-title text-sm">{beach.name}</h4>
+                          <h4 className="ui-card-title text-[length:var(--font-card-body)]">{beach.name}</h4>
                           {post.createdat && (
                             <span className="ui-feedback text-[var(--color-text-secondary)]">
                               {new Date(post.createdat).toLocaleDateString()}
@@ -638,7 +638,7 @@ export default function BeachProfilePage({
                   <div className="ui-card flex items-center justify-between">
                     <div>
                       <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Base Cottage Daily Rate</span>
-                      <div className="text-lg font-bold text-[var(--color-title)] mt-1">
+                      <div className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)] mt-1">
                         {beach.cottagefee.startsWith('₱') ? beach.cottagefee : `₱${beach.cottagefee}`}
                       </div>
                     </div>
@@ -712,7 +712,7 @@ export default function BeachProfilePage({
                       </h3>
                       {resortRules.filter((rule) => rule.type === 'do').map((rule, index) => (
                         <div key={rule.id} className="space-y-1 border-t border-[var(--color-border)] pt-2">
-                          <h4 className="ui-card-title text-sm">
+                          <h4 className="ui-card-title text-[length:var(--font-card-body)]">
                             <span className="mr-2">{index + 1}.</span>{rule.title}
                           </h4>
                           <p className="ui-card-body">{rule.description}</p>
@@ -726,7 +726,7 @@ export default function BeachProfilePage({
                       </h3>
                       {resortRules.filter((rule) => rule.type === 'dont').map((rule, index) => (
                         <div key={rule.id} className="space-y-1 border-t border-[var(--color-border)] pt-2">
-                          <h4 className="ui-card-title text-sm">
+                          <h4 className="ui-card-title text-[length:var(--font-card-body)]">
                             <span className="mr-2">{index + 1}.</span>{rule.title}
                           </h4>
                           <p className="ui-card-body">{rule.description}</p>
@@ -843,7 +843,7 @@ export default function BeachProfilePage({
                   <button
                     type="button"
                     onClick={() => setReviewCategory('all')}
-                    className={`min-h-10 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
+                    className={`min-h-10 px-4 py-2 rounded-full text-[length:var(--font-button)] font-semibold whitespace-nowrap border transition cursor-pointer ${
                       reviewCategory === 'all'
                         ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)]'
                         : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
@@ -856,7 +856,7 @@ export default function BeachProfilePage({
                       type="button"
                       key={rating}
                       onClick={() => setReviewCategory(rating as any)}
-                      className={`min-h-10 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
+                      className={`min-h-10 px-4 py-2 rounded-full text-[length:var(--font-button)] font-semibold whitespace-nowrap border transition cursor-pointer ${
                         reviewCategory === rating
                           ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)]'
                           : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
@@ -883,7 +883,7 @@ export default function BeachProfilePage({
                           <TestimonialCard
                             key={rev.id}
                             authorName={maskReviewerName(rev.reviewer_name || 'Anonymous')}
-                            badgeLabel="Verified Visitor"
+                            badgeLabel="Visitor"
                             rating={rev.rating}
                             comment={rev.comment}
                             dateLabel={

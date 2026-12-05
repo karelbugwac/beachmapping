@@ -389,11 +389,11 @@ export default function AuthenticatedHomePage() {
                 placeholder="Search beaches in Binongkalan"
                 aria-label="Search beaches in Binongkalan"
                 style={{ outline: 'none', boxShadow: 'none' }}
-                className="w-full bg-transparent border-0 outline-none px-2.5 sm:px-3 py-2 text-base text-[var(--field-text)] placeholder:text-[var(--field-placeholder)]"
+                className="w-full bg-transparent border-0 outline-none px-2.5 sm:px-3 py-2 text-[length:var(--font-input)] text-[var(--field-text)] placeholder:text-[var(--field-placeholder)]"
               />
               <button
                 type="submit"
-                className="btn-secondary min-h-10 rounded-full !px-4 !py-1.5 text-xs shrink-0"
+                className="btn-secondary min-h-10 rounded-full !px-4 !py-1.5 text-[length:var(--font-button)] shrink-0"
               >
                 Search
               </button>
@@ -405,7 +405,7 @@ export default function AuthenticatedHomePage() {
                   <Link
                     key={b.id}
                     href={`/beaches/${b.slug}`}
-                    className="flex min-h-11 items-center justify-between px-4 py-2.5 text-sm text-[var(--color-title)] hover:bg-[var(--color-bg)] transition-colors"
+                    className="flex min-h-11 items-center justify-between px-4 py-2.5 text-[length:var(--font-card-body)] text-[var(--color-title)] hover:bg-[var(--color-bg)] transition-colors"
                   >
                     <span className="font-medium">{b.name}</span>
                     <ArrowRight className="w-4 h-4 text-[var(--color-text-secondary)]" />
@@ -459,14 +459,14 @@ export default function AuthenticatedHomePage() {
 
             {/* Top Bar */}
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/15">
-              <div className="flex items-center gap-2 text-xs text-white/95">
+              <div className="flex items-center gap-2 text-[length:var(--font-label)] text-white/95">
                 <MapPin className="w-4 h-4 text-white shrink-0" />
                 <span className="font-semibold text-white">Binongkalan, Catmon, Cebu</span>
               </div>
 
               <Link
                 href="/weather"
-                className="btn-secondary min-h-10 !border-white !text-white hover:!bg-white/15 rounded-full text-xs gap-1.5"
+                className="btn-secondary min-h-10 !border-white !text-white hover:!bg-white/15 rounded-full text-[length:var(--font-button)] gap-1.5"
               >
                 <span>View Weather Details</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -483,14 +483,14 @@ export default function AuthenticatedHomePage() {
                 />
                 <div>
                   <div className="flex items-baseline gap-3">
-                    <span className="text-5xl sm:text-6xl font-light tracking-tight text-white">
+                    <span className="text-4xl lg:text-5xl font-light tracking-tight text-white">
                       {weather ? `${Math.round(weather.temperature)}°C` : '\u2014'}
                     </span>
-                    <span className="text-base sm:text-lg font-medium text-white/95">
+                    <span className="text-[length:var(--font-h3)] font-medium text-white/95">
                       {weather ? weather.conditionLabel : 'Loading forecast...'}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-white/85 mt-1.5">
+                  <p className="text-[length:var(--font-card-body)] text-white/85 mt-1.5">
                     {weather
                       ? `Feels like ${weather.heatIndex?.heatIndexCelsius ? Math.round(weather.heatIndex.heatIndexCelsius) : Math.round(weather.temperature)}°C${
                           weather.dailyForecast?.[0]
@@ -509,8 +509,8 @@ export default function AuthenticatedHomePage() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/weather-icons/humidity.svg" alt="" className="w-7 h-7" />
                   </div>
-                  <p className="text-[11px] font-medium text-white/80">Humidity</p>
-                  <p className="text-base font-semibold text-white mt-0.5">
+                  <p className="text-[length:var(--font-label)] font-medium text-white/80">Humidity</p>
+                  <p className="text-[length:var(--font-h3)] font-semibold text-white mt-0.5">
                     {weather ? `${weather.relativeHumidity}%` : '\u2014'}
                   </p>
                 </div>
@@ -520,8 +520,8 @@ export default function AuthenticatedHomePage() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/weather-icons/wind.svg" alt="" className="w-7 h-7" />
                   </div>
-                  <p className="text-[11px] font-medium text-white/80">Wind</p>
-                  <p className="text-base font-semibold text-white mt-0.5">
+                  <p className="text-[length:var(--font-label)] font-medium text-white/80">Wind</p>
+                  <p className="text-[length:var(--font-h3)] font-semibold text-white mt-0.5">
                     {weather ? `${Math.round(weather.windSpeed)} km/h` : '\u2014'}
                   </p>
                 </div>
@@ -543,8 +543,8 @@ export default function AuthenticatedHomePage() {
                       />
                     </svg>
                   </div>
-                  <p className="text-[11px] font-medium text-white/80">Waves</p>
-                  <p className="text-base font-semibold text-white mt-0.5">
+                  <p className="text-[length:var(--font-label)] font-medium text-white/80">Waves</p>
+                  <p className="text-[length:var(--font-h3)] font-semibold text-white mt-0.5">
                     {weather?.waveHeight !== null && weather?.waveHeight !== undefined
                       ? `${weather.waveHeight.toFixed(1)} m`
                       : 'Calm'}
@@ -556,8 +556,8 @@ export default function AuthenticatedHomePage() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/weather-icons/uv-index.svg" alt="" className="w-7 h-7" />
                   </div>
-                  <p className="text-[11px] font-medium text-white/80">UV Index</p>
-                  <p className="text-base font-semibold text-white mt-0.5">
+                  <p className="text-[length:var(--font-label)] font-medium text-white/80">UV Index</p>
+                  <p className="text-[length:var(--font-h3)] font-semibold text-white mt-0.5">
                     {weather?.uvIndex !== null && weather?.uvIndex !== undefined
                       ? weather.uvIndex.toFixed(1)
                       : '\u2014'}
@@ -615,7 +615,7 @@ export default function AuthenticatedHomePage() {
 
         <div className="relative z-10 max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 py-14 sm:py-16 lg:py-20 flex flex-col items-center text-center justify-center gap-5">
           <div className="space-y-2.5">
-            <span className="inline-block text-xs font-semibold uppercase tracking-[0.22em] text-white/85">
+            <span className="inline-block text-[length:var(--font-label)] font-semibold uppercase tracking-[0.22em] text-white/85">
               Partner With Dagat Ta Bai
             </span>
             <h2 className="text-[length:var(--font-h2)] font-bold text-white leading-tight">
@@ -643,7 +643,7 @@ export default function AuthenticatedHomePage() {
                 {applicationStatus.status === 'pending' && <Clock className="w-4 h-4 text-amber-400" />}
                 {applicationStatus.status === 'approved' && <CheckCircle className="w-4 h-4 text-green-400" />}
                 {applicationStatus.status === 'rejected' && <XCircle className="w-4 h-4 text-red-400" />}
-                <span className="text-xs sm:text-sm font-semibold capitalize">
+                <span className="text-[length:var(--font-button)] font-semibold capitalize">
                   Application {applicationStatus.status}
                 </span>
                 <ArrowRight className="w-4 h-4" />

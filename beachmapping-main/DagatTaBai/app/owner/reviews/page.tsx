@@ -202,7 +202,7 @@ export default function OwnerReviewsPage() {
       {/* ── Floating Message Banner (Centered, solid green/red, white text, 5s duration, NO "x") ── */}
       {toast && (
         <div
-          className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-6 py-3.5 rounded-full shadow-2xl max-w-[90vw] animate-in fade-in slide-in-from-top-4 duration-300 text-white font-medium text-xs sm:text-sm tracking-wide ${
+          className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-6 py-3.5 rounded-full shadow-2xl max-w-[90vw] animate-in fade-in slide-in-from-top-4 duration-300 text-white font-medium text-[length:var(--font-feedback)] tracking-wide ${
             toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'
           }`}
         >
@@ -244,7 +244,7 @@ export default function OwnerReviewsPage() {
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold tabular-nums text-[var(--color-title)]">
+            <span className="text-[length:var(--font-h2)] font-bold tabular-nums text-[var(--color-title)]">
               {avg > 0 ? avg.toFixed(1) : '0.0'}
             </span>
             <span className="ui-feedback text-[var(--color-text-secondary)]">/ 5.0</span>
@@ -276,7 +276,7 @@ export default function OwnerReviewsPage() {
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold tabular-nums text-[var(--color-title)]">
+            <span className="text-[length:var(--font-h2)] font-bold tabular-nums text-[var(--color-title)]">
               {totalReviews}
             </span>
             <span className="ui-feedback text-[var(--color-text-secondary)]">submissions</span>
@@ -295,7 +295,7 @@ export default function OwnerReviewsPage() {
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold tabular-nums text-[var(--color-title)]">
+            <span className="text-[length:var(--font-h2)] font-bold tabular-nums text-[var(--color-title)]">
               {recommendationRate}%
             </span>
             <span className="ui-feedback text-[var(--color-text-secondary)]">positive</span>
@@ -395,7 +395,7 @@ export default function OwnerReviewsPage() {
                 <TestimonialCard
                   key={r.id}
                   authorName={maskReviewerName(r.user_name)}
-                  badgeLabel="Verified Guest"
+                  badgeLabel="Visitor"
                   rating={r.rating}
                   comment={r.comment}
                   dateLabel={formattedDate}

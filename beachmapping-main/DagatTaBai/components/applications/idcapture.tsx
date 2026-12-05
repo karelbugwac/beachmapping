@@ -104,7 +104,7 @@ const IdCapture = forwardRef<IdCaptureHandle, IdCaptureProps>(function IdCapture
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
         <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-2xl space-y-3">
           <div className="flex items-center justify-between px-1">
-            <h3 className="font-display text-sm font-bold text-brand-navy-500 dark:text-brand-teal-300">
+            <h3 className="font-display text-[length:var(--font-h3)] font-bold text-brand-navy-500 dark:text-brand-teal-300">
               Capture Valid ID
             </h3>
             <button
@@ -130,14 +130,14 @@ const IdCapture = forwardRef<IdCaptureHandle, IdCaptureProps>(function IdCapture
           </div>
 
           {status === 'error' && (
-            <p className="font-display text-center text-xs text-red-600 dark:text-red-400">{errorMessage}</p>
+            <p className="font-display text-center text-[length:var(--font-feedback)] text-red-600 dark:text-red-400">{errorMessage}</p>
           )}
 
           <div className="flex items-center justify-center gap-3 pt-1">
             <button
               type="button"
               onClick={close}
-              className="px-5 py-2.5 rounded-full bg-slate-200 dark:bg-neutral-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+              className="px-5 py-2.5 rounded-full bg-slate-200 dark:bg-neutral-800 text-slate-700 dark:text-slate-200 text-[length:var(--font-button)] font-semibold cursor-pointer"
             >
               Cancel
             </button>

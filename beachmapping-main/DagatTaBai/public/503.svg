@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" class="sea-art" role="img" aria-labelledby="t503 d503">
+  <title id="t503">503 – Service unavailable</title>
+  <desc id="d503">A lighthouse with its lamp switched off during a rainy storm at sea, beside a large 503 whose zero is a porthole.</desc>
+  <style>
+    .sea-art{--sky:#DCE6EE;--cloud:#B8C7D4;--cloud-2:#A3B4C3;--rain:#6E8BA3;--sea-1:#8FB8D0;--sea-2:#4A86AD;--sea-3:#22587F;--foam:#FFFFFF;--ink:#0B2E4A;--tower:#FFFFFF;--stripe:#FF6B5B;--rock:#6B7C8C;--rock-2:#556574;--lamp:#C9D6E0;--brass:#E0A94A}
+    @media (prefers-color-scheme:dark){.sea-art{--sky:#0D1824;--cloud:#24364A;--cloud-2:#1B2A3B;--rain:#5E7E99;--sea-1:#1C5577;--sea-2:#123F5C;--sea-3:#0A2840;--foam:#A9CDE3;--ink:#E6F1F8;--tower:#DDE7EF;--stripe:#E8665A;--rock:#33404D;--rock-2:#27323D;--lamp:#3A4A5A;--brass:#B8863A}}
+    :root[data-theme="light"] .sea-art,.light .sea-art{--sky:#DCE6EE;--cloud:#B8C7D4;--cloud-2:#A3B4C3;--rain:#6E8BA3;--sea-1:#8FB8D0;--sea-2:#4A86AD;--sea-3:#22587F;--foam:#FFFFFF;--ink:#0B2E4A;--tower:#FFFFFF;--stripe:#FF6B5B;--rock:#6B7C8C;--rock-2:#556574;--lamp:#C9D6E0;--brass:#E0A94A}
+    :root[data-theme="dark"] .sea-art,.dark .sea-art{--sky:#0D1824;--cloud:#24364A;--cloud-2:#1B2A3B;--rain:#5E7E99;--sea-1:#1C5577;--sea-2:#123F5C;--sea-3:#0A2840;--foam:#A9CDE3;--ink:#E6F1F8;--tower:#DDE7EF;--stripe:#E8665A;--rock:#33404D;--rock-2:#27323D;--lamp:#3A4A5A;--brass:#B8863A}
+    .s503-rain{animation:s503-rain .9s linear infinite}
+    .s503-drift{animation:s503-drift 6s ease-in-out infinite}
+    .s503-drift2{animation:s503-drift 4.5s ease-in-out infinite reverse}
+    .s503-cloud{animation:s503-cloud 10s ease-in-out infinite}
+    @keyframes s503-rain{from{transform:translate(0,-40px)}to{transform:translate(-14px,0)}}
+    @keyframes s503-drift{50%{transform:translateX(-22px)}}
+    @keyframes s503-cloud{50%{transform:translateX(14px)}}
+    @media (prefers-reduced-motion:reduce){.sea-art *{animation:none!important}}
+  </style>
+  <defs>
+    <clipPath id="c503"><rect width="480" height="360" rx="24"/></clipPath>
+    <pattern id="p503" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M30 2l-8 16M12 22l-8 16" stroke="var(--rain)" stroke-width="2.5" stroke-linecap="round"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#c503)">
+    <rect width="480" height="360" fill="var(--sky)"/>
+
+    <!-- clouds -->
+    <g class="s503-cloud">
+      <g fill="var(--cloud-2)">
+        <circle cx="330" cy="40" r="34"/><circle cx="380" cy="30" r="40"/><circle cx="436" cy="44" r="32"/><rect x="300" y="40" width="170" height="34" rx="17"/>
+      </g>
+      <g fill="var(--cloud)">
+        <circle cx="40" cy="36" r="28"/><circle cx="84" cy="26" r="34"/><circle cx="128" cy="40" r="24"/><rect x="16" y="36" width="130" height="28" rx="14"/>
+      </g>
+    </g>
+
+    <!-- rain -->
+    <g opacity=".55"><rect class="s503-rain" x="-40" y="40" width="560" height="320" fill="url(#p503)"/></g>
+
+    <!-- 503 -->
+    <g fill="none" stroke="var(--ink)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+      <path transform="translate(52 82)" d="M54 6H18L14 40Q30 32 44 38Q60 48 54 66Q46 88 12 84"/>
+      <path transform="translate(208 82)" d="M8 14Q28 0 46 10Q60 22 44 40H30M44 40Q64 54 50 76Q32 94 6 82"/>
+    </g>
+    <!-- porthole zero -->
+    <circle cx="162" cy="128" r="34" fill="var(--sea-1)" fill-opacity=".35" stroke="var(--brass)" stroke-width="16"/>
+    <g fill="var(--ink)" opacity=".5">
+      <circle cx="162" cy="86" r="3"/><circle cx="162" cy="170" r="3"/><circle cx="120" cy="128" r="3"/><circle cx="204" cy="128" r="3"/>
+    </g>
+    <path d="M146 112q8-8 20-8" fill="none" stroke="var(--foam)" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+
+    <!-- lighthouse -->
+    <g transform="translate(370 0)">
+      <path fill="var(--tower)" d="M-24 292L-14 150H14L24 292Z"/>
+      <path fill="var(--stripe)" d="M-21 252H21L22.4 272H-22.4Z"/>
+      <path fill="var(--stripe)" d="M-18 200H18L19.4 220H-19.4Z"/>
+      <path fill="var(--stripe)" d="M-15.7 166H15.7L16.4 180H-16.4Z"/>
+      <rect x="-6" y="226" width="12" height="18" rx="6" fill="var(--ink)" opacity=".7"/>
+      <rect x="-22" y="146" width="44" height="7" rx="3" fill="var(--ink)"/>
+      <rect x="-13" y="118" width="26" height="28" rx="3" fill="var(--lamp)" stroke="var(--ink)" stroke-width="4"/>
+      <path d="M0 118V146" stroke="var(--ink)" stroke-width="3"/>
+      <path fill="var(--stripe)" d="M-18 120L0 98L18 120Z"/>
+      <circle cy="94" r="4" fill="var(--ink)"/>
+    </g>
+    <!-- rocks -->
+    <path fill="var(--rock-2)" d="M300 310q10-26 36-24q14-14 36-6q18-10 36 2q22 2 30 28Z"/>
+    <path fill="var(--rock)" d="M318 312q8-16 26-14q12-10 28-2q16-6 26 4q16 2 20 12Z"/>
+
+    <!-- waves -->
+    <path class="s503-drift" fill="var(--sea-1)" d="M-40 272q40-20 80 0t80 0t80 0t80 0t80 0t80 0t80 0V360H-40Z"/>
+    <path class="s503-drift2" fill="var(--sea-2)" d="M-40 300q40-18 80 0t80 0t80 0t80 0t80 0t80 0t80 0V360H-40Z"/>
+    <path class="s503-drift" fill="var(--sea-3)" d="M-40 326q40-14 80 0t80 0t80 0t80 0t80 0t80 0t80 0V360H-40Z"/>
+    <g fill="var(--foam)" opacity=".7">
+      <circle cx="60" cy="292" r="3"/><circle cx="160" cy="318" r="2.5"/><circle cx="290" cy="296" r="3"/><circle cx="440" cy="322" r="2.5"/>
+    </g>
+  </g>
+</svg>

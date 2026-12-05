@@ -11,6 +11,7 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [focused, setFocused] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -34,7 +35,7 @@ export default function ForgotPasswordPage() {
       ? 'Please enter a valid email address.'
       : submitted && !email.trim()
       ? 'Please enter your email address.'
-      : null;
+      : serverError;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +47,7 @@ export default function ForgotPasswordPage() {
     requestInProgress.current = true;
     setLoading(true);
     setErrorMessage(null);
+    setServerError(null);
 
     try {
       const response = await fetch('/api/auth/forgot-password', {
@@ -59,9 +61,12 @@ export default function ForgotPasswordPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          result.error || 'Could not process your request right now.'
-        );
+        const errMsg = result.error || 'Could not process your request right now.';
+        if (response.status === 404) {
+          setServerError(errMsg);
+          return;
+        }
+        throw new Error(errMsg);
       }
 
       setSent(true);
@@ -90,7 +95,7 @@ export default function ForgotPasswordPage() {
         >
           <AlertCircle className="w-4 h-4 text-white flex-shrink-0" />
 
-          <span className="text-xs sm:text-sm font-medium">
+          <span className="text-[length:var(--font-feedback)] font-medium">
             {errorMessage.charAt(0).toUpperCase() + errorMessage.slice(1)}
           </span>
         </div>
@@ -118,9 +123,7 @@ export default function ForgotPasswordPage() {
           /* Success View */
           <div className="py-4 text-center space-y-5">
 
-            <div className="w-16 h-16 rounded-full border-2 border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-success)] flex items-center justify-center mx-auto">
-              <Check className="w-8 h-8 stroke-[2.5]" />
-            </div>
+            <Check className="w-10 h-10 stroke-[2.5] text-[var(--color-success)] mx-auto" aria-hidden="true" />
 
             <div className="space-y-2">
               <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
@@ -128,9 +131,8 @@ export default function ForgotPasswordPage() {
               </h1>
 
               <p className="text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)] max-w-sm mx-auto">
-                If an account exists for this email address, you will receive
-                password reset instructions. Please check your inbox and spam
-                folder.
+                We&apos;ve sent password reset instructions to your email address.
+                Please check your inbox and spam folder.
               </p>
             </div>
 
@@ -200,7 +202,11 @@ export default function ForgotPasswordPage() {
                     autoComplete="email"
                     value={email}
                     onFocus={() => setFocused(true)}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (serverError) setServerError(null);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
                     onBlur={() => {
                       setFocused(false);
                       setTouched(true);

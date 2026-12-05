@@ -47,7 +47,7 @@ export function VirtualTour360({ beachName, virtualTourUrl }: VirtualTour360Prop
             The immersive 360° panoramic virtual tour for <strong>{beachName}</strong> is currently being mapped by local field surveyors. Verified imagery will be released soon.
           </p>
         </div>
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] text-xs font-semibold">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] text-[length:var(--font-label)] font-semibold">
           <Waves size={13} />
           <span>Coastal Photogrammetry In Progress</span>
         </div>
@@ -58,9 +58,9 @@ export function VirtualTour360({ beachName, virtualTourUrl }: VirtualTour360Prop
   // Exact Panoee embed for Rañola Beach Resort
   return (
     <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[length:var(--font-label)]">
         <div className="flex items-center gap-2">
-          <div className="px-2.5 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] text-xs font-semibold flex items-center gap-1.5">
+          <div className="px-2.5 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] text-[length:var(--font-label)] font-semibold flex items-center gap-1.5">
             <Eye className="w-3.5 h-3.5" />
             <span>Interactive Panoee 360° Photosphere</span>
           </div>
@@ -73,7 +73,7 @@ export function VirtualTour360({ beachName, virtualTourUrl }: VirtualTour360Prop
         <button
           type="button"
           onClick={handleRequestMotion}
-          className="self-start sm:self-auto text-xs font-semibold text-[var(--color-title)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+          className="self-start sm:self-auto text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline inline-flex items-center gap-1 cursor-pointer"
         >
           <Compass size={13} />
           <span>Calibrate Device Motion</span>
@@ -103,7 +103,7 @@ export function VirtualTour360({ beachName, virtualTourUrl }: VirtualTour360Prop
           <button
             type="button"
             onClick={() => setIsFullscreen(false)}
-            className="absolute top-4 right-4 z-20 px-3 py-1.5 bg-black/70 backdrop-blur-md text-white rounded-lg text-xs font-semibold hover:bg-black/90 transition-colors"
+            className="absolute top-4 right-4 z-20 px-3 py-1.5 bg-black/70 backdrop-blur-md text-white rounded-lg text-[length:var(--font-button)] font-semibold hover:bg-black/90 transition-colors"
           >
             Exit Fullscreen
           </button>

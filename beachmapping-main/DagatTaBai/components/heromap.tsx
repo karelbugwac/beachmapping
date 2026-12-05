@@ -240,7 +240,7 @@ export function HeroMapSection({
         {bare ? (
           <div className="space-y-3 max-w-xl w-full">
             {greeting && (
-              <h1 className="font-display font-medium tracking-tight text-white leading-[1.16] text-xl sm:text-2xl md:text-3xl lg:text-4xl drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)]">
+              <h1 className="font-display font-medium tracking-tight text-white leading-[1.16] text-[length:var(--font-h1)] md:text-3xl lg:text-4xl drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)]">
                 {greeting}
               </h1>
             )}
