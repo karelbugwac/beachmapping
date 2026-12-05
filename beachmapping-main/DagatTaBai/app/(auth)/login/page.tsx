@@ -29,6 +29,8 @@ function UserLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState({ email: false, password: false });
+  const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(null);
+  const [submitted, setSubmitted] = useState(false);
   const [suspendedAccount, setSuspendedAccount] = useState<{ reason: string | null; reasontype: string | null; suspendeduntil: string | null } | null>(null);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
   const [dismissedLockout, setDismissedLockout] = useState(false);
@@ -196,17 +198,23 @@ function UserLoginForm() {
 
   // ── Validation ──────────────────────────────────────────────
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const loginEmailError =
+    touched.email && email && !emailValid
+      ? 'Please enter a valid email address'
+      : submitted && !email.trim()
+      ? 'Please enter your email address'
+      : null;
+  const loginPasswordError =
+    (submitted || touched.password) && !password
+      ? 'Please enter your password'
+      : null;
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
     setTouched({ email: true, password: true });
 
-    if (!emailValid) {
-      showToast('Please enter a valid email address.', 'error');
-      return;
-    }
-    if (!password) {
-      showToast('Please enter your password.', 'error');
+    if (!emailValid || !password) {
       return;
     }
 
@@ -307,33 +315,30 @@ function UserLoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between items-center px-4 py-8 bg-white dark:bg-black transition-colors duration-200">
-      {/* ── Floating Temporary Security Lockout (Matching Image 2 Reference) ── */}
+    <div className="auth-page min-h-screen flex flex-col justify-between items-center py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
+      {/* ── Floating Temporary Security Lockout ── */}
       {lockoutSeconds > 0 && !dismissedLockout && (
         <div
           role="alert"
-          className="fixed left-1/2 top-5 z-[9999] flex w-[min(94vw,440px)] -translate-x-1/2 items-center justify-between gap-3 bg-[#F4BF3E] border border-amber-600/40 text-black px-4 py-3 shadow-xl rounded-none animate-in fade-in slide-in-from-top-3 duration-200 pointer-events-auto"
+          className="fixed left-1/2 top-5 z-[9999] flex w-[min(94vw,440px)] -translate-x-1/2 items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] px-4 py-3 shadow-xl pointer-events-auto"
         >
-          {/* Black square badge with yellow ! matching Image 2 */}
-          <div className="w-5 h-5 bg-black rounded-none flex items-center justify-center shrink-0 select-none shadow-xs">
-            <span className="font-black text-xs leading-none text-[#F4BF3E]">!</span>
+          <div className="w-6 h-6 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-md flex items-center justify-center shrink-0 select-none">
+            <span className="font-bold text-xs leading-none">!</span>
           </div>
 
-          {/* Centered message text */}
-          <div className="flex-1 text-center text-xs sm:text-sm font-normal text-black leading-snug">
+          <div className="flex-1 text-center ui-feedback leading-snug">
             <span>Temporary Security Lockout: Please wait </span>
-            <span className="font-semibold underline decoration-black/40">
+            <span className="font-semibold underline">
               {Math.floor(lockoutSeconds / 60) > 0
                 ? `${Math.floor(lockoutSeconds / 60)}m ${lockoutSeconds % 60}s`
                 : `${lockoutSeconds}s`}
             </span>
           </div>
 
-          {/* Dismiss button */}
           <button
             type="button"
             onClick={() => setDismissedLockout(true)}
-            className="text-black/70 hover:text-black p-0.5 rounded-none shrink-0 transition-colors cursor-pointer"
+            className="flex min-h-9 min-w-9 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-md shrink-0 transition-colors cursor-pointer"
             aria-label="Dismiss lockout notification"
           >
             <X className="w-4 h-4" />
@@ -342,18 +347,18 @@ function UserLoginForm() {
       )}
 
       {/* ── Top Navigation (Left-aligned) ─────────────────── */}
-      <div className="w-full px-4 sm:px-8 md:px-12 flex items-center justify-start">
+      <div className="w-full px-5 md:px-8 lg:px-12 flex items-center justify-start">
         <Link
           href="/"
-          className="inline-flex items-center gap-1 text-xs sm:text-sm font-display font-medium text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-white transition-colors group"
+          className="inline-flex min-h-11 items-center gap-1 text-[length:var(--font-button)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors group"
         >
           <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
           <span>Back to Home</span>
         </Link>
       </div>
 
-      {/* ── Main Seamless Form Area (No Box Container) ─────── */}
-      <div className="w-full max-w-sm sm:max-w-md my-auto py-4">
+      {/* ── Main Seamless Form Area ─────── */}
+      <div className="auth-container my-auto py-4">
         
         {/* Header: Logo + Welcome back + Subheader */}
         <div className="flex flex-col items-center text-center mb-8 sm:mb-9">
@@ -370,82 +375,96 @@ function UserLoginForm() {
               />
             </div>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-brand-navy-500 dark:text-white">
+          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
             Welcome back
           </h1>
-          <p className="text-xs font-display text-slate-500 dark:text-neutral-400 mt-1 font-normal leading-relaxed max-w-xs mx-auto">
-            Sign in to discover, rate, and share your favorite coastal destinations in Catmon.
+          <p className="ui-card-body mt-1.5 max-w-xs mx-auto">
+            Share your favorite coastal destinations in Binongkalan.
           </p>
         </div>
 
         {/* ── Form (Credentials First) ────────────────────── */}
-        <form onSubmit={handleEmailLogin} className="space-y-5">
-          {/* Email Category (Standard Sentence Case label, oblong field) */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-display font-semibold text-slate-700 dark:text-neutral-300 ml-1">
+        <form onSubmit={handleEmailLogin} noValidate className="space-y-6">
+          {/* Email Category */}
+          <div>
+            <label
+              htmlFor="login-email"
+              className={focusedField === 'email' ? 'focused' : undefined}
+            >
               Email address
             </label>
             <div className="relative">
               <input
+                id="login-email"
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
+                onFocus={() => setFocusedField('email')}
                 onChange={(e) => setEmail(e.target.value)}
-                onBlur={() => setTouched((t) => ({ ...t, email: true }))}
-                className={`w-full px-5 py-3.5 text-sm bg-white dark:bg-neutral-900 border rounded-full text-slate-900 dark:text-white caret-brand-navy-500 dark:caret-brand-teal-600 placeholder:text-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 transition-all duration-200 ${
-                  touched.email && !emailValid && email
-                    ? 'border-red-400 dark:border-red-600 focus:ring-red-500/20'
-                    : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
-                }`}
+                onBlur={() => {
+                  setFocusedField((curr) => (curr === 'email' ? null : curr));
+                  setTouched((t) => ({ ...t, email: true }));
+                }}
+                aria-invalid={Boolean(loginEmailError)}
+                className={`field-underline ${loginEmailError ? '!pr-7 error' : ''}`}
               />
-              {touched.email && email && !emailValid && (
-                <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                  <AlertCircle className="w-4 h-4 text-red-500" />
+              {loginEmailError && (
+                <div className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2">
+                  <AlertCircle className="w-4 h-4 text-[var(--auth-line-error)]" />
                 </div>
               )}
             </div>
-            {touched.email && email && !emailValid && (
-              <p className="text-[11px] text-red-500 flex items-center gap-1 mt-1 ml-2">
-                <AlertCircle className="w-3 h-3 flex-shrink-0" />
-                Please enter a valid email address
+            {loginEmailError && (
+              <p className="field-error-text">
+                {loginEmailError}
               </p>
             )}
           </div>
 
-          {/* Password Category (Standard Sentence Case label, oblong field) */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between px-1">
-              <label className="block text-xs font-display font-semibold text-slate-700 dark:text-neutral-300">
+          {/* Password Category */}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label
+                htmlFor="login-password"
+                className={`!mb-0 ${focusedField === 'password' ? 'focused' : ''}`}
+              >
                 Password
               </label>
               <Link
                 href="/forgot-password"
-                className="text-[11px] font-display font-semibold text-brand-navy-500 dark:text-brand-teal-300 hover:underline transition-colors"
+                className="text-[0.8125rem] font-medium text-[var(--color-title)] hover:underline transition-colors"
               >
                 Forgot password?
               </Link>
             </div>
             <div className="relative">
               <input
+                id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="current-password"
                 value={password}
+                onFocus={() => setFocusedField('password')}
                 onChange={(e) => setPassword(e.target.value)}
-                onBlur={() => setTouched((t) => ({ ...t, password: true }))}
-                className={`w-full pl-5 pr-12 py-3.5 text-sm bg-white dark:bg-neutral-900 border rounded-full text-slate-900 dark:text-white caret-brand-navy-500 dark:caret-brand-teal-600 placeholder:text-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 transition-all duration-200 ${
-                  touched.password && !password
-                    ? 'border-red-400 dark:border-red-600 focus:ring-red-500/20'
-                    : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
-                }`}
+                onBlur={() => {
+                  setFocusedField((curr) => (curr === 'password' ? null : curr));
+                  setTouched((t) => ({ ...t, password: true }));
+                }}
+                aria-invalid={Boolean(loginPasswordError)}
+                className={`field-underline ${loginPasswordError ? '!pr-14 error' : '!pr-9'}`}
               />
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                {touched.password && !password && (
-                  <AlertCircle className="w-4 h-4 text-red-500" />
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                {loginPasswordError && (
+                  <AlertCircle className="w-4 h-4 text-[var(--auth-line-error)] pointer-events-none" />
                 )}
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="p-1 rounded-full text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-neutral-800 transition-colors"
+                  className={`auth-eye-btn flex min-h-9 items-center justify-end pl-1 pr-0.5 cursor-pointer ${
+                    focusedField === 'password' ? 'focused' : ''
+                  }`}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
@@ -456,17 +475,21 @@ function UserLoginForm() {
                 </button>
               </div>
             </div>
+            {loginPasswordError && (
+              <p className="field-error-text">
+                {loginPasswordError}
+              </p>
+            )}
           </div>
 
-          {/* Primary Submit Button: Yellow like landing page, black medium text, normal-case */}
           <button
             type="submit"
             disabled={loading || lockoutSeconds > 0}
-            className="group relative w-full py-3.5 mt-2 bg-[#F4BF3E] hover:bg-[#e2af35] disabled:opacity-50 disabled:cursor-not-allowed text-black font-display normal-case font-medium text-xs sm:text-sm rounded-full transition-all duration-200 shadow-md hover:shadow-lg shadow-amber-500/20 flex items-center justify-center cursor-pointer"
+            className="btn-primary w-full rounded-full mt-2"
           >
             {loading ? (
-              <div className="flex items-center justify-center gap-2 text-black">
-                <svg className="animate-spin w-4 h-4 text-black" viewBox="0 0 24 24" fill="none">
+              <div className="flex items-center justify-center gap-2">
+                <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
                   <circle
                     className="opacity-25"
                     cx="12"
@@ -490,9 +513,9 @@ function UserLoginForm() {
         </form>
 
         {suspendedAccount && (
-          <div role="alert" className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
-            <p className="font-bold">Your account has been disabled.</p>
-            {suspendedAccount.reasontype && <p className="mt-1 font-semibold">Category: {suspendedAccount.reasontype}</p>}
+          <div role="alert" className="mt-4 rounded-2xl ui-feedback-error p-4">
+            <p className="font-semibold">Your account has been disabled.</p>
+            {suspendedAccount.reasontype && <p className="mt-1 font-medium">Category: {suspendedAccount.reasontype}</p>}
             {suspendedAccount.reason && <p className="mt-1 whitespace-pre-wrap">Reason: {suspendedAccount.reason}</p>}
             <p className="mt-1">
               This restriction is in effect {suspendedAccount.suspendeduntil ? `until ${new Date(suspendedAccount.suspendeduntil).toLocaleDateString()}` : 'until further notice'}.
@@ -501,21 +524,19 @@ function UserLoginForm() {
           </div>
         )}
 
-        {/* ── Standard Divider: Clean lowercase/sentence case, no all-caps ─ */}
         <div className="relative flex items-center gap-3 my-5">
-          <div className="flex-1 h-px bg-[#1F3F74]/15 dark:bg-[#4987BA]/20" />
-          <span className="text-xs text-slate-400 dark:text-neutral-500 font-display font-normal select-none">
+          <div className="flex-1 h-px bg-[var(--color-border)]" />
+          <span className="ui-feedback text-[var(--color-text-secondary)] select-none">
             or continue with
           </span>
-          <div className="flex-1 h-px bg-[#1F3F74]/15 dark:bg-[#4987BA]/20" />
+          <div className="flex-1 h-px bg-[var(--color-border)]" />
         </div>
 
-        {/* ── Google OAuth Button (Oblong rounded-full) ────── */}
         <button
           type="button"
           onClick={handleGoogleSignIn}
           disabled={loading || lockoutSeconds > 0}
-          className="w-full py-3.5 px-5 bg-white dark:bg-neutral-900 border border-[#1F3F74]/40 dark:border-[#4987BA]/40 hover:bg-white dark:hover:bg-neutral-900 disabled:opacity-50 disabled:cursor-not-allowed rounded-full text-slate-700 dark:text-neutral-200 text-xs sm:text-sm font-display font-medium tracking-wide transition-all duration-200 flex items-center justify-center gap-3 shadow-2xs hover:shadow-xs cursor-pointer"
+          className="btn-secondary w-full rounded-full gap-3"
         >
           <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24">
             <path
@@ -538,12 +559,11 @@ function UserLoginForm() {
           <span>Continue with Google</span>
         </button>
 
-        {/* ── Link to Register (Line above completely removed) ── */}
-        <p className="text-center text-sm font-display text-slate-600 dark:text-neutral-400 pt-5">
+        <p className="text-center ui-card-body pt-5">
           Don&apos;t have an account?{' '}
           <Link
             href="/register"
-            className="text-brand-navy-500 dark:text-brand-teal-300 font-bold hover:underline transition-colors"
+            className="text-[var(--color-title)] font-semibold hover:underline transition-colors"
           >
             Register here
           </Link>
@@ -558,7 +578,7 @@ function UserLoginForm() {
 
 export default function UserLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white dark:bg-black" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[var(--color-bg)]" />}>
       <UserLoginForm />
     </Suspense>
   );

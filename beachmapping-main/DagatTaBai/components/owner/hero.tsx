@@ -21,15 +21,11 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
 
   return (
     <section
-      className="relative rounded-2xl overflow-hidden border transition-all"
-      style={{
-        backgroundColor: 'var(--color-surface)',
-        borderColor: 'var(--color-sand-200)',
-      }}
+      className="relative rounded-2xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)] transition-all"
       aria-label="Beach Overview and Identity"
     >
-      {/* 1. COVER BANNER (21:9 aspect ratio with soft bottom scrim or SVG wave fallback) */}
-      <div className="relative w-full aspect-[21/9] min-h-[180px] sm:min-h-[220px] max-h-[320px] overflow-hidden">
+      {/* 1. COVER BANNER */}
+      <div className="relative w-full aspect-[21/9] min-h-[180px] sm:min-h-[220px] max-h-[320px] overflow-hidden bg-[var(--color-bg)]">
         {coverImage ? (
           <>
             <Image
@@ -40,23 +36,18 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
               className="object-cover"
               sizes="(max-width: 1440px) 100vw, 1400px"
             />
-            {/* Soft, warm scrim gradient for legible text (sand & sea tones, NOT harsh neon teal) */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
                 background:
-                  'linear-gradient(180deg, rgb(var(--brand-navy-500) / 0.05) 0%, rgb(var(--brand-navy-500) / 0.4) 60%, rgb(var(--brand-navy-500) / 0.82) 100%)',
+                  'linear-gradient(180deg, rgba(20, 70, 121, 0.05) 0%, rgba(20, 70, 121, 0.35) 60%, rgba(20, 70, 121, 0.78) 100%)',
               }}
             />
           </>
         ) : (
-          /* Flat layered SVG waves in sand and seafoam tones (no gradient wash) */
-          <div
-            className="w-full h-full flex flex-col justify-end p-6"
-            style={{ backgroundColor: 'var(--color-sand-100)' }}
-          >
+          <div className="w-full h-full flex flex-col justify-end p-6 bg-[var(--color-bg)]">
             <svg
-              className="w-full h-24"
+              className="w-full h-24 text-[var(--color-border)]"
               viewBox="0 0 1200 120"
               preserveAspectRatio="none"
               fill="none"
@@ -65,13 +56,13 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
             >
               <path
                 d="M0 40C150 70 350 20 500 50C650 80 850 30 1000 60C1100 80 1170 65 1200 60V120H0V40Z"
-                fill="var(--color-seafoam-200)"
-                fillOpacity="0.4"
+                fill="currentColor"
+                fillOpacity="0.35"
               />
               <path
                 d="M0 65C180 95 380 45 540 75C700 105 880 55 1040 85C1120 100 1170 90 1200 85V120H0V65Z"
-                fill="var(--color-sand-200)"
-                fillOpacity="0.6"
+                fill="currentColor"
+                fillOpacity="0.55"
               />
               <path
                 d="M0 85C200 110 400 70 600 95C800 120 1000 80 1200 100V120H0V85Z"
@@ -85,31 +76,22 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
         <div className="absolute top-4 right-4 z-10">
           <Link
             href="/owner/beach"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-sans font-medium transition-colors backdrop-blur-xs border"
-            style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.9)',
-              color: 'var(--color-sea-900)',
-              borderColor: 'rgba(0, 0, 0, 0.08)',
-            }}
+            className="btn-secondary min-h-11 bg-[var(--color-surface)]/95 text-xs"
           >
-            <Camera className="w-3.5 h-3.5 text-brand-navy-500" strokeWidth={1.75} aria-hidden="true" />
+            <Camera className="w-4 h-4 text-[var(--color-title)]" strokeWidth={1.75} aria-hidden="true" />
             <span>Change cover</span>
           </Link>
         </div>
       </div>
 
-      {/* 2. IDENTITY BAR (Logo overlaps bottom edge, 40px serif title with proper breathing room) */}
+      {/* 2. IDENTITY BAR */}
       <div className="px-6 sm:px-8 pb-6 pt-0">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 -mt-12 sm:-mt-14">
-          {/* Left: Overlapping round logo + Serif Name + Stamp badge */}
+          {/* Left: Overlapping round logo + Title */}
           <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 text-center sm:text-left">
             {/* Round Resort Badge / Logo */}
             <div
-              className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-4 shadow-sm flex-shrink-0 flex items-center justify-center"
-              style={{
-                backgroundColor: 'var(--color-sand-100)',
-                borderColor: 'var(--color-surface)',
-              }}
+              className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-4 border-[var(--color-surface)] bg-[var(--color-bg)] shadow-sm flex-shrink-0 flex items-center justify-center"
             >
               {profileImage ? (
                 <Image
@@ -120,45 +102,33 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
                   sizes="112px"
                 />
               ) : (
-                <span
-                  className="text-2xl sm:text-3xl font-serif font-bold text-[var(--color-sea-900)] dark:text-white"
-                  style={{ fontFamily: 'var(--font-serif)' }}
-                >
+                <span className="text-2xl sm:text-3xl font-bold text-[var(--color-title)]">
                   {displayName.charAt(0)}
                 </span>
               )}
             </div>
 
-            {/* Name, Location & Stamp Badge */}
+            {/* Name, Location & Badge */}
             <div className="pb-1 sm:pb-2 space-y-1.5">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                <h2
-                  className="text-2xl sm:text-3xl lg:text-4xl font-serif font-semibold leading-tight tracking-normal text-[var(--color-text)]"
-                  style={{ fontFamily: 'var(--font-serif)' }}
-                >
+                <h2 className="text-2xl sm:text-3xl font-bold leading-tight text-[var(--color-title)]">
                   {displayName}
                 </h2>
 
-                {/* Boutique Stamp-Style Verified Badge */}
                 {isConfigured && (
                   <span
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-sans font-medium tracking-wide uppercase border border-dashed"
-                    style={{
-                      borderColor: 'var(--color-sea-700)',
-                      color: 'var(--color-sea-700)',
-                      backgroundColor: 'transparent',
-                    }}
-                    title="Verified local Catmon beach resort operator"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded ui-feedback uppercase border border-dashed border-[var(--color-border)] text-[var(--color-title)]"
+                    title="Verified local Binongkalan, Catmon beach resort operator"
                   >
                     <span>Verified Operator</span>
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs font-sans text-[var(--color-muted)]">
-                <MapPin className="w-3.5 h-3.5 text-brand-navy-500 flex-shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 ui-card-body">
+                <MapPin className="w-4 h-4 text-[var(--color-title)] flex-shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>{displayLocation}</span>
-                <span className="text-[var(--color-sand-300)]">&bull;</span>
+                <span>&bull;</span>
                 <span>Philippines</span>
               </div>
             </div>
@@ -166,34 +136,24 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
 
           {/* Right: Actions */}
           <div className="flex items-center justify-center sm:justify-end gap-3 pb-2">
-            {/* Primary Action Button (Coral with white text) */}
             <Link
               href="/owner/beach"
               prefetch={false}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-sans font-semibold text-white transition-colors shadow-xs min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
-              style={{
-                backgroundColor: 'var(--color-coral)',
-              }}
+              className="btn-primary gap-2"
             >
               <Sparkles className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               <span>{isConfigured ? 'Edit profile & photos' : 'Configure your beach'}</span>
             </Link>
 
-            {/* Ghost Button: Preview Public Page */}
             {isConfigured && publicSlug && (
               <Link
                 href={`/beaches/${publicSlug}`}
                 prefetch={false}
                 target="_blank"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-sans font-medium border transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus-visible:ring-2 focus-visible:ring-brand-teal-400"
-                style={{
-                  backgroundColor: 'transparent',
-                  borderColor: 'var(--color-sand-200)',
-                  color: 'var(--color-text)',
-                }}
+                className="btn-secondary gap-1.5"
               >
                 <span>Preview public page</span>
-                <ExternalLink className="w-3.5 h-3.5 text-[var(--color-muted)]" strokeWidth={1.75} aria-hidden="true" />
+                <ExternalLink className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             )}
           </div>

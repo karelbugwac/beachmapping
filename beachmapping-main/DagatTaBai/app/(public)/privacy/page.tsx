@@ -2,24 +2,24 @@ import React from 'react';
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-white font-display dark:bg-black text-slate-900 dark:text-zinc-100 transition-colors duration-200">
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
       {/* ── Page Header (Placed Higher Up, Frameless) ── */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-6 text-center space-y-1.5">
-        <h1 className="font-brand text-xl sm:text-2xl font-bold text-[#1F3F74] dark:text-white tracking-tight leading-tight">
+        <h1 className="ui-section-title">
           Privacy Policy
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        <p className="ui-card-body text-[var(--color-text-secondary)]">
           Updated on November 22, 2026
         </p>
       </div>
 
       {/* ── Frameless Content (Justified Descriptions) ── */}
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-7 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-7 ui-body text-[var(--color-text)]">
         
         {/* Section 1 */}
         <section className="space-y-1.5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+          <h2 className="ui-card-title">
             1. Personal Information Controller
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -31,8 +31,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 2 */}
-        <section className="space-y-2 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             2. Personal Information We Collect
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -77,8 +77,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 3 */}
-        <section className="space-y-2 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             3. Purpose of Data Collection
           </h2>
           <p style={{ textAlign: 'justify' }}>We collect and process personal information for the following purposes:</p>
@@ -97,8 +97,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 4 */}
-        <section className="space-y-2 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             4. Legal Basis for Processing
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -122,8 +122,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 5 */}
-        <section className="space-y-2 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             5. Third-Party Services and Information Sharing
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -167,8 +167,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 6 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             6. Data Storage and Retention
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -192,8 +192,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 7 */}
-        <section className="space-y-2 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             7. Data Security and Protection
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -214,8 +214,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 8 */}
-        <section className="space-y-2 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             8. Your Rights as a Data Subject
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -258,8 +258,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 9 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             9. Cookies and Website Technologies
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -274,8 +274,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 10 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             10. Protection of Children&apos;s Information
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -287,8 +287,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 11 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             11. Data Breach and Security Incidents
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -300,8 +300,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 12 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             12. Changes to This Privacy Policy
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -313,8 +313,8 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Section 13 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             13. Contact Us
           </h2>
           <p style={{ textAlign: 'justify' }}>

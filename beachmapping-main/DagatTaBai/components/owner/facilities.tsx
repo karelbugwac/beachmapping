@@ -100,19 +100,19 @@ export function FacilityCategorySelect({ value, onChange }: FacilityCategorySele
             chooseOption(activeIndex);
           }
         }}
-        className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-medium text-slate-800 shadow-sm transition hover:border-brand-teal-400 hover:bg-brand-teal-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white dark:hover:border-brand-teal-600 dark:hover:bg-neutral-900"
+        className="ui-field flex w-full items-center justify-between text-left font-medium hover:border-[var(--field-focus)]"
       >
-        <span className="inline-flex max-w-full items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-800 dark:bg-neutral-800 dark:text-neutral-100">
+        <span className="inline-flex max-w-full items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1 text-[length:var(--font-feedback)] font-medium text-[var(--color-title)]">
           <span className="truncate">{selectedLabel}</span>
         </span>
-        <ChevronDown className={`ml-3 h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`ml-3 h-4 w-4 shrink-0 text-[var(--color-text-secondary)] transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {isOpen && (
         <div
           id="facility-category-options"
           role="listbox"
           aria-label="Facility categories"
-          className="absolute left-0 right-0 z-30 mt-2 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 dark:border-neutral-700 dark:bg-neutral-900 dark:shadow-black/30"
+          className="absolute left-0 right-0 z-30 mt-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-xl"
         >
           {OPTIONS.map((option, index) => {
             const isSelected = option.value === value;
@@ -127,16 +127,16 @@ export function FacilityCategorySelect({ value, onChange }: FacilityCategorySele
                 aria-selected={isSelected}
                 onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => chooseOption(index)}
-                className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${
+                className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[length:var(--font-card-body)] transition-colors ${
                   isSelected
-                    ? 'bg-slate-100 font-semibold text-slate-800 dark:bg-neutral-800 dark:text-neutral-100'
+                    ? 'bg-[var(--color-bg)] font-semibold text-[var(--field-focus)]'
                     : isActive
-                      ? 'bg-slate-100 text-slate-900 dark:bg-neutral-800 dark:text-white'
-                      : 'text-slate-700 hover:bg-slate-50 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                      ? 'bg-[var(--color-bg)] text-[var(--color-title)]'
+                      : 'text-[var(--color-text)] hover:bg-[var(--color-bg)]'
                 }`}
               >
                 <span>{option.label}</span>
-                {isSelected && <Check className="ml-3 h-4 w-4 shrink-0" aria-hidden="true" />}
+                {isSelected && <Check className="ml-3 h-4 w-4 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />}
               </button>
             );
           })}

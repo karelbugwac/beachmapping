@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Sidebar } from './sidebar';
 import { usePathname } from 'next/navigation';
+import { Menu } from 'lucide-react';
+import { ThemeToggle } from '@/components/themetoggle';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -21,21 +23,10 @@ export function AppShell({
   reviewCount = 0,
 }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const [isCompactScreen, setIsCompactScreen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [pageLoading, setPageLoading] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-
-  useEffect(() => {
-    const compactScreen = window.matchMedia('(max-width: 807px)');
-    const syncScreenSize = () => {
-      setIsCompactScreen(compactScreen.matches);
-      if (compactScreen.matches) setCollapsed(true);
-    };
-
-    syncScreenSize();
-    compactScreen.addEventListener('change', syncScreenSize);
-    return () => compactScreen.removeEventListener('change', syncScreenSize);
-  }, []);
 
   // Load sidebar collapsed preference
   useEffect(() => {
@@ -54,7 +45,10 @@ export function AppShell({
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setPageLoading(false), 0);
+    const timer = window.setTimeout(() => {
+      setPageLoading(false);
+      setMobileOpen(false);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, [pathname]);
 
@@ -96,33 +90,58 @@ export function AppShell({
     });
   };
 
+  const closeMobileMenu = () => {
+    setMobileOpen(false);
+    mobileMenuButtonRef.current?.focus();
+  };
+
   return (
     <div
       onClickCapture={handleNavigationStart}
-      className="min-h-screen w-full font-sans text-slate-900 transition-colors duration-200 dark:text-neutral-100"
+      className="h-screen h-[100dvh] w-full flex overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200"
     >
-      {/* Owner navigation */}
       <Sidebar
         collapsed={collapsed}
+        mobileOpen={mobileOpen}
+        onCloseMobile={closeMobileMenu}
         onToggleCollapse={handleToggleCollapse}
         reviewCount={reviewCount}
         beachName={beachName}
       />
 
-      <div
-        className={`min-h-screen min-w-0 bg-[#FAF6EE] transition-[margin-left] duration-200 dark:bg-neutral-950 ${
-          isCompactScreen || collapsed ? 'ml-20' : 'ml-[248px]'
-        }`}
-      >
+      <div className="flex-1 flex flex-col h-screen h-[100dvh] min-w-0 overflow-hidden bg-[var(--color-bg)]">
         {pageLoading && (
-          <div className="fixed top-0 left-0 right-0 h-1 bg-brand-navy-500 dark:bg-brand-teal-600 z-[100] overflow-hidden">
-            <div className="h-full w-1/2 bg-brand-teal-400 animate-[progress_1s_ease-in-out_infinite]" />
+          <div className="fixed top-0 left-0 right-0 h-1 bg-[var(--color-border)] z-[100] overflow-hidden">
+            <div className="h-full w-1/2 bg-[var(--field-focus)] animate-pulse" />
           </div>
         )}
 
-        <main
-          className="min-h-screen w-full max-w-full p-4 sm:p-6 lg:p-8"
-        >
+        {/* Mobile Header (matches Admin shell & unified navbar tokens) */}
+        <div className="lg:hidden px-4 py-3 ui-navbar flex items-center justify-between flex-shrink-0">
+          <button
+            type="button"
+            ref={mobileMenuButtonRef}
+            onClick={() => {
+              setCollapsed(false);
+              setMobileOpen(true);
+            }}
+            className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-[var(--navbar-text)] transition-colors hover:bg-[var(--color-surface)] cursor-pointer"
+            aria-label="Open sidebar"
+            aria-expanded={mobileOpen}
+            aria-controls="owner-navigation"
+          >
+            <Menu className="w-5 h-5" aria-hidden="true" />
+            <span className="text-[length:var(--font-button)] font-medium">Menu</span>
+          </button>
+
+          <span className="ui-wordmark truncate max-w-[50vw]">
+            {beachName}
+          </span>
+
+          <ThemeToggle />
+        </div>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
           {children}
         </main>
       </div>

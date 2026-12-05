@@ -84,55 +84,57 @@ export default function ApplicationStatusPage() {
   const isRejected = application?.status === 'rejected';
   const isNeedsChanges = application?.status === 'needs_changes';
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-12 font-display text-slate-900 dark:bg-black dark:text-zinc-100">
-      <section className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:p-10">
+    <main className="min-h-screen bg-[var(--color-bg)] px-4 py-12 text-[var(--color-text)]">
+      <section className="ui-card mx-auto max-w-3xl rounded-3xl p-6 sm:p-10">
         <div className="mb-8 flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-teal-100 text-brand-teal-700 dark:bg-brand-teal-700/30 dark:text-white">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
             <FileText className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-display text-xl font-semibold tracking-tight text-brand-navy-700 dark:text-white sm:text-2xl">My application</h1>
-            <p className="text-sm text-slate-500 dark:text-neutral-400">Track your beach owner application.</p>
+            <h1 className="ui-section-title">My application</h1>
+            <p className="ui-card-body text-[var(--color-text-secondary)]">Track your beach owner application.</p>
           </div>
         </div>
 
         {loading ? (
-          <div className="flex items-center gap-2 py-12 text-slate-500" role="status">
+          <div className="flex items-center gap-2 py-12 text-[var(--color-text-secondary)]" role="status">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            Loading your application…
+            Loading your application...
           </div>
         ) : error ? (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200" role="alert">
             <p>{error}</p>
-            {error.includes('sign in') && (
-              <Link href="/login" className="mt-3 inline-block font-bold underline">
-                Sign in
-              </Link>
-            )}
-            <button type="button" onClick={() => void loadApplication()} className="mt-3 font-bold underline">
-              Try again
-            </button>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {error.includes('sign in') && (
+                <Link href="/login" className="btn-primary rounded-full">
+                  Sign in
+                </Link>
+              )}
+              <button type="button" onClick={() => void loadApplication()} className="btn-secondary rounded-full">
+                Try again
+              </button>
+            </div>
           </div>
         ) : !application ? (
-          <div className="rounded-2xl bg-slate-50 p-6 dark:bg-neutral-800/50">
-            <h2 className="font-bold">No submitted application yet</h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-neutral-300">
+          <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6">
+            <h2 className="ui-card-title">No submitted application yet</h2>
+            <p className="mt-1 ui-card-body text-[var(--color-text-secondary)]">
               Start your application to become a beach owner.
             </p>
-            <Link href="/apply" className="mt-4 inline-flex rounded-full bg-brand-navy-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-navy-600 dark:bg-brand-teal-600 dark:hover:bg-brand-teal-500">
+            <Link href="/apply" className="btn-primary mt-4 rounded-full">
               Apply as Beach Owner
             </Link>
           </div>
         ) : (
           <>
-            <div className="mb-8 rounded-2xl bg-slate-50 p-4 dark:bg-neutral-800/50">
-              <p className="font-bold">{application.beachname || application.businessname}</p>
-              <p className="text-sm text-slate-500 dark:text-neutral-400">{application.businessname}</p>
+            <div className="mb-8 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
+              <p className="ui-card-title">{application.beachname || application.businessname}</p>
+              <p className="ui-card-body text-[var(--color-text-secondary)]">{application.businessname}</p>
             </div>
 
             {isRejected ? (
               <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 dark:border-rose-900 dark:bg-rose-950/30" role="status">
-                <div className="flex items-center gap-2 font-bold text-rose-800 dark:text-rose-200">
+                <div className="flex items-center gap-2 font-semibold text-rose-800 dark:text-rose-200">
                   <XCircle className="h-5 w-5" aria-hidden="true" />
                   Application not approved
                 </div>
@@ -150,12 +152,12 @@ export default function ApplicationStatusPage() {
                       <li key={step.status} className="flex flex-col items-center text-center">
                         <span className={`mb-2 flex h-10 w-10 items-center justify-center rounded-full ${
                           complete
-                            ? 'bg-brand-teal-600 text-white dark:bg-brand-teal-500'
-                            : 'bg-slate-100 text-slate-400 dark:bg-neutral-800 dark:text-neutral-500'
+                            ? 'bg-[var(--field-focus)] text-white'
+                            : 'bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text-secondary)]'
                         }`} aria-current={current ? 'step' : undefined}>
                           {complete ? <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> : <Clock3 className="h-5 w-5" aria-hidden="true" />}
                         </span>
-                        <span className={`text-xs font-bold sm:text-sm ${current ? 'text-brand-navy-700 dark:text-white' : 'text-slate-500 dark:text-neutral-400'}`}>
+                        <span className={`text-xs font-semibold sm:text-sm ${current ? 'text-[var(--color-title)]' : 'text-[var(--color-text-secondary)]'}`}>
                           {step.label}
                         </span>
                       </li>
@@ -163,12 +165,12 @@ export default function ApplicationStatusPage() {
                   })}
                 </ol>
                 {isNeedsChanges && (
-                  <div className="mt-6 rounded-2xl border border-brand-sun-200 bg-brand-sun-50 p-5 text-sm text-brand-navy-700 dark:border-brand-sun-700/50 dark:bg-brand-sun-900/20 dark:text-brand-sun-100">
-                    <p className="font-bold">Changes requested</p>
+                  <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 dark:border-[var(--color-border)] dark:bg-[var(--color-surface)] dark:text-amber-200">
+                    <p className="font-semibold">Changes requested</p>
                     <p className="mt-1 whitespace-pre-wrap">{application.statusnote}</p>
                     <Link
                       href={`/apply?applicationId=${encodeURIComponent(application.id)}`}
-                      className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-navy-500 px-5 py-2.5 font-bold text-white hover:bg-brand-navy-600 dark:bg-brand-teal-600 dark:hover:bg-brand-teal-500"
+                      className="btn-primary mt-4 rounded-full gap-2"
                     >
                       <RotateCcw className="h-4 w-4" aria-hidden="true" />
                       Continue application
@@ -176,15 +178,15 @@ export default function ApplicationStatusPage() {
                   </div>
                 )}
                 {!isNeedsChanges && application.statusnote && (
-                  <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm dark:bg-neutral-800/50">
-                    <p className="font-bold">Message from the review team</p>
-                    <p className="mt-1 whitespace-pre-wrap text-slate-600 dark:text-neutral-300">{application.statusnote}</p>
+                  <div className="mt-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-sm">
+                    <p className="font-semibold text-[var(--color-title)]">Message from the review team</p>
+                    <p className="mt-1 whitespace-pre-wrap text-[var(--color-text-secondary)]">{application.statusnote}</p>
                   </div>
                 )}
               </>
             )}
 
-            <div className="mt-8 border-t border-slate-100 pt-5 dark:border-neutral-800">
+            <div className="mt-8 border-t border-[var(--color-border)] pt-5">
               <button
                 type="button"
                 onClick={() => {
@@ -192,19 +194,19 @@ export default function ApplicationStatusPage() {
                   else setHistory(null);
                 }}
                 aria-expanded={history !== null || historyLoading}
-                className="text-sm font-bold text-brand-navy-600 underline underline-offset-4 dark:text-white"
+                className="btn-secondary rounded-full"
               >
                 {history !== null || historyLoading ? 'Hide application history' : 'View application history'}
               </button>
               {(history !== null || historyLoading || historyError) && (
                 <div className="mt-4 space-y-3">
-                  {historyLoading && <p className="text-sm text-slate-500" role="status">Loading history…</p>}
+                  {historyLoading && <p className="text-sm text-[var(--color-text-secondary)]" role="status">Loading history...</p>}
                   {historyError && <p className="text-sm text-rose-700 dark:text-rose-300" role="alert">{historyError}</p>}
                   {history?.map((item) => (
-                    <div key={item.id} className="border-l-2 border-brand-teal-400 pl-4 text-sm">
-                      <p className="font-semibold capitalize">{item.tostatus.replaceAll('_', ' ')}</p>
-                      {item.note && <p className="whitespace-pre-wrap text-slate-600 dark:text-neutral-300">{item.note}</p>}
-                      <time className="text-xs text-slate-500 dark:text-neutral-400" dateTime={item.createdat}>
+                    <div key={item.id} className="border-l-2 border-[var(--field-focus)] pl-4 text-sm">
+                      <p className="font-semibold capitalize text-[var(--color-title)]">{item.tostatus.replaceAll('_', ' ')}</p>
+                      {item.note && <p className="whitespace-pre-wrap text-[var(--color-text-secondary)]">{item.note}</p>}
+                      <time className="text-xs text-[var(--color-text-secondary)]" dateTime={item.createdat}>
                         {new Date(item.createdat).toLocaleString()}
                       </time>
                     </div>

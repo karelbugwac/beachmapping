@@ -687,12 +687,12 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
       </div>
 
       {!consented ? (
-        <div className="rounded-2xl border border-[#1F3F74]/40 dark:border-[#4987BA]/40 bg-white dark:bg-black p-5 space-y-3">
-          <p className="font-display text-center text-xs text-slate-700 dark:text-neutral-200">
+        <div className="ui-card p-5 space-y-3">
+          <p className="ui-card-body text-center">
             A live selfie is required before you can submit your application.
           </p>
-          <button type="button" onClick={continueWithConsent} className="font-display flex mx-auto min-h-11 items-center gap-2 px-6 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e0a92e] text-black text-xs font-medium">
-            <Camera className="w-4 h-4" /> I agree and continue
+          <button type="button" onClick={continueWithConsent} className="btn-secondary mx-auto">
+            <Camera className="w-4 h-4" aria-hidden="true" /> I agree and continue
           </button>
         </div>
       ) : (

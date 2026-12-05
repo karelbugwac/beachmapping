@@ -28,6 +28,7 @@ import { filterAdminSearchInput, SAFE_TEXT_MESSAGES, validateSafeText } from '@/
 import { CoastalEmptyState } from '@/components/ui/coastal-empty-state';
 import { notifyRealtimeSync, useRealtimeSync } from '@/lib/realtime-sync';
 import { getApplicationNotesDisplay } from '@/lib/utils/application-review-notes';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface ApplicationItem {
   id: string;
@@ -136,7 +137,7 @@ function ApplicationDocumentRow({
   const hasImagePreview = document.asset.file_type === 'image' && Boolean(document.asset.thumbnail_url);
 
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 text-left dark:border-neutral-800 dark:bg-neutral-900">
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-2.5 text-left">
       {document.asset.full_url ? (
         <button
           type="button"
@@ -242,6 +243,7 @@ function isApplicationStatus(value: string): value is ApplicationItem['status'] 
 export default function AdminApplicationsPage() {
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDelayedLoading(loading, 300);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | ApplicationItem['status']>('all');
@@ -547,14 +549,14 @@ export default function AdminApplicationsPage() {
     : false;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 font-display">
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* Frameless Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-brand-navy-500 dark:text-white">
+          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
             Owner Applications
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400">
+          <p className="text-[length:var(--font-body)] text-[var(--color-text)]">
             Review permits and manage beach owner applications.
           </p>
         </div>
@@ -564,10 +566,10 @@ export default function AdminApplicationsPage() {
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-bold text-slate-700 dark:text-neutral-200 hover:border-brand-navy-500 dark:hover:border-brand-teal-600 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+            className="btn-secondary gap-2 disabled:opacity-50"
             title="Refresh applications"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-brand-teal-600' : 'text-slate-500 dark:text-neutral-400'}`} />
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
           </button>
         </div>
@@ -578,19 +580,19 @@ export default function AdminApplicationsPage() {
         <button
           type="button"
           onClick={() => setStatusFilter('all')}
-          className={`p-5 rounded-3xl bg-white dark:bg-neutral-900 border text-left shadow-xs transition-all cursor-pointer ${
+          className={`ui-card text-left transition-all cursor-pointer ${
             statusFilter === 'all'
-              ? 'border-brand-navy-500 dark:border-brand-teal-600 ring-2 ring-brand-teal-400/15'
-              : 'border-slate-200 dark:border-neutral-800 hover:border-brand-navy-500'
+              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              : 'hover:border-[var(--field-focus)]'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">
+            <span className="ui-label text-[var(--color-text-secondary)]">
               Total
             </span>
-            <FileText className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-300" strokeWidth={2.2} />
+            <FileText className="w-4 h-4 text-[var(--color-title)]" strokeWidth={2} />
           </div>
-          <div className="mt-3 text-3xl font-black text-brand-navy-500 dark:text-white leading-none">
+          <div className="mt-3 text-3xl font-bold text-[var(--color-title)] leading-none tabular-nums">
             {loading ? '...' : stats.total}
           </div>
         </button>
@@ -598,19 +600,19 @@ export default function AdminApplicationsPage() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}
-          className={`p-5 rounded-3xl bg-white dark:bg-neutral-900 border text-left shadow-xs transition-all cursor-pointer ${
+          className={`ui-card text-left transition-all cursor-pointer ${
             statusFilter === 'pending'
-              ? 'border-brand-sun-500 ring-2 ring-brand-teal-400/15'
-              : 'border-slate-200 dark:border-neutral-800 hover:border-brand-sun-500'
+              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              : 'hover:border-[var(--field-focus)]'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">
+            <span className="ui-label text-[var(--color-text-secondary)]">
               Pending
             </span>
-            <Clock className="w-4 h-4 text-brand-navy-700" strokeWidth={2.2} />
+            <Clock className="w-4 h-4 text-[var(--color-title)]" strokeWidth={2} />
           </div>
-          <div className="mt-3 text-3xl font-black text-brand-navy-700 dark:text-brand-sun-400 leading-none">
+          <div className="mt-3 text-3xl font-bold text-[var(--color-title)] leading-none tabular-nums">
             {loading ? '...' : stats.pending}
           </div>
         </button>
@@ -618,19 +620,19 @@ export default function AdminApplicationsPage() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'approved' ? 'all' : 'approved')}
-          className={`p-5 rounded-3xl bg-white dark:bg-neutral-900 border text-left shadow-xs transition-all cursor-pointer ${
+          className={`ui-card text-left transition-all cursor-pointer ${
             statusFilter === 'approved'
-              ? 'border-brand-teal-600 ring-2 ring-brand-teal-400/15'
-              : 'border-slate-200 dark:border-neutral-800 hover:border-brand-teal-600'
+              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              : 'hover:border-[var(--field-focus)]'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">
+            <span className="ui-label text-[var(--color-text-secondary)]">
               Approved
             </span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" strokeWidth={2.2} />
+            <CheckCircle2 className="w-4 h-4 text-[var(--color-success)]" strokeWidth={2} />
           </div>
-          <div className="mt-3 text-3xl font-black text-emerald-600 dark:text-emerald-400 leading-none">
+          <div className="mt-3 text-3xl font-bold text-[var(--color-success)] leading-none tabular-nums">
             {loading ? '...' : stats.approved}
           </div>
         </button>
@@ -638,19 +640,19 @@ export default function AdminApplicationsPage() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'rejected' ? 'all' : 'rejected')}
-          className={`p-5 rounded-3xl bg-white dark:bg-neutral-900 border text-left shadow-xs transition-all cursor-pointer ${
+          className={`ui-card text-left transition-all cursor-pointer ${
             statusFilter === 'rejected'
-              ? 'border-rose-500 ring-2 ring-rose-500/15'
-              : 'border-slate-200 dark:border-neutral-800 hover:border-rose-500'
+              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              : 'hover:border-[var(--field-focus)]'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">
+            <span className="ui-label text-[var(--color-text-secondary)]">
               Rejected
             </span>
-            <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" strokeWidth={2.2} />
+            <XCircle className="w-4 h-4 text-[var(--color-danger)]" strokeWidth={2} />
           </div>
-          <div className="mt-3 text-3xl font-black text-rose-600 dark:text-rose-400 leading-none">
+          <div className="mt-3 text-3xl font-bold text-[var(--color-danger)] leading-none tabular-nums">
             {loading ? '...' : stats.rejected}
           </div>
         </button>
@@ -659,7 +661,7 @@ export default function AdminApplicationsPage() {
       {/* Search and Filters */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" aria-hidden="true" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" aria-hidden="true" />
           <input
             type="text"
             placeholder="Search applicant or beach..."
@@ -671,14 +673,14 @@ export default function AdminApplicationsPage() {
               setSearchError(filtered.rejected ? SAFE_TEXT_MESSAGES.invalid : '');
             }}
             aria-label="Search owner applications"
-            className="w-full pl-10 pr-4 py-2.5 rounded-full border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-900 dark:text-white text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-teal-400 dark:focus:ring-brand-teal-400 placeholder:text-slate-400 shadow-2xs"
+            className="ui-field !pl-10 rounded-full"
           />
-          {searchError && <p role="alert" className="mt-1 px-4 text-xs text-rose-600">{searchError}</p>}
+          {searchError && <p role="alert" className="mt-1 px-4 ui-feedback-error">{searchError}</p>}
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="relative flex-1 sm:flex-initial sm:w-48">
-            <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+          <div className="relative flex-1 sm:flex-initial sm:w-52">
+            <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
             <select
               value={statusFilter}
               onChange={(e) => {
@@ -686,7 +688,7 @@ export default function AdminApplicationsPage() {
                 setStatusFilter(value === 'all' || isApplicationStatus(value) ? value : 'all');
               }}
               aria-label="Filter applications by status"
-              className="w-full appearance-none pl-9 pr-9 py-2.5 rounded-full border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-800 dark:text-white text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-teal-400 dark:focus:ring-brand-teal-400 cursor-pointer shadow-2xs"
+              className="ui-field appearance-none !pl-9 !pr-9 rounded-full font-medium cursor-pointer"
             >
               <option value="all">All Statuses</option>
               <option value="draft">In progress</option>
@@ -696,7 +698,7 @@ export default function AdminApplicationsPage() {
               <option value="approved">Approved</option>
               <option value="rejected">Rejected</option>
             </select>
-            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
           </div>
           {(searchQuery || statusFilter !== 'all') && (
             <button
@@ -706,7 +708,7 @@ export default function AdminApplicationsPage() {
                 setStatusFilter('all');
                 setSearchError('');
               }}
-              className="px-4 py-2 rounded-full border border-slate-200 dark:border-neutral-800 text-xs font-bold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors"
+              className="btn-secondary"
             >
               Reset filters
             </button>
@@ -715,7 +717,7 @@ export default function AdminApplicationsPage() {
       </div>
 
       {/* Main List Table */}
-      <div className="bg-white dark:bg-neutral-900 rounded-3xl border border-slate-200 dark:border-neutral-800 shadow-xs overflow-hidden">
+      <div className="ui-surface overflow-hidden">
         {loadError && applications.length === 0 ? (
           <div className="py-12">
             <CoastalEmptyState
@@ -727,7 +729,7 @@ export default function AdminApplicationsPage() {
                   type="button"
                   onClick={() => void fetchApplications()}
                   disabled={loading}
-                  className="min-h-11 rounded-full border border-brand-teal-600 px-4 text-sm font-semibold text-brand-teal-700 transition-colors hover:bg-slate-100 active:bg-slate-200 disabled:opacity-60 dark:text-brand-teal-300 dark:hover:bg-neutral-800"
+                  className="btn-secondary disabled:opacity-60"
                 >
                   {loading ? 'Retrying...' : 'Retry'}
                 </button>
@@ -735,10 +737,22 @@ export default function AdminApplicationsPage() {
             />
           </div>
         ) : loading && applications.length === 0 ? (
-          <div className="py-20 text-center" role="status" aria-label="Loading applications">
-            <Loader2 className="w-7 h-7 animate-spin mx-auto text-brand-navy-500 dark:text-brand-teal-300" />
-            <p className="mt-3 text-sm text-slate-600 dark:text-neutral-400">Loading applications...</p>
-          </div>
+          showSkeleton ? (
+            <div className="p-4 sm:p-6 space-y-3" role="status" aria-label="Loading applications">
+              {[0, 1, 2, 3, 4].map((idx) => (
+                <div key={idx} className="grid grid-cols-5 items-center gap-4 py-2">
+                  <div className="space-y-1.5 col-span-2 sm:col-span-1">
+                    <div className="skeleton h-4 w-32" />
+                    <div className="skeleton h-3 w-40" />
+                  </div>
+                  <div className="skeleton h-4 w-28" />
+                  <div className="skeleton h-6 w-20 mx-auto !rounded-full" />
+                  <div className="skeleton h-4 w-24 mx-auto" />
+                  <div className="skeleton h-9 w-20 ml-auto !rounded-lg" />
+                </div>
+              ))}
+            </div>
+          ) : null
         ) : filteredApplications.length === 0 ? (
           <div className="py-12">
             <CoastalEmptyState
@@ -748,8 +762,8 @@ export default function AdminApplicationsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-xs">
-              <thead className="bg-slate-50/80 dark:bg-black/40 border-b border-slate-200 dark:border-neutral-800 text-slate-500 dark:text-neutral-400 uppercase tracking-wider font-bold text-[11px]">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)] text-[var(--color-text-secondary)] uppercase tracking-wider font-semibold text-xs">
                 <tr>
                   <th scope="col" className="py-4 px-5">Applicant</th>
                   <th scope="col" className="py-4 px-5 whitespace-nowrap">Beach</th>
@@ -758,39 +772,37 @@ export default function AdminApplicationsPage() {
                   <th scope="col" className="py-4 px-5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-neutral-800/80 text-slate-700 dark:text-neutral-300">
+              <tbody className="divide-y divide-[var(--color-border)] text-[var(--color-text)]">
                 {filteredApplications.map((app) => (
                   <tr
                     key={app.id}
-                    className="hover:bg-slate-50/80 dark:hover:bg-neutral-800/30 transition-colors"
+                    className="hover:bg-[var(--color-bg)]/60 transition-colors"
                   >
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-brand-teal-100 dark:bg-brand-teal-700/80 text-brand-teal-700 dark:text-brand-teal-300 flex items-center justify-center font-bold text-xs uppercase flex-shrink-0">
+                        <div className="w-9 h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center font-semibold text-xs uppercase flex-shrink-0">
                           {app.applicantfullname ? app.applicantfullname.charAt(0) : 'A'}
                         </div>
                         <div className="min-w-0 max-w-[240px]">
-                          <span className="font-bold text-sm text-slate-900 dark:text-white block truncate">
+                          <span className="ui-card-title text-sm block truncate">
                             {app.applicantfullname}
                           </span>
-                          <span className="text-slate-400 text-xs dark:text-neutral-400 block truncate">
+                          <span className="ui-card-body text-xs block truncate">
                             {app.applicantemail}
                           </span>
                           {app.accountstatus ? (
                             <span
-                              className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border ${
                                 app.accountstatus === 'suspended'
-                                  ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                                  : app.accountstatus === 'under_review'
-                                    ? 'bg-brand-sun-50 text-brand-navy-700 dark:bg-brand-navy-900/50 dark:text-brand-sun-300'
-                                    : 'bg-brand-teal-50 text-brand-teal-700 dark:bg-brand-teal-900/40 dark:text-brand-teal-300'
+                                  ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
+                                  : 'bg-[var(--color-bg)] text-[var(--color-title)] border-[var(--color-border)]'
                               }`}
                               title={app.account_status_reason || undefined}
                             >
                               Account: {app.accountstatus.replaceAll('_', ' ')}
                             </span>
                           ) : (
-                            <span className="mt-1 block text-[10px] text-slate-400">No linked account</span>
+                            <span className="mt-1 block ui-feedback text-[var(--color-text-secondary)]">No linked account</span>
                           )}
                         </div>
                       </div>
@@ -798,10 +810,10 @@ export default function AdminApplicationsPage() {
 
                     <td className="py-4 px-5">
                       <div className="min-w-0 max-w-[220px]">
-                        <span className="font-bold text-sm text-brand-navy-500 dark:text-brand-teal-300 block truncate">
+                        <span className="ui-card-title text-sm block truncate">
                           {app.beachname}
                         </span>
-                        <span className="text-slate-400 text-xs dark:text-neutral-400 block truncate">
+                        <span className="ui-card-body text-xs block truncate">
                           {app.businessname}
                         </span>
                       </div>
@@ -809,12 +821,12 @@ export default function AdminApplicationsPage() {
 
                     <td className="py-4 px-5 text-center whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold capitalize ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ui-feedback border capitalize ${
                           app.status === 'approved'
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                            ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
                             : app.status === 'rejected'
-                              ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
-                              : 'bg-brand-sun-50 text-brand-navy-700 dark:bg-brand-navy-900/50 dark:text-brand-sun-400'
+                              ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
+                              : 'bg-[var(--color-bg)] text-[var(--color-title)] border-[var(--color-border)]'
                         }`}
                       >
                         <span
@@ -823,14 +835,14 @@ export default function AdminApplicationsPage() {
                               ? 'bg-emerald-500'
                               : app.status === 'rejected'
                                 ? 'bg-rose-500'
-                                : 'bg-brand-sun-500'
+                                : 'bg-[var(--field-focus)]'
                           }`}
                         />
                         <span>{app.status.replaceAll('_', ' ')}</span>
                       </span>
                     </td>
 
-                    <td className="py-4 px-5 text-center whitespace-nowrap text-slate-500 dark:text-neutral-400 font-medium tabular-nums">
+                    <td className="py-4 px-5 text-center whitespace-nowrap ui-card-body tabular-nums">
                       {new Date(app.createdat).toLocaleDateString(undefined, {
                         year: 'numeric',
                         month: 'short',
@@ -842,9 +854,9 @@ export default function AdminApplicationsPage() {
                       <button
                         type="button"
                         onClick={(event) => void handleOpenView(app, event.currentTarget)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#F4BF3E] hover:bg-[#e2af35] text-slate-950 rounded-full font-bold text-xs transition-all shadow-sm cursor-pointer"
+                        className="btn-secondary gap-1.5"
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-4 h-4" />
                         <span>View</span>
                       </button>
                     </td>
@@ -869,44 +881,44 @@ export default function AdminApplicationsPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="application-view-title"
-            className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl md:flex-row dark:border-neutral-800 dark:bg-neutral-900"
+            className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl md:flex-row"
           >
-            <aside className="flex w-full flex-shrink-0 flex-col gap-5 overflow-y-auto bg-brand-teal-700 p-6 text-white md:w-72">
+            <aside className="flex w-full flex-shrink-0 flex-col gap-5 overflow-y-auto bg-[var(--color-bg)] border-b md:border-b-0 md:border-r border-[var(--color-border)] p-6 text-[var(--color-text)] md:w-72">
               <div className="flex flex-col items-center text-center">
                 <ApplicantAvatar
                   key={selectedApp.applicant_profile_image_url || 'no-profile-image'}
                   imageUrl={selectedApp.applicant_profile_image_url}
                   name={selectedApp.applicantfullname || selectedApp.applicant_name || 'Applicant'}
                 />
-                <h3 className="mt-3 break-words text-base font-extrabold">
+                <h3 className="mt-3 break-words ui-card-title">
                   {selectedApp.applicantfullname || selectedApp.applicant_name || 'Not provided'}
                 </h3>
-                <p className="mt-1 text-xs font-medium text-brand-teal-100">Beach owner applicant</p>
+                <p className="mt-1 ui-card-body">Beach owner applicant</p>
               </div>
-              <dl className="space-y-4 text-xs">
+              <dl className="space-y-4 ui-card-body">
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-teal-200">Email</dt>
-                  <dd className="mt-1 break-all font-semibold">{selectedApp.applicantemail || 'Not provided'}</dd>
+                  <dt className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Email</dt>
+                  <dd className="mt-1 break-all font-medium text-[var(--color-title)]">{selectedApp.applicantemail || 'Not provided'}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-teal-200">Phone</dt>
-                  <dd className="mt-1 font-semibold">{selectedApp.contactphone || selectedApp.contact_info || 'Not provided'}</dd>
+                  <dt className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Phone</dt>
+                  <dd className="mt-1 font-medium text-[var(--color-title)]">{selectedApp.contactphone || selectedApp.contact_info || 'Not provided'}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-teal-200">Submitted</dt>
-                  <dd className="mt-1 font-semibold">
+                  <dt className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Submitted</dt>
+                  <dd className="mt-1 font-medium text-[var(--color-title)]">
                     {new Date(selectedApp.createdat).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wider text-brand-teal-200">Linked account</dt>
-                  <dd className="mt-1 font-semibold">
+                  <dt className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Linked account</dt>
+                  <dd className="mt-1 font-medium text-[var(--color-title)]">
                     {selectedApp.accountstatus
                       ? `Has a linked account · ${selectedApp.accountstatus.replaceAll('_', ' ')}`
                       : 'No linked account yet'}
                   </dd>
                   {selectedApp.account_status_reason && (
-                    <dd className="mt-1 whitespace-pre-wrap text-brand-teal-100">
+                    <dd className="mt-1 whitespace-pre-wrap text-[var(--color-text)]">
                       {selectedApp.accountstatus === 'suspended' ? 'Reason: ' : 'Note: '}{selectedApp.account_status_reason}
                     </dd>
                   )}
@@ -914,30 +926,30 @@ export default function AdminApplicationsPage() {
               </dl>
             </aside>
 
-            <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-              <header className="flex flex-shrink-0 items-start gap-3 border-b border-slate-100 p-5 dark:border-neutral-800 sm:p-6">
-                <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-brand-teal-50 text-brand-teal-700 dark:bg-brand-teal-900/40 dark:text-brand-teal-300">
+            <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--color-surface)]">
+              <header className="flex flex-shrink-0 items-start gap-3 border-b border-[var(--color-border)] p-5 sm:p-6">
+                <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                   <Palmtree className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 id="application-view-title" className="truncate text-lg font-extrabold text-brand-navy-500 dark:text-white">
+                    <h3 id="application-view-title" className="truncate ui-modal-title">
                       {selectedApp.beachname}
                     </h3>
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 ui-feedback border capitalize ${
                       selectedApp.status === 'approved'
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
                         : selectedApp.status === 'rejected'
-                          ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                          : 'bg-brand-sun-50 text-brand-navy-700 dark:bg-brand-navy-900/60 dark:text-brand-sun-300'
+                          ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
+                          : 'bg-[var(--color-bg)] text-[var(--color-title)] border-[var(--color-border)]'
                     }`}>
                       <span className={`h-1.5 w-1.5 rounded-full ${
-                        selectedApp.status === 'approved' ? 'bg-emerald-500' : selectedApp.status === 'rejected' ? 'bg-rose-500' : 'bg-brand-sun-500'
+                        selectedApp.status === 'approved' ? 'bg-emerald-500' : selectedApp.status === 'rejected' ? 'bg-rose-500' : 'bg-[var(--field-focus)]'
                       }`} />
                       {selectedApp.status.replaceAll('_', ' ')}
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-xs text-slate-500 dark:text-neutral-400">
+                  <p className="mt-1 truncate ui-card-body">
                     {selectedApp.beachlocation || 'Location not provided'}
                   </p>
                 </div>
@@ -945,7 +957,7 @@ export default function AdminApplicationsPage() {
                   type="button"
                   onClick={closeDetails}
                   aria-label="Close application details"
-                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                  className="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg)] cursor-pointer"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -954,17 +966,17 @@ export default function AdminApplicationsPage() {
               <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
                 <section aria-labelledby="application-documents-title" className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 id="application-documents-title" className="text-sm font-extrabold text-brand-navy-500 dark:text-white">Documents to check</h4>
+                  <h4 id="application-documents-title" className="ui-card-title text-sm">Documents to check</h4>
                   {loadingDetail && (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                      <Loader2 className="w-3 h-3 animate-spin" />
+                    <span className="inline-flex items-center gap-1 ui-feedback text-[var(--color-text-secondary)]">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>Loading files...</span>
                     </span>
                   )}
                 </div>
 
                 {documentMessage && (
-                  <div className="rounded-2xl border border-brand-sun-200 bg-brand-sun-50 px-3.5 py-2 text-xs text-brand-navy-700 dark:border-brand-navy-800 dark:bg-brand-navy-900/40 dark:text-brand-sun-300">
+                  <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 py-2.5 ui-card-body">
                     {documentMessage}
                   </div>
                 )}
@@ -982,27 +994,27 @@ export default function AdminApplicationsPage() {
               </section>
 
               <section aria-labelledby="application-history-title" className="space-y-3">
-                <h4 id="application-history-title" className="text-sm font-extrabold text-brand-navy-500 dark:text-white">What happened so far</h4>
-                {historyLoading && <p className="text-xs text-slate-500" role="status">Loading history…</p>}
-                {historyError && <p className="text-xs text-rose-600" role="alert">{historyError}</p>}
+                <h4 id="application-history-title" className="ui-card-title text-sm">What happened so far</h4>
+                {historyLoading && <p className="ui-card-body" role="status">Loading history…</p>}
+                {historyError && <p className="ui-feedback-error" role="alert">{historyError}</p>}
                 {!historyLoading && !historyError && applicationHistory?.length === 0 && (
-                  <p className="text-xs text-slate-500 dark:text-neutral-400">No application history yet.</p>
+                  <p className="ui-card-body">No application history yet.</p>
                 )}
                 {applicationHistory && applicationHistory.length > 0 && (
                   <ol className="space-y-4">
                     {applicationHistory.map((item, index) => (
-                      <li key={item.id} className="relative flex gap-3 text-xs">
+                      <li key={item.id} className="relative flex gap-3 ui-card-body">
                         <span className="relative flex w-3 flex-shrink-0 justify-center">
-                          {index < applicationHistory.length - 1 && <span className="absolute top-3 h-full w-px bg-brand-teal-200 dark:bg-brand-teal-800" />}
-                          <span className="z-10 mt-1 h-2.5 w-2.5 rounded-full bg-brand-teal-600 ring-2 ring-white dark:bg-brand-teal-400 dark:ring-neutral-900" />
+                          {index < applicationHistory.length - 1 && <span className="absolute top-3 h-full w-px bg-[var(--color-border)]" />}
+                          <span className="z-10 mt-1 h-2.5 w-2.5 rounded-full bg-[var(--field-focus)] ring-2 ring-[var(--color-surface)]" />
                         </span>
                         <span className="min-w-0 flex-1 pb-1">
-                          <span className="block font-bold capitalize text-slate-800 dark:text-neutral-100">
+                          <span className="block font-semibold capitalize text-[var(--color-title)]">
                             {item.fromstatus ? `${item.fromstatus.replaceAll('_', ' ')} → ` : ''}
                             {item.tostatus.replaceAll('_', ' ')}
                           </span>
-                          {item.note && <span className="mt-1 block whitespace-pre-wrap text-slate-600 dark:text-neutral-300">{item.note}</span>}
-                          <span className="mt-1 block text-slate-400">
+                          {item.note && <span className="mt-1 block whitespace-pre-wrap text-[var(--color-text)]">{item.note}</span>}
+                          <span className="mt-1 block ui-feedback text-[var(--color-text-secondary)]">
                             by {item.changed_by_name} · {new Date(item.createdat).toLocaleString()}
                           </span>
                         </span>
@@ -1014,11 +1026,11 @@ export default function AdminApplicationsPage() {
 
               {/* Rejection reason banner */}
               {notesDisplay?.kind === 'reason' && (
-                <div className="border-l-2 border-rose-600 bg-rose-50 px-4 py-3 dark:border-rose-400 dark:bg-rose-950/30">
-                  <h4 className="text-xs font-semibold text-rose-900 dark:text-rose-200">
+                <div className="border-l-2 border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-4 py-3 rounded-r-xl">
+                  <h4 className="ui-label text-[var(--color-danger)]">
                     Rejection / Change reason
                   </h4>
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-rose-800 dark:text-rose-300">
+                  <p className="mt-1 whitespace-pre-wrap ui-card-body text-[var(--color-danger)]">
                     {notesDisplay.reason}
                   </p>
                 </div>
@@ -1027,7 +1039,7 @@ export default function AdminApplicationsPage() {
               {/* Review notes input */}
               {(selectedApp.status === 'pending' || selectedApp.status === 'under_review') && (
                 <div className="space-y-1.5">
-                  <label htmlFor="application-admin-notes" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <label htmlFor="application-admin-notes" className="ui-label">
                     Notes
                   </label>
                   <textarea
@@ -1041,21 +1053,21 @@ export default function AdminApplicationsPage() {
                       setNotesError(validation.ok ? '' : validation.error);
                     }}
                     placeholder="Optional notes or rejection reason..."
-                    className="w-full px-4 py-2.5 text-xs rounded-2xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-teal-400 dark:focus:ring-brand-teal-400"
+                    className="ui-field rounded-2xl"
                   />
-                  {notesError && <p role="alert" className="text-xs text-rose-600">{notesError}</p>}
-                  <p className="text-right text-[10px] text-slate-400">{adminNotes.length}/500</p>
+                  {notesError && <p role="alert" className="ui-feedback-error">{notesError}</p>}
+                  <p className="text-right ui-feedback text-[var(--color-text-secondary)]">{adminNotes.length}/500</p>
                 </div>
               )}
             </div>
 
-            <footer className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-neutral-800 dark:bg-black/30 sm:px-6">
+            <footer className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-4 sm:px-6">
               {selectedApp.status === 'pending' && (
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => void handleTransition('start_review')}
-                  className="rounded-full bg-brand-sun-500 px-5 py-2 text-xs font-bold text-brand-navy-700 shadow-xs transition-colors hover:bg-brand-sun-600 disabled:opacity-50"
+                  className="btn-primary disabled:opacity-50"
                 >
                   Start review
                 </button>
@@ -1067,7 +1079,7 @@ export default function AdminApplicationsPage() {
                     type="button"
                     disabled={submitting || Boolean(notesError) || !adminNotes.trim()}
                     onClick={() => void handleTransition('request_changes')}
-                    className="rounded-full bg-brand-sun-500 px-4 py-2 text-xs font-bold text-brand-navy-700 shadow-xs transition-colors hover:bg-brand-sun-600 disabled:opacity-50"
+                    className="btn-secondary disabled:opacity-50"
                   >
                     Request changes
                   </button>
@@ -1075,7 +1087,7 @@ export default function AdminApplicationsPage() {
                     type="button"
                     disabled={submitting || Boolean(notesError) || !adminNotes.trim()}
                     onClick={() => void handleTransition('reject')}
-                    className="rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-4 py-2 text-[length:var(--font-btn)] font-medium text-white transition-colors hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
                   >
                     Reject
                   </button>
@@ -1087,9 +1099,9 @@ export default function AdminApplicationsPage() {
                   type="button"
                   disabled={submitting}
                   onClick={() => void handleApprove()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#F4BF3E] px-5 py-2 text-xs font-bold text-slate-950 shadow-sm transition-colors hover:bg-[#e2af35] disabled:opacity-50"
+                  className="btn-primary gap-1.5 disabled:opacity-50"
                 >
-                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>Approve</span>
                 </button>
               )}

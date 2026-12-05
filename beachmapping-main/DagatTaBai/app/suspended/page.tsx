@@ -26,21 +26,21 @@ export default async function SuspendedPage() {
     : 'until further notice';
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 dark:bg-neutral-950">
-      <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
-        <h1 className="text-2xl font-semibold text-brand-navy-900 dark:text-white">Your account has been disabled.</h1>
-        {effective.statusreasontype && <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-neutral-200">{effective.statusreasontype}</p>}
+    <main className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4 py-12">
+      <section className="ui-modal w-full max-w-lg text-center">
+        <h1 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">Your account has been disabled.</h1>
+        {effective.statusreasontype && <p className="mt-3 ui-label text-[var(--color-title)]">{effective.statusreasontype}</p>}
         {effective.statusreason && (
-          <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-600 dark:text-neutral-300">
+          <p className="mt-4 whitespace-pre-wrap text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)]">
             {effective.statusreason}
           </p>
         )}
-        <p className="mt-3 text-sm text-slate-500 dark:text-neutral-400">
+        <p className="mt-3 ui-card-body">
           This restriction is in effect {endDate}.
         </p>
         <Link
           href="/contact"
-          className="mt-6 inline-flex rounded-full bg-brand-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-teal-700"
+          className="btn-primary mt-6 rounded-full"
         >
           Contact us
         </Link>

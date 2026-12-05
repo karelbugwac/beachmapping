@@ -2,15 +2,24 @@
 
 import React, { Suspense } from 'react';
 import { AdminAccountManagement } from '@/components/admin/accmanagement';
-import { Loader2 } from 'lucide-react';
 
 export default function AdminUsersPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-20 flex flex-col items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-teal-600" />
-          <span className="text-xs text-slate-400 mt-2">Loading User Management Console...</span>
+        <div className="max-w-7xl mx-auto space-y-5" aria-busy="true" aria-label="Loading User Management Console">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-2">
+              <div className="skeleton h-9 w-56" />
+              <div className="skeleton h-4 w-72 max-w-full" />
+            </div>
+            <div className="skeleton h-11 w-40 !rounded-xl" />
+          </div>
+          <div className="ui-card container-box space-y-3">
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx} className="skeleton h-12 w-full" />
+            ))}
+          </div>
         </div>
       }
     >

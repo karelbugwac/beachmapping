@@ -71,13 +71,13 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
   return (
     <section>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-slate-800 dark:text-neutral-200">Photos</span>
-        <span className="text-xs text-slate-500 dark:text-neutral-400">
+        <span className="ui-label">Photos</span>
+        <span className="ui-feedback text-[var(--color-text-secondary)]">
           {photos.length} / 10 - JPG, PNG or WebP
         </span>
       </div>
       {photos.length > 1 && (
-        <p className="mt-1 text-[11px] text-slate-500 dark:text-neutral-400">
+        <p className="mt-1 ui-feedback text-[var(--color-text-secondary)]">
           Drag photos or use the arrows to reorder. The first photo is the cover.
         </p>
       )}
@@ -108,10 +108,10 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
                 className={`min-w-0 space-y-1.5 ${draggedPhotoId === photo.localId ? 'opacity-50' : ''}`}
               >
                 <div
-                  className={`relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-neutral-800 ${
+                  className={`relative aspect-[4/3] overflow-hidden rounded-xl bg-[var(--color-bg)] ${
                     isCover
-                      ? 'border-2 border-brand-navy-600'
-                      : 'border border-slate-200 dark:border-neutral-700'
+                      ? 'border-2 border-[var(--field-focus)]'
+                      : 'border border-[var(--color-border)]'
                   } ${photo.status === 'uploading' ? 'opacity-80' : ''}`}
                 >
                   {source && (
@@ -260,10 +260,10 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
         />
         <label
           htmlFor={inputId}
-          className={`flex w-full items-center justify-center gap-2 rounded-full border border-slate-300 px-4 py-2.5 text-xs font-medium text-slate-700 transition-colors focus-within:ring-2 focus-within:ring-brand-teal-400 dark:border-neutral-700 dark:text-neutral-200 ${
+          className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-[length:var(--font-button)] font-medium text-[var(--color-title)] transition-colors ${
             addDisabled || atLimit
-              ? 'cursor-not-allowed bg-slate-100 opacity-60 dark:bg-neutral-900'
-              : 'cursor-pointer bg-white hover:bg-slate-50 dark:bg-neutral-950 dark:hover:bg-neutral-900'
+              ? 'cursor-not-allowed bg-[var(--color-bg)] opacity-60'
+              : 'cursor-pointer bg-[var(--color-surface)] hover:border-[var(--field-focus)]'
           }`}
         >
           <Upload className="h-4 w-4" aria-hidden="true" />

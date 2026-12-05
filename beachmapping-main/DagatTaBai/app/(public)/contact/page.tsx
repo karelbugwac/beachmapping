@@ -106,29 +106,29 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black text-slate-900 dark:text-zinc-100 font-display transition-colors duration-200">
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      {/* ── Floating Error Alert (5s Duration, Solid Red, No Close Button) ── */}
+      {/* Floating Error Alert */}
       {errorMessage && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center gap-2 px-6 py-3 bg-red-600 text-white rounded-full shadow-xl shadow-red-950/25 max-w-[90vw] animate-in fade-in slide-in-from-top-4 duration-300 pointer-events-none">
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center gap-2 px-6 py-3 bg-rose-700 text-white rounded-full shadow-xl max-w-[90vw] pointer-events-none">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
-          <span className="text-xs sm:text-sm font-semibold tracking-wide text-center">
+          <span className="text-xs sm:text-sm font-semibold text-center">
             {errorMessage}
           </span>
         </div>
       )}
 
-      {/* ── Page Header (Clean Scale, Underline Only on Click/Hover for FAQ Link) ── */}
+      {/* Page Header */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-8 text-center space-y-2">
         <ScrollReveal direction="up" duration={650}>
-          <h1 className="font-brand text-xl sm:text-2xl font-bold tracking-tight text-brand-navy-500 dark:text-white leading-tight">
+          <h1 className="ui-section-title">
             Contact &amp; Support
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed mt-2">
+          <p className="ui-body text-[var(--color-text-secondary)] max-w-xl mx-auto mt-2">
             Have questions, suggestions, or need to report inaccurate beach info? Reach out below, or browse our{' '}
             <Link
               href="/faq"
-              className="font-bold text-brand-navy-500 dark:text-white no-underline hover:underline active:underline transition-all cursor-pointer"
+              className="font-semibold text-[var(--color-title)] no-underline hover:underline active:underline transition-all cursor-pointer"
             >
               Frequently Asked Questions (FAQs)
             </Link>
@@ -137,20 +137,19 @@ export default function ContactPage() {
         </ScrollReveal>
       </div>
 
-      {/* ── Clean, Centered, Well-Spaced Form Layout (Frameless, NO Containers) ── */}
+      {/* Form Layout */}
       <div className="max-w-xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
 
         {submitted ? (
-          /* Frameless Confirmation View with Bold Circle Checkmark */
-          <div className="py-16 sm:py-24 text-center space-y-5 max-w-md mx-auto animate-in fade-in duration-300">
-            <div className="w-16 h-16 rounded-full border-[3px] border-brand-navy-500 dark:border-brand-teal-600 text-brand-navy-500 dark:text-brand-teal-300 flex items-center justify-center mx-auto shadow-xs">
-              <Check className="w-8 h-8 stroke-[3]" />
+          <div className="py-16 sm:py-24 text-center space-y-5 max-w-md mx-auto">
+            <div className="w-16 h-16 rounded-full border-2 border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] flex items-center justify-center mx-auto shadow-xs">
+              <Check className="w-8 h-8 stroke-[2.5]" />
             </div>
             <div className="space-y-2">
-              <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white tracking-tight sm:text-xl">
+              <h2 className="ui-section-title">
                 Message Sent Successfully
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="ui-card-body text-[var(--color-text-secondary)]">
                 Thank you for reaching out! Our team will review your message and reply to your email within 1 to 2 business days.
               </p>
             </div>
@@ -167,7 +166,7 @@ export default function ContactPage() {
                   });
                   setFieldErrors({});
                 }}
-                className="inline-flex items-center justify-center px-8 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e0a92e] text-black font-display font-medium text-xs sm:text-sm shadow-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="btn-primary rounded-full !px-8"
               >
                 Send Another Message
               </button>
@@ -176,13 +175,12 @@ export default function ContactPage() {
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-6 sm:space-y-7 pt-2">
             
-            {/* Full Legal Name & Email Address (Properly Spaced) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
               
               {/* Full Legal Name */}
               <div className="space-y-1.5">
-                <label htmlFor="contact-full-name" className="block text-xs font-bold text-brand-navy-500 dark:text-white">
-                  Full Legal Name <span className="text-red-500">*</span>
+                <label htmlFor="contact-full-name" className="ui-label block">
+                  Full Legal Name <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
                   id="contact-full-name"
@@ -210,16 +208,14 @@ export default function ContactPage() {
                   }}
                   aria-invalid={Boolean(fieldErrors.name)}
                   aria-describedby={fieldErrors.name ? 'contact-full-name-error' : undefined}
-                  className={`w-full px-5 py-3 text-xs sm:text-sm bg-white dark:bg-black border rounded-full text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3F74]/20 dark:focus-visible:ring-[#4987BA]/30 transition-all shadow-2xs ${
-                    fieldErrors.name
-                      ? 'border-red-500 ring-1 ring-red-500'
-                      : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA]'
+                  className={`ui-field rounded-full !px-5 ${
+                    fieldErrors.name ? '!border-rose-600' : ''
                   }`}
                   placeholder="Anna B. Juan"
                 />
                 {fieldErrors.name && (
-                  <p id="contact-full-name-error" role="alert" className="text-[11px] text-red-600 font-medium pl-4 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3 shrink-0" />
+                  <p id="contact-full-name-error" role="alert" className="ui-error text-rose-700 dark:text-rose-400 pl-4 flex items-center gap-1">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     {fieldErrors.name}
                   </p>
                 )}
@@ -227,25 +223,24 @@ export default function ContactPage() {
 
               {/* Email Address */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-brand-navy-500 dark:text-white">
-                  Email Address <span className="text-red-500">*</span>
+                <label htmlFor="contact-email" className="ui-label block">
+                  Email Address <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <input
+                  id="contact-email"
                   type="email"
                   value={formData.email}
                   onChange={(e) => {
                     setFormData({ ...formData, email: e.target.value });
                     if (fieldErrors.email) setFieldErrors({ ...fieldErrors, email: undefined });
                   }}
-                  className={`w-full px-5 py-3 text-xs sm:text-sm bg-white dark:bg-black border rounded-full text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3F74]/20 dark:focus-visible:ring-[#4987BA]/30 transition-all shadow-2xs ${
-                    fieldErrors.email
-                      ? 'border-red-500 ring-1 ring-red-500'
-                      : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA]'
+                  className={`ui-field rounded-full !px-5 ${
+                    fieldErrors.email ? '!border-rose-600' : ''
                   }`}
                   placeholder="owner@resort.com"
                 />
                 {fieldErrors.email && (
-                  <p className="text-[11px] text-red-600 font-medium pl-4">
+                  <p className="ui-error text-rose-700 dark:text-rose-400 pl-4">
                     {fieldErrors.email}
                   </p>
                 )}
@@ -253,52 +248,52 @@ export default function ContactPage() {
 
             </div>
 
-            {/* Subject Line (Proper Spacing) */}
+            {/* Subject Line */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-brand-navy-500 dark:text-white">
+              <label htmlFor="contact-subject" className="ui-label block">
                 Subject Line
               </label>
               <input
+                id="contact-subject"
                 type="text"
                 value={formData.subject}
                 onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                className="w-full px-5 py-3 text-xs sm:text-sm bg-white dark:bg-black border border-[#1F3F74]/40 dark:border-[#4987BA]/40 rounded-full text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3F74]/20 dark:focus-visible:ring-[#4987BA]/30 focus:border-[#1F3F74] dark:focus:border-[#4987BA] transition-all shadow-2xs"
+                className="ui-field rounded-full !px-5"
                 placeholder="Brief summary of your question or report"
               />
             </div>
 
-            {/* Message Details (Proper Spacing) */}
+            {/* Message Details */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-brand-navy-500 dark:text-white">
-                Message Details <span className="text-red-500">*</span>
+              <label htmlFor="contact-message" className="ui-label block">
+                Message Details <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <textarea
+                id="contact-message"
                 rows={5}
                 value={formData.message}
                 onChange={(e) => {
                   setFormData({ ...formData, message: e.target.value });
                   if (fieldErrors.message) setFieldErrors({ ...fieldErrors, message: undefined });
                 }}
-                className={`w-full px-5 py-3.5 text-xs sm:text-sm bg-white dark:bg-black border rounded-2xl text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 dark:placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3F74]/20 dark:focus-visible:ring-[#4987BA]/30 transition-all shadow-2xs ${
-                  fieldErrors.message
-                    ? 'border-red-500 ring-1 ring-red-500'
-                    : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA]'
+                className={`ui-field rounded-2xl !px-5 !py-3.5 ${
+                  fieldErrors.message ? '!border-rose-600' : ''
                 }`}
                 placeholder="Please describe your message, question, or specific beach feedback in detail..."
               />
               {fieldErrors.message && (
-                <p className="text-[11px] text-red-600 font-medium pl-4">
+                <p className="ui-error text-rose-700 dark:text-rose-400 pl-4">
                   {fieldErrors.message}
                 </p>
               )}
             </div>
 
-            {/* Submit Button in Dive Blue (#124168) - Oblong, No Arrow */}
+            {/* Submit Button */}
             <div className="pt-2">
               <button
                 type="submit"
                 disabled={sending || !validateFullName(formData.name).ok || Boolean(nameInputError)}
-                className="w-full inline-flex items-center justify-center px-7 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e0a92e] disabled:opacity-60 disabled:cursor-not-allowed text-black font-display normal-case font-medium text-xs sm:text-sm shadow-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="btn-primary w-full rounded-full"
               >
                 {sending ? 'Sending...' : 'Send Message'}
               </button>

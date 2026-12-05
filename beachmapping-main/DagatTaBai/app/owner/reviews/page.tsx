@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 import { useRealtimeSync, notifyRealtimeSync } from '@/lib/realtime-sync';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface OwnerReviewItem {
   id: string;
@@ -51,6 +52,7 @@ interface ReviewAnalyticsData {
 export default function OwnerReviewsPage() {
   const [data, setData] = useState<ReviewAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDelayedLoading(loading, 300);
   const [error, setError] = useState<string | null>(null);
   const [selectedRatingFilter, setSelectedRatingFilter] = useState<number | 'all'>('all');
 
@@ -150,9 +152,32 @@ export default function OwnerReviewsPage() {
   };
 
   if (loading) {
+    if (!showSkeleton) {
+      return <div className="min-h-[60vh]" aria-hidden="true" />;
+    }
     return (
-      <div className="pt-36 pb-24 flex flex-col items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-brand-navy-500 border-t-transparent dark:border-brand-teal-400" />
+      <div className="max-w-5xl mx-auto space-y-6 pb-16" aria-busy="true" aria-label="Loading visitor reviews">
+        <div className="space-y-2">
+          <div className="skeleton h-8 w-56" />
+          <div className="skeleton h-4 w-72 max-w-full" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="ui-card container-box space-y-2.5">
+              <div className="skeleton h-4 w-28" />
+              <div className="skeleton h-8 w-20" />
+            </div>
+          ))}
+        </div>
+        <div className="space-y-3">
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="ui-card container-box space-y-2.5">
+              <div className="skeleton h-4 w-44" />
+              <div className="skeleton h-4 w-full" />
+              <div className="skeleton h-4 w-3/4" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -189,20 +214,20 @@ export default function OwnerReviewsPage() {
         </div>
       )}
 
-      {/* ── Top Header (Clean corporate style, No View Public Page) ── */}
-      <div className="pb-3 border-b border-slate-200 dark:border-neutral-800">
+      {/* ── Top Header ── */}
+      <div className="pb-3 border-b border-[var(--color-border)]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy-500 dark:text-white tracking-tight font-sans">
+          <h1 className="tracking-tight">
             Guest Reviews &amp; Feedback
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mt-1 font-medium">
-            Verified visitor ratings and genuine experiences for <strong>{beachName}</strong>.
+          <p className="mt-1">
+            Verified visitor ratings and genuine experiences for <strong className="text-[var(--color-title)]">{beachName}</strong>.
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-2xl text-xs font-medium text-red-800 dark:text-red-300">
+        <div role="alert" className="p-4 ui-feedback-error rounded-2xl">
           {error}
         </div>
       )}
@@ -210,82 +235,83 @@ export default function OwnerReviewsPage() {
       {/* ── 1. Top Analytics KPI Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         {/* Average Rating Card */}
-        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-slate-200/90 dark:border-neutral-800 shadow-2xs space-y-2">
+        <div className="ui-card p-6 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">Average Rating</span>
-            <div className="w-9 h-9 rounded-full bg-brand-sun-50 dark:bg-brand-navy-900/60 flex items-center justify-center text-brand-navy-700">
-              <Star className="w-4.5 h-4.5 fill-brand-sun-500" />
+            <span className="ui-label">Average Rating</span>
+            <div className="w-9 h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] flex items-center justify-center text-[var(--color-gold)]">
+              <Star className="w-4 h-4 fill-current" aria-hidden="true" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-brand-navy-500 dark:text-white">
+            <span className="text-3xl font-bold tabular-nums text-[var(--color-title)]">
               {avg > 0 ? avg.toFixed(1) : '0.0'}
             </span>
-            <span className="text-xs font-semibold text-slate-400 dark:text-neutral-500">/ 5.0</span>
+            <span className="ui-feedback text-[var(--color-text-secondary)]">/ 5.0</span>
           </div>
           <div className="flex items-center gap-1 pt-1">
             {[1, 2, 3, 4, 5].map((s) => (
               <Star
                 key={s}
+                aria-hidden="true"
                 className={`w-3.5 h-3.5 ${
                   s <= Math.round(avg)
-                    ? 'text-brand-sun-700 fill-brand-sun-400'
-                    : 'text-slate-200 dark:text-neutral-700'
+                    ? 'text-[var(--color-gold)] fill-current'
+                    : 'text-[var(--color-border)]'
                 }`}
               />
             ))}
-            <span className="text-[11px] text-slate-500 dark:text-neutral-400 ml-1.5 font-medium">
+            <span className="ui-feedback text-[var(--color-text-secondary)] ml-1.5">
               {totalReviews > 0 ? `${totalReviews} total rating${totalReviews > 1 ? 's' : ''}` : 'No ratings yet'}
             </span>
           </div>
         </div>
 
         {/* Total Reviews Card */}
-        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-slate-200/90 dark:border-neutral-800 shadow-2xs space-y-2">
+        <div className="ui-card p-6 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">Verified Reviews</span>
-            <div className="w-9 h-9 rounded-full bg-brand-navy-50 dark:bg-brand-navy-900/60 flex items-center justify-center text-brand-navy-500 dark:text-white">
-              <Users className="w-4.5 h-4.5" />
+            <span className="ui-label">Verified Reviews</span>
+            <div className="w-9 h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] flex items-center justify-center text-[var(--color-title)]">
+              <Users className="w-4 h-4" aria-hidden="true" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-brand-navy-500 dark:text-white">
+            <span className="text-3xl font-bold tabular-nums text-[var(--color-title)]">
               {totalReviews}
             </span>
-            <span className="text-xs font-semibold text-slate-400 dark:text-neutral-500">submissions</span>
+            <span className="ui-feedback text-[var(--color-text-secondary)]">submissions</span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-neutral-400 pt-1 font-medium">
-            From verified tourists visiting Catmon
+          <p className="ui-card-body pt-1">
+            From verified tourists visiting Binongkalan, Catmon
           </p>
         </div>
 
         {/* Recommendation Rate Card */}
-        <div className="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-slate-200/90 dark:border-neutral-800 shadow-2xs space-y-2">
+        <div className="ui-card p-6 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 dark:text-neutral-400">Recommendation</span>
-            <div className="w-9 h-9 rounded-full bg-brand-teal-50 dark:bg-brand-teal-700/20 flex items-center justify-center text-brand-teal-700 dark:text-white">
-              <ThumbsUp className="w-4.5 h-4.5" />
+            <span className="ui-label">Recommendation</span>
+            <div className="w-9 h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] flex items-center justify-center text-[var(--color-title)]">
+              <ThumbsUp className="w-4 h-4" aria-hidden="true" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-brand-navy-500 dark:text-brand-navy-300">
+            <span className="text-3xl font-bold tabular-nums text-[var(--color-title)]">
               {recommendationRate}%
             </span>
-            <span className="text-xs font-semibold text-slate-400 dark:text-neutral-500">positive</span>
+            <span className="ui-feedback text-[var(--color-text-secondary)]">positive</span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-neutral-400 pt-1 font-medium">
+          <p className="ui-card-body pt-1">
             Rated 4 or 5 stars by guests
           </p>
         </div>
       </div>
 
-      {/* ── 2. Rating Breakdown Bar Chart & Oblong Filter Pills ── */}
-      <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-slate-200/90 dark:border-neutral-800 p-6 sm:p-8 space-y-6 shadow-2xs">
+      {/* ── 2. Rating Breakdown Bar Chart & Filter Pills ── */}
+      <div className="ui-card p-6 sm:p-8 space-y-6 shadow-2xs">
         <div>
-          <h2 className="text-lg font-bold text-brand-navy-500 dark:text-white font-sans">
+          <h2 className="ui-card-title">
             Rating Distribution
           </h2>
-          <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+          <p className="ui-card-body mt-0.5">
             Filter customer reviews by specific star rating.
           </p>
         </div>
@@ -296,18 +322,18 @@ export default function OwnerReviewsPage() {
             const count = (dist as any)[star] || 0;
             const percentage = (pct as any)[star] || 0;
             return (
-              <div key={star} className="flex items-center gap-3 text-xs">
-                <span className="w-12 font-bold text-slate-600 dark:text-neutral-300 flex items-center gap-1">
+              <div key={star} className="flex items-center gap-3 text-[length:var(--font-feedback)]">
+                <span className="w-12 font-semibold text-[var(--color-title)] flex items-center gap-1">
                   <span>{star}</span>
-                  <Star className="w-3 h-3 text-brand-navy-700 fill-brand-sun-500" />
+                  <Star className="w-3 h-3 text-[var(--color-gold)] fill-current" aria-hidden="true" />
                 </span>
-                <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-neutral-800 overflow-hidden">
+                <div className="flex-1 h-2 rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] overflow-hidden">
                   <div
-                    className="h-full bg-brand-sun-400 rounded-full transition-all duration-500"
+                    className="h-full bg-[var(--color-gold)] rounded-full transition-all duration-300"
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
-                <span className="w-10 text-right font-semibold text-slate-500 dark:text-neutral-400">
+                <span className="w-10 text-right font-medium text-[var(--color-text-secondary)] tabular-nums">
                   {count}
                 </span>
               </div>
@@ -315,15 +341,15 @@ export default function OwnerReviewsPage() {
           })}
         </div>
 
-        {/* Oblong Filter Pills */}
+        {/* Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2">
           <button
             type="button"
             onClick={() => setSelectedRatingFilter('all')}
-            className={`px-5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`min-h-11 px-4 py-2 rounded-xl text-[length:var(--font-button)] font-medium border transition-colors cursor-pointer ${
               selectedRatingFilter === 'all'
-                ? 'bg-brand-navy-500 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-300 hover:bg-slate-200 dark:hover:bg-neutral-700'
+                ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] font-semibold'
+                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--field-focus)]'
             }`}
           >
             All Reviews ({totalReviews})
@@ -333,28 +359,28 @@ export default function OwnerReviewsPage() {
               key={s}
               type="button"
               onClick={() => setSelectedRatingFilter(s)}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all inline-flex items-center gap-1 cursor-pointer ${
+              className={`min-h-11 px-4 py-2 rounded-xl text-[length:var(--font-button)] font-medium border transition-colors inline-flex items-center gap-1 cursor-pointer ${
                 selectedRatingFilter === s
-                  ? 'bg-brand-navy-500 text-white shadow-xs'
-                  : 'bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-300 hover:bg-slate-200 dark:hover:bg-neutral-700'
+                  ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] font-semibold'
+                  : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--field-focus)]'
               }`}
             >
               <span>{s}</span>
-              <Star className="w-3 h-3 fill-brand-sun-400 text-brand-sun-700" />
+              <Star className="w-3.5 h-3.5 fill-[var(--color-gold)] text-[var(--color-gold)]" aria-hidden="true" />
               <span>({(dist as any)[s] || 0})</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* ── 3. Reviews Feed List (Unboxed, clean divider list with Star icon) ── */}
+      {/* ── 3. Reviews Feed List ── */}
       <div className="space-y-4">
-        <h2 className="text-lg font-bold text-brand-navy-500 dark:text-white font-sans">
+        <h2 className="ui-card-title">
           Visitor Submissions ({filteredReviews.length})
         </h2>
 
         {filteredReviews.length > 0 ? (
-          <div className="divide-y divide-slate-200 dark:divide-neutral-800">
+          <div className="divide-y divide-[var(--color-border)]">
             {filteredReviews.map((r) => {
               const formattedDate = r.createdat
                 ? new Date(r.createdat).toLocaleDateString('en-US', {
@@ -371,31 +397,32 @@ export default function OwnerReviewsPage() {
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-brand-sun-50 dark:bg-brand-navy-900/60 text-brand-navy-700 flex items-center justify-center shrink-0">
-                        <Star className="w-4 h-4 fill-brand-sun-400 text-brand-sun-700" />
+                      <div className="w-8 h-8 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-gold)] flex items-center justify-center shrink-0">
+                        <Star className="w-4 h-4 fill-current" aria-hidden="true" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-slate-900 dark:text-white">
+                          <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                             {maskReviewerName(r.user_name)}
                           </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-navy-50 dark:bg-brand-navy-900/40 text-brand-navy-500 dark:text-white border border-brand-navy-200 dark:border-brand-navy-900">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[length:var(--font-feedback)] font-medium bg-[var(--color-surface)] text-[var(--color-title)] border border-[var(--color-border)]">
                             Verified Guest
                           </span>
                         </div>
-                        <span className="text-[11px] text-slate-400 dark:text-neutral-500 font-medium">
+                        <span className="ui-feedback text-[var(--color-text-secondary)]">
                           {formattedDate}
                         </span>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-4 self-start sm:self-auto">
-                      <div className="flex items-center gap-1 text-brand-sun-700">
+                      <div className="flex items-center gap-1">
                         {Array.from({ length: 5 }).map((_, i) => (
                           <Star
                             key={i}
+                            aria-hidden="true"
                             className={`w-3.5 h-3.5 ${
-                              i < r.rating ? 'fill-brand-sun-400 text-brand-sun-700' : 'text-slate-200 dark:text-neutral-700'
+                              i < r.rating ? 'fill-[var(--color-gold)] text-[var(--color-gold)]' : 'text-[var(--color-border)]'
                             }`}
                           />
                         ))}
@@ -405,16 +432,16 @@ export default function OwnerReviewsPage() {
                       <button
                         type="button"
                         onClick={() => handleOpenReportModal(r)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                        className="inline-flex min-h-11 items-center gap-1 px-2 text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] transition-colors cursor-pointer"
                         title="Report review to municipal admin"
                       >
-                        <Flag className="w-3.5 h-3.5" />
+                        <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                         <span className="hidden sm:inline">Report</span>
                       </button>
                     </div>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-slate-700 dark:text-neutral-300 leading-relaxed pl-11">
+                  <p className="ui-card-body pl-11">
                     {r.comment}
                   </p>
                 </div>
@@ -423,24 +450,24 @@ export default function OwnerReviewsPage() {
           </div>
         ) : (
           <div className="py-12 text-center space-y-1.5">
-            <span className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full bg-[#FAF6EE] text-[#124067] dark:bg-neutral-800 dark:text-[#FBC256]">
+            <span className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)]">
               <Users aria-hidden="true" className="h-5 w-5" />
             </span>
             {allReviews.length === 0 ? (
               <>
-                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                <h3 className="ui-card-title">
                   No guest reviews posted yet
                 </h3>
-                <p className="mx-auto max-w-md text-sm text-slate-600 dark:text-neutral-400">
+                <p className="mx-auto max-w-md ui-card-body">
                   When tourists visit your beach and leave reviews, they will automatically appear here.
                 </p>
               </>
             ) : (
               <>
-                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                <h3 className="ui-card-title">
                   No reviews match this filter
                 </h3>
-                <p className="text-sm text-slate-600 dark:text-neutral-400">
+                <p className="ui-card-body">
                   Select another star rating or view all reviews.
                 </p>
               </>
@@ -451,26 +478,26 @@ export default function OwnerReviewsPage() {
 
       {/* ── MODAL: REPORT REVIEW TO ADMIN ── */}
       {reportingReview && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl p-6 sm:p-8 max-w-lg w-full space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="ui-modal p-6 sm:p-8 max-w-lg w-full space-y-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="report-review-title">
             <div>
-              <h3 className="text-lg font-bold text-brand-navy-500 dark:text-white font-sans">
+              <h3 id="report-review-title" className="ui-modal-title">
                 Report Review to Municipal Admin
               </h3>
-              <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1">
+              <p className="ui-modal-body mt-1">
                 If you believe this review violates Dagat Ta Bai community guidelines or contains false claims, submit an investigation request.
               </p>
             </div>
 
             <form onSubmit={handleSubmitReviewReport} className="space-y-4">
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Violation Category *
                 </label>
                 <select
                   value={reportCategory}
                   onChange={(e) => setReportCategory(e.target.value)}
-                  className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                  className="ui-field"
                 >
                   <option value="False or misleading information">False or misleading information</option>
                   <option value="Harassment, profanity, or defamatory content">Harassment, profanity, or defamatory content</option>
@@ -481,7 +508,7 @@ export default function OwnerReviewsPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Reason for Investigation *
                 </label>
                 <textarea
@@ -492,12 +519,10 @@ export default function OwnerReviewsPage() {
                     if (e.target.value.trim().length >= 10) setReportError('');
                   }}
                   placeholder="Explain why this review should be moderated (minimum 10 characters)..."
-                  className={`w-full rounded-2xl border bg-white dark:bg-neutral-950 p-3 text-xs text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 transition-all ${
-                    reportError ? 'border-red-500' : 'border-slate-300 dark:border-neutral-700 focus:border-brand-navy-500'
-                  }`}
+                  className={`ui-field ${reportError ? '!border-[var(--color-danger)]' : ''}`}
                 />
                 {reportError && (
-                  <p className="text-[11px] text-red-500 font-medium pl-2">{reportError}</p>
+                  <p role="alert" className="ui-feedback-error rounded-lg px-3 py-1.5">{reportError}</p>
                 )}
               </div>
 
@@ -505,14 +530,14 @@ export default function OwnerReviewsPage() {
                 <button
                   type="button"
                   onClick={handleCloseReportModal}
-                  className="rounded-full px-5 py-2 text-xs font-bold text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-800 cursor-pointer"
+                  className="btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingReport}
-                  className="rounded-full px-6 py-2 bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {submittingReport ? 'Submitting...' : 'Submit Report'}
                 </button>

@@ -26,6 +26,7 @@ import { FacilityCategorySelect } from '@/components/owner/facilities';
 import { PhotoUploadGrid } from '@/components/owner/photos';
 import { EmptyState, TabBar, StickySaveBar } from '@/components/owner/patterns';
 import { OwnerCatalogCardSkeleton } from '@/components/owner/catalog-card';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 import { type FacilityCategory, getFacilityCategoryLabel } from '@/lib/utils/facility-categories';
 import { getFacilityFeeItems } from '@/lib/utils/facility-pricing';
 import { getValidBeachCoordinates } from '@/lib/utils/beach-coordinates';
@@ -159,6 +160,7 @@ const DEFAULT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export default function ManageInformationPage() {
   const [activeTab, setActiveTab] = useState<'basic' | 'cottages' | 'facilities' | 'hours' | 'photos' | 'dos' | 'tour'>('basic');
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDelayedLoading(loading, 300);
   const [saving, setSaving] = useState(false);
   const [, setBeach] = useState<BeachRecord | null>(null);
   const [showLocationPicker, setShowLocationPicker] = useState(false);
@@ -1759,14 +1761,14 @@ export default function ManageInformationPage() {
   };
 
   const catalogErrorState = catalogLoadError ? (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-brand-sand-200 bg-white px-5 py-8 text-center dark:bg-neutral-950">
-      <p role="alert" className="text-sm text-slate-700 dark:text-neutral-200">
+    <div className="ui-card flex flex-col items-center gap-3 px-5 py-8 text-center">
+      <p role="alert" className="ui-feedback-error rounded-lg px-3 py-2">
         We couldn&apos;t load these listings. Please try again.
       </p>
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 motion-reduce:transition-none"
+        className="btn-secondary"
       >
         Try again
       </button>
@@ -1774,16 +1776,19 @@ export default function ManageInformationPage() {
   ) : null;
 
   if (loading) {
+    if (!showSkeleton) {
+      return <div className="min-h-[60vh]" aria-hidden="true" />;
+    }
     if (activeTab === 'cottages' || activeTab === 'facilities') {
       const cardType = activeTab === 'cottages' ? 'cottage' : 'facility';
       return (
         <div className="mx-auto max-w-5xl space-y-4 px-3.5 py-8 sm:px-5" aria-busy="true">
           <div className="flex items-center justify-between gap-3">
             <div className="space-y-2">
-              <div className="h-6 w-48 rounded bg-slate-200 dark:bg-neutral-800" />
-              <div className="h-4 w-64 max-w-full rounded bg-slate-100 dark:bg-neutral-900" />
+              <div className="skeleton h-6 w-48" />
+              <div className="skeleton h-4 w-64 max-w-full" />
             </div>
-            <div className="h-11 w-32 shrink-0 rounded-xl bg-slate-200 dark:bg-neutral-800" />
+            <div className="skeleton h-11 w-32 shrink-0 !rounded-xl" />
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {[0, 1].map((index) => (
@@ -1795,11 +1800,21 @@ export default function ManageInformationPage() {
     }
 
     return (
-      <div className="pt-36 pb-24 flex flex-col items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-brand-navy-500 border-t-transparent dark:border-brand-teal-400" />
+      <div className="space-y-5 max-w-5xl mx-auto pb-20" aria-busy="true" aria-label="Loading beach management">
+        <div className="flex flex-wrap gap-2">
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <div key={idx} className="skeleton h-10 w-24 !rounded-full" />
+          ))}
+        </div>
+        <div className="ui-card container-box space-y-4">
+          <div className="skeleton h-6 w-48" />
+          <div className="skeleton h-11 w-full !rounded-xl" />
+          <div className="skeleton h-28 w-full !rounded-xl" />
+          <div className="skeleton h-11 w-1/2 !rounded-xl" />
+        </div>
       </div>
     );
-  };
+  }
 
   const tourSteps: Array<{ status: TourRequestData['status']; label: string }> = [
     { status: 'in_progress', label: 'In progress' },
@@ -1840,12 +1855,12 @@ export default function ManageInformationPage() {
         </div>
       )}
 
-      {/* ── Header: Manage Information (No back arrow, Blue header, clean divider) ── */}
-      <div className="pb-4 border-b border-slate-200 dark:border-neutral-800">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy-500 dark:text-brand-teal-300 tracking-tight font-sans">
+      {/* ── Header: Manage Information ── */}
+      <div className="pb-4 border-b border-[var(--color-border)]">
+        <h1 className="tracking-tight">
           Manage Information
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mt-1 font-medium">
+        <p className="mt-1">
           Update resort details, cottages, facilities, operating hours, peak days, photos, and virtual tours.
         </p>
       </div>
@@ -1884,28 +1899,24 @@ export default function ManageInformationPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
             {/* Resort Name */}
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Resort Establishment Name <span className="text-red-500">*</span>
+              <label className="ui-label">
+                Resort Establishment Name <span className="text-[var(--color-danger)]">*</span>
               </label>
               <input
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder="e.g. Catmon Coral Beach Resort"
-                className={`w-full rounded-full border bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 transition-all ${
-                  errors.name
-                    ? 'border-red-500 ring-1 ring-red-500/20'
-                    : 'border-slate-300 dark:border-neutral-700 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20'
-                }`}
+                className={`ui-field ${errors.name ? '!border-[var(--color-danger)]' : ''}`}
               />
               {errors.name && (
-                <p className="text-[11px] text-red-500 font-medium pl-3">{errors.name}</p>
+                <p role="alert" className="ui-feedback-error rounded-lg px-3 py-1">{errors.name}</p>
               )}
             </div>
 
             {/* Description (Textarea) */}
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+              <label className="ui-label">
                 Resort Description &amp; Highlights
               </label>
               <textarea
@@ -1913,17 +1924,17 @@ export default function ManageInformationPage() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Describe what makes your beach unique, sea condition, sand quality, and guest policies..."
-                className="w-full rounded-2xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20 transition-all leading-relaxed"
+                className="ui-field leading-relaxed"
               />
             </div>
 
-            {/* Official Contact Phone with BUILT-IN +63 prefix badge and numbers only */}
+            {/* Official Contact Phone with +63 prefix */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+              <label className="ui-label">
                 Official Contact Phone
               </label>
-              <div className="flex items-center w-full bg-white dark:bg-neutral-950 border border-slate-300 dark:border-neutral-700 rounded-full overflow-hidden focus-within:ring-2 focus-within:ring-brand-teal-400/20 focus-within:border-brand-navy-500 transition-all">
-                <span className="px-4 py-2.5 bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm border-r border-slate-200 dark:border-neutral-700 select-none">
+              <div className="flex items-center w-full bg-[var(--field-bg)] border-[1.5px] border-[var(--field-border)] rounded-xl overflow-hidden focus-within:border-[var(--field-focus)] focus-within:shadow-[var(--field-focus-ring)] transition-colors">
+                <span className="px-4 py-2.5 bg-[var(--color-bg)] text-[var(--color-title)] font-semibold text-[length:var(--font-input)] border-r border-[var(--field-border)] select-none">
                   +63
                 </span>
                 <input
@@ -1939,15 +1950,15 @@ export default function ManageInformationPage() {
                     setFormData({ ...formData, contactphone: cleaned });
                   }}
                   placeholder="917 123 4567"
-                  className="w-full min-w-0 px-4 py-2.5 text-xs sm:text-sm bg-transparent placeholder:italic placeholder:text-slate-400 font-normal text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                  className="w-full min-w-0 px-4 py-2.5 !border-0 !shadow-none !bg-transparent placeholder:text-[var(--field-placeholder)] text-[var(--field-text)] focus:outline-none"
                 />
               </div>
-              <span className="text-[10.5px] text-slate-400 pl-3">Enter 10-digit mobile number (e.g. 9123456789)</span>
+              <span className="ui-feedback text-[var(--color-text-secondary)] block">Enter 10-digit mobile number (e.g. 9123456789)</span>
             </div>
 
             {/* Public Email */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+              <label className="ui-label">
                 Public Inquiries Email
               </label>
               <input
@@ -1955,21 +1966,17 @@ export default function ManageInformationPage() {
                 value={formData.contactemail}
                 onChange={(e) => setFormData({ ...formData, contactemail: e.target.value })}
                 placeholder="e.g. info@catmonbeach.ph"
-                className={`w-full rounded-full border bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 transition-all ${
-                  errors.contactemail
-                    ? 'border-red-500 ring-1 ring-red-500/20'
-                    : 'border-slate-300 dark:border-neutral-700 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20'
-                }`}
+                className={`ui-field ${errors.contactemail ? '!border-[var(--color-danger)]' : ''}`}
               />
               {errors.contactemail && (
-                <p className="text-[11px] text-red-500 font-medium pl-3">{errors.contactemail}</p>
+                <p role="alert" className="ui-feedback-error rounded-lg px-3 py-1">{errors.contactemail}</p>
               )}
             </div>
 
             {/* Facebook Page URL */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300 flex items-center gap-1.5">
-                <Share2 className="w-3.5 h-3.5 text-brand-navy-500 dark:text-brand-teal-300" />
+              <label className="ui-label flex items-center gap-1.5">
+                <Share2 className="w-3.5 h-3.5 text-[var(--color-title)]" aria-hidden="true" />
                 <span>Official Facebook Page</span>
               </label>
               <input
@@ -1977,14 +1984,14 @@ export default function ManageInformationPage() {
                 value={formData.facebookurl}
                 onChange={(e) => setFormData({ ...formData, facebookurl: e.target.value })}
                 placeholder="https://facebook.com/your-resort-page"
-                className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20 transition-all"
+                className="ui-field"
               />
             </div>
 
             {/* Instagram / Social Media Link */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300 flex items-center gap-1.5">
-                <Share2 className="w-3.5 h-3.5 text-brand-navy-500 dark:text-brand-teal-300" />
+              <label className="ui-label flex items-center gap-1.5">
+                <Share2 className="w-3.5 h-3.5 text-[var(--color-title)]" aria-hidden="true" />
                 <span>Instagram / Website Link</span>
               </label>
               <input
@@ -1992,14 +1999,14 @@ export default function ManageInformationPage() {
                 value={formData.instagramurl}
                 onChange={(e) => setFormData({ ...formData, instagramurl: e.target.value })}
                 placeholder="https://instagram.com/your-resort"
-                className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20 transition-all"
+                className="ui-field"
               />
             </div>
 
             {/* Location Address */}
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Location Address <span className="text-red-500">*</span>
+              <label className="ui-label">
+                Location Address <span className="text-[var(--color-danger)]">*</span>
               </label>
               <input
                 type="text"
@@ -2007,74 +2014,70 @@ export default function ManageInformationPage() {
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                 placeholder="e.g. Binongkalan, Catmon, Cebu"
-                className={`w-full rounded-full border bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 transition-all ${
-                  errors.location
-                    ? 'border-red-500 ring-1 ring-red-500/20'
-                    : 'border-slate-300 dark:border-neutral-700 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20'
-                }`}
+                className={`ui-field ${errors.location ? '!border-[var(--color-danger)]' : ''}`}
               />
-              <p className="pl-3 text-[11px] text-slate-500 dark:text-neutral-400">
+              <p className="ui-feedback text-[var(--color-text-secondary)]">
                 For better search results, use a location with barangay, municipality, and province separated by commas.
               </p>
               {errors.location && (
-                <p className="text-[11px] text-red-500 font-medium pl-3">{errors.location}</p>
+                <p role="alert" className="ui-feedback-error rounded-lg px-3 py-1">{errors.location}</p>
               )}
             </div>
 
             {/* General Admission Rates */}
-            <div className="space-y-3 sm:col-span-2 pt-2 border-t border-slate-200 dark:border-neutral-800">
+            <div className="space-y-3 sm:col-span-2 pt-2 border-t border-[var(--color-border)]">
               <div>
-                <h3 className="text-xs font-bold text-slate-800 dark:text-white">General Admission Rates</h3>
-                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-neutral-400">
+                <h3 className="ui-card-title">General Admission Rates</h3>
+                <p className="mt-0.5 ui-card-body">
                   Standard entrance fees displayed to visitors on the map and beach details.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                  <label className="ui-label">
                     Adult Entrance Fee
                   </label>
                   <div className="relative flex items-center">
-                    <span className="absolute left-4 text-sm font-bold text-brand-navy-500 dark:text-brand-teal-300">₱</span>
+                    <span className="absolute left-3.5 text-[length:var(--font-input)] font-semibold text-[var(--color-title)]">₱</span>
                     <input
                       type="number"
                       value={formData.entrance_fee_adults}
                       onChange={(e) => setFormData({ ...formData, entrance_fee_adults: e.target.value })}
                       placeholder="50"
-                      className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 pl-9 pr-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20 transition-all"
+                      className="ui-field !pl-9"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                  <label className="ui-label">
                     Children Entrance Fee
                   </label>
                   <div className="relative flex items-center">
-                    <span className="absolute left-4 text-sm font-bold text-brand-navy-500 dark:text-brand-teal-300">₱</span>
+                    <span className="absolute left-3.5 text-[length:var(--font-input)] font-semibold text-[var(--color-title)]">₱</span>
                     <input
                       type="number"
                       value={formData.entrance_fee_children}
                       onChange={(e) => setFormData({ ...formData, entrance_fee_children: e.target.value })}
                       placeholder="25"
-                      className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 pl-9 pr-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20 transition-all"
+                      className="ui-field !pl-9"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                  <label className="ui-label">
                     Senior Citizen Entrance Fee
                   </label>
                   <div className="relative flex items-center">
-                    <span className="absolute left-4 text-sm font-bold text-brand-navy-500 dark:text-brand-teal-300">₱</span>
+                    <span className="absolute left-3.5 text-[length:var(--font-input)] font-semibold text-[var(--color-title)]">₱</span>
                     <input
                       type="number"
                       value={formData.entrance_fee_senior}
                       onChange={(e) => setFormData({ ...formData, entrance_fee_senior: e.target.value })}
                       placeholder="25"
-                      className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 pl-9 pr-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20 transition-all"
+                      className="ui-field !pl-9"
                     />
                   </div>
                 </div>
@@ -2084,8 +2087,8 @@ export default function ManageInformationPage() {
             <div className="space-y-3 sm:col-span-2 pt-2">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <h3 className="text-xs font-bold text-slate-800 dark:text-white">Beach Map Coordinates</h3>
-                  <p className="mt-1 text-[11px] text-slate-500 dark:text-neutral-400">
+                  <h3 className="ui-card-title">Beach Map Coordinates</h3>
+                  <p className="mt-1 ui-card-body">
                     Set the pin on the map so visitors can find your beach.
                     {formData.id && hasMapPin && ' Coordinate changes require admin approval.'}
                   </p>
@@ -2093,20 +2096,20 @@ export default function ManageInformationPage() {
                 <button
                   type="button"
                   onClick={() => setShowLocationPicker(true)}
-                  className="inline-flex items-center justify-center rounded-full bg-brand-navy-500 px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-navy-600 cursor-pointer shadow-xs"
+                  className="btn-secondary shrink-0"
                 >
                   {!hasMapPin ? 'Set Map Pin' : formData.id ? 'Request Map Pin Change' : 'Choose on Map'}
                 </button>
               </div>
               {!hasMapPin && (
-                <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                <p className="ui-feedback text-[var(--color-text-secondary)]">
                   Your beach will not appear on the map until you set a pin.
                   {formData.id && ' Your first pin will be sent to an admin for approval.'}
                 </p>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="beach-latitude" className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-300">
+                  <label htmlFor="beach-latitude" className="ui-label">
                     Latitude
                   </label>
                   <input
@@ -2115,11 +2118,11 @@ export default function ManageInformationPage() {
                     value={formData.latitude}
                     readOnly
                     placeholder="Not set"
-                    className="w-full rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-3 py-2.5 text-xs font-mono text-slate-700 dark:text-neutral-200 placeholder:font-sans placeholder:text-slate-400"
+                    className="ui-field font-mono"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="beach-longitude" className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-300">
+                  <label htmlFor="beach-longitude" className="ui-label">
                     Longitude
                   </label>
                   <input
@@ -2128,7 +2131,7 @@ export default function ManageInformationPage() {
                     value={formData.longitude}
                     readOnly
                     placeholder="Not set"
-                    className="w-full rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-3 py-2.5 text-xs font-mono text-slate-700 dark:text-neutral-200 placeholder:font-sans placeholder:text-slate-400"
+                    className="ui-field font-mono"
                   />
                 </div>
               </div>
@@ -2143,10 +2146,10 @@ export default function ManageInformationPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold text-brand-navy-600 dark:text-brand-teal-300">
+                <h2 className="ui-card-title">
                   Cottages &amp; Tables
                 </h2>
-                <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
+                <p className="mt-1 ui-card-body">
                   {cottages.length === 0
                     ? 'No cottages listed yet.'
                     : `${cottages.length} cottage${cottages.length === 1 ? '' : 's'} listed. Tap a card to see all its photos.`}
@@ -2155,7 +2158,7 @@ export default function ManageInformationPage() {
               <button
                 type="button"
                 onClick={handleAddCottage}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 motion-reduce:transition-none"
+                className="btn-primary shrink-0"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 <span>Add cottage</span>
@@ -2172,13 +2175,13 @@ export default function ManageInformationPage() {
                   <button
                     type="button"
                     onClick={handleAddCottage}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                    className="btn-primary"
                   >
                     <Plus aria-hidden="true" className="h-4 w-4" />
                     Add cottage
                   </button>
                 }
-                className="bg-white dark:bg-neutral-950"
+                className="bg-[var(--color-surface)]"
               />
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -2251,17 +2254,17 @@ export default function ManageInformationPage() {
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-semibold text-brand-navy-600 dark:text-brand-teal-300">
+              <h2 className="ui-card-title">
                 Facilities &amp; Parkings
               </h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
+              <p className="mt-1 ui-card-body">
                 {validFacilities.length} {validFacilities.length === 1 ? 'facility' : 'facilities'} listed.
               </p>
             </div>
             <button
               type="button"
               onClick={() => startFacilityEditor()}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 motion-reduce:transition-none"
+              className="btn-primary shrink-0"
             >
               <Plus aria-hidden="true" className="h-4 w-4" />
               <span>Add facility</span>
@@ -2277,13 +2280,13 @@ export default function ManageInformationPage() {
                 <button
                   type="button"
                   onClick={() => startFacilityEditor()}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-navy-500 px-4 text-sm font-semibold text-white hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                  className="btn-primary"
                 >
                   <Plus aria-hidden="true" className="h-4 w-4" />
                   Add facility
                 </button>
               }
-              className="bg-white dark:bg-neutral-950"
+              className="bg-[var(--color-surface)]"
             />
           ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -2323,19 +2326,19 @@ export default function ManageInformationPage() {
       {activeTab === 'hours' && (
         <div className="space-y-8">
           {/* Peak Days & Visiting Hours Section */}
-          <div className="space-y-4 pb-8 border-b border-slate-200 dark:border-neutral-800">
+          <div className="space-y-4 pb-8 border-b border-[var(--color-border)]">
             <div>
-              <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+              <h2 className="ui-card-title">
                 Peak Days &amp; Recommended Visiting Hours
               </h2>
-              <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+              <p className="ui-card-body mt-0.5">
                 Help tourists choose the optimal time to visit your beach based on crowds and tide conditions.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Peak Visiting Days
                 </label>
                 <input
@@ -2343,12 +2346,12 @@ export default function ManageInformationPage() {
                   value={formData.peakdays}
                   onChange={(e) => setFormData({ ...formData, peakdays: e.target.value })}
                   placeholder="e.g. Saturdays, Sundays & Holidays"
-                  className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                  className="ui-field"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Peak Visiting Hours
                 </label>
                 <input
@@ -2356,12 +2359,12 @@ export default function ManageInformationPage() {
                   value={formData.peakhours}
                   onChange={(e) => setFormData({ ...formData, peakhours: e.target.value })}
                   placeholder="e.g. 10:00 AM – 3:00 PM"
-                  className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                  className="ui-field"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Best Time to Visit
                 </label>
                 <input
@@ -2369,24 +2372,24 @@ export default function ManageInformationPage() {
                   value={formData.bestvisitingtime}
                   onChange={(e) => setFormData({ ...formData, bestvisitingtime: e.target.value })}
                   placeholder="e.g. Morning low tide"
-                  className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                  className="ui-field"
                 />
               </div>
             </div>
           </div>
 
-          {/* Daily Schedule (Frameless, Flat layout with clean dividers) */}
+          {/* Daily Schedule */}
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+              <h2 className="ui-card-title">
                 Daily Operating Schedule
               </h2>
-              <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+              <p className="ui-card-body mt-0.5">
                 Toggle the switch to &quot;Closed&quot; for days when your resort is private or closed for maintenance.
               </p>
             </div>
 
-            <div className="divide-y divide-slate-200 dark:divide-neutral-800 w-full">
+            <div className="divide-y divide-[var(--color-border)] w-full">
               {DEFAULT_DAYS.map((day) => {
                 const current = schedule[day] || { isOpen: true, openTime: '08:00 AM', closeTime: '06:00 PM' };
                 const fullDayNames: Record<string, string> = {
@@ -2404,7 +2407,6 @@ export default function ManageInformationPage() {
                     key={day}
                     className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    {/* Day Name & Toggle */}
                     <div className="flex items-center gap-3">
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input
@@ -2418,23 +2420,22 @@ export default function ManageInformationPage() {
                           }}
                           className="sr-only peer"
                         />
-                        <div className="w-9 h-5 bg-slate-300 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-navy-500" />
+                        <div className="w-9 h-5 bg-[var(--color-border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--field-focus)]" />
                       </label>
 
                       <div className="min-w-28">
-                        <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                        <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                           {fullDayNames[day]}
                         </span>
                       </div>
 
                       {!current.isOpen && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900">
+                        <span className="px-2.5 py-0.5 rounded-full ui-feedback-error">
                           Closed
                         </span>
                       )}
                     </div>
 
-                    {/* Time Selectors (Active when Open) */}
                     {current.isOpen ? (
                       <div className="flex items-center gap-2">
                         <input
@@ -2447,9 +2448,9 @@ export default function ManageInformationPage() {
                             });
                           }}
                           placeholder="08:00 AM"
-                          className="w-28 rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-1.5 px-3 text-xs text-center font-medium placeholder:italic text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                          className="ui-field !w-32 text-center"
                         />
-                        <span className="text-xs text-slate-400 font-bold">to</span>
+                        <span className="ui-feedback text-[var(--color-text-secondary)]">to</span>
                         <input
                           type="text"
                           value={current.closeTime}
@@ -2460,11 +2461,11 @@ export default function ManageInformationPage() {
                             });
                           }}
                           placeholder="06:00 PM"
-                          className="w-28 rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-1.5 px-3 text-xs text-center font-medium placeholder:italic text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                          className="ui-field !w-32 text-center"
                         />
                       </div>
                     ) : (
-                      <span className="text-xs text-slate-400 italic">
+                      <span className="ui-feedback text-[var(--color-text-secondary)]">
                         Not accepting visitors on this day
                       </span>
                     )}
@@ -2480,7 +2481,7 @@ export default function ManageInformationPage() {
       {activeTab === 'photos' && (
         <div className="space-y-6">
           {/* Sub-Tabs: Cover Banner, Resort Updates */}
-          <div className="flex items-center gap-2 border-b border-slate-200 dark:border-neutral-800 pb-3">
+          <div className="flex items-center gap-2 border-b border-[var(--color-border)] pb-3">
             {[
               { key: 'branding', label: 'Cover Banner' },
               { key: 'posts', label: 'Resort Updates' },
@@ -2489,10 +2490,10 @@ export default function ManageInformationPage() {
                 key={sub.key}
                 type="button"
                 onClick={() => setPhotoSubTab(sub.key as any)}
-                className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`min-h-11 px-4 py-2 rounded-xl border text-[length:var(--font-button)] font-medium transition-colors cursor-pointer ${
                   photoSubTab === sub.key
-                    ? 'bg-brand-navy-500 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-300 hover:bg-slate-200 dark:hover:bg-neutral-700'
+                    ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] font-semibold'
+                    : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--field-focus)]'
                 }`}
               >
                 {sub.label}
@@ -2503,11 +2504,10 @@ export default function ManageInformationPage() {
           {/* 1. Profile Picture & Cover Photo */}
           {photoSubTab === 'branding' && (
             <div className="space-y-4">
-              {/* Cover Banner */}
               <div className="space-y-2">
                 <div className="flex justify-end">
-                  <label className="px-5 py-2 rounded-full bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-bold cursor-pointer transition-all inline-flex items-center gap-1.5">
-                    {uploadingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                  <label className="btn-primary cursor-pointer">
+                    {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Upload className="w-4 h-4" aria-hidden="true" />}
                     <span>{formData.cover_image ? 'Change Cover' : 'Upload Cover'}</span>
                     <input
                       type="file"
@@ -2519,7 +2519,7 @@ export default function ManageInformationPage() {
                   </label>
                 </div>
 
-                <div className="relative w-full h-56 rounded-2xl overflow-hidden bg-slate-100 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800">
+                <div className="relative w-full h-56 rounded-2xl overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border)]">
                   {formData.cover_image ? (
                     <Image
                       src={formData.cover_image}
@@ -2528,9 +2528,9 @@ export default function ManageInformationPage() {
                       className="object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-2">
-                      <Camera className="w-8 h-8" />
-                      <span className="text-xs font-medium">No cover image uploaded yet</span>
+                    <div className="w-full h-full flex flex-col items-center justify-center text-[var(--color-text-secondary)] gap-2">
+                      <Camera className="w-8 h-8" aria-hidden="true" />
+                      <span className="ui-card-body">No cover image uploaded yet</span>
                     </div>
                   )}
                 </div>
@@ -2538,16 +2538,15 @@ export default function ManageInformationPage() {
             </div>
           )}
 
-          {/* 2. Facebook-Style Resort Feed & Post Updates */}
+          {/* 2. Resort Feed & Post Updates */}
           {photoSubTab === 'posts' && (
             <div className="space-y-6">
-              {/* Post Composer (FB Style) */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 shadow-2xs space-y-3">
+              <div className="ui-card p-5 shadow-2xs space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-brand-navy-500 text-white flex items-center justify-center font-bold text-xs">
+                  <div className="w-9 h-9 rounded-full bg-[var(--color-navy)] text-white flex items-center justify-center font-bold text-xs">
                     {formData.name ? formData.name.charAt(0) : 'R'}
                   </div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                     Post an official update to your beach listing page
                   </span>
                 </div>
@@ -2557,16 +2556,16 @@ export default function ManageInformationPage() {
                   value={newPostCaption}
                   onChange={(e) => setNewPostCaption(e.target.value)}
                   placeholder="Share recent ocean conditions, food specials, cottage availability, or upcoming weekend events..."
-                  className="w-full rounded-2xl border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-900 p-3.5 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                  className="ui-field"
                 />
 
                 <div className="relative">
-                  <label className={`relative flex h-48 w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs font-semibold text-slate-500 transition hover:border-brand-navy-500 hover:bg-slate-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 ${uploadingPostImage ? 'pointer-events-none opacity-60' : ''}`}>
+                  <label className={`relative flex h-48 w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-bg)] text-[length:var(--font-card-body)] font-medium text-[var(--color-text-secondary)] transition hover:border-[var(--field-focus)] ${uploadingPostImage ? 'pointer-events-none opacity-60' : ''}`}>
                     {newPostImage ? (
                       <Image src={newPostImage} alt="Resort update cover preview" fill className="object-cover" />
                     ) : (
                       <span className="flex flex-col items-center gap-2">
-                        {uploadingPostImage ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5 text-brand-navy-500 dark:text-brand-teal-300" />}
+                        {uploadingPostImage ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Camera className="h-5 w-5 text-[var(--color-title)]" aria-hidden="true" />}
                         {uploadingPostImage ? 'Uploading image...' : 'Click to upload update cover image'}
                       </span>
                     )}
@@ -2596,19 +2595,19 @@ export default function ManageInformationPage() {
                       type="button"
                       onClick={() => setNewPostImage(null)}
                       aria-label="Remove update cover image"
-                      className="absolute right-2 top-2 z-10 rounded-full bg-black/70 p-1.5 text-white hover:bg-black"
+                      className="absolute right-2 top-2 z-10 rounded-full bg-black/70 p-2 text-white hover:bg-black cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center justify-end pt-1">
                   <button
                     type="button"
                     onClick={handlePublishPost}
                     disabled={uploadingPostImage}
-                    className="ml-auto px-6 py-2 rounded-full bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                    className="btn-primary"
                   >
                     Publish
                   </button>
@@ -2620,11 +2619,11 @@ export default function ManageInformationPage() {
                 {resortPosts.map((post) => (
                   <div
                     key={post.id}
-                    className="p-5 rounded-2xl bg-white dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 shadow-2xs space-y-3"
+                    className="ui-card p-5 shadow-2xs space-y-3"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-brand-navy-500 text-white flex items-center justify-center font-bold text-xs">
+                        <div className="w-8 h-8 rounded-full bg-[var(--color-navy)] text-white flex items-center justify-center font-bold text-xs">
                           {formData.name ? formData.name.charAt(0) : 'R'}
                         </div>
                         <div>
@@ -2649,26 +2648,26 @@ export default function ManageInformationPage() {
                             setToast({ type: 'error', message: 'Failed to delete post.' });
                           }
                         }}
-                        className="text-slate-400 hover:text-rose-600 transition-colors p-1"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-rose-600 transition-colors cursor-pointer"
                         title="Delete post"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-slate-800 dark:text-neutral-200 leading-relaxed">
+                    <p className="ui-card-body text-[var(--color-text)]">
                       {post.caption}
                     </p>
 
                     {post.imageurl && (
-                      <div className="relative w-full h-64 rounded-xl overflow-hidden border border-slate-200 dark:border-neutral-800">
+                      <div className="relative w-full h-64 rounded-xl overflow-hidden border border-[var(--color-border)]">
                         <Image src={post.imageurl} alt="Post image" fill className="object-cover" />
                       </div>
                     )}
                   </div>
                 ))}
                 {resortPosts.length === 0 && (
-                  <p className="rounded-xl border border-dashed border-slate-200 dark:border-neutral-800 p-6 text-center text-xs text-slate-500 dark:text-neutral-400">
+                  <p className="rounded-xl border border-dashed border-[var(--color-border)] p-6 text-center ui-card-body text-[var(--color-text-secondary)]">
                     No resort updates posted yet.
                   </p>
                 )}
@@ -2683,10 +2682,10 @@ export default function ManageInformationPage() {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+              <h2 className="ui-card-title">
                 Resort Guidelines &amp; Regulations (Do&apos;s &amp; Dont&apos;s)
               </h2>
-              <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+              <p className="ui-card-body mt-0.5">
                 Establish clear safety policies, environmental guidelines, and conduct expectations for resort guests.
               </p>
             </div>
@@ -2698,11 +2697,12 @@ export default function ManageInformationPage() {
                 setNewRule({ type: 'do', title: '', description: '', category: 'General' });
                 setShowAddRule(true);
               }}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-brand-navy-500 hover:bg-brand-navy-600 text-white shadow-xs cursor-pointer transition-all self-end sm:self-auto"
+              className="btn-primary self-end sm:self-auto"
               title="Add Rule"
               aria-label="Add Rule"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Add Guideline</span>
             </button>
           </div>
 
@@ -2710,13 +2710,13 @@ export default function ManageInformationPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
             {/* DO'S COLUMN */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-emerald-200 dark:border-emerald-900/60">
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)]">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-extrabold text-brand-teal-700 dark:text-brand-teal-300 uppercase tracking-wider">
+                  <h3 className="ui-card-title uppercase tracking-wider">
                     Do&apos;s
                   </h3>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-teal-100 dark:bg-brand-teal-700/20 text-brand-teal-700 dark:text-brand-teal-300">
+                <span className="px-2.5 py-0.5 rounded-full ui-feedback bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-title)]">
                   {rules.filter((r) => r.type === 'do').length} Guidelines
                 </span>
               </div>
@@ -2725,17 +2725,17 @@ export default function ManageInformationPage() {
                 {rules.filter((r) => r.type === 'do').map((rule) => (
                   <div
                     key={rule.id}
-                    className="p-4 rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-2xs hover:border-emerald-300 dark:hover:border-emerald-800 transition-colors flex items-start justify-between gap-3"
+                    className="ui-card flex items-start justify-between gap-3"
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white">
+                          <span className="ui-card-title text-[var(--color-title)]">
                             {rule.title}
                           </span>
                         </div>
                         {rule.description && (
-                          <p className="text-[11px] text-slate-500 dark:text-neutral-400 leading-relaxed">
+                          <p className="ui-card-body">
                             {rule.description}
                           </p>
                         )}
@@ -2755,11 +2755,11 @@ export default function ManageInformationPage() {
                           });
                           setShowAddRule(true);
                         }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-brand-navy-500 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-[var(--color-title)] hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
                         title="Edit guideline"
                         aria-label={`Edit guideline: ${rule.title}`}
                       >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
@@ -2774,18 +2774,18 @@ export default function ManageInformationPage() {
                             setToast({ type: 'error', message: 'Unable to delete item.' });
                           }
                         }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-rose-600 hover:bg-[var(--color-danger-bg)] transition-colors cursor-pointer"
                         title="Delete guideline"
                         aria-label={`Delete guideline: ${rule.title}`}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
                 ))}
 
                 {rules.filter((r) => r.type === 'do').length === 0 && (
-                  <p className="py-3 text-center text-slate-400 text-xs">
+                  <p className="py-3 text-center ui-card-body text-[var(--color-text-secondary)]">
                     No &quot;Do&apos;s&quot; guidelines registered.
                   </p>
                 )}
@@ -2794,13 +2794,13 @@ export default function ManageInformationPage() {
 
             {/* DONT'S COLUMN */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-red-200 dark:border-red-900/60">
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--color-danger-border)]">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-extrabold text-red-800 dark:text-red-300 uppercase tracking-wider">
+                  <h3 className="ui-card-title text-[var(--color-danger)] uppercase tracking-wider">
                     Dont&apos;s
                   </h3>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300">
+                <span className="px-2.5 py-0.5 rounded-full ui-feedback bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] text-[var(--color-danger)]">
                   {rules.filter((r) => r.type === 'dont').length} Restrictions
                 </span>
               </div>
@@ -2809,17 +2809,17 @@ export default function ManageInformationPage() {
                 {rules.filter((r) => r.type === 'dont').map((rule) => (
                   <div
                     key={rule.id}
-                    className="p-4 rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-2xs hover:border-red-300 dark:hover:border-red-800 transition-colors flex items-start justify-between gap-3"
+                    className="ui-card flex items-start justify-between gap-3"
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white">
+                          <span className="ui-card-title text-[var(--color-title)]">
                             {rule.title}
                           </span>
                         </div>
                         {rule.description && (
-                          <p className="text-[11px] text-slate-500 dark:text-neutral-400 leading-relaxed">
+                          <p className="ui-card-body">
                             {rule.description}
                           </p>
                         )}
@@ -2839,11 +2839,11 @@ export default function ManageInformationPage() {
                           });
                           setShowAddRule(true);
                         }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-brand-navy-500 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-[var(--color-title)] hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
                         title="Edit restriction"
                         aria-label={`Edit restriction: ${rule.title}`}
                       >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
@@ -2858,18 +2858,18 @@ export default function ManageInformationPage() {
                             setToast({ type: 'error', message: 'Unable to delete item.' });
                           }
                         }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-rose-600 hover:bg-[var(--color-danger-bg)] transition-colors cursor-pointer"
                         title="Delete restriction"
                         aria-label={`Delete restriction: ${rule.title}`}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
                 ))}
 
                 {rules.filter((r) => r.type === 'dont').length === 0 && (
-                  <p className="py-3 text-center text-slate-400 text-xs">
+                  <p className="py-3 text-center ui-card-body text-[var(--color-text-secondary)]">
                     No &quot;Dont&apos;s&quot; restrictions registered.
                   </p>
                 )}
@@ -2884,25 +2884,19 @@ export default function ManageInformationPage() {
         <div className="space-y-6">
           <div className="flex flex-col gap-5">
             <div>
-              <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+              <h2 className="ui-card-title">
                 360° Virtual Tour
               </h2>
-              <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+              <p className="ui-card-body mt-0.5">
                 Track your tour from preparation through admin review and publication.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                currentTourStatus === 'approved'
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                  : currentTourStatus === 'review'
-                    ? 'bg-brand-sun-100 text-brand-navy-700 dark:bg-brand-navy-800 dark:text-brand-sun-300'
-                    : 'bg-brand-teal-50 text-brand-teal-800 dark:bg-brand-teal-700/30 dark:text-brand-teal-200'
-              }`}>
+              <span className={`rounded-full px-3 py-1 text-[length:var(--font-feedback)] font-medium border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)]`}>
                 {currentTourStatus === 'in_progress' ? 'In progress' : currentTourStatus === 'review' ? 'Review' : 'Approved'}
               </span>
-              <p className="text-xs text-slate-500 dark:text-neutral-400">
+              <p className="ui-feedback text-[var(--color-text-secondary)]">
                 Last updated: {tourUpdatedAt ? new Date(tourUpdatedAt).toLocaleString() : 'Not submitted'}
               </p>
             </div>
@@ -2917,27 +2911,25 @@ export default function ManageInformationPage() {
                     {index > 0 && (
                       <>
                         <span aria-hidden="true" className={`hidden h-0.5 flex-1 sm:block ${
-                          isComplete || isCurrent ? 'bg-brand-teal-500' : 'bg-slate-200 dark:bg-neutral-700'
+                          isComplete || isCurrent ? 'bg-[var(--field-focus)]' : 'bg-[var(--color-border)]'
                         }`} />
                         <span aria-hidden="true" className={`ml-[13px] h-4 w-0.5 sm:hidden ${
-                          index <= currentTourStep ? 'bg-brand-teal-500' : 'bg-slate-200 dark:bg-neutral-700'
+                          index <= currentTourStep ? 'bg-[var(--field-focus)]' : 'bg-[var(--color-border)]'
                         }`} />
                       </>
                     )}
                     <li className="flex items-center gap-3 sm:min-w-32">
-                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[length:var(--font-feedback)] font-semibold ${
                         isApproved
-                          ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : isComplete
-                            ? 'border-brand-teal-600 bg-brand-teal-600 text-white'
-                            : isCurrent
-                              ? 'border-brand-navy-500 bg-brand-navy-500 text-white'
-                              : 'border-slate-300 bg-slate-100 text-slate-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400'
+                          ? 'border-[var(--color-success)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                          : isComplete || isCurrent
+                            ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)]'
                       }`}>
-                        {isComplete || isApproved ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
+                        {isComplete || isApproved ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : index + 1}
                       </span>
-                      <span className={`text-xs font-bold ${
-                        isCurrent ? 'text-brand-navy-500 dark:text-brand-teal-200' : 'text-slate-500 dark:text-neutral-400'
+                      <span className={`text-[length:var(--font-feedback)] font-medium ${
+                        isCurrent ? 'text-[var(--color-title)] font-semibold' : 'text-[var(--color-text-secondary)]'
                       }`}>{step.label}</span>
                     </li>
                   </React.Fragment>
@@ -2945,29 +2937,29 @@ export default function ManageInformationPage() {
               })}
             </ol>
 
-            <p className="text-sm font-medium text-slate-700 dark:text-neutral-200">
+            <p className="font-medium text-[var(--color-title)]">
               {tourHelperText[currentTourStatus]}
             </p>
 
             {currentTourStatus === 'review' && (
-              <div role="status" className="rounded-xl border border-brand-sun-200 bg-brand-sun-50 p-3 text-xs text-brand-navy-700 dark:border-brand-navy-800 dark:bg-brand-navy-900/30 dark:text-brand-sun-200">
+              <div role="status" className="ui-card p-3 ui-card-body">
                 Your tour is in review and cannot be edited until the admin completes the review.
               </div>
             )}
 
             {currentTourStatus === 'in_progress' && tourRequest?.statusnote && (
-              <div className="rounded-xl border border-brand-sun-300 bg-brand-sun-50 p-4 dark:border-brand-sun-700 dark:bg-brand-sun-900/20">
-                <p className="text-xs font-bold text-brand-navy-700 dark:text-brand-sun-300">Changes requested</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700 dark:text-neutral-200">{tourRequest.statusnote}</p>
-                <p className="mt-2 text-[11px] text-slate-500 dark:text-neutral-400">
+              <div className="ui-card p-4">
+                <p className="text-[length:var(--font-label)] font-semibold text-[var(--color-title)]">Changes requested</p>
+                <p className="mt-1 whitespace-pre-wrap ui-card-body">{tourRequest.statusnote}</p>
+                <p className="mt-2 ui-feedback text-[var(--color-text-secondary)]">
                   {new Date(tourRequest.statusupdatedat).toLocaleString()}
                 </p>
               </div>
             )}
 
             {currentTourStatus === 'in_progress' && (
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-                <label htmlFor="tour-link" className="block text-xs font-bold text-slate-700 dark:text-neutral-200">
+              <div className="ui-card space-y-3 p-4">
+                <label htmlFor="tour-link" className="ui-label">
                   360° tour link
                 </label>
                 <input
@@ -2977,9 +2969,9 @@ export default function ManageInformationPage() {
                   onChange={(event) => setTourUrl(event.target.value)}
                   disabled={tourBusy}
                   placeholder="https://..."
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                  className="ui-field"
                 />
-                <label htmlFor="tour-note" className="block text-xs font-bold text-slate-700 dark:text-neutral-200">
+                <label htmlFor="tour-note" className="ui-label">
                   Note for the review team (optional)
                 </label>
                 <textarea
@@ -2988,10 +2980,10 @@ export default function ManageInformationPage() {
                   value={tourNote}
                   onChange={(event) => setTourNote(event.target.value)}
                   disabled={tourBusy}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                  className="ui-field"
                 />
                 {!tourUrl.trim() && (
-                  <p className="text-xs font-medium text-slate-600 dark:text-neutral-300">
+                  <p className="ui-feedback text-[var(--color-text-secondary)]">
                     Missing: add a 360° tour link before submitting for review.
                   </p>
                 )}
@@ -3005,7 +2997,7 @@ export default function ManageInformationPage() {
                     type="button"
                     onClick={() => void handleTourAction('save')}
                     disabled={tourBusy || !tourUrl.trim()}
-                    className="min-h-11 rounded-full border border-brand-navy-500 px-5 py-2.5 text-xs font-bold text-brand-navy-600 hover:bg-brand-navy-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-brand-teal-200 dark:hover:bg-brand-navy-900/40"
+                    className="btn-secondary"
                   >
                     {tourBusy ? 'Saving...' : 'Save tour details'}
                   </button>
@@ -3013,14 +3005,14 @@ export default function ManageInformationPage() {
                     type="button"
                     onClick={() => void handleTourAction('submit_for_review')}
                     disabled={tourBusy || !tourUrl.trim()}
-                    className="min-h-11 rounded-full bg-brand-navy-500 px-6 py-2.5 text-xs font-bold text-white hover:bg-brand-navy-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="btn-primary"
                   >
                     {tourBusy ? 'Submitting...' : 'Submit for review'}
                   </button>
                 </>
               )}
               {currentTourStatus === 'review' && (
-                <button type="button" disabled className="min-h-11 rounded-full bg-slate-200 px-6 py-2.5 text-xs font-bold text-slate-600 dark:bg-neutral-800 dark:text-neutral-400">
+                <button type="button" disabled className="btn-secondary">
                   Waiting for review
                 </button>
               )}
@@ -3028,7 +3020,7 @@ export default function ManageInformationPage() {
                 <button
                   type="button"
                   onClick={() => setShowTourPreview(true)}
-                  className="min-h-11 rounded-full bg-brand-navy-500 px-6 py-2.5 text-xs font-bold text-white hover:bg-brand-navy-600"
+                  className="btn-primary"
                 >
                   View live tour
                 </button>
@@ -3154,9 +3146,9 @@ export default function ManageInformationPage() {
               if (event.target === event.currentTarget) requestCloseCottageEditor();
             }}
           >
-          <div className="my-2 w-full max-w-lg shrink-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200 dark:border-neutral-800 dark:bg-neutral-900 sm:my-4 sm:space-y-5 sm:p-7">
+          <div className="my-2 w-full max-w-lg shrink-0 space-y-4 ui-modal sm:my-4 sm:space-y-5 sm:p-7">
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+              <h3 className="ui-modal-title">
                 {editingCottageId ? 'Edit Resort Cottage' : 'Add New Resort Cottage'}
               </h3>
               <button
@@ -3164,7 +3156,7 @@ export default function ManageInformationPage() {
                 aria-label="Close cottage editor"
                 onClick={requestCloseCottageEditor}
                 disabled={savingCottage}
-                className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:text-neutral-400 dark:hover:bg-neutral-800"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg)] disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -3262,7 +3254,7 @@ export default function ManageInformationPage() {
               <ModalStatusBanner status={cottageModalStatus} />
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Cottage Name / Type *
                 </label>
                 <input
@@ -3277,24 +3269,24 @@ export default function ManageInformationPage() {
                   placeholder="e.g. Seafront Mahogany Cottage"
                   aria-invalid={Boolean(cottageFieldErrors.name)}
                   aria-describedby={cottageFieldErrors.name ? 'cottage-name-error' : undefined}
-                  className={`w-full rounded-full border bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 ${
-                    cottageFieldErrors.name ? 'border-rose-500' : 'border-slate-300 dark:border-neutral-700'
+                  className={`ui-field rounded-xl ${
+                    cottageFieldErrors.name ? 'border-[var(--color-danger)]' : ''
                   }`}
                 />
                 {cottageFieldErrors.name && (
-                  <p id="cottage-name-error" className="text-xs text-rose-600 dark:text-rose-400">
+                  <p id="cottage-name-error" className="ui-feedback-error">
                     {cottageFieldErrors.name}
                   </p>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                  <label className="ui-label">
                     Daily Rate *
                   </label>
                   <div className="relative flex items-center">
-                    <span className="absolute left-3.5 text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">₱</span>
+                    <span className="absolute left-3.5 text-sm font-semibold text-[var(--color-title)]">₱</span>
                     <input
                       type="number"
                       value={newCottage.price}
@@ -3307,20 +3299,20 @@ export default function ManageInformationPage() {
                       placeholder="700"
                       aria-invalid={Boolean(cottageFieldErrors.price)}
                       aria-describedby={cottageFieldErrors.price ? 'cottage-rate-error' : undefined}
-                      className={`w-full rounded-full border bg-white dark:bg-neutral-950 py-2.5 pl-8 pr-4 text-xs text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 ${
-                        cottageFieldErrors.price ? 'border-rose-500' : 'border-slate-300 dark:border-neutral-700'
+                      className={`ui-field rounded-xl pl-8 ${
+                        cottageFieldErrors.price ? 'border-[var(--color-danger)]' : ''
                       }`}
                     />
                   </div>
                   {cottageFieldErrors.price && (
-                    <p id="cottage-rate-error" className="text-xs text-rose-600 dark:text-rose-400">
+                    <p id="cottage-rate-error" className="ui-feedback-error">
                       {cottageFieldErrors.price}
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                  <label className="ui-label">
                     Guest Capacity
                   </label>
                   <input
@@ -3331,7 +3323,7 @@ export default function ManageInformationPage() {
                       setNewCottage({ ...newCottage, capacity: e.target.value });
                     }}
                     placeholder="e.g. 10 - 15 persons"
-                    className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                    className="ui-field rounded-xl"
                   />
                 </div>
               </div>
@@ -3348,7 +3340,7 @@ export default function ManageInformationPage() {
               />
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Description
                 </label>
                 <textarea
@@ -3359,7 +3351,7 @@ export default function ManageInformationPage() {
                     setNewCottage({ ...newCottage, description: e.target.value });
                   }}
                   placeholder="Details about shade, grilling area, table setup..."
-                  className="w-full rounded-2xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-3 text-xs text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                  className="ui-field rounded-2xl"
                 />
               </div>
 
@@ -3368,14 +3360,14 @@ export default function ManageInformationPage() {
                   type="button"
                   onClick={requestCloseCottageEditor}
                   disabled={savingCottage}
-                  className="rounded-full px-5 py-2 text-xs font-bold text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-800 cursor-pointer"
+                  className="btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingCottage || uploadingCottageImage}
-                  className="rounded-full px-6 py-2 bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                  className="btn-primary disabled:opacity-50"
                 >
                   {savingCottage ? (
                     <span className="inline-flex items-center gap-1.5">
@@ -3389,7 +3381,7 @@ export default function ManageInformationPage() {
           </div>
           {showDiscardConfirmation && (
             <div
-              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) setShowDiscardConfirmation(false);
               }}
@@ -3398,26 +3390,26 @@ export default function ManageInformationPage() {
                 role="alertdialog"
                 aria-modal="true"
                 aria-labelledby="discard-cottage-title"
-                className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-neutral-900"
+                className="w-full max-w-sm ui-modal"
               >
-                <h4 id="discard-cottage-title" className="font-bold text-slate-900 dark:text-white">
+                <h4 id="discard-cottage-title" className="ui-modal-title">
                   Discard changes?
                 </h4>
-                <p className="mt-2 text-sm text-slate-600 dark:text-neutral-300">
+                <p className="mt-2 ui-modal-body">
                   Your cottage edits and any photos still uploading will be discarded.
                 </p>
                 <div className="mt-5 flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setShowDiscardConfirmation(false)}
-                    className="rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 dark:border-neutral-700 dark:text-neutral-200"
+                    className="btn-secondary"
                   >
                     Keep editing
                   </button>
                   <button
                     type="button"
                     onClick={() => void discardCottageEditor()}
-                    className="rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-4 py-2.5 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 cursor-pointer"
                   >
                     Discard
                   </button>
@@ -3438,17 +3430,17 @@ export default function ManageInformationPage() {
               if (event.target === event.currentTarget) requestCloseFacilityEditor();
             }}
           >
-          <div className="relative my-2 w-full max-w-lg shrink-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900 sm:my-4 sm:p-7">
+          <div className="relative my-2 w-full max-w-lg shrink-0 ui-modal sm:my-4 sm:p-7">
             <button
               type="button"
               onClick={requestCloseFacilityEditor}
               disabled={savingFacility}
               aria-label="Close facility editor"
-              className="absolute right-4 top-4 rounded-full p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:text-neutral-400 dark:hover:bg-neutral-800"
+              className="absolute right-4 top-4 flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg)] disabled:opacity-50"
             >
               <X className="h-4 w-4" />
             </button>
-            <h3 className="pr-10 text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300">
+            <h3 className="pr-10 ui-modal-title">
               {facilityOriginalSnapshotRef.current ? 'Edit Facility or Equipment' : 'Add Facility or Equipment'}
             </h3>
 
@@ -3538,11 +3530,11 @@ export default function ManageInformationPage() {
             >
               <ModalStatusBanner status={facilityModalStatus} />
               {facilityFieldError && (
-                <p className="text-xs text-rose-600" role="alert">{facilityFieldError}</p>
+                <p className="ui-feedback-error" role="alert">{facilityFieldError}</p>
               )}
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Facility / Equipment Name *
                 </label>
                 <input
@@ -3556,13 +3548,13 @@ export default function ManageInformationPage() {
                     if (facilityModalStatus?.type === 'error') setFacilityModalStatus(null);
                   }}
                   placeholder="e.g. Secured Gated Parking"
-                  className="w-full rounded-full border border-slate-300 bg-white px-4 py-2.5 text-xs text-slate-900 placeholder:italic focus:border-brand-navy-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                  className="ui-field rounded-xl"
                 />
               </div>
 
-              <div className={`grid gap-3 ${newFacility.category === 'comfort_room' || newFacility.category === 'parking' ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              <div className={`grid gap-3 ${newFacility.category === 'comfort_room' || newFacility.category === 'parking' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">Category</label>
+                  <label className="ui-label">Category</label>
                   <FacilityCategorySelect
                     value={newFacility.category ?? 'parking'}
                     onChange={(category) => {
@@ -3578,9 +3570,9 @@ export default function ManageInformationPage() {
                 </div>
                 {newFacility.category !== 'comfort_room' && newFacility.category !== 'parking' && (
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">Rental Rate / Fee</label>
+                    <label className="ui-label">Rental Rate / Fee</label>
                     <div className="relative flex items-center">
-                      <span className="absolute left-3.5 text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">₱</span>
+                      <span className="absolute left-3.5 text-sm font-semibold text-[var(--color-title)]">₱</span>
                       <input
                         type="text"
                         value={newFacility.price}
@@ -3589,7 +3581,7 @@ export default function ManageInformationPage() {
                           setNewFacility({ ...newFacility, price: event.target.value });
                         }}
                         placeholder="Free or 100"
-                        className="w-full rounded-full border border-slate-300 bg-white py-2.5 pl-8 pr-4 text-xs text-slate-900 placeholder:italic focus:border-brand-navy-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                        className="ui-field rounded-xl pl-8"
                       />
                     </div>
                   </div>
@@ -3597,8 +3589,8 @@ export default function ManageInformationPage() {
               </div>
 
               {(newFacility.category === 'comfort_room' || newFacility.category === 'parking') && (
-                <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-neutral-700 dark:bg-neutral-950">
-                  <h4 className="text-sm font-bold text-slate-800 dark:text-white">
+                <section className="space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
+                  <h4 className="ui-card-title text-sm">
                     {newFacility.category === 'parking' ? 'Vehicle Type and Rates' : 'Usage Type and Rates'}
                   </h4>
                   <div className="space-y-3">
@@ -3607,10 +3599,10 @@ export default function ManageInformationPage() {
                       const error = facilityRateErrors[option.key];
                       return (
                         <div key={option.key} className="space-y-2">
-                          <label className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                             selected
-                              ? 'border-brand-navy-500 bg-brand-navy-500 text-white'
-                              : 'border-slate-300 bg-white text-slate-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200'
+                              ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/20'
+                              : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
                           }`}>
                             <input
                               type="checkbox"
@@ -3630,17 +3622,17 @@ export default function ManageInformationPage() {
                                   return next;
                                 });
                               }}
-                              className="h-3.5 w-3.5 accent-brand-navy-500"
+                              className="h-4 w-4 accent-[var(--field-focus)]"
                             />
                             {option.label}
                           </label>
                           {selected && (
                             <div className="space-y-1">
-                              <label htmlFor={`facility-rate-${option.key}`} className="block text-xs font-semibold text-slate-700 dark:text-neutral-300">
+                              <label htmlFor={`facility-rate-${option.key}`} className="ui-label">
                                 {option.label} Rate / Fee
                               </label>
                               <div className="relative flex items-center">
-                                <span className="absolute left-3.5 text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">₱</span>
+                                <span className="absolute left-3.5 text-sm font-semibold text-[var(--color-title)]">₱</span>
                                 <input
                                   id={`facility-rate-${option.key}`}
                                   type="text"
@@ -3657,17 +3649,17 @@ export default function ManageInformationPage() {
                                   }}
                                   placeholder="Free or 10"
                                   aria-invalid={Boolean(error)}
-                                  className={`w-full rounded-full border bg-white py-2.5 pl-8 pr-4 text-xs text-slate-900 placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:bg-neutral-900 dark:text-white ${error ? 'border-rose-500' : 'border-slate-300 dark:border-neutral-700'}`}
+                                  className={`ui-field rounded-xl pl-8 ${error ? 'border-[var(--color-danger)]' : ''}`}
                                 />
                               </div>
-                              {error && <p className="text-xs text-rose-600" role="alert">{error}</p>}
+                              {error && <p className="ui-feedback-error" role="alert">{error}</p>}
                             </div>
                           )}
                         </div>
                       );
                     })}
                     {facilityRateErrors.selection && (
-                      <p className="text-xs text-rose-600" role="alert">{facilityRateErrors.selection}</p>
+                      <p className="ui-feedback-error" role="alert">{facilityRateErrors.selection}</p>
                     )}
                   </div>
 
@@ -3678,7 +3670,7 @@ export default function ManageInformationPage() {
                       return (
                         <div key={rate.localId} className="grid grid-cols-[1fr_1fr_auto] items-start gap-2">
                           <div className="space-y-1">
-                            <label htmlFor={`custom-rate-label-${rate.localId}`} className="block text-xs font-semibold text-slate-700 dark:text-neutral-300">Rate label</label>
+                            <label htmlFor={`custom-rate-label-${rate.localId}`} className="ui-label">Rate label</label>
                             <input
                               id={`custom-rate-label-${rate.localId}`}
                               type="text"
@@ -3694,14 +3686,14 @@ export default function ManageInformationPage() {
                               }}
                               placeholder="e.g. Towel rental"
                               aria-invalid={Boolean(labelError)}
-                              className={`w-full rounded-xl border bg-white px-3 py-2.5 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:bg-neutral-900 dark:text-white ${labelError ? 'border-rose-500' : 'border-slate-300 dark:border-neutral-700'}`}
+                              className={`ui-field rounded-xl ${labelError ? 'border-[var(--color-danger)]' : ''}`}
                             />
-                            {labelError && <p className="text-xs text-rose-600" role="alert">{labelError}</p>}
+                            {labelError && <p className="ui-feedback-error" role="alert">{labelError}</p>}
                           </div>
                           <div className="space-y-1">
-                            <label htmlFor={`custom-rate-amount-${rate.localId}`} className="block text-xs font-semibold text-slate-700 dark:text-neutral-300">Rate / Fee</label>
+                            <label htmlFor={`custom-rate-amount-${rate.localId}`} className="ui-label">Rate / Fee</label>
                             <div className="relative flex items-center">
-                              <span className="absolute left-3 text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">₱</span>
+                              <span className="absolute left-3 text-sm font-semibold text-[var(--color-title)]">₱</span>
                               <input
                                 id={`custom-rate-amount-${rate.localId}`}
                                 type="text"
@@ -3718,10 +3710,10 @@ export default function ManageInformationPage() {
                                 }}
                                 placeholder="Free or 10"
                                 aria-invalid={Boolean(amountError)}
-                                className={`w-full rounded-xl border bg-white py-2.5 pl-7 pr-3 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:bg-neutral-900 dark:text-white ${amountError ? 'border-rose-500' : 'border-slate-300 dark:border-neutral-700'}`}
+                                className={`ui-field rounded-xl pl-7 ${amountError ? 'border-[var(--color-danger)]' : ''}`}
                               />
                             </div>
-                            {amountError && <p className="text-xs text-rose-600" role="alert">{amountError}</p>}
+                            {amountError && <p className="ui-feedback-error" role="alert">{amountError}</p>}
                           </div>
                           <button
                             type="button"
@@ -3736,7 +3728,7 @@ export default function ManageInformationPage() {
                               });
                             }}
                             aria-label={`Remove ${rate.label || 'custom'} rate`}
-                            className="mt-6 flex h-9 w-9 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                            className="mt-6 flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] cursor-pointer"
                           >
                             <XCircle className="h-4 w-4" />
                           </button>
@@ -3751,7 +3743,7 @@ export default function ManageInformationPage() {
                       facilityHasChangesRef.current = true;
                       setCustomFacilityRates((current) => [...current, { localId: generateUUID(), label: '', amount: '' }]);
                     }}
-                    className="text-xs font-semibold text-brand-navy-500 hover:underline dark:text-brand-teal-300"
+                    className="btn-secondary text-xs min-h-11"
                   >
                     + Add other rate
                   </button>
@@ -3770,7 +3762,7 @@ export default function ManageInformationPage() {
               />
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">Description</label>
+                <label className="ui-label">Description</label>
                 <textarea
                   rows={2}
                   value={newFacility.description}
@@ -3779,7 +3771,7 @@ export default function ManageInformationPage() {
                     setNewFacility({ ...newFacility, description: event.target.value });
                   }}
                   placeholder="Description of the facility, capacity, fee if any..."
-                  className="w-full rounded-2xl border border-slate-300 bg-white p-3 text-xs text-slate-900 placeholder:italic focus:border-brand-navy-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                  className="ui-field rounded-2xl"
                 />
               </div>
 
@@ -3788,14 +3780,14 @@ export default function ManageInformationPage() {
                   type="button"
                   onClick={requestCloseFacilityEditor}
                   disabled={savingFacility}
-                  className="rounded-full px-5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50 dark:text-neutral-400 dark:hover:bg-neutral-800"
+                  className="btn-secondary disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingFacility || uploadingFacilityPhotos}
-                  className="rounded-full bg-brand-navy-500 px-6 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-navy-600 disabled:opacity-50"
+                  className="btn-primary disabled:opacity-50"
                 >
                   {savingFacility ? (
                     <span className="inline-flex items-center gap-1.5">
@@ -3809,7 +3801,7 @@ export default function ManageInformationPage() {
           </div>
           {showDiscardFacilityConfirmation && (
             <div
-              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) setShowDiscardFacilityConfirmation(false);
               }}
@@ -3818,24 +3810,24 @@ export default function ManageInformationPage() {
                 role="alertdialog"
                 aria-modal="true"
                 aria-labelledby="discard-facility-title"
-                className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-neutral-900"
+                className="w-full max-w-sm ui-modal"
               >
-                <h4 id="discard-facility-title" className="font-bold text-slate-900 dark:text-white">Discard changes?</h4>
-                <p className="mt-2 text-sm text-slate-600 dark:text-neutral-300">
+                <h4 id="discard-facility-title" className="ui-modal-title">Discard changes?</h4>
+                <p className="mt-2 ui-modal-body">
                   Your facility edits and any photos still uploading will be discarded.
                 </p>
                 <div className="mt-5 flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setShowDiscardFacilityConfirmation(false)}
-                    className="rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 dark:border-neutral-700 dark:text-neutral-200"
+                    className="btn-secondary"
                   >
                     Keep editing
                   </button>
                   <button
                     type="button"
                     onClick={() => void discardFacilityEditor()}
-                    className="rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-4 py-2.5 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 cursor-pointer"
                   >
                     Discard
                   </button>
@@ -3851,9 +3843,9 @@ export default function ManageInformationPage() {
       {showAddRule && (
         <OwnerModalPortal>
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-xs sm:p-6">
-          <div className="my-2 w-full max-w-lg shrink-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200 dark:border-neutral-800 dark:bg-neutral-900 sm:my-4 sm:space-y-5 sm:p-7">
+          <div className="my-2 w-full max-w-lg shrink-0 space-y-4 ui-modal sm:my-4 sm:space-y-5 sm:p-7">
             <div>
-              <h3 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+              <h3 className="ui-modal-title">
                 {editingRuleId ? 'Edit Resort Guideline / Policy' : 'Add Resort Guideline / Policy'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1">
@@ -3901,32 +3893,32 @@ export default function ManageInformationPage() {
             >
               {/* Type Switcher: Do's vs Dont's */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Rule Type *
                 </label>
-                <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-neutral-950 rounded-full border border-slate-200 dark:border-neutral-800 gap-1">
+                <div className="grid grid-cols-2 p-1 bg-[var(--color-bg)] rounded-xl border border-[var(--color-border)] gap-1">
                   <button
                     type="button"
                     onClick={() => setNewRule({ ...newRule, type: 'do' })}
-                    className={`py-2 rounded-full text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    className={`min-h-11 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       newRule.type === 'do'
-                        ? 'bg-brand-teal-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-neutral-400 hover:text-brand-teal-700'
+                        ? 'border border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-xs'
+                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
                     }`}
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <CheckCircle2 className="w-4 h-4" />
                     <span>Do&apos;s</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setNewRule({ ...newRule, type: 'dont' })}
-                    className={`py-2 rounded-full text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    className={`min-h-11 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       newRule.type === 'dont'
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-neutral-400 hover:text-red-700'
+                        ? 'bg-rose-700 text-white shadow-xs'
+                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]'
                     }`}
                   >
-                    <XCircle className="w-3.5 h-3.5" />
+                    <XCircle className="w-4 h-4" />
                     <span>Dont&apos;s</span>
                   </button>
                 </div>
@@ -3934,7 +3926,7 @@ export default function ManageInformationPage() {
 
               {/* Title Input */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Rule Headline *
                 </label>
                 <input
@@ -3943,13 +3935,13 @@ export default function ManageInformationPage() {
                   value={newRule.title}
                   onChange={(e) => setNewRule({ ...newRule, title: e.target.value })}
                   placeholder={newRule.type === 'do' ? 'e.g. Wear life vests during high tide' : 'e.g. No glassware or bottles on shoreline'}
-                  className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                  className="ui-field rounded-xl"
                 />
               </div>
 
               {/* Description */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Explanation / Details
                 </label>
                 <textarea
@@ -3957,7 +3949,7 @@ export default function ManageInformationPage() {
                   value={newRule.description}
                   onChange={(e) => setNewRule({ ...newRule, description: e.target.value })}
                   placeholder="Provide additional context or instructions for guests..."
-                  className="w-full rounded-2xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-3 text-xs text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500"
+                  className="ui-field rounded-2xl"
                 />
               </div>
 
@@ -3968,13 +3960,13 @@ export default function ManageInformationPage() {
                     setShowAddRule(false);
                     setEditingRuleId(null);
                   }}
-                  className="rounded-full px-5 py-2 text-xs font-bold text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-800 cursor-pointer"
+                  className="btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-full px-6 py-2 bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-bold shadow-xs cursor-pointer"
+                  className="btn-primary"
                 >
                   {editingRuleId ? 'Save Changes' : 'Save Guideline'}
                 </button>

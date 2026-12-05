@@ -22,7 +22,7 @@ export function SetupChecklist({ beach, reviewCount = 0 }: SetupChecklistProps) 
     {
       id: 'cover',
       title: 'Upload a panoramic cover photo',
-      unlocks: 'Unlocks rich preview on the Catmon interactive map and tourist search results.',
+      unlocks: 'Unlocks rich preview on the Binongkalan, Catmon interactive map and tourist search results.',
       completed: hasCover,
       actionLabel: hasCover ? 'Change photo' : 'Add cover photo',
       href: '/owner/beach',
@@ -71,40 +71,33 @@ export function SetupChecklist({ beach, reviewCount = 0 }: SetupChecklistProps) 
 
   return (
     <section
-      className="rounded-2xl border p-6 sm:p-7 transition-all shadow-xs"
-      style={{
-        backgroundColor: 'var(--color-surface)',
-        borderColor: 'var(--color-sand-200)',
-      }}
+      className="ui-card p-6 sm:p-7 shadow-2xs"
       aria-label="Resort Setup Progress"
     >
       {/* Header & Progress Status */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b pb-4 mb-5 border-[var(--color-sand-200)]">
+      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b pb-4 mb-5 border-[var(--color-border)]">
         <div>
-          <span className="text-[11px] font-sans font-medium uppercase tracking-wider text-[var(--color-muted)] block mb-0.5">
+          <span className="text-[length:var(--font-label)] font-medium uppercase tracking-wider text-[var(--color-text-secondary)] block mb-0.5">
             Checklist
           </span>
-          <h3
-            className="text-xl sm:text-2xl font-serif font-semibold text-[var(--color-text)]"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
+          <h3 className="ui-card-title">
             Get your beach ready
           </h3>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs font-sans font-medium text-[var(--color-muted)]">
-            <strong className="text-[var(--color-text)] font-semibold">{completedCount}</strong> of{' '}
+          <span className="text-[length:var(--font-card-body)] font-medium text-[var(--color-text-secondary)]">
+            <strong className="text-[var(--color-title)] font-semibold">{completedCount}</strong> of{' '}
             {steps.length} completed
           </span>
 
           {/* Progress Pill */}
-          <div className="w-24 h-2 rounded-full overflow-hidden bg-[var(--color-sand-100)] border border-[var(--color-sand-200)]">
+          <div className="w-24 h-2 rounded-full overflow-hidden bg-[var(--color-bg)] border border-[var(--color-border)]">
             <div
-              className="h-full rounded-full transition-all duration-500 ease-out"
+              className="h-full rounded-full transition-all duration-300 ease-out"
               style={{
                 width: `${progressPercent}%`,
-                backgroundColor: progressPercent === 100 ? 'var(--color-sea-700)' : 'var(--color-coral)',
+                backgroundColor: progressPercent === 100 ? 'var(--color-success)' : 'var(--color-navy)',
               }}
             />
           </div>
@@ -113,60 +106,47 @@ export function SetupChecklist({ beach, reviewCount = 0 }: SetupChecklistProps) 
 
       {/* Step Rows */}
       <div className="space-y-3">
-        {steps.map((step, idx) => {
-          const Icon = step.icon;
-
+        {steps.map((step) => {
           return (
             <div
               key={step.id}
-              className={`p-4 sm:p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-h-[60px] sm:min-h-auto ${
-                step.completed
-                  ? 'bg-[var(--color-sand-100)]/30 border-[var(--color-sand-200)]'
-                  : 'bg-[var(--color-surface)] border-[var(--color-sand-200)] hover:border-[var(--color-sand-300)]'
-              }`}
+              className="p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
-              {/* Left: Indicator + Title + Unlocks Note */}
               <div className="flex items-start gap-3 min-w-0">
                 <div className="mt-0.5 flex-shrink-0">
                   {step.completed ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" strokeWidth={1.75} aria-hidden="true" />
+                    <CheckCircle2 className="w-5 h-5 text-[var(--color-success)]" strokeWidth={1.75} aria-hidden="true" />
                   ) : (
-                    <Circle className="w-5 h-5 text-[var(--color-sand-300)]" strokeWidth={1.75} aria-hidden="true" />
+                    <Circle className="w-5 h-5 text-[var(--color-text-secondary)]" strokeWidth={1.75} aria-hidden="true" />
                   )}
                 </div>
 
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`text-xs sm:text-sm font-sans font-semibold ${
+                      className={`text-[length:var(--font-card-body)] font-semibold ${
                         step.completed
-                          ? 'text-[var(--color-text)] line-through decoration-[var(--color-muted)]/50'
-                          : 'text-[var(--color-text)]'
+                          ? 'text-[var(--color-text-secondary)] line-through'
+                          : 'text-[var(--color-title)]'
                       }`}
                     >
                       {step.title}
                     </span>
                   </div>
 
-                  <p className="text-xs font-sans text-[var(--color-muted)] leading-relaxed">
+                  <p className="ui-card-body">
                     {step.unlocks}
                   </p>
                 </div>
               </div>
 
-              {/* Right: Clean Action Button */}
               <Link
                 href={step.href}
                 prefetch={false}
-                className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-sans font-medium transition-colors border flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
-                style={{
-                  backgroundColor: step.completed ? 'transparent' : 'var(--color-sand-100)',
-                  borderColor: 'var(--color-sand-200)',
-                  color: 'var(--color-text)',
-                }}
+                className="btn-secondary self-start sm:self-center shrink-0"
               >
                 <span>{step.actionLabel}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[var(--color-muted)]" strokeWidth={1.75} aria-hidden="true" />
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </div>
           );

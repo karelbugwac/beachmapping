@@ -6,7 +6,7 @@ export function TideLineDivider({ className = '' }: { className?: string }) {
   return (
     <div className={`w-full overflow-hidden py-1 opacity-70 flex justify-center ${className}`} aria-hidden="true">
       <svg
-        className="w-full max-w-4xl h-3 text-[var(--color-sand-300)]"
+        className="w-full max-w-4xl h-3 text-[var(--color-border)]"
         viewBox="0 0 1200 12"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"

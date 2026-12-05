@@ -33,6 +33,7 @@ import { filterAdminSearchInput, SAFE_TEXT_MESSAGES } from '@/lib/validation/saf
 import type { TourRequestWithBeach } from '@/lib/services/tourrequests';
 import type { CoordinateRequestWithBeach } from '@/lib/services/coordinates';
 import { notifyRealtimeSync, useRealtimeSync } from '@/lib/realtime-sync';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 type BeachReviewItem = {
   id: string;
@@ -76,8 +77,8 @@ function StarRating({ rating }: { rating: number }) {
             key={index}
             className={`h-3.5 w-3.5 ${
               filled
-                ? 'fill-brand-sun-400 text-brand-sun-700'
-                : 'fill-transparent text-slate-300 dark:text-neutral-700'
+                ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
+                : 'fill-transparent text-[var(--color-border)]'
             }`}
           />
         );
@@ -89,6 +90,7 @@ function StarRating({ rating }: { rating: number }) {
 export default function AdminBeachesPage() {
   const [beaches, setBeaches] = useState<BeachRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDelayedLoading(loading, 300);
   const [tourRequests, setTourRequests] = useState<TourRequestWithBeach[]>([]);
   const [tourStatusFilter, setTourStatusFilter] = useState<'in_progress' | 'review' | 'approved'>('review');
   const [coordinateRequests, setCoordinateRequests] = useState<CoordinateRequestWithBeach[]>([]);
@@ -766,14 +768,14 @@ export default function AdminBeachesPage() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 font-display">
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-white">
+          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
             Manage Beaches
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-neutral-400">
+          <p className="mt-1 text-[length:var(--font-body)] text-[var(--color-text)]">
             Registered beaches, 360° tours, map pins, and visitor reviews.
           </p>
         </div>
@@ -781,9 +783,9 @@ export default function AdminBeachesPage() {
         <button
           type="button"
           onClick={() => void refreshAll()}
-          className="inline-flex items-center justify-center gap-2 self-start sm:self-auto rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition"
+          className="btn-secondary gap-2 self-start sm:self-auto"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
+          <RefreshCw className="h-4 w-4" />
           Refresh
         </button>
       </div>
@@ -793,53 +795,53 @@ export default function AdminBeachesPage() {
         <button
           type="button"
           onClick={() => setFilterMode('all')}
-          className={`text-left rounded-2xl border p-4 transition-all ${
+          className={`ui-card text-left transition-all cursor-pointer ${
             filterMode === 'all'
-              ? 'border-brand-teal-600 bg-brand-teal-50/60 dark:bg-brand-teal-700/20 ring-2 ring-brand-teal-400/20'
-              : 'border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-slate-300'
+              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              : 'hover:border-[var(--field-focus)]'
           }`}
         >
-          <p className="text-xs font-semibold text-slate-500 dark:text-neutral-400">Total Beaches</p>
-          <p className="mt-1 text-2xl font-extrabold text-brand-navy-500 dark:text-white">{stats.total}</p>
+          <p className="ui-label text-[var(--color-text-secondary)]">Total Beaches</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--color-title)]">{stats.total}</p>
         </button>
 
         <button
           type="button"
           onClick={() => setFilterMode(filterMode === 'active' ? 'all' : 'active')}
-          className={`text-left rounded-2xl border p-4 transition-all ${
+          className={`ui-card text-left transition-all cursor-pointer ${
             filterMode === 'active'
-              ? 'border-brand-teal-600 bg-brand-teal-50/60 dark:bg-brand-teal-700/20 ring-2 ring-brand-teal-400/20'
-              : 'border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-slate-300'
+              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              : 'hover:border-[var(--field-focus)]'
           }`}
         >
-          <p className="text-xs font-semibold text-slate-500 dark:text-neutral-400">Active</p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{stats.active}</p>
+          <p className="ui-label text-[var(--color-text-secondary)]">Active</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--color-success)]">{stats.active}</p>
         </button>
 
         <button
           type="button"
           onClick={() => setFilterMode(filterMode === 'flagged' ? 'all' : 'flagged')}
-          className={`text-left rounded-2xl border p-4 transition-all ${
+          className={`ui-card text-left transition-all cursor-pointer ${
             filterMode === 'flagged'
-              ? 'border-brand-teal-600 bg-brand-teal-50/60 dark:bg-brand-teal-700/20 ring-2 ring-brand-teal-400/20'
-              : 'border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-slate-300'
+              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              : 'hover:border-[var(--field-focus)]'
           }`}
         >
-          <p className="text-xs font-semibold text-slate-500 dark:text-neutral-400">Flagged Reviews</p>
-          <p className="mt-1 text-2xl font-extrabold text-brand-navy-700 dark:text-brand-sun-400">{stats.flagged}</p>
+          <p className="ui-label text-[var(--color-text-secondary)]">Flagged Reviews</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--color-title)]">{stats.flagged}</p>
         </button>
 
         <button
           type="button"
           onClick={() => setFilterMode(filterMode === 'suspended' ? 'all' : 'suspended')}
-          className={`text-left rounded-2xl border p-4 transition-all ${
+          className={`ui-card text-left transition-all cursor-pointer ${
             filterMode === 'suspended'
-              ? 'border-brand-teal-600 bg-brand-teal-50/60 dark:bg-brand-teal-700/20 ring-2 ring-brand-teal-400/20'
-              : 'border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-slate-300'
+              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              : 'hover:border-[var(--field-focus)]'
           }`}
         >
-          <p className="text-xs font-semibold text-slate-500 dark:text-neutral-400">Suspended</p>
-          <p className="mt-1 text-2xl font-extrabold text-rose-600 dark:text-rose-400">{stats.suspended}</p>
+          <p className="ui-label text-[var(--color-text-secondary)]">Suspended</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--color-danger)]">{stats.suspended}</p>
         </button>
       </div>
 
@@ -847,13 +849,13 @@ export default function AdminBeachesPage() {
       {(tourRequests.length > 0 || pendingCoordRequests.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {tourRequests.length > 0 && (
-            <div className="bg-brand-sun-50/70 dark:bg-brand-navy-900/20 border border-brand-sun-200/80 dark:border-brand-navy-800 rounded-2xl p-4 space-y-3">
+            <div className="ui-card space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-brand-navy-700 dark:text-brand-sun-400" />
-                  <h2 className="text-xs font-bold text-brand-navy-700 dark:text-brand-sun-300">360° Virtual Tours</h2>
+                  <Compass className="w-4 h-4 text-[var(--color-title)]" />
+                  <h2 className="ui-card-title text-sm">360° Virtual Tours</h2>
                 </div>
-                <div role="group" aria-label="Filter tours by status" className="flex flex-wrap gap-1">
+                <div role="group" aria-label="Filter tours by status" className="flex flex-wrap gap-1.5">
                   {([
                     ['in_progress', 'In progress'],
                     ['review', 'Review'],
@@ -864,10 +866,10 @@ export default function AdminBeachesPage() {
                       type="button"
                       onClick={() => setTourStatusFilter(status)}
                       aria-pressed={tourStatusFilter === status}
-                      className={`rounded-full px-3 py-1 text-[10px] font-bold ${
+                      className={`min-h-9 rounded-full px-3 py-1 ui-feedback border cursor-pointer ${
                         tourStatusFilter === status
-                          ? 'bg-brand-navy-500 text-white'
-                          : 'bg-white text-slate-600 dark:bg-neutral-900 dark:text-neutral-300'
+                          ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] font-semibold'
+                          : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
                       }`}
                     >
                       {label}
@@ -881,11 +883,11 @@ export default function AdminBeachesPage() {
                 {filteredTourRequests.map((req) => (
                   <div
                     key={req.id}
-                    className="bg-white dark:bg-neutral-900 p-3 rounded-xl border border-brand-sun-100 dark:border-brand-navy-900/50 flex flex-wrap items-center justify-between gap-3"
+                    className="bg-[var(--color-bg)] p-3 rounded-xl border border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="font-bold text-xs text-brand-navy-500 dark:text-white">{req.beach?.name || 'Beach'}</p>
-                      <p className="mt-1 text-[10px] text-slate-500 dark:text-neutral-400">
+                      <p className="ui-card-title text-sm">{req.beach?.name || 'Beach'}</p>
+                      <p className="mt-0.5 ui-feedback text-[var(--color-text-secondary)]">
                         {req.status.replace('_', ' ')} · Updated {new Date(req.statusupdatedat).toLocaleString()}
                       </p>
                     </div>
@@ -898,7 +900,7 @@ export default function AdminBeachesPage() {
                             setPreviewTourBeachName(req.beach?.name || 'Beach');
                             setShowPreviewModal(true);
                           }}
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 hover:bg-slate-200"
+                          className="btn-secondary min-h-9 px-3 py-1 text-xs"
                         >Preview</button>
                       )}
                       {req.status === 'review' && (
@@ -907,13 +909,13 @@ export default function AdminBeachesPage() {
                             type="button"
                             onClick={() => handleApproveTour(req)}
                             disabled={isProcessingAction}
-                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-brand-navy-500 hover:bg-brand-navy-600 text-white disabled:opacity-50"
+                            className="btn-primary min-h-9 px-3 py-1 text-xs disabled:opacity-50"
                           >Approve</button>
                           <button
                             type="button"
                             onClick={() => { setRejectReason(''); setRejectingRequest(req); }}
                             disabled={isProcessingAction}
-                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-brand-navy-700 hover:bg-brand-sun-100 dark:text-brand-sun-300 dark:hover:bg-brand-navy-800"
+                            className="btn-secondary min-h-9 px-3 py-1 text-xs"
                           >Request changes</button>
                         </>
                       )}
@@ -922,7 +924,7 @@ export default function AdminBeachesPage() {
                 ))}
                 </div>
               ) : (
-                <p className="rounded-xl bg-white/70 p-3 text-xs text-slate-500 dark:bg-neutral-900/70 dark:text-neutral-400">
+                <p className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 ui-card-body">
                   No tours in {tourStatusFilter.replace('_', ' ')}.
                 </p>
               )}
@@ -930,10 +932,10 @@ export default function AdminBeachesPage() {
           )}
 
           {pendingCoordRequests.length > 0 && (
-            <div className="bg-brand-teal-50/70 dark:bg-brand-teal-700/20 border border-brand-teal-200/80 dark:border-brand-teal-700 rounded-2xl p-4 space-y-3">
+            <div className="ui-card space-y-3">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-brand-teal-600 dark:text-brand-teal-400" />
-                <h2 className="text-xs font-bold text-brand-teal-700 dark:text-brand-teal-300">
+                <MapPin className="w-4 h-4 text-[var(--color-title)]" />
+                <h2 className="ui-card-title text-sm">
                   Pending Coordinate Requests ({pendingCoordRequests.length})
                 </h2>
               </div>
@@ -942,13 +944,13 @@ export default function AdminBeachesPage() {
                 {pendingCoordRequests.map((req) => (
                   <div
                     key={req.id}
-                    className="bg-white dark:bg-neutral-900 p-3 rounded-xl border border-brand-teal-100 dark:border-brand-teal-700/50 flex items-center justify-between gap-3"
+                    className="bg-[var(--color-bg)] p-3 rounded-xl border border-[var(--color-border)] flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="font-bold text-xs text-brand-navy-500 dark:text-white truncate">
+                      <p className="ui-card-title text-sm truncate">
                         {req.beach?.name || 'Beach'}
                       </p>
-                      <p className="text-[11px] font-mono text-slate-500 dark:text-neutral-400">
+                      <p className="ui-feedback font-mono text-[var(--color-text-secondary)]">
                         {req.requestedlatitude.toFixed(4)}, {req.requestedlongitude.toFixed(4)}
                       </p>
                     </div>
@@ -957,7 +959,7 @@ export default function AdminBeachesPage() {
                       <button
                         type="button"
                         onClick={() => setPreviewCoordRequest(req)}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 hover:bg-slate-200 cursor-pointer"
+                        className="btn-secondary min-h-9 px-3 py-1 text-xs"
                       >
                         Map
                       </button>
@@ -965,7 +967,7 @@ export default function AdminBeachesPage() {
                         type="button"
                         onClick={() => handleApproveCoord(req)}
                         disabled={isProcessingCoordAction}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-brand-navy-500 hover:bg-brand-navy-600 text-white cursor-pointer"
+                        className="btn-primary min-h-9 px-3 py-1 text-xs"
                       >
                         Approve
                       </button>
@@ -973,7 +975,7 @@ export default function AdminBeachesPage() {
                         type="button"
                         onClick={() => setRejectingCoordRequest(req)}
                         disabled={isProcessingCoordAction}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                        className="inline-flex min-h-9 items-center justify-center rounded-xl px-3 py-1 text-xs font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] cursor-pointer"
                       >
                         Reject
                       </button>
@@ -987,9 +989,9 @@ export default function AdminBeachesPage() {
       )}
 
       {/* Search & Filter Controls */}
-      <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-slate-200/80 dark:border-neutral-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+      <div className="ui-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" />
           <input
             type="text"
             value={searchQuery}
@@ -1000,16 +1002,17 @@ export default function AdminBeachesPage() {
               setSearchError(filtered.rejected ? SAFE_TEXT_MESSAGES.invalid : '');
             }}
             placeholder="Search beach or location..."
-            className="w-full rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 py-2 pl-10 pr-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-teal-600 focus:bg-white dark:focus:bg-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+            className="ui-field !pl-10"
           />
-          {searchError && <p role="alert" className="mt-1 px-2 text-xs text-rose-600">{searchError}</p>}
+          {searchError && <p role="alert" className="mt-1 px-2 ui-feedback-error">{searchError}</p>}
         </div>
 
         <div className="flex items-center gap-2">
           <select
             value={filterMode}
             onChange={(e) => setFilterMode(e.target.value as any)}
-            className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-neutral-200 focus:border-brand-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+            aria-label="Filter beaches"
+            className="ui-field w-auto"
           >
             <option value="all">All Beaches</option>
             <option value="active">Active</option>
@@ -1028,7 +1031,7 @@ export default function AdminBeachesPage() {
                 setSearchError('');
                 setFilterMode('all');
               }}
-              className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-neutral-800"
+              className="btn-secondary"
             >
               Reset
             </button>
@@ -1038,12 +1041,22 @@ export default function AdminBeachesPage() {
 
       {/* Beaches Grid */}
       {loading ? (
-        <div className="py-20 text-center">
-          <Loader2 className="w-7 h-7 animate-spin mx-auto text-brand-navy-500 dark:text-brand-teal-300 mb-2" />
-          <p className="text-xs font-semibold text-slate-400">Loading beaches...</p>
-        </div>
+        showSkeleton ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true" aria-label="Loading beaches">
+            {[0, 1, 2, 3, 4, 5].map((idx) => (
+              <div key={idx} className="ui-card overflow-hidden">
+                <div className="skeleton h-44 w-full !rounded-none" />
+                <div className="container-box space-y-3">
+                  <div className="skeleton h-5 w-2/3" />
+                  <div className="skeleton h-4 w-full" />
+                  <div className="skeleton h-10 w-full !rounded-xl" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null
       ) : filteredBeaches.length === 0 ? (
-        <div className="p-8 bg-white dark:bg-neutral-900 rounded-2xl border border-slate-200/80 dark:border-neutral-800">
+        <div className="p-8 ui-card">
           <CoastalEmptyState
             title="No beaches found"
             description="Try changing your search or filters to find a beach listing."
@@ -1065,15 +1078,15 @@ export default function AdminBeachesPage() {
             return (
               <div
                 key={beach.id}
-                className={`bg-white dark:bg-neutral-900 rounded-2xl border shadow-2xs transition-all flex flex-col justify-between ${
+                className={`ui-surface transition-all flex flex-col justify-between ${
                   hasPendingRequests
-                    ? 'border-brand-teal-600 ring-1 ring-brand-teal-500/30'
-                    : 'border-slate-200/80 dark:border-neutral-800 hover:border-brand-teal-600'
+                    ? '!border-[var(--field-focus)] ring-1 ring-[var(--field-focus)]/30'
+                    : 'hover:border-[var(--field-focus)]'
                 }`}
               >
                 <div>
                   {/* Cover Image */}
-                  <div className="relative h-40 w-full rounded-t-2xl bg-slate-100 dark:bg-neutral-800 overflow-hidden">
+                  <div className="relative h-40 w-full rounded-t-2xl bg-[var(--color-bg)] overflow-hidden">
                     {coverImg ? (
                       <Image
                         src={coverImg}
@@ -1082,7 +1095,7 @@ export default function AdminBeachesPage() {
                         className="object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-slate-300 dark:text-neutral-600">
+                      <div className="w-full h-full flex items-center justify-center text-[var(--color-text-secondary)]">
                         <Palmtree className="w-10 h-10" />
                       </div>
                     )}
@@ -1090,10 +1103,10 @@ export default function AdminBeachesPage() {
                     {/* Top Badges */}
                     <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-xs ${
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider shadow-xs ${
                           isActive
-                            ? 'bg-emerald-500 text-white'
-                            : 'bg-rose-500 text-white'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-rose-700 text-white'
                         }`}
                       >
                         {isActive ? 'Active' : 'Suspended'}
@@ -1101,13 +1114,13 @@ export default function AdminBeachesPage() {
 
                       <div className="flex items-center gap-1.5">
                         {hasPendingRequests && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-gold)] text-[#144679] shadow-xs">
                             <span>Request Pending</span>
                           </span>
                         )}
                         {hasTour && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-navy-500 text-white shadow-xs">
-                            <Sparkles className="w-3 h-3 text-brand-sun-300" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-navy)] text-white shadow-xs">
+                            <Sparkles className="w-3 h-3 text-[var(--color-gold)]" />
                             <span>360°</span>
                           </span>
                         )}
@@ -1119,36 +1132,36 @@ export default function AdminBeachesPage() {
                   <div className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="font-bold text-sm sm:text-base text-brand-navy-500 dark:text-white truncate">
+                        <h3 className="ui-card-title truncate">
                           {beach.name}
                         </h3>
-                        <div className="flex items-center gap-1 text-slate-500 dark:text-neutral-400 text-xs mt-0.5">
-                          <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                        <div className="flex items-center gap-1 ui-card-body mt-0.5">
+                          <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-secondary)]" />
                           <span className="truncate">{beach.location || 'Barangay Binongkalan'}</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-sun-50 dark:bg-brand-navy-900/40 text-brand-navy-700 dark:text-brand-sun-400 text-xs font-bold shrink-0">
-                        <Star className="w-3.5 h-3.5 fill-current" />
+                      <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] text-xs font-semibold shrink-0">
+                        <Star className="w-3.5 h-3.5 fill-[var(--color-gold)] text-[var(--color-gold)]" />
                         <span>{beach.averagerating ? Number(beach.averagerating).toFixed(1) : 'New'}</span>
                       </div>
                     </div>
 
                     {/* Per-Beach Owner Edit Requests (360° Tour & Pin Coordinates) */}
                     {hasPendingRequests && (
-                      <div className="rounded-xl border border-sky-200/80 dark:border-sky-800/70 bg-sky-50/60 dark:bg-sky-950/25 p-3 space-y-2.5">
+                      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 space-y-2.5">
                         {beachTourReq && (
-                          <div className="rounded-lg bg-white dark:bg-neutral-900 p-2.5 border border-slate-200/70 dark:border-neutral-800 space-y-2">
+                          <div className="rounded-lg bg-[var(--color-surface)] p-2.5 border border-[var(--color-border)] space-y-2">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1F3F74] dark:text-[#4987BA]">
+                                <span className="inline-flex items-center gap-1 ui-label text-[var(--color-title)]">
                                   <Compass className="w-3.5 h-3.5 shrink-0" />
                                   {beachTourReq.requestedtoururl === 'Recapture Request'
                                     ? '360° Tour Recapture Request'
                                     : '360° Virtual Tour Request'}
                                 </span>
                                 {beachTourReq.requesternote && (
-                                  <p className="mt-0.5 text-[11px] text-slate-600 dark:text-neutral-400 line-clamp-2">
+                                  <p className="mt-0.5 ui-card-body text-xs line-clamp-2">
                                     {beachTourReq.requesternote}
                                   </p>
                                 )}
@@ -1165,7 +1178,7 @@ export default function AdminBeachesPage() {
                                     setPreviewTourBeachName(beach.name);
                                     setShowPreviewModal(true);
                                   }}
-                                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 hover:bg-slate-200 cursor-pointer"
+                                  className="btn-secondary min-h-9 px-2.5 py-1 text-xs"
                                 >
                                   Preview
                                 </button>
@@ -1173,7 +1186,7 @@ export default function AdminBeachesPage() {
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(beach, 'tour')}
-                                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 hover:bg-slate-200 cursor-pointer"
+                                  className="btn-secondary min-h-9 px-2.5 py-1 text-xs"
                                 >
                                   Set Tour URL
                                 </button>
@@ -1182,7 +1195,7 @@ export default function AdminBeachesPage() {
                                 type="button"
                                 onClick={() => void handleApproveTour(beachTourReq)}
                                 disabled={isProcessingAction}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1F3F74] hover:bg-[#18325c] text-white disabled:opacity-50 cursor-pointer"
+                                className="btn-primary min-h-9 px-2.5 py-1 text-xs disabled:opacity-50"
                               >
                                 Approve
                               </button>
@@ -1190,7 +1203,7 @@ export default function AdminBeachesPage() {
                                 type="button"
                                 onClick={() => setRejectingRequest(beachTourReq)}
                                 disabled={isProcessingAction}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
+                                className="inline-flex min-h-9 items-center justify-center rounded-lg px-2.5 py-1 text-xs font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] disabled:opacity-50 cursor-pointer"
                               >
                                 Reject
                               </button>
@@ -1199,18 +1212,18 @@ export default function AdminBeachesPage() {
                         )}
 
                         {beachCoordReq && (
-                          <div className="rounded-lg bg-white dark:bg-neutral-900 p-2.5 border border-slate-200/70 dark:border-neutral-800 space-y-2">
+                          <div className="rounded-lg bg-[var(--color-surface)] p-2.5 border border-[var(--color-border)] space-y-2">
                             <div className="min-w-0">
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1F3F74] dark:text-[#4987BA]">
+                              <span className="inline-flex items-center gap-1 ui-label text-[var(--color-title)]">
                                 <MapPin className="w-3.5 h-3.5 shrink-0" />
                                 Pin Coordinates Request
                               </span>
-                              <p className="mt-0.5 text-[11px] font-mono text-slate-600 dark:text-neutral-300">
+                              <p className="mt-0.5 ui-feedback font-mono text-[var(--color-text-secondary)]">
                                 {Number(beachCoordReq.requestedlatitude).toFixed(5)},{' '}
                                 {Number(beachCoordReq.requestedlongitude).toFixed(5)}
                               </p>
                               {beachCoordReq.requesternote && (
-                                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-neutral-400 line-clamp-2">
+                                <p className="mt-0.5 ui-card-body text-xs line-clamp-2">
                                   {beachCoordReq.requesternote}
                                 </p>
                               )}
@@ -1220,7 +1233,7 @@ export default function AdminBeachesPage() {
                               <button
                                 type="button"
                                 onClick={() => setPreviewCoordRequest(beachCoordReq)}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 hover:bg-slate-200 cursor-pointer"
+                                className="btn-secondary min-h-9 px-2.5 py-1 text-xs"
                               >
                                 View Pin
                               </button>
@@ -1228,7 +1241,7 @@ export default function AdminBeachesPage() {
                                 type="button"
                                 onClick={() => void handleApproveCoord(beachCoordReq)}
                                 disabled={isProcessingCoordAction}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1F3F74] hover:bg-[#18325c] text-white disabled:opacity-50 cursor-pointer"
+                                className="btn-primary min-h-9 px-2.5 py-1 text-xs disabled:opacity-50"
                               >
                                 Approve
                               </button>
@@ -1236,7 +1249,7 @@ export default function AdminBeachesPage() {
                                 type="button"
                                 onClick={() => setRejectingCoordRequest(beachCoordReq)}
                                 disabled={isProcessingCoordAction}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
+                                className="inline-flex min-h-9 items-center justify-center rounded-lg px-2.5 py-1 text-xs font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] disabled:opacity-50 cursor-pointer"
                               >
                                 Reject
                               </button>
@@ -1247,14 +1260,14 @@ export default function AdminBeachesPage() {
                     )}
 
                     {/* Per-Beach Reviews Section on Card */}
-                    <div className="rounded-xl border border-slate-100 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950/60 p-3 space-y-2">
+                    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-navy-500 dark:text-brand-teal-300">
+                        <span className="inline-flex items-center gap-1.5 ui-label text-[var(--color-title)]">
                           <MessageSquare className="w-3.5 h-3.5" />
                           Reviews ({beachReviews.length})
                         </span>
                         {beachReports.length > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-danger)]">
                             <AlertTriangle className="w-3 h-3" />
                             {beachReports.length} Flagged
                           </span>
@@ -1262,7 +1275,7 @@ export default function AdminBeachesPage() {
                       </div>
 
                       {latestReviews.length === 0 ? (
-                        <p className="text-[11px] text-slate-400 dark:text-neutral-500">
+                        <p className="ui-feedback text-[var(--color-text-secondary)]">
                           No reviews yet.
                         </p>
                       ) : (
@@ -1270,15 +1283,15 @@ export default function AdminBeachesPage() {
                           {latestReviews.map((rev) => (
                             <div
                               key={rev.id}
-                              className="rounded-lg bg-white dark:bg-neutral-900 px-2.5 py-1.5 border border-slate-100 dark:border-neutral-800/80"
+                              className="rounded-lg bg-[var(--color-surface)] px-2.5 py-1.5 border border-[var(--color-border)]"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-bold text-slate-700 dark:text-neutral-200 truncate">
+                                <span className="ui-label text-[var(--color-title)] truncate">
                                   {rev.user_name}
                                 </span>
                                 <StarRating rating={rev.rating} />
                               </div>
-                              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-neutral-400 line-clamp-1">
+                              <p className="mt-0.5 ui-card-body text-xs line-clamp-1">
                                 {rev.comment || 'No comment provided.'}
                               </p>
                             </div>
@@ -1290,13 +1303,13 @@ export default function AdminBeachesPage() {
                 </div>
 
                 {/* Clean Card Footer */}
-                <div className="px-4 py-3 border-t border-slate-100 dark:border-neutral-800/80 flex items-center justify-between gap-2">
+                <div className="px-4 py-3 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => openEditModal(beach, 'reviews')}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 ui-label text-[var(--color-text)] hover:bg-[var(--color-bg)] transition cursor-pointer"
                   >
-                    <MessageSquare className="h-3.5 w-3.5 text-brand-teal-600" />
+                    <MessageSquare className="h-4 w-4 text-[var(--color-title)]" />
                     <span>Reviews ({beachReviews.length})</span>
                   </button>
 
@@ -1304,9 +1317,9 @@ export default function AdminBeachesPage() {
                     <button
                       type="button"
                       onClick={() => openEditModal(beach, 'basic')}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] px-4 py-1.5 text-xs font-bold text-slate-950 shadow-sm transition cursor-pointer"
+                      className="btn-secondary min-h-11 gap-1.5"
                     >
-                      <Eye className="h-3.5 w-3.5" />
+                      <Eye className="h-4 w-4" />
                       <span>View</span>
                     </button>
 
@@ -1315,26 +1328,26 @@ export default function AdminBeachesPage() {
                       onClick={() => setOpenBeachMenuId(openBeachMenuId === beach.id ? null : beach.id)}
                       aria-label={`More options for ${beach.name}`}
                       aria-expanded={openBeachMenuId === beach.id}
-                      className="inline-flex items-center justify-center rounded-full border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-1.5 text-slate-600 dark:text-neutral-300 hover:border-brand-teal-600 hover:text-brand-navy-500 dark:hover:text-white transition cursor-pointer"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--field-focus)] transition cursor-pointer"
                     >
                       <MoreHorizontal className="h-4 w-4" />
                     </button>
 
                     {openBeachMenuId === beach.id && (
-                      <div className="absolute right-0 bottom-full mb-2 z-30 w-44 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-1.5 shadow-xl">
+                      <div className="absolute right-0 bottom-full mb-2 z-30 w-44 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-xl">
                         <button
                           type="button"
                           onClick={() => {
                             setOpenBeachMenuId(null);
                             void toggleBeachStatus(beach);
                           }}
-                          className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold transition cursor-pointer ${
+                          className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition cursor-pointer ${
                             isActive
                               ? 'text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                              : 'text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                              : 'text-[var(--color-success)] hover:bg-[var(--color-success-bg)]'
                           }`}
                         >
-                          {isActive ? <ShieldAlert className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                          {isActive ? <ShieldAlert className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
                           <span>{isActive ? 'Suspend' : 'Activate'}</span>
                         </button>
 
@@ -1345,9 +1358,9 @@ export default function AdminBeachesPage() {
                             setOpenBeachMenuId(null);
                             void handleDeleteBeach(beach);
                           }}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 transition cursor-pointer"
+                          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] disabled:opacity-50 transition cursor-pointer"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                           <span>Delete</span>
                         </button>
                       </div>
@@ -1363,30 +1376,30 @@ export default function AdminBeachesPage() {
       {/* Beach details and management modal */}
       {editingBeach && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-3xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="ui-modal w-full max-w-3xl !p-0 overflow-hidden flex flex-col max-h-[90vh]">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-neutral-800 flex items-center justify-between gap-3">
+            <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-extrabold text-brand-navy-500 dark:text-white truncate">
+                  <h3 className="ui-modal-title truncate">
                     {editingBeach.name}
                   </h3>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border uppercase ${
                       editingBeach.status === 'active'
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                        : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                        ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
+                        : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
                     }`}
                   >
                     {editingBeach.status === 'active' ? 'Active' : 'Suspended'}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-neutral-400 truncate mt-0.5">
+                <p className="ui-card-body truncate mt-0.5">
                   {editingBeach.location || 'Barangay Binongkalan'}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
                 {editingBeach.virtualtoururl && (
                   <button
                     type="button"
@@ -1395,7 +1408,7 @@ export default function AdminBeachesPage() {
                       setPreviewTourBeachName(editingBeach.name);
                       setShowPreviewModal(true);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-neutral-800 text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 hover:bg-slate-200 cursor-pointer"
+                    className="btn-secondary min-h-9 px-3 py-1 text-xs"
                   >
                     View 360°
                   </button>
@@ -1404,11 +1417,7 @@ export default function AdminBeachesPage() {
                 <button
                   type="button"
                   onClick={() => toggleBeachStatus(editingBeach)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                    editingBeach.status === 'active'
-                      ? 'bg-brand-sun-50 text-brand-navy-700 hover:bg-brand-sun-100 dark:bg-brand-navy-900/40 dark:text-brand-sun-300'
-                      : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300'
-                  }`}
+                  className="btn-secondary min-h-9 px-3 py-1 text-xs"
                 >
                   {editingBeach.status === 'active' ? 'Suspend' : 'Activate'}
                 </button>
@@ -1417,7 +1426,7 @@ export default function AdminBeachesPage() {
                   type="button"
                   onClick={() => void handleDeleteBeach(editingBeach)}
                   disabled={deletingBeachId === editingBeach.id}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-1 text-xs font-medium text-[var(--color-danger)] disabled:opacity-50 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete
@@ -1426,7 +1435,7 @@ export default function AdminBeachesPage() {
                 <button
                   type="button"
                   onClick={() => setEditingBeach(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors"
+                  className="flex min-h-11 min-w-11 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-lg hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
                   aria-label="Close dialog"
                 >
                   <X className="w-5 h-5" />
@@ -1435,7 +1444,7 @@ export default function AdminBeachesPage() {
             </div>
 
             {/* Modal Tabs */}
-            <div className="px-6 py-2.5 border-b border-slate-100 dark:border-neutral-800 flex items-center gap-1.5 overflow-x-auto text-xs font-bold">
+            <div className="px-6 py-2.5 border-b border-[var(--color-border)] flex items-center gap-1.5 overflow-x-auto text-sm font-medium">
               {[
                 { id: 'basic', label: 'Details' },
                 { id: 'reviews', label: `Reviews (${editingBeachReviews.length})` },
@@ -1456,10 +1465,10 @@ export default function AdminBeachesPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setEditTab(tab.id as any)}
-                  className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                  className={`min-h-9 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap border ${
                     editTab === tab.id
-                      ? 'bg-brand-navy-500 text-white shadow-2xs dark:bg-brand-teal-600'
-                      : 'text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-800'
+                      ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] font-semibold'
+                      : 'border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg)]'
                   }`}
                 >
                   {tab.label}
@@ -1474,7 +1483,7 @@ export default function AdminBeachesPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                      <label className="ui-label">
                         Beach Name *
                       </label>
                       <input
@@ -1483,12 +1492,12 @@ export default function AdminBeachesPage() {
                         value={editForm.name}
                         onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
                         placeholder="e.g. Catmon Beach Resort"
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                        className="ui-field"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                      <label className="ui-label">
                         Location *
                       </label>
                       <input
@@ -1497,18 +1506,18 @@ export default function AdminBeachesPage() {
                         value={editForm.location}
                         onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
                         placeholder="Barangay Binongkalan, Catmon, Cebu"
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                        className="ui-field"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                      <label className="ui-label">
                         Phone Number
                       </label>
                       <div className="relative">
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--color-text-secondary)]">
                           +63
                         </span>
                         <input
@@ -1519,13 +1528,13 @@ export default function AdminBeachesPage() {
                             setEditForm({ ...editForm, contactphone: e.target.value.replace(/\D/g, '') })
                           }
                           placeholder="9123456789"
-                          className="w-full pl-11 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                          className="ui-field !pl-12"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                      <label className="ui-label">
                         Contact Email
                       </label>
                       <input
@@ -1533,13 +1542,13 @@ export default function AdminBeachesPage() {
                         value={editForm.contactemail}
                         onChange={(e) => setEditForm({ ...editForm, contactemail: e.target.value })}
                         placeholder="contact@resort.ph"
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                        className="ui-field"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                    <label className="ui-label">
                       Description
                     </label>
                     <textarea
@@ -1547,7 +1556,7 @@ export default function AdminBeachesPage() {
                       value={editForm.description}
                       onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                       placeholder="Beach shoreline, atmosphere, and amenities..."
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                      className="ui-field"
                     />
                   </div>
                 </div>
@@ -1557,23 +1566,23 @@ export default function AdminBeachesPage() {
               {editTab === 'reviews' && (
                 <div className="space-y-4">
                   {/* Summary Header */}
-                  <div className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-100 dark:border-neutral-800 px-4 py-3">
+                  <div className="flex items-center justify-between rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-sun-50 dark:bg-brand-navy-900/40 text-brand-navy-700 dark:text-brand-sun-400 text-xs font-bold">
-                        <Star className="w-3.5 h-3.5 fill-current" />
+                      <div className="flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] text-xs font-semibold">
+                        <Star className="w-3.5 h-3.5 fill-[var(--color-gold)] text-[var(--color-gold)]" />
                         <span>
                           {editingBeach.averagerating
                             ? Number(editingBeach.averagerating).toFixed(1)
                             : 'New'}
                         </span>
                       </div>
-                      <span className="text-xs font-bold text-slate-700 dark:text-neutral-300">
+                      <span className="ui-card-title text-sm">
                         {editingBeachReviews.length} {editingBeachReviews.length === 1 ? 'Review' : 'Reviews'}
                       </span>
                     </div>
 
                     {editingBeachReports.length > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 text-xs font-bold text-rose-600 dark:text-rose-400">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] px-2.5 py-1 ui-feedback text-[var(--color-danger)]">
                         <AlertTriangle className="w-3.5 h-3.5" />
                         {editingBeachReports.length} Flagged
                       </span>
@@ -1582,9 +1591,9 @@ export default function AdminBeachesPage() {
 
                   {/* Reviews List */}
                   {editingBeachReviews.length === 0 ? (
-                    <div className="py-12 text-center rounded-xl border border-slate-100 dark:border-neutral-800">
-                      <MessageSquare className="w-8 h-8 mx-auto text-slate-300 dark:text-neutral-700 mb-2" />
-                      <p className="text-xs font-semibold text-slate-400">
+                    <div className="py-12 text-center rounded-xl border border-[var(--color-border)]">
+                      <MessageSquare className="w-8 h-8 mx-auto text-[var(--color-text-secondary)] mb-2" />
+                      <p className="ui-card-body">
                         No reviews for this beach yet.
                       </p>
                     </div>
@@ -1595,24 +1604,24 @@ export default function AdminBeachesPage() {
                         return (
                           <div
                             key={review.id}
-                            className="p-4 rounded-xl border border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex items-start justify-between gap-4"
+                            className="p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] flex items-start justify-between gap-4"
                           >
                             <div className="space-y-1.5 min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-bold text-brand-navy-500 dark:text-white">
+                                <span className="ui-label text-[var(--color-title)]">
                                   {review.user_name}
                                 </span>
                                 <StarRating rating={review.rating} />
-                                <span className="text-[11px] text-slate-400">
+                                <span className="ui-feedback text-[var(--color-text-secondary)]">
                                   {new Date(review.createdat).toLocaleDateString()}
                                 </span>
                                 {report && (
-                                  <span className="rounded-full bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-300">
+                                  <span className="rounded-full bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-danger)]">
                                     Flagged: {report.reason}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs text-slate-600 dark:text-neutral-300 leading-relaxed">
+                              <p className="ui-card-body">
                                 {review.comment || 'No written comment.'}
                               </p>
                             </div>
@@ -1621,7 +1630,7 @@ export default function AdminBeachesPage() {
                               type="button"
                               onClick={() => handleDeleteReview(review)}
                               disabled={deletingReviewId === review.id}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-2.5 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-100 disabled:opacity-50 shrink-0 cursor-pointer"
+                              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-1.5 text-xs font-medium text-[var(--color-danger)] disabled:opacity-50 shrink-0 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Delete
@@ -1638,23 +1647,23 @@ export default function AdminBeachesPage() {
               {editTab === 'tour' && (
                 <div className="space-y-4">
                   {editingBeachTourReq && (
-                    <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/25 p-4 space-y-3">
+                    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="space-y-1">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1.5 ui-label text-[var(--color-title)]">
                             <Compass className="w-4 h-4" />
                             {editingBeachTourReq.requestedtoururl === 'Recapture Request'
                               ? 'Pending 360° Tour Recapture Request'
                               : 'Pending 360° Virtual Tour Update'}
                           </span>
                           {editingBeachTourReq.requesternote && (
-                            <p className="text-xs text-slate-600 dark:text-neutral-300">
+                            <p className="ui-card-body">
                               Owner note: &ldquo;{editingBeachTourReq.requesternote}&rdquo;
                             </p>
                           )}
                           {editingBeachTourReq.requestedtoururl &&
                             editingBeachTourReq.requestedtoururl !== 'Recapture Request' && (
-                              <p className="text-[11px] font-mono text-slate-500 dark:text-neutral-400 break-all">
+                              <p className="ui-feedback font-mono text-[var(--color-text-secondary)] break-all">
                                 Requested URL: {editingBeachTourReq.requestedtoururl}
                               </p>
                             )}
@@ -1671,7 +1680,7 @@ export default function AdminBeachesPage() {
                                 setPreviewTourBeachName(editingBeach.name);
                                 setShowPreviewModal(true);
                               }}
-                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-200 hover:bg-slate-50 cursor-pointer"
+                              className="btn-secondary min-h-9 px-3 py-1 text-xs"
                             >
                               Preview Requested Tour
                             </button>
@@ -1680,7 +1689,7 @@ export default function AdminBeachesPage() {
                           type="button"
                           onClick={() => void handleApproveTour(editingBeachTourReq, editForm.virtualtoururl)}
                           disabled={isProcessingAction}
-                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1F3F74] hover:bg-[#18325c] text-white disabled:opacity-50 cursor-pointer"
+                          className="btn-primary min-h-9 px-3 py-1 text-xs disabled:opacity-50"
                         >
                           Approve Request
                         </button>
@@ -1688,7 +1697,7 @@ export default function AdminBeachesPage() {
                           type="button"
                           onClick={() => setRejectingRequest(editingBeachTourReq)}
                           disabled={isProcessingAction}
-                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex min-h-9 items-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-1 text-xs font-medium text-[var(--color-danger)] disabled:opacity-50 cursor-pointer"
                         >
                           Reject Request
                         </button>
@@ -1697,7 +1706,7 @@ export default function AdminBeachesPage() {
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                    <label className="ui-label">
                       360° Virtual Tour URL / Embed Link
                     </label>
                     <input
@@ -1705,14 +1714,14 @@ export default function AdminBeachesPage() {
                       value={editForm.virtualtoururl}
                       onChange={(e) => setEditForm({ ...editForm, virtualtoururl: e.target.value })}
                       placeholder="https://kuula.co/share/... or Street View embed URL"
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                      className="ui-field"
                     />
                   </div>
 
                   {editForm.virtualtoururl && (
                     <div className="space-y-1.5">
-                      <span className="text-xs font-bold text-slate-500">Live Preview</span>
-                      <div className="relative h-64 w-full rounded-xl overflow-hidden border border-slate-200 dark:border-neutral-800 bg-black">
+                      <span className="ui-label text-[var(--color-text-secondary)]">Live Preview</span>
+                      <div className="relative h-64 w-full rounded-xl overflow-hidden border border-[var(--color-border)] bg-black">
                         <iframe
                           src={extractTourEmbedUrl(editForm.virtualtoururl) || ''}
                           className="w-full h-full border-0"
@@ -1730,23 +1739,23 @@ export default function AdminBeachesPage() {
               {editTab === 'coordinates' && (
                 <div className="space-y-4">
                   {editingBeachCoordReq && (
-                    <div className="rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/25 p-4 space-y-3">
+                    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 space-y-3">
                       <div className="space-y-1">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1F3F74] dark:text-[#4987BA]">
+                        <span className="inline-flex items-center gap-1.5 ui-label text-[var(--color-title)]">
                           <MapPin className="w-4 h-4" />
                           Pending Pin Coordinates Update
                         </span>
-                        <p className="text-xs font-mono text-slate-700 dark:text-neutral-200">
+                        <p className="ui-card-body font-mono">
                           Proposed Pin: {Number(editingBeachCoordReq.requestedlatitude).toFixed(5)},{' '}
                           {Number(editingBeachCoordReq.requestedlongitude).toFixed(5)}
                         </p>
                         {editingBeachCoordReq.requestedlocation && (
-                          <p className="text-xs text-slate-600 dark:text-neutral-300">
+                          <p className="ui-card-body">
                             Proposed Location: {editingBeachCoordReq.requestedlocation}
                           </p>
                         )}
                         {editingBeachCoordReq.requesternote && (
-                          <p className="text-xs text-slate-500 dark:text-neutral-400">
+                          <p className="ui-card-body text-[var(--color-text-secondary)]">
                             Owner note: &ldquo;{editingBeachCoordReq.requesternote}&rdquo;
                           </p>
                         )}
@@ -1756,7 +1765,7 @@ export default function AdminBeachesPage() {
                         <button
                           type="button"
                           onClick={() => setPreviewCoordRequest(editingBeachCoordReq)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-200 hover:bg-slate-50 cursor-pointer"
+                          className="btn-secondary min-h-9 px-3 py-1 text-xs"
                         >
                           View Proposed Pin on Map
                         </button>
@@ -1764,7 +1773,7 @@ export default function AdminBeachesPage() {
                           type="button"
                           onClick={() => void handleApproveCoord(editingBeachCoordReq)}
                           disabled={isProcessingCoordAction}
-                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1F3F74] hover:bg-[#18325c] text-white disabled:opacity-50 cursor-pointer"
+                          className="btn-primary min-h-9 px-3 py-1 text-xs disabled:opacity-50"
                         >
                           Approve Request
                         </button>
@@ -1772,7 +1781,7 @@ export default function AdminBeachesPage() {
                           type="button"
                           onClick={() => setRejectingCoordRequest(editingBeachCoordReq)}
                           disabled={isProcessingCoordAction}
-                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex min-h-9 items-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-1 text-xs font-medium text-[var(--color-danger)] disabled:opacity-50 cursor-pointer"
                         >
                           Reject Request
                         </button>
@@ -1780,9 +1789,9 @@ export default function AdminBeachesPage() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                      <label className="ui-label">
                         Latitude
                       </label>
                       <input
@@ -1790,12 +1799,12 @@ export default function AdminBeachesPage() {
                         step="any"
                         value={editForm.latitude}
                         onChange={(e) => setEditForm({ ...editForm, latitude: e.target.value })}
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                        className="ui-field"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                      <label className="ui-label">
                         Longitude
                       </label>
                       <input
@@ -1803,7 +1812,7 @@ export default function AdminBeachesPage() {
                         step="any"
                         value={editForm.longitude}
                         onChange={(e) => setEditForm({ ...editForm, longitude: e.target.value })}
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                        className="ui-field"
                       />
                     </div>
                   </div>
@@ -1821,7 +1830,7 @@ export default function AdminBeachesPage() {
                           : null,
                       });
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 transition-colors cursor-pointer"
+                    className="btn-secondary gap-2"
                   >
                     <MapPin className="w-4 h-4" />
                     <span>Pick on Map</span>
@@ -1833,11 +1842,11 @@ export default function AdminBeachesPage() {
               {editTab === 'rates' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                    <label className="ui-label">
                       Entrance Fee
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-xs">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-[var(--color-text-secondary)] text-sm">
                         ₱
                       </span>
                       <input
@@ -1846,17 +1855,17 @@ export default function AdminBeachesPage() {
                         value={editForm.entrancefee}
                         onChange={(e) => setEditForm({ ...editForm, entrancefee: e.target.value })}
                         placeholder="50"
-                        className="w-full pl-8 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                        className="ui-field !pl-8"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                    <label className="ui-label">
                       Cottage Fee
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-xs">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-[var(--color-text-secondary)] text-sm">
                         ₱
                       </span>
                       <input
@@ -1865,7 +1874,7 @@ export default function AdminBeachesPage() {
                         value={editForm.cottagefee}
                         onChange={(e) => setEditForm({ ...editForm, cottagefee: e.target.value })}
                         placeholder="500"
-                        className="w-full pl-8 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                        className="ui-field !pl-8"
                       />
                     </div>
                   </div>
@@ -1875,10 +1884,10 @@ export default function AdminBeachesPage() {
               {/* TAB: PHOTOS */}
               {editTab === 'photos' && (
                 <div className="space-y-3">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                  <label className="ui-label">
                     Cover Photo (PNG or JPG)
                   </label>
-                  <div className="relative h-44 w-full rounded-xl overflow-hidden border border-slate-200 dark:border-neutral-800 bg-slate-100 dark:bg-neutral-800 flex items-center justify-center">
+                  <div className="relative h-44 w-full rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-bg)] flex items-center justify-center">
                     {editForm.cover_image ? (
                       <Image
                         src={editForm.cover_image}
@@ -1887,13 +1896,13 @@ export default function AdminBeachesPage() {
                         className="object-cover"
                       />
                     ) : (
-                      <span className="text-xs text-slate-400">No cover image uploaded</span>
+                      <span className="ui-card-body">No cover image uploaded</span>
                     )}
                   </div>
-                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 transition-colors cursor-pointer">
+                  <label className="btn-secondary gap-2 cursor-pointer">
                     {uploadingImage
-                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      : <Upload className="w-3.5 h-3.5" />}
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : <Upload className="w-4 h-4" />}
                     <span>{uploadingImage ? 'Compressing and uploading...' : 'Upload Cover Image'}</span>
                     <input
                       type="file"
@@ -1909,8 +1918,8 @@ export default function AdminBeachesPage() {
               {/* TAB: POSTS */}
               {editTab === 'posts' && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-900/40 space-y-3">
-                    <label className="block text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300">
+                  <div className="p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] space-y-3">
+                    <label className="ui-label">
                       New Post
                     </label>
                     <textarea
@@ -1918,7 +1927,7 @@ export default function AdminBeachesPage() {
                       value={newPostCaption}
                       onChange={(e) => setNewPostCaption(e.target.value)}
                       placeholder="Write announcement or update..."
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                      className="ui-field"
                     />
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
                       <input
@@ -1926,7 +1935,7 @@ export default function AdminBeachesPage() {
                         value={newPostImage}
                         onChange={(e) => setNewPostImage(e.target.value)}
                         placeholder="Optional photo URL"
-                        className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                        className="ui-field flex-1"
                       />
                       <button
                         type="button"
@@ -1948,7 +1957,7 @@ export default function AdminBeachesPage() {
                           setNewPostImage('');
                           showToast('Post published.', 'success');
                         }}
-                        className="px-4 py-2 rounded-xl bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-bold transition cursor-pointer"
+                        className="btn-secondary"
                       >
                         Publish
                       </button>
@@ -1959,17 +1968,17 @@ export default function AdminBeachesPage() {
                     {resortPosts.map((post) => (
                       <div
                         key={post.id}
-                        className="p-3.5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-2"
+                        className="p-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] space-y-2"
                       >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-slate-900 dark:text-white">{editForm.name || 'Resort'}</span>
-                          <span className="text-[10px] text-slate-400">{post.createdat}</span>
+                        <div className="flex items-center justify-between">
+                          <span className="ui-label text-[var(--color-title)]">{editForm.name || 'Resort'}</span>
+                          <span className="ui-feedback text-[var(--color-text-secondary)]">{post.createdat}</span>
                         </div>
-                        <p className="text-xs text-slate-700 dark:text-neutral-300 leading-relaxed">
+                        <p className="ui-card-body">
                           {post.caption}
                         </p>
                         {post.imageurl && (
-                          <div className="relative h-36 w-full rounded-lg overflow-hidden bg-slate-900">
+                          <div className="relative h-36 w-full rounded-lg overflow-hidden bg-black">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={post.imageurl} alt="Post" className="w-full h-full object-cover" />
                           </div>
@@ -1982,7 +1991,7 @@ export default function AdminBeachesPage() {
                               setResortPosts((prev) => prev.filter((p) => p.id !== post.id));
                               showToast('Post deleted.', 'destructive');
                             }}
-                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                            className="min-h-9 px-2 text-xs font-medium text-[var(--color-danger)] hover:underline cursor-pointer"
                           >
                             Delete
                           </button>
@@ -1996,12 +2005,12 @@ export default function AdminBeachesPage() {
               {/* TAB: RULES */}
               {editTab === 'dos' && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-900/40 space-y-3">
+                  <div className="p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <select
                         value={newRuleType}
                         onChange={(e) => setNewRuleType(e.target.value as any)}
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                        className="ui-field"
                       >
                         <option value="do">DO (Required)</option>
                         <option value="dont">DON&apos;T (Prohibited)</option>
@@ -2009,7 +2018,7 @@ export default function AdminBeachesPage() {
                       <select
                         value={newRuleCategory}
                         onChange={(e) => setNewRuleCategory(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                        className="ui-field"
                       >
                         <option value="Safety">Safety</option>
                         <option value="Environment">Environment</option>
@@ -2021,14 +2030,14 @@ export default function AdminBeachesPage() {
                       value={newRuleTitle}
                       onChange={(e) => setNewRuleTitle(e.target.value)}
                       placeholder="Rule title..."
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                      className="ui-field"
                     />
                     <textarea
                       rows={2}
                       value={newRuleDesc}
                       onChange={(e) => setNewRuleDesc(e.target.value)}
                       placeholder="Short description..."
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                      className="ui-field"
                     />
                     <div className="flex justify-end">
                       <button
@@ -2052,7 +2061,7 @@ export default function AdminBeachesPage() {
                           setNewRuleDesc('');
                           showToast('Rule added.', 'success');
                         }}
-                        className="px-4 py-2 rounded-xl bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-bold transition cursor-pointer"
+                        className="btn-secondary"
                       >
                         Add Rule
                       </button>
@@ -2063,24 +2072,24 @@ export default function AdminBeachesPage() {
                     {resortRules.map((rule) => (
                       <div
                         key={rule.id}
-                        className="p-3 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex items-start justify-between gap-3"
+                        className="p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] flex items-start justify-between gap-3"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-medium border uppercase ${
                                 rule.type === 'do'
-                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                  : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                  ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
+                                  : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
                               }`}
                             >
                               {rule.type.toUpperCase()}
                             </span>
-                            <span className="text-[10px] font-semibold text-slate-400">{rule.category}</span>
-                            <h6 className="text-xs font-bold text-slate-900 dark:text-white">{rule.title}</h6>
+                            <span className="ui-feedback text-[var(--color-text-secondary)]">{rule.category}</span>
+                            <h6 className="ui-label text-[var(--color-title)]">{rule.title}</h6>
                           </div>
                           {rule.description && (
-                            <p className="text-[11px] text-slate-500 leading-relaxed">
+                            <p className="ui-card-body">
                               {rule.description}
                             </p>
                           )}
@@ -2092,8 +2101,9 @@ export default function AdminBeachesPage() {
                             setResortRules((prev) => prev.filter((r) => r.id !== rule.id));
                             showToast('Rule deleted.', 'destructive');
                           }}
-                          className="text-slate-400 hover:text-rose-600 transition p-1 cursor-pointer"
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] transition cursor-pointer"
                           title="Remove rule"
+                          aria-label="Remove rule"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -2104,11 +2114,11 @@ export default function AdminBeachesPage() {
               )}
 
               {/* Modal Footer */}
-              <div className="pt-4 border-t border-slate-100 dark:border-neutral-800 flex items-center justify-end gap-2">
+              <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingBeach(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                  className="btn-secondary"
                 >
                   Close
                 </button>
@@ -2116,7 +2126,7 @@ export default function AdminBeachesPage() {
                   <button
                     type="submit"
                     disabled={isSavingEdit}
-                    className="px-5 py-2 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-slate-950 text-xs font-bold shadow-sm transition-all cursor-pointer"
+                    className="btn-primary"
                   >
                     {isSavingEdit ? 'Saving...' : 'Save Changes'}
                   </button>
@@ -2130,11 +2140,11 @@ export default function AdminBeachesPage() {
       {/* Request tour changes modal */}
       {rejectingRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-brand-navy-500 dark:text-brand-teal-300">
+          <div className="ui-modal w-full max-w-md space-y-4">
+            <h3 className="ui-modal-title">
               Request changes
             </h3>
-            <p className="text-xs text-slate-500 dark:text-neutral-400">
+            <p className="ui-modal-body">
               Explain what needs to change in the tour for &ldquo;{rejectingRequest.beach?.name}&rdquo;:
             </p>
             <textarea
@@ -2144,13 +2154,13 @@ export default function AdminBeachesPage() {
               required
               aria-label="Required changes note"
               placeholder="Describe the requested changes..."
-              className="w-full p-3 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+              className="ui-field"
             />
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRejectingRequest(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-neutral-400 hover:bg-slate-100 cursor-pointer"
+                className="btn-secondary"
               >
                 Cancel
               </button>
@@ -2158,7 +2168,7 @@ export default function AdminBeachesPage() {
                 type="button"
                 onClick={handleRejectTour}
                 disabled={isProcessingAction || !rejectReason.trim()}
-                className="px-4 py-2 rounded-xl bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                className="btn-primary disabled:opacity-50"
               >
                 Request changes
               </button>
@@ -2170,11 +2180,11 @@ export default function AdminBeachesPage() {
       {/* Reject Coordinate Request Modal */}
       {rejectingCoordRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-brand-navy-500 dark:text-brand-teal-300">
+          <div className="ui-modal w-full max-w-md space-y-4">
+            <h3 className="ui-modal-title">
               Reject Coordinates
             </h3>
-            <p className="text-xs text-slate-500 dark:text-neutral-400">
+            <p className="ui-modal-body">
               Reason for rejecting &ldquo;{rejectingCoordRequest.beach?.name}&rdquo;:
             </p>
             <textarea
@@ -2182,13 +2192,13 @@ export default function AdminBeachesPage() {
               value={coordRejectReason}
               onChange={(e) => setCoordRejectReason(e.target.value)}
               placeholder="Reason..."
-              className="w-full p-3 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+              className="ui-field"
             />
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRejectingCoordRequest(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-neutral-400 hover:bg-slate-100 cursor-pointer"
+                className="btn-secondary"
               >
                 Cancel
               </button>
@@ -2196,7 +2206,7 @@ export default function AdminBeachesPage() {
                 type="button"
                 onClick={handleRejectCoord}
                 disabled={isProcessingCoordAction}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-4 py-2.5 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 cursor-pointer"
               >
                 Reject
               </button>
@@ -2208,23 +2218,23 @@ export default function AdminBeachesPage() {
       {/* Suspend Beach & Owner Account Modal */}
       {suspendingBeach && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl p-6 shadow-2xl space-y-4">
+          <div className="ui-modal w-full max-w-md space-y-4">
             <div>
-              <h3 className="text-base font-extrabold text-brand-navy-500 dark:text-white">
+              <h3 className="ui-modal-title">
                 Suspend &ldquo;{suspendingBeach.name}&rdquo;
               </h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">
+              <p className="mt-1 ui-modal-body">
                 This beach will be hidden from the user side, and the beach owner will be signed out and shown this reason when trying to access their account.
               </p>
             </div>
 
             <div className="space-y-3">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+              <label className="ui-label">
                 Category
                 <select
                   value={suspendBeachReasonType}
                   onChange={(e) => setSuspendBeachReasonType(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black px-3 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                  className="mt-1.5 ui-field"
                 >
                   <option value="Violation of community guidelines">Violation of community guidelines</option>
                   <option value="Fake or misleading information">Fake or misleading information</option>
@@ -2235,7 +2245,7 @@ export default function AdminBeachesPage() {
                 </select>
               </label>
 
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+              <label className="ui-label">
                 Reason (shown to the beach owner) *
                 <textarea
                   rows={3}
@@ -2243,7 +2253,7 @@ export default function AdminBeachesPage() {
                   value={suspendBeachReason}
                   onChange={(e) => setSuspendBeachReason(e.target.value)}
                   placeholder="Explain why this beach and owner account are being suspended..."
-                  className="mt-1.5 w-full p-3 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                  className="mt-1.5 ui-field"
                 />
               </label>
             </div>
@@ -2256,7 +2266,7 @@ export default function AdminBeachesPage() {
                   setSuspendingBeach(null);
                   setSuspendBeachReason('');
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-800 cursor-pointer"
+                className="btn-secondary"
               >
                 Cancel
               </button>
@@ -2264,7 +2274,7 @@ export default function AdminBeachesPage() {
                 type="button"
                 disabled={isSuspendingBeach || !suspendBeachReason.trim()}
                 onClick={() => void toggleBeachStatus(suspendingBeach, suspendBeachReason.trim(), suspendBeachReasonType)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-rose-700 px-4 py-2.5 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
               >
                 {isSuspendingBeach && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>Suspend Beach &amp; Owner</span>

@@ -6,8 +6,8 @@ import { getValidBeachCoordinates } from '@/lib/utils/beach-coordinates';
 
 // Curated Coastal Palette: Blue, Yellow, Skyblue (3 colors)
 export const PIN_PALETTE = [
-  '#1F3F74', // Blue
-  '#F4BF3E', // Yellow
+  '#144679', // Navy
+  '#fabd4a', // Gold
   '#38BDF8', // Skyblue
 ];
 
@@ -60,7 +60,7 @@ function createProfilePinSvg(profileImageUrl: string): string {
     <svg width="${width}" height="${height}" viewBox="0 0 48 56" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 4px 8px rgba(15,23,42,0.3)); overflow: visible;">
       <!-- Chubby Teardrop Pin -->
       <path d="M24 2C13.4 2 4.5 10.9 4.5 21.5C4.5 36 21 51.5 22.3 52.8C22.8 53.3 25.2 53.3 25.7 52.8C27 51.5 43.5 36 43.5 21.5C43.5 10.9 34.6 2 24 2Z"
-        fill="#1F3F74" />
+        fill="#144679" />
 
       <!-- White Circle Background for Profile Image -->
       <circle cx="24" cy="21" r="12" fill="#FFFFFF" />
@@ -185,7 +185,7 @@ export function MapView({
         html: `
           <svg width="48" height="60" viewBox="0 0 48 60" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 4px 8px rgba(15,23,42,0.3)); overflow: visible;">
             <!-- Pin silhouette -->
-            <path d="M24 2C13.4 2 4.5 10.9 4.5 21.5C4.5 36 21 51.5 22.3 52.8C22.8 53.3 25.2 53.3 25.7 52.8C27 51.5 43.5 36 43.5 21.5C43.5 10.9 34.6 2 24 2Z" fill="#1F3F74"/>
+            <path d="M24 2C13.4 2 4.5 10.9 4.5 21.5C4.5 36 21 51.5 22.3 52.8C22.8 53.3 25.2 53.3 25.7 52.8C27 51.5 43.5 36 43.5 21.5C43.5 10.9 34.6 2 24 2Z" fill="#144679"/>
             <!-- White circle background -->
             <circle cx="24" cy="21" r="14" fill="#FFFFFF" />
             <!-- Profile image clipped to circle - larger and centered -->
@@ -206,7 +206,7 @@ export function MapView({
       html: `
         <svg width="32" height="44" viewBox="0 0 32 44" fill="none" xmlns="http://www.w3.org/2000/svg">
           <!-- Pin silhouette -->
-          <path d="M16 2C8.82 2 3 7.82 3 15C3 25 14.5 39.5 15.3 40.4C15.7 40.8 16.3 40.8 16.7 40.4C17.5 39.5 29 25 29 15C29 7.82 23.18 2 16 2Z" fill="#1F3F74"/>
+          <path d="M16 2C8.82 2 3 7.82 3 15C3 25 14.5 39.5 15.3 40.4C15.7 40.8 16.3 40.8 16.7 40.4C17.5 39.5 29 25 29 15C29 7.82 23.18 2 16 2Z" fill="#144679"/>
           <!-- White ring -->
           <circle cx="16" cy="15" r="9" fill="none" stroke="#FFFFFF" stroke-width="3"/>
           <!-- Center dot -->
@@ -236,10 +236,10 @@ export function MapView({
         <div style="
           width: 36px;
           height: 36px;
-          background: #1F3F74;
+          background: #144679;
           border: 2.5px solid #ffffff;
           border-radius: 50%;
-          box-shadow: 0 4px 14px rgba(31,63,116,0.6);
+          box-shadow: 0 4px 14px rgba(20,70,121,0.6);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -295,9 +295,7 @@ export function MapView({
 
   if (!isClient || !L || !RL) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-black text-slate-500">
-        <div className="w-6 h-6 border-2 border-brand-navy-500 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <div className="skeleton w-full h-full !rounded-none" aria-label="Loading map" />
     );
   }
 
@@ -338,7 +336,7 @@ export function MapView({
             <Polyline
               positions={routeCoordinates}
               pathOptions={{
-                color: '#1F3F74',
+                color: '#144679',
                 weight: 10,
                 opacity: 0.22,
                 lineJoin: 'round',
@@ -349,7 +347,7 @@ export function MapView({
             <Polyline
               positions={routeCoordinates}
               pathOptions={{
-                color: '#1F3F74',
+                color: '#144679',
                 weight: 5.5,
                 opacity: 0.95,
                 lineJoin: 'round',

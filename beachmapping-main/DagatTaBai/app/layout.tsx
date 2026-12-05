@@ -1,12 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import {
   Inter,
-  Cinzel,
-  Montserrat,
-  Great_Vibes,
-  Alex_Brush,
-  Parisienne,
-  Sacramento,
+  Poppins,
   Caveat,
 } from 'next/font/google';
 import 'leaflet/dist/leaflet.css';
@@ -19,59 +14,26 @@ import { CookieConsent } from '@/components/cookies';
 import { FeedbackToasts } from '@/components/ui/feedback-toasts';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { VisitorTracker } from '@/components/visitors';
-import { PageLoader } from '@/components/pageloader';
 import { LoginDeviceTracker } from '@/components/trackdevices';
 import { AccountSuspensionGate } from '@/components/suspension';
 import { PageRestorationGuard } from '@/components/auth/pageguard';
-import { Suspense } from 'react';
 
 const inter = Inter({
+  weight: ['400', '500', '600'],
   subsets: ['latin'],
   variable: '--font-inter',
   display: 'swap',
 });
 
-const cinzel = Cinzel({
+const poppins = Poppins({
+  weight: ['500', '600', '700'],
   subsets: ['latin'],
-  variable: '--font-cinzel',
-  display: 'swap',
-});
-
-const montserrat = Montserrat({
-  subsets: ['latin'],
-  variable: '--font-montserrat',
-  display: 'swap',
-});
-
-const sigBrittany = Great_Vibes({
-  weight: '400',
-  subsets: ['latin'],
-  variable: '--font-sig-brittany',
-  display: 'swap',
-});
-
-const sigAutography = Alex_Brush({
-  weight: '400',
-  subsets: ['latin'],
-  variable: '--font-sig-autography',
-  display: 'swap',
-});
-
-const sigAmsterdam = Parisienne({
-  weight: '400',
-  subsets: ['latin'],
-  variable: '--font-sig-amsterdam',
-  display: 'swap',
-});
-
-const sigSouthampton = Sacramento({
-  weight: '400',
-  subsets: ['latin'],
-  variable: '--font-sig-southampton',
+  variable: '--font-poppins',
   display: 'swap',
 });
 
 const sigCaveat = Caveat({
+  weight: ['500', '600', '700'],
   subsets: ['latin'],
   variable: '--font-sig-caveat',
   display: 'swap',
@@ -103,19 +65,23 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${cinzel.variable} ${montserrat.variable} ${sigBrittany.variable} ${sigAutography.variable} ${sigAmsterdam.variable} ${sigSouthampton.variable} ${sigCaveat.variable}`}
+      className={`${inter.variable} ${poppins.variable} ${sigCaveat.variable}`}
       suppressHydrationWarning
     >
-      <body className="flex flex-col min-h-screen bg-slate-50 dark:bg-black text-slate-900 dark:text-zinc-100 transition-colors duration-200">
+      <head>
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('dtb_theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}var d=t==='dark';document.documentElement.classList.toggle('dark',d);document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`,
           }}
         />
         <ThemeProvider>
-          <Suspense fallback={null}>
-            <PageLoader />
-          </Suspense>
           <FeedbackToasts />
           <PageRestorationGuard />
           <AccountSuspensionGate />

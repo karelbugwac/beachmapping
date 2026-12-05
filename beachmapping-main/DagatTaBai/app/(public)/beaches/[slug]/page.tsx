@@ -33,6 +33,7 @@ import { getFacilityFeeItems } from '@/lib/utils/facility-pricing';
 import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { useRealtimeSync, notifyRealtimeSync } from '@/lib/realtime-sync';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface ResortRuleItem {
   id: string;
@@ -101,6 +102,7 @@ export default function BeachProfilePage({
   const [beach, setBeach] = useState<BeachRecord | null>(null);
   const [reviewCount, setReviewCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDelayedLoading(loading, 300);
   const [notFound, setNotFound] = useState(false);
   const [activeTab, setActiveTab] = useState<'general' | 'posts' | 'cottages' | 'facilities' | 'dos' | 'reviews'>('general');
   const [showTourModal, setShowTourModal] = useState(false);
@@ -164,26 +166,74 @@ export default function BeachProfilePage({
 
   // 1st Image Requirement: Spinning indicator only (no text)
   if (loading) {
+    if (!showSkeleton) {
+      return <div className="min-h-[70vh] bg-[var(--color-bg)]" aria-hidden="true" />;
+    }
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-white dark:bg-black text-brand-navy-500 dark:text-white">
-        <div className="animate-spin rounded-full h-9 w-9 border-3 border-brand-navy-500 dark:border-brand-teal-600 border-t-transparent" />
+      <div className="min-h-screen bg-[var(--color-bg)] pb-16" aria-busy="true" aria-label="Loading beach details">
+        <div className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 space-y-6">
+            <div className="skeleton h-6 w-28" />
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-2.5">
+                <div className="skeleton h-9 w-72 max-w-full" />
+                <div className="skeleton h-4 w-52" />
+              </div>
+              <div className="flex gap-3">
+                <div className="skeleton h-11 w-36 !rounded-full" />
+                <div className="skeleton h-11 w-36 !rounded-full" />
+              </div>
+            </div>
+            <div className="skeleton h-64 sm:h-80 lg:h-96 w-full !rounded-2xl" />
+          </div>
+        </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="ui-card container-box space-y-3">
+              <div className="skeleton h-6 w-40" />
+              <div className="skeleton h-4 w-full" />
+              <div className="skeleton h-4 w-5/6" />
+              <div className="skeleton h-4 w-2/3" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[0, 1].map((idx) => (
+                <div key={idx} className="ui-card overflow-hidden">
+                  <div className="skeleton h-44 w-full !rounded-none" />
+                  <div className="container-box space-y-2">
+                    <div className="skeleton h-5 w-1/2" />
+                    <div className="skeleton h-4 w-3/4" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-6">
+            {[0, 1, 2].map((idx) => (
+              <div key={idx} className="ui-card container-box space-y-3">
+                <div className="skeleton h-5 w-32" />
+                <div className="skeleton h-4 w-full" />
+                <div className="skeleton h-4 w-2/3" />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
 
   if (notFound || !beach) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 bg-white dark:bg-black text-center px-4">
-        <Compass className="w-12 h-12 text-brand-navy-500 dark:text-white opacity-60" />
-        <h2 className="text-xl font-extrabold text-brand-navy-500 dark:text-white">Beach destination not found</h2>
-        <p className="text-xs text-slate-500 dark:text-neutral-400 max-w-sm">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 bg-[var(--color-bg)] text-center px-4">
+        <Compass className="w-12 h-12 text-[var(--color-title)] opacity-60" />
+        <h2 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">Beach destination not found</h2>
+        <p className="ui-card-body max-w-sm">
           We couldn&apos;t locate this beach listing. It may have been updated or moved.
         </p>
         <Link
           href="/map"
-          className="inline-flex items-center gap-2 px-6 py-2.5 bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-bold rounded-full transition shadow-md"
+          className="btn-primary rounded-full gap-2"
         >
-          <Navigation className="w-3.5 h-3.5" />
+          <Navigation className="w-4 h-4" />
           <span>Explore Live Map</span>
         </Link>
       </div>
@@ -200,9 +250,9 @@ export default function BeachProfilePage({
   const resortPosts = beach.posts || [];
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black text-slate-900 dark:text-white font-display transition-colors duration-200">
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      {/* ── 1. FULL-WIDTH HERO COVER (Flat corners, edge-to-edge backdrop, NO badges or buttons on cover) ── */}
+      {/* ── 1. FULL-WIDTH HERO COVER ── */}
       <div className="relative w-full h-72 sm:h-84 md:h-96 rounded-none overflow-hidden bg-slate-950">
         {beach.cover_image || galleryImages[0] ? (
           <Image
@@ -214,48 +264,48 @@ export default function BeachProfilePage({
             sizes="100vw"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-brand-navy-500 to-brand-teal-600 text-white p-6">
-            <Compass className="w-12 h-12 text-brand-teal-300 mb-2" />
+          <div className="w-full h-full flex flex-col items-center justify-center bg-[#144679] text-white p-6">
+            <Compass className="w-12 h-12 text-white/80 mb-2" />
           </div>
         )}
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/30" />
 
-        {/* Top Floating Control on Edge-to-Edge Hero */}
+        {/* Top Floating Control */}
         <div className="absolute top-5 left-2 right-4 sm:left-4 sm:right-8 flex items-center justify-between z-20">
           <Link
             href="/map"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-white text-xs font-bold transition-all group"
+            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-white text-sm font-medium transition-all group"
           >
             <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
             <span>Back to Map</span>
           </Link>
         </div>
 
-        {/* Clean Hero Bottom: Title & Rating ONLY (No overlay buttons or badges) */}
+        {/* Clean Hero Bottom */}
         <div className="absolute bottom-6 left-4 right-4 sm:left-8 sm:right-8 flex items-end justify-between gap-4 text-white z-20">
           <div className="space-y-1">
-            <h1 className="font-display text-xl font-semibold tracking-tight text-white dark:text-white drop-shadow-md sm:text-2xl">
+            <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-white drop-shadow-md">
               {beach.name}
             </h1>
-            <p className="font-display text-[11px] sm:text-xs text-brand-teal-200 flex items-center gap-1 font-medium">
-              <MapPin className="w-3.5 h-3.5 text-brand-teal-300 flex-shrink-0" />
+            <p className="text-xs sm:text-sm text-white/90 flex items-center gap-1.5 font-medium">
+              <MapPin className="w-4 h-4 text-white flex-shrink-0" />
               <span>{beach.location || 'Location not provided'}</span>
             </p>
           </div>
 
           {Number(beach.averagerating) > 0 && (
-            <div className="bg-black/60 backdrop-blur-md text-white px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 border border-white/20 shadow-md">
-              <Star className="w-4 h-4 fill-brand-sun-400 text-brand-sun-700" />
+            <div className="bg-black/65 backdrop-blur-md text-white px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-white/20 shadow-md">
+              <Star className="w-4 h-4 fill-[var(--color-gold)] text-[var(--color-gold)]" />
               <span>{Number(beach.averagerating).toFixed(1)}</span>
             </div>
           )}
         </div>
       </div>
 
-      {/* ── 2. CATEGORY TABS (Pill Style, Signature Dive Blue) ── */}
+      {/* ── 2. CATEGORY TABS ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <div className="flex items-center gap-4 overflow-x-auto pb-2 no-scrollbar">
+        <div className="flex items-center gap-4 overflow-x-auto pb-2 border-b border-[var(--color-border)] no-scrollbar">
           {[
             { id: 'general', label: 'General Info' },
             { id: 'posts', label: 'Posts' },
@@ -270,15 +320,15 @@ export default function BeachProfilePage({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 font-display text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all cursor-pointer relative ${
+                className={`flex-1 inline-flex min-h-11 items-center justify-center gap-2 px-4 py-3 text-[length:var(--font-btn)] whitespace-nowrap transition-all cursor-pointer relative ${
                   isActive
-                    ? 'text-brand-navy-500 dark:text-white'
-                    : 'text-slate-600 dark:text-neutral-400 hover:text-brand-navy-500 dark:hover:text-white'
+                    ? 'text-[var(--color-title)] font-semibold'
+                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-title)] font-medium'
                 }`}
               >
                 <span>{tab.label}</span>
                 {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-navy-500 dark:bg-brand-teal-300" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--field-focus)]" />
                 )}
               </button>
             );
@@ -286,51 +336,51 @@ export default function BeachProfilePage({
         </div>
       </div>
 
-      {/* ── 3. MAIN CONTENT (Two-Column Layout: Left Content + Right Sidebar) ── */}
+      {/* ── 3. MAIN CONTENT ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className={`grid grid-cols-1 w-full ${activeTab === 'general' ? 'lg:grid-cols-3 gap-8' : 'lg:grid-cols-1'}`}>
           
-          {/* RIGHT COLUMN: Sidebar - First on Mobile, Only on General Info Tab */}
+          {/* RIGHT COLUMN: Sidebar */}
           {activeTab === 'general' && (
           <div className="space-y-6 order-1 lg:order-2">
             {/* Operating Schedule */}
-            <div className="space-y-3">
-              <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">Operating Hours</h3>
+            <div className="ui-card space-y-3">
+              <h3 className="ui-card-title">Operating Hours</h3>
               <div className="space-y-2">
                 {formatOpeningHoursGroups(beach.openinghours).map((group) => (
-                  <div key={`${group.days}-${group.hours}`} className="flex justify-between items-center">
-                    <span className="font-display text-[11px] sm:text-xs font-medium text-slate-600 dark:text-neutral-300">{group.days}</span>
-                    <span className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">{group.hours}</span>
+                  <div key={`${group.days}-${group.hours}`} className="flex justify-between items-center ui-card-body">
+                    <span>{group.days}</span>
+                    <span className="font-semibold text-[var(--color-title)]">{group.hours}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Entrance Fees */}
-            <div className="space-y-3">
-              <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">Entrance Fees</h3>
+            <div className="ui-card space-y-3">
+              <h3 className="ui-card-title">Entrance Fees</h3>
               <div className="space-y-2">
                 {Object.entries(getEntranceFeeValues(beach)).map(([label, amount]) => (
-                  <div key={label} className="flex justify-between items-center">
-                    <span className="font-display text-[11px] sm:text-xs font-medium text-slate-600 dark:text-neutral-300">
+                  <div key={label} className="flex justify-between items-center ui-card-body">
+                    <span>
                       {label === 'adults' ? 'Adult' : 'Children / Senior'}
                     </span>
-                    <span className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">{amount}</span>
+                    <span className="font-semibold text-[var(--color-title)]">{amount}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Contact & Social */}
-            <div className="space-y-4">
-              <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">Contact & Social</h3>
+            <div className="ui-card space-y-4">
+              <h3 className="ui-card-title">Contact &amp; Social</h3>
               
               {beach.contactphone && (
                 <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-brand-navy-500 dark:text-white" />
+                  <Phone className="w-4 h-4 text-[var(--color-title)]" />
                   <a
                     href={`tel:${beach.contactphone}`}
-                    className="font-display text-[11px] sm:text-xs text-brand-navy-500 dark:text-white hover:underline font-medium"
+                    className="ui-card-body text-[var(--color-title)] hover:underline font-medium"
                   >
                     {beach.contactphone}
                   </a>
@@ -339,10 +389,10 @@ export default function BeachProfilePage({
 
               {beach.contactemail && (
                 <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-brand-navy-500 dark:text-white" />
+                  <Mail className="w-4 h-4 text-[var(--color-title)]" />
                   <a
                     href={`mailto:${beach.contactemail}`}
-                    className="font-display text-[11px] sm:text-xs text-brand-navy-500 dark:text-white hover:underline font-medium"
+                    className="ui-card-body text-[var(--color-title)] hover:underline font-medium"
                   >
                     {beach.contactemail}
                   </a>
@@ -351,17 +401,17 @@ export default function BeachProfilePage({
 
               {beach.facebookurl && (
                 <div className="flex items-center gap-2">
-                  <svg className="w-4 h-4 fill-brand-navy-500 dark:fill-brand-teal-300" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 fill-[var(--color-title)]" viewBox="0 0 24 24">
                     <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                   </svg>
                   <a
                     href={beach.facebookurl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-display text-[11px] sm:text-xs text-brand-navy-500 dark:text-white hover:underline font-medium inline-flex items-center gap-1"
+                    className="ui-card-body text-[var(--color-title)] hover:underline font-medium inline-flex items-center gap-1"
                   >
                     Visit Facebook Page
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               )}
@@ -375,22 +425,22 @@ export default function BeachProfilePage({
                     href={beach.instagramurl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-display text-[11px] sm:text-xs text-pink-600 hover:underline font-medium inline-flex items-center gap-1"
+                    className="ui-card-body text-[var(--color-title)] hover:underline font-medium inline-flex items-center gap-1"
                   >
                     Visit Instagram
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               )}
             </div>
 
             {/* Plan Your Visit - Desktop Only */}
-            <div className="hidden lg:block space-y-3">
-              <h3 className="font-display text-[11px] sm:text-xs font-bold text-slate-900 dark:text-white">Plan Your Visit</h3>
+            <div className="hidden lg:block ui-card space-y-3">
+              <h3 className="ui-card-title">Plan Your Visit</h3>
               <div className="space-y-3">
                 <Link
                   href={`/map?beach=${encodeURIComponent(beach.slug)}&route=true`}
-                  className="inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e0a835] text-white text-[11px] sm:text-xs font-bold transition shadow-sm font-display"
+                  className="btn-primary w-full rounded-full gap-2"
                 >
                   <Route className="w-4 h-4" />
                   <span>Get Directions</span>
@@ -398,30 +448,28 @@ export default function BeachProfilePage({
 
                 <Link
                   href="/weather"
-                  className="inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-full bg-white dark:bg-neutral-900 border-2 border-[#F4BF3E] hover:bg-[#F4BF3E]/10 text-[#F4BF3E] text-[11px] sm:text-xs font-bold transition font-display"
+                  className="btn-secondary w-full rounded-full gap-2"
                 >
                   <Sun className="w-4 h-4" />
                   <span>View Weather</span>
                 </Link>
               </div>
             </div>
-
-            {/* Weather & Tide Preview - REMOVED */}
           </div>
           )}
 
           {/* LEFT COLUMN: Main Content */}
           <div className={`w-full min-w-0 space-y-8 order-2 ${activeTab === 'general' ? 'lg:col-span-2' : 'lg:col-span-1'}`}>
           
-          {/* ── TAB 1: GENERAL INFO (Includes 360 Virtual Tour & Highlights) ── */}
+          {/* ── TAB 1: GENERAL INFO ── */}
           {activeTab === 'general' && (
             <div className="space-y-8">
               {/* About Section */}
               <div className="space-y-3">
-                <h2 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">
+                <h2 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">
                   About {beach.name}
                 </h2>
-                <div className="font-display text-[11px] sm:text-xs leading-relaxed text-slate-700 dark:text-neutral-300 text-justify">
+                <div className="text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)] text-justify">
                   {(() => {
                     const description = beach.description || 'No beach description provided yet.';
                     if (description.length <= 150) {
@@ -433,7 +481,7 @@ export default function BeachProfilePage({
                           <p>{description}</p>
                           <button
                             onClick={() => setShowFullDescription(false)}
-                            className="text-brand-navy-500 dark:text-white font-bold hover:underline"
+                            className="text-[var(--color-title)] font-semibold hover:underline cursor-pointer"
                           >
                             See less
                           </button>
@@ -449,7 +497,7 @@ export default function BeachProfilePage({
                         <p>{preview}. </p>
                         <button
                           onClick={() => setShowFullDescription(true)}
-                          className="text-brand-navy-500 dark:text-white font-bold hover:underline"
+                          className="text-[var(--color-title)] font-semibold hover:underline cursor-pointer"
                         >
                           See more
                         </button>
@@ -461,11 +509,11 @@ export default function BeachProfilePage({
 
               {/* 360 Virtual Tour */}
               <div className="space-y-3">
-                <h2 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">
+                <h2 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">
                   360° Virtual Tour
                 </h2>
                 {beach.virtualtoururl ? (
-                  <div className="relative w-full h-80 sm:h-96 md:h-[460px] overflow-hidden bg-black border border-slate-200 dark:border-neutral-800 shadow-md">
+                  <div className="relative w-full h-80 sm:h-96 md:h-[460px] rounded-2xl overflow-hidden bg-black border border-[var(--color-border)] shadow-md">
                     <iframe
                       src={beach.virtualtoururl}
                       title={`${beach.name} 360 Tour`}
@@ -475,12 +523,12 @@ export default function BeachProfilePage({
                     />
                   </div>
                 ) : (
-                  <div className="p-8 text-center bg-white/50 dark:bg-neutral-900/30 space-y-2">
-                    <Compass className="w-8 h-8 mx-auto text-brand-navy-500 dark:text-white opacity-70" />
-                    <p className="text-xs font-bold text-slate-700 dark:text-neutral-300">
+                  <div className="ui-card p-8 text-center space-y-2">
+                    <Compass className="w-8 h-8 mx-auto text-[var(--color-title)] opacity-70" />
+                    <p className="ui-card-title">
                       No virtual tour available yet
                     </p>
-                    <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+                    <p className="ui-card-body max-w-sm mx-auto">
                       A virtual tour will appear here when the resort adds one.
                     </p>
                   </div>
@@ -489,36 +537,36 @@ export default function BeachProfilePage({
 
               {/* Quick Facts */}
               <div className="space-y-3">
-                <h2 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">
+                <h2 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">
                   Quick Facts
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="p-4 rounded-xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800">
-                    <p className="font-display text-[10px] font-bold text-slate-400 uppercase">Shoreline</p>
-                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">Sandy & Pebble</p>
+                  <div className="ui-card">
+                    <p className="ui-label uppercase text-[var(--color-text-secondary)]">Shoreline</p>
+                    <p className="ui-card-title text-sm mt-1">Sandy &amp; Pebble</p>
                   </div>
-                  <div className="p-4 rounded-xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800">
-                    <p className="font-display text-[10px] font-bold text-slate-400 uppercase">Best For</p>
-                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">Swim & Sunset</p>
+                  <div className="ui-card">
+                    <p className="ui-label uppercase text-[var(--color-text-secondary)]">Best For</p>
+                    <p className="ui-card-title text-sm mt-1">Swim &amp; Sunset</p>
                   </div>
-                  <div className="p-4 rounded-xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800">
-                    <p className="font-display text-[10px] font-bold text-slate-400 uppercase">Parking</p>
-                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">On-site Area</p>
+                  <div className="ui-card">
+                    <p className="ui-label uppercase text-[var(--color-text-secondary)]">Parking</p>
+                    <p className="ui-card-title text-sm mt-1">On-site Area</p>
                   </div>
-                  <div className="p-4 rounded-xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800">
-                    <p className="font-display text-[10px] font-bold text-slate-400 uppercase">Vibe</p>
-                    <p className="font-display text-[11px] sm:text-xs font-bold text-brand-navy-500 dark:text-white">Family Friendly</p>
+                  <div className="ui-card">
+                    <p className="ui-label uppercase text-[var(--color-text-secondary)]">Vibe</p>
+                    <p className="ui-card-title text-sm mt-1">Family Friendly</p>
                   </div>
                 </div>
               </div>
 
               {/* Plan Your Visit - Mobile Only */}
-              <div className="lg:hidden space-y-3 pt-4 border-t border-slate-200 dark:border-neutral-800">
-                <h3 className="font-display text-[11px] sm:text-xs font-bold text-slate-900 dark:text-white">Plan Your Visit</h3>
+              <div className="lg:hidden space-y-3 pt-4 border-t border-[var(--color-border)]">
+                <h3 className="ui-card-title">Plan Your Visit</h3>
                 <div className="space-y-3">
                   <Link
                     href={`/map?beach=${encodeURIComponent(beach.slug)}&route=true`}
-                    className="inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e0a835] text-white text-[11px] sm:text-xs font-bold transition shadow-sm font-display"
+                    className="btn-primary w-full rounded-full gap-2"
                   >
                     <Route className="w-4 h-4" />
                     <span>Get Directions</span>
@@ -526,7 +574,7 @@ export default function BeachProfilePage({
 
                   <Link
                     href="/weather"
-                    className="inline-flex items-center justify-center gap-2 w-full px-4 py-3 rounded-full bg-white dark:bg-neutral-900 border-2 border-[#F4BF3E] hover:bg-[#F4BF3E]/10 text-[#F4BF3E] text-[11px] sm:text-xs font-bold transition font-display"
+                    className="btn-secondary w-full rounded-full gap-2"
                   >
                     <Sun className="w-4 h-4" />
                     <span>View Weather</span>
@@ -536,24 +584,23 @@ export default function BeachProfilePage({
             </div>
           )}
 
-          {/* ── TAB 2: POSTS (Photos & Resort Updates) ── */}
+          {/* ── TAB 2: POSTS ── */}
             {activeTab === 'posts' && (
               <div className="space-y-6">
-                {/* Facebook-Style Feed Cards */}
                 <div className="space-y-5">
                   {resortPosts.length > 0 ? resortPosts.map((post, index) => (
                     <div
                       key={post.id || `${post.imageurl}-${index}`}
-                      className="rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 overflow-hidden shadow-xs space-y-3"
+                      className="ui-surface overflow-hidden space-y-3"
                     >
-                      <div className="p-4 flex items-center gap-3 border-b border-slate-100 dark:border-neutral-800">
-                        <div className="w-9 h-9 rounded-full bg-brand-navy-500 text-white flex items-center justify-center font-bold text-xs">
+                      <div className="p-4 flex items-center gap-3 border-b border-[var(--color-border)]">
+                        <div className="w-9 h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center font-semibold text-xs">
                           {beach.name.charAt(0)}
                         </div>
                         <div>
-                          <h4 className="text-xs font-bold text-slate-900 dark:text-white">{beach.name}</h4>
+                          <h4 className="ui-card-title text-sm">{beach.name}</h4>
                           {post.createdat && (
-                            <span className="text-[10px] text-slate-400">
+                            <span className="ui-feedback text-[var(--color-text-secondary)]">
                               {new Date(post.createdat).toLocaleDateString()}
                             </span>
                           )}
@@ -561,19 +608,19 @@ export default function BeachProfilePage({
                       </div>
 
                       {post.caption && (
-                        <div className="px-4 text-xs text-slate-800 dark:text-neutral-200 leading-relaxed">
+                        <div className="px-4 pb-4 ui-card-body text-[var(--color-text)]">
                           {post.caption}
                         </div>
                       )}
 
                       {post.imageurl && (
-                        <div className="relative w-full h-72 sm:h-96 bg-slate-900">
+                        <div className="relative w-full h-72 sm:h-96 bg-black">
                           <Image src={post.imageurl} alt="Resort update" fill className="object-cover" sizes="800px" />
                         </div>
                       )}
                     </div>
                   )) : (
-                    <p className="text-center text-xs text-slate-500 dark:text-neutral-400 py-8 w-full">
+                    <p className="text-center ui-card-body py-8 w-full">
                       No resort updates have been posted yet.
                     </p>
                   )}
@@ -586,14 +633,14 @@ export default function BeachProfilePage({
             {activeTab === 'cottages' && (
               <div className="space-y-6">
                 {beach.cottagefee && (
-                  <div className="p-5 rounded-2xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800 flex items-center justify-between shadow-2xs">
+                  <div className="ui-card flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Base Cottage Daily Rate</span>
-                      <div className="text-lg font-extrabold text-brand-navy-500 dark:text-white">
+                      <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Base Cottage Daily Rate</span>
+                      <div className="text-lg font-bold text-[var(--color-title)] mt-1">
                         {beach.cottagefee.startsWith('₱') ? beach.cottagefee : `₱${beach.cottagefee}`}
                       </div>
                     </div>
-                    <Ticket className="w-10 h-10 text-brand-navy-500 dark:text-white opacity-60" />
+                    <Ticket className="w-10 h-10 text-[var(--color-title)] opacity-60" />
                   </div>
                 )}
 
@@ -613,7 +660,7 @@ export default function BeachProfilePage({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-center text-xs text-slate-500 dark:text-neutral-400 py-8">
+                  <p className="text-center ui-card-body py-8">
                     No cottage details available yet.
                   </p>
                 )}
@@ -645,7 +692,7 @@ export default function BeachProfilePage({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-center text-xs text-slate-500 dark:text-neutral-400 py-8">
+                  <p className="text-center ui-card-body py-8">
                     No facility details available yet.
                   </p>
                 )}
@@ -656,57 +703,56 @@ export default function BeachProfilePage({
             {activeTab === 'dos' && (
               <div className="space-y-6">
                 {resortRules.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pl-4">
-                    <div className="space-y-3">
-                      <h3 className="font-display text-base font-semibold text-emerald-600 dark:text-emerald-400">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="ui-card space-y-3">
+                      <h3 className="ui-card-title text-[var(--color-success)]">
                         Do&apos;s
                       </h3>
                       {resortRules.filter((rule) => rule.type === 'do').map((rule, index) => (
-                        <div key={rule.id} className="space-y-1">
-                          <h4 className="font-display text-base font-semibold text-emerald-900 dark:text-emerald-300">
+                        <div key={rule.id} className="space-y-1 border-t border-[var(--color-border)] pt-2">
+                          <h4 className="ui-card-title text-sm">
                             <span className="mr-2">{index + 1}.</span>{rule.title}
                           </h4>
-                          <p className="font-display text-[11px] sm:text-xs text-emerald-800 dark:text-emerald-400">{rule.description}</p>
+                          <p className="ui-card-body">{rule.description}</p>
                         </div>
                       ))}
                     </div>
 
-                    <div className="space-y-3">
-                      <h3 className="font-display text-base font-semibold text-red-600 dark:text-red-400">
+                    <div className="ui-card space-y-3">
+                      <h3 className="ui-card-title text-[var(--color-danger)]">
                         Don&apos;ts
                       </h3>
                       {resortRules.filter((rule) => rule.type === 'dont').map((rule, index) => (
-                        <div key={rule.id} className="space-y-1">
-                          <h4 className="font-display text-base font-semibold text-red-900 dark:text-red-300">
+                        <div key={rule.id} className="space-y-1 border-t border-[var(--color-border)] pt-2">
+                          <h4 className="ui-card-title text-sm">
                             <span className="mr-2">{index + 1}.</span>{rule.title}
                           </h4>
-                          <p className="font-display text-[11px] sm:text-xs text-red-800 dark:text-red-400">{rule.description}</p>
+                          <p className="ui-card-body">{rule.description}</p>
                         </div>
                       ))}
                     </div>
                   </div>
                 ) : (
-                  <p className="text-center text-xs text-slate-500 dark:text-neutral-400 py-8">
+                  <p className="text-center ui-card-body py-8">
                     No guidelines available yet.
                   </p>
                 )}
               </div>
             )}
 
-            {/* ── TAB 6: REVIEWS (Feedback Page Architecture with Review Form & 6 Rating Categories) ── */}
+            {/* ── TAB 6: REVIEWS ── */}
             {activeTab === 'reviews' && (
               <div className="w-full space-y-6">
-                {/* Interactive Review Drop Form (Same as Feedback Page) */}
-                <div className="w-full space-y-4">
-                  <h3 className="font-display text-base font-semibold text-brand-navy-500 dark:text-white">Leave a Review</h3>
+                <div className="ui-card w-full space-y-4">
+                  <h3 className="ui-card-title">Leave a Review</h3>
                   {!signedIn ? (
                     <div className="text-center py-4">
-                      <p className="font-display text-[11px] sm:text-xs text-slate-600 dark:text-neutral-400 mb-3">
+                      <p className="ui-card-body mb-3">
                         Sign in to share your experience
                       </p>
                       <Link
                         href={`/login?redirect=/beaches/${encodeURIComponent(beach.slug)}`}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-[11px] sm:text-xs font-bold rounded-full transition font-display"
+                        className="btn-primary rounded-full"
                       >
                         Sign In
                       </Link>
@@ -743,7 +789,7 @@ export default function BeachProfilePage({
                       }
                     }} className="w-full space-y-4">
                       <div>
-                        <label className="block font-display text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Overall Rating</label>
+                        <label className="ui-label uppercase tracking-wider mb-2">Overall Rating</label>
                         <div className="flex gap-1">
                           {[1, 2, 3, 4, 5].map((value) => (
                             <button
@@ -752,13 +798,14 @@ export default function BeachProfilePage({
                               onClick={() => setUserRating(value)}
                               onMouseEnter={() => setHoverRating(value)}
                               onMouseLeave={() => setHoverRating(null)}
-                              className="text-2xl transition-transform hover:scale-110"
+                              aria-label={`Rate ${value} out of 5 stars`}
+                              className="flex min-h-11 min-w-11 items-center justify-center transition-transform hover:scale-110 cursor-pointer"
                             >
                               <Star
                                 className={`w-6 h-6 ${
                                   (hoverRating !== null ? hoverRating : userRating) >= value
-                                    ? 'fill-brand-sun-400 text-brand-sun-700'
-                                    : 'text-slate-300'
+                                    ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
+                                    : 'text-[var(--color-border)]'
                                 }`}
                               />
                             </button>
@@ -767,12 +814,12 @@ export default function BeachProfilePage({
                       </div>
 
                       <div>
-                        <label className="block font-display text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Your Experience</label>
+                        <label className="ui-label uppercase tracking-wider mb-2">Your Experience</label>
                         <textarea
                           value={reviewComment}
                           onChange={(e) => setReviewComment(e.target.value)}
                           placeholder="Share what you loved about this beach..."
-                          className="w-full p-3 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-900 dark:text-white font-display text-[11px] sm:text-xs resize-none focus:outline-none focus:ring-2 focus:ring-brand-navy-500"
+                          className="ui-field resize-none"
                           rows={3}
                           required
                         />
@@ -781,7 +828,7 @@ export default function BeachProfilePage({
                       <button
                         type="submit"
                         disabled={submittingReview}
-                        className="w-full px-4 py-3 bg-[#F4BF3E] hover:bg-[#e0a835] disabled:bg-slate-300 dark:disabled:bg-neutral-700 text-black text-[11px] sm:text-xs font-bold rounded-full transition shadow-md font-display"
+                        className="btn-primary w-full rounded-full"
                       >
                         {submittingReview ? 'Submitting...' : 'Submit Review'}
                       </button>
@@ -789,26 +836,28 @@ export default function BeachProfilePage({
                   )}
                 </div>
 
-                {/* Rating Filter Categories: Equal Width across 6 columns (Matches Feedback Page) */}
+                {/* Rating Filter Categories */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 w-full">
                   <button
+                    type="button"
                     onClick={() => setReviewCategory('all')}
-                    className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                    className={`min-h-10 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
                       reviewCategory === 'all'
-                        ? 'bg-brand-navy-500 text-white dark:bg-[#F4BF3E] dark:text-black font-bold'
-                        : 'bg-white dark:bg-black text-slate-700 dark:text-white border border-slate-200 dark:border-[#4987BA]/40 dark:hover:border-[#4987BA]'
+                        ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
                     }`}
                   >
                     All ({beachReviews.length})
                   </button>
                   {[5, 4, 3, 2, 1].map((rating) => (
                     <button
+                      type="button"
                       key={rating}
                       onClick={() => setReviewCategory(rating as any)}
-                      className={`px-4 py-2 rounded-full font-display text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                      className={`min-h-10 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
                         reviewCategory === rating
-                          ? 'bg-brand-navy-500 text-white dark:bg-[#F4BF3E] dark:text-black font-bold'
-                          : 'bg-white dark:bg-black text-slate-700 dark:text-white border border-slate-200 dark:border-[#4987BA]/40 dark:hover:border-[#4987BA]'
+                          ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)]'
+                          : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
                       }`}
                     >
                       {rating}★ ({beachReviews.filter((r) => r.rating === rating).length})
@@ -819,7 +868,7 @@ export default function BeachProfilePage({
                 {/* Reviews List */}
                 {reviewsLoading ? (
                   <div className="flex items-center justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-2 border-brand-navy-500 border-t-transparent" />
+                    <div className="animate-spin rounded-full h-8 w-8 border-2 border-[var(--color-title)] border-t-transparent" />
                   </div>
                 ) : (
                   <div className="w-full space-y-4">
@@ -829,24 +878,24 @@ export default function BeachProfilePage({
                         : beachReviews.filter((r) => r.rating === reviewCategory);
                       return filtered.length > 0 ? (
                         filtered.map((rev) => (
-                          <div key={rev.id} className="w-full p-4 rounded-2xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-neutral-800">
+                          <div key={rev.id} className="ui-card w-full">
                             <div className="flex items-start justify-between mb-2">
                               <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-full bg-brand-navy-500 text-white flex items-center justify-center font-display font-bold text-[11px] sm:text-xs">
+                                <div className="w-8 h-8 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center font-semibold text-xs">
                                   {maskReviewerName(rev.reviewer_name || 'A').charAt(0)}
                                 </div>
                                 <div>
-                                  <h4 className="font-display text-[11px] sm:text-xs font-bold text-slate-900 dark:text-white">
+                                  <h4 className="ui-card-title text-sm">
                                     {maskReviewerName(rev.reviewer_name || 'Anonymous')}
                                   </h4>
                                   <div className="flex items-center gap-1">
                                     {[1, 2, 3, 4, 5].map((star) => (
                                       <Star
                                         key={star}
-                                        className={`w-3 h-3 ${
+                                        className={`w-3.5 h-3.5 ${
                                           star <= rev.rating
-                                            ? 'fill-brand-sun-400 text-brand-sun-700'
-                                            : 'text-slate-300'
+                                            ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
+                                            : 'text-[var(--color-border)]'
                                         }`}
                                       />
                                     ))}
@@ -854,20 +903,20 @@ export default function BeachProfilePage({
                                 </div>
                               </div>
                               {rev.createdat && (
-                                <span className="font-display text-[10px] text-slate-400">
+                                <span className="ui-feedback text-[var(--color-text-secondary)]">
                                   {new Date(rev.createdat).toLocaleDateString()}
                                 </span>
                               )}
                             </div>
                             {rev.comment && (
-                              <p className="font-display text-[11px] sm:text-xs text-slate-700 dark:text-neutral-300 leading-relaxed">
+                              <p className="ui-card-body">
                                 {rev.comment}
                               </p>
                             )}
                           </div>
                         ))
                       ) : (
-                        <p className="font-display text-center text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 py-8">
+                        <p className="text-center ui-card-body py-8">
                           No reviews yet for this category.
                         </p>
                       );

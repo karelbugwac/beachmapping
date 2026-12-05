@@ -47,27 +47,20 @@ export function QuickActions() {
 
   return (
     <section
-      className="rounded-2xl border p-6 sm:p-7 transition-all shadow-xs space-y-4"
-      style={{
-        backgroundColor: 'var(--color-surface)',
-        borderColor: 'var(--color-sand-200)',
-      }}
+      className="ui-card p-6 sm:p-7 shadow-2xs space-y-4"
       aria-label="Resort Operations Actions"
     >
-      <div className="border-b pb-3.5 border-[var(--color-sand-200)]">
-        <span className="text-[11px] font-sans font-medium uppercase tracking-wider text-[var(--color-muted)] block mb-0.5">
+      <div className="border-b pb-3.5 border-[var(--color-border)]">
+        <span className="text-[length:var(--font-label)] font-medium uppercase tracking-wider text-[var(--color-text-secondary)] block mb-0.5">
           Shortcuts
         </span>
-        <h3
-          className="text-lg sm:text-xl font-serif font-semibold text-[var(--color-text)]"
-          style={{ fontFamily: 'var(--font-serif)' }}
-        >
+        <h3 className="ui-card-title">
           Resort Operations
         </h3>
       </div>
 
       {/* List Rows with icon, title, description, and chevron */}
-      <div className="divide-y divide-[var(--color-sand-200)]">
+      <div className="divide-y divide-[var(--color-border)]">
         {actions.map((action, idx) => {
           const Icon = action.icon;
 
@@ -76,32 +69,25 @@ export function QuickActions() {
               key={idx}
               href={action.href}
               prefetch={false}
-              className="group flex items-center justify-between py-4 px-3 -mx-3 rounded-xl transition-colors hover:bg-[var(--color-sand-100)]/40 min-h-[52px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+              className="group flex items-center justify-between py-4 px-3 -mx-3 rounded-xl transition-colors hover:bg-[var(--color-bg)] min-h-[52px]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div
-                  className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors border"
-                  style={{
-                    backgroundColor: 'var(--color-sand-100)',
-                    borderColor: 'var(--color-sand-200)',
-                    color: 'var(--color-sea-700)',
-                  }}
-                >
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                   <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 </div>
 
                 <div className="min-w-0 space-y-0.5">
-                  <h4 className="text-xs sm:text-sm font-sans font-semibold text-[var(--color-text)] group-hover:text-[var(--color-sea-900)] dark:group-hover:text-white transition-colors">
+                  <h4 className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] transition-colors">
                     {action.title}
                   </h4>
-                  <p className="text-xs font-sans text-[var(--color-muted)] truncate">
+                  <p className="ui-card-body truncate">
                     {action.description}
                   </p>
                 </div>
               </div>
 
               <ChevronRight
-                className="w-4 h-4 text-[var(--color-muted)] group-hover:text-[var(--color-text)] group-hover:translate-x-0.5 transition-all flex-shrink-0 ml-3"
+                className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] transition-colors flex-shrink-0 ml-3"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />

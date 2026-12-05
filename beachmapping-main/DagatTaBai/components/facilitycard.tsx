@@ -65,15 +65,15 @@ export function FacilityCard({
   }
 
   return (
-    <article className="flex min-w-0 flex-col gap-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 dark:border-neutral-800 dark:bg-neutral-950">
+    <article className="flex min-w-0 flex-col gap-0 ui-card container-box">
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
         <button
           type="button"
           onClick={onView}
           aria-label={`View ${name}`}
-          className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-4 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:focus-visible:ring-brand-teal-400"
+          className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-4 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-[var(--field-focus)]"
         >
-          <span className="relative h-18 w-20 sm:h-[88px] sm:w-[120px] shrink-0 overflow-hidden rounded-xl bg-white dark:bg-neutral-800">
+          <span className="relative h-18 w-20 sm:h-[88px] sm:w-[120px] shrink-0 overflow-hidden rounded-xl bg-[var(--color-bg)]">
             {imageUrl ? (
               <Image
                 src={imageUrl}
@@ -85,24 +85,24 @@ export function FacilityCard({
                 className="object-cover"
               />
             ) : (
-              <span className="absolute inset-0 flex items-center justify-center text-slate-400">
-                <Camera className="h-5 w-5 sm:h-7 sm:w-7" />
+              <span className="absolute inset-0 flex items-center justify-center text-[var(--color-text-secondary)]">
+                <Camera className="h-5 w-5 sm:h-7 sm:w-7" aria-hidden="true" />
               </span>
             )}
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 sm:gap-1">
-            <span className={`max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:text-[11px] ${
+            <span className={`max-w-full truncate rounded-full px-2 py-0.5 text-[length:var(--font-feedback)] font-medium uppercase tracking-wider ${
               neutralCategoryBadge
-                ? 'whitespace-nowrap bg-white text-slate-800 dark:bg-neutral-800 dark:text-neutral-100'
+                ? 'whitespace-nowrap bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]'
                 : getFacilityCategoryStyle(category)
             }`}>
               {getFacilityCategoryLabel(category)}
             </span>
-            <span className="max-w-full truncate text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+            <span className="max-w-full truncate ui-card-title">
               {name}
             </span>
             {description && (
-              <span className="line-clamp-2 text-justify text-[10px] leading-snug text-slate-500 dark:text-neutral-400 sm:text-[11px]">
+              <span className="line-clamp-2 ui-card-body">
                 {description}
               </span>
             )}
@@ -119,9 +119,9 @@ export function FacilityCard({
                   onEdit();
                 }}
                 aria-label={`Edit ${name}`}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-brand-navy-500 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:text-brand-teal-300 dark:hover:bg-neutral-800"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-[var(--color-title)] transition hover:bg-[var(--color-bg)]"
               >
-                <Pencil className="h-4 w-4" />
+                <Pencil className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
             {onDelete && (
@@ -132,9 +132,9 @@ export function FacilityCard({
                   onDelete();
                 }}
                 aria-label={`Delete ${name}`}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-rose-600 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)]"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -142,14 +142,14 @@ export function FacilityCard({
       </div>
 
       {feeItems.length > 0 && (
-        <div className="mt-3 border-t border-slate-200 pt-3 dark:border-neutral-800">
+        <div className="mt-3 border-t border-[var(--color-border)] pt-3">
           <div className="grid grid-cols-[repeat(auto-fit,minmax(90px,1fr))] gap-2">
             {feeItems.map((item, index) => {
               const isFree = item.amount === null || item.amount === 0;
               return (
-                <div key={`${item.label}-${index}`} className="rounded-lg bg-white px-3 py-2 dark:bg-neutral-900">
-                  <div className="text-xs text-slate-500 dark:text-neutral-400">{item.label}</div>
-                  <div className={`text-[15px] font-medium ${isFree ? 'text-brand-navy-500 dark:text-brand-navy-300' : 'text-slate-900 dark:text-white'}`}>
+                <div key={`${item.label}-${index}`} className="rounded-lg bg-[var(--color-bg)] px-3 py-2 border border-[var(--color-border)]">
+                  <div className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">{item.label}</div>
+                  <div className={`text-[length:var(--font-card-body)] font-semibold ${isFree ? 'text-[var(--color-title)]' : 'text-[var(--color-title)]'}`}>
                     {formatFacilityFeeAmount(item.amount)}
                   </div>
                 </div>

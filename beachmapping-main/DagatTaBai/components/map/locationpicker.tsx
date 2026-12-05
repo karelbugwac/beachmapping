@@ -129,7 +129,7 @@ export function LocationPickerModal({
         radius: 8,
         color: '#ffffff',
         weight: 2,
-        fillColor: '#1f3f74',
+        fillColor: '#144679',
         fillOpacity: 1,
       }).addTo(layer);
       marker.bindTooltip(beach.name);
@@ -532,17 +532,17 @@ export function LocationPickerModal({
                       { duration: 0.8 }
                     );
                   }}
-                  className="px-2.5 py-1 rounded-full bg-[#1F3F74]/10 hover:bg-[#1F3F74]/20 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-[#1F3F74] dark:text-[#38BDF8] text-[11px] font-bold transition-colors cursor-pointer"
+                  className="btn-secondary !min-h-9 !px-3 !py-1 !text-[length:var(--font-feedback)]"
                 >
                   Go back to Binongkalan
                 </button>
               </div>
             </div>
-            <div className="relative w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 shadow-xs bg-gray-100 dark:bg-gray-800">
+            <div className="relative w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-[var(--color-border)] shadow-xs bg-[var(--color-bg)]">
               <div ref={mapContainerRef} className="w-full h-full" />
               {!mapLoaded && (
-                <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 text-xs text-gray-500 gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-brand-navy-500" />
+                <div className="absolute inset-0 flex items-center justify-center bg-[var(--color-bg)] ui-card-body gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--color-title)]" aria-hidden="true" />
                   <span>Loading interactive map...</span>
                 </div>
               )}
@@ -552,7 +552,7 @@ export function LocationPickerModal({
           {/* Coordinates Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="ui-label mb-1">
                 Latitude (°N)
               </label>
               <div className="relative">
@@ -566,16 +566,16 @@ export function LocationPickerModal({
                     updateMapMarker(e.target.value, tempLng);
                   }}
                   placeholder="e.g. 10.634800"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm font-mono bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-navy-500 text-gray-900 dark:text-white"
+                  className="ui-field font-mono pr-12"
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-gray-400">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)]">
                   LAT
                 </span>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label className="ui-label mb-1">
                 Longitude (°E)
               </label>
               <div className="relative">
@@ -589,9 +589,9 @@ export function LocationPickerModal({
                     updateMapMarker(tempLat, e.target.value);
                   }}
                   placeholder="e.g. 124.027500"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm font-mono bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-navy-500 text-gray-900 dark:text-white"
+                  className="ui-field font-mono pr-12"
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-gray-400">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)]">
                   LNG
                 </span>
               </div>
@@ -600,7 +600,7 @@ export function LocationPickerModal({
 
           {/* Location Address & Positioning Actions */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+            <label className="ui-label">
               Location Address
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -609,25 +609,25 @@ export function LocationPickerModal({
                 value={tempLocation}
                 onChange={(e) => setTempLocation(e.target.value)}
                 placeholder="e.g. Binongkalan, Catmon, Cebu, Philippines"
-                className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-navy-500 text-gray-900 dark:text-white"
+                className="ui-field flex-1"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={handleGeocodeAddress}
                   disabled={isGeocoding}
-                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-slate-800 dark:text-gray-200 text-xs font-semibold rounded-xl border border-slate-200 dark:border-gray-700 transition-colors flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer disabled:opacity-50"
+                  className="btn-secondary flex-shrink-0"
                 >
-                  {isGeocoding && <Loader2 size={13} className="animate-spin" />}
+                  {isGeocoding && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}
                   <span>Lookup Address</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleUseCurrentGps}
                   disabled={isLocating}
-                  className="px-4 py-2.5 bg-brand-navy-500 hover:bg-brand-navy-600 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 flex-shrink-0 cursor-pointer disabled:opacity-50"
+                  className="btn-secondary flex-shrink-0"
                 >
-                  {isLocating && <Loader2 size={13} className="animate-spin" />}
+                  {isLocating && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}
                   <span>Use GPS Location</span>
                 </button>
               </div>
@@ -636,7 +636,7 @@ export function LocationPickerModal({
 
           {requireApprovalNotice && (
             <div className="space-y-1 pt-1">
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+              <label className="ui-label">
                 Message / Reason for Admin (Optional)
               </label>
               <textarea
@@ -644,17 +644,17 @@ export function LocationPickerModal({
                 value={requesterNote}
                 onChange={(e) => setRequesterNote(e.target.value)}
                 placeholder="e.g. Moved pin to our main shoreline entrance gate and beachfront parking area."
-                className="w-full px-3.5 py-2 text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-navy-500 text-gray-900 dark:text-white resize-none"
+                className="ui-field resize-none"
               />
             </div>
           )}
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="text-xs text-gray-500 dark:text-gray-400">
+        <div className="px-6 py-4 border-t border-[var(--color-border)] flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="ui-feedback text-[var(--color-text-secondary)]">
             <span>Coordinates: </span>
-            <span className="font-mono font-bold text-gray-800 dark:text-gray-200">
+            <span className="font-mono font-semibold text-[var(--color-title)]">
               {tempLat && tempLng ? `${tempLat}, ${tempLng}` : 'No pin selected'}
             </span>
           </div>
@@ -664,7 +664,7 @@ export function LocationPickerModal({
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="px-4 py-2 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-semibold hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+              className="btn-secondary"
             >
               Cancel
             </button>
@@ -672,11 +672,11 @@ export function LocationPickerModal({
               type="button"
               onClick={handleSave}
               disabled={isSaving || !pinConfirmed}
-              className="px-5 py-2.5 bg-brand-navy-500 hover:bg-brand-navy-600 text-white rounded-xl text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="btn-primary flex items-center gap-1.5 disabled:opacity-50"
             >
               {isSaving ? (
                 <>
-                  <Loader2 size={13} className="animate-spin" />
+                  <Loader2 size={14} className="animate-spin" />
                   <span>{requireApprovalNotice ? 'Submitting...' : 'Saving...'}</span>
                 </>
               ) : (

@@ -361,14 +361,25 @@ export default function MapPageClient() {
     ? getValidBeachCoordinates(selectedBeach.latitude, selectedBeach.longitude)
     : null;
 
+  const travelModes: Array<{
+    id: typeof travelMode;
+    label: string;
+    icon: React.ReactNode;
+  }> = [
+    { id: 'car', label: 'Car', icon: <Car className="w-3.5 h-3.5" /> },
+    { id: 'motorcycle', label: 'Motor', icon: <Bike className="w-3.5 h-3.5" /> },
+    { id: 'commute', label: 'Commute', icon: <Bus className="w-3.5 h-3.5" /> },
+    { id: 'walking', label: 'Walk', icon: <Footprints className="w-3.5 h-3.5" /> },
+  ];
+
   return (
-    <div className="relative isolate z-0 w-full h-[calc(100dvh-var(--navbar-height))] overflow-hidden flex flex-col bg-white dark:bg-black">
-      {/* 1. TOP FLOATING SEARCH & ACTION BAR (OBLONG / ROUNDED-FULL, Shifts smoothly on desktop when Sidebar docks) */}
+    <div className="relative isolate z-0 w-full h-[calc(100dvh-var(--navbar-height))] overflow-hidden flex flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
+      {/* 1. TOP FLOATING SEARCH & ACTION BAR */}
       <div className={`absolute top-3 sm:top-4 left-3 right-3 transition-all duration-300 ${selectedBeach && !routeActive ? 'sm:left-[445px]' : 'sm:left-6'} sm:right-6 z-30 pointer-events-none`}>
         <div className="max-w-2xl mx-auto flex items-center gap-2">
-          {/* Oblong Search Input Box */}
-          <div className="relative flex-1 pointer-events-auto bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md rounded-full shadow-md border border-slate-200 dark:border-neutral-800 flex items-center px-4 py-2.5">
-            <Search className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-300 mr-2.5 flex-shrink-0" />
+          {/* Search Input Box */}
+          <div className="relative flex-1 pointer-events-auto bg-[var(--field-bg)] rounded-full shadow-md border border-[var(--field-border)] focus-within:border-[var(--field-focus)] focus-within:ring-2 focus-within:ring-[var(--field-focus)]/20 flex items-center px-4 min-h-11">
+            <Search className="w-4 h-4 text-[var(--color-text-secondary)] mr-2.5 flex-shrink-0" />
             <input
               type="text"
               value={searchQuery}
@@ -378,42 +389,45 @@ export default function MapPageClient() {
                 setSearchQuery(e.target.value);
               }}
               placeholder="Search beaches or resorts..."
-              className="w-full bg-transparent text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 font-display"
+              aria-label="Search beaches or resorts"
+              className="w-full bg-transparent text-base text-[var(--field-text)] placeholder:text-[var(--field-placeholder)] focus-visible:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="text-slate-400 hover:text-slate-700 dark:hover:text-white ml-2 cursor-pointer"
+                className="inline-flex items-center justify-center min-h-9 min-w-9 text-[var(--color-text-secondary)] hover:text-[var(--color-title)] ml-1 cursor-pointer"
                 aria-label="Clear search"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          {/* Oblong Locate Me (GPS) Button */}
+          {/* Locate Me (GPS) Button */}
           <button
             type="button"
             onClick={() => handleLocateMe()}
             disabled={locating}
-            className="pointer-events-auto inline-flex items-center gap-2 px-5 py-2.5 bg-[#F4BF3E] hover:bg-[#e2af35] disabled:opacity-50 text-black text-xs font-medium rounded-full shadow-md transition-colors flex-shrink-0 cursor-pointer font-display"
+            className={`pointer-events-auto rounded-full shadow-md flex-shrink-0 gap-2 !px-5 ${
+              !selectedBeach && !routeActive ? 'btn-primary' : 'btn-secondary !bg-[var(--color-surface)]'
+            }`}
             title="Detect Current GPS Location"
           >
-            <Navigation className={`w-3.5 h-3.5 ${locating ? 'animate-spin' : ''}`} />
+            <Navigation className={`w-4 h-4 ${locating ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{userLocation ? 'GPS Located' : 'Locate Me'}</span>
           </button>
         </div>
         {(searchQuery.trim() || locationFilter !== 'all') && (
-          <div className="max-w-2xl mx-auto mt-2 max-h-[45vh] overflow-y-auto rounded-xl border border-slate-200 bg-white/95 p-2 shadow-xl backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-900/95 pointer-events-auto">
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white/95 px-2 py-1.5 text-[11px] text-slate-600 dark:bg-neutral-900/95 dark:text-neutral-300 font-display">
+          <div className="max-w-2xl mx-auto mt-2 max-h-[45vh] overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-xl pointer-events-auto">
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-[var(--color-surface)] px-2 py-1.5 text-xs text-[var(--color-text-secondary)] border-b border-[var(--color-border)]">
               <span>{filteredBeaches.length} matching beach listings</span>
               <label className="flex items-center gap-2">
-                <span>Map filter</span>
+                <span className="ui-label">Map filter</span>
                 <select
                   value={locationFilter}
                   onChange={(event) => setLocationFilter(event.target.value as typeof locationFilter)}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white font-display"
+                  className="ui-field !w-auto !min-h-10 !py-1 !px-2.5 text-base"
                 >
                   <option value="all">All listings</option>
                   <option value="mapped">With map location</option>
@@ -431,24 +445,24 @@ export default function MapPageClient() {
                     key={beach.id}
                     type="button"
                     onClick={() => setSelectedBeach(beach)}
-                    className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-white dark:hover:bg-neutral-800 font-display"
+                    className="flex w-full min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-left hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-xs font-bold text-slate-900 dark:text-white">
+                      <span className="block truncate text-sm font-semibold text-[var(--color-title)]">
                         {beach.name}
                       </span>
-                      <span className="block truncate text-[11px] text-slate-500 dark:text-neutral-400">
+                      <span className="block truncate text-xs text-[var(--color-text-secondary)]">
                         {beach.location || 'Address not provided'}
                       </span>
                     </span>
-                    <span className={`shrink-0 text-[10px] font-semibold ${hasCoordinates ? 'text-emerald-700 dark:text-emerald-400' : 'text-brand-navy-700 dark:text-brand-sun-400'}`}>
+                    <span className={`shrink-0 text-xs font-medium ${hasCoordinates ? 'text-emerald-700 dark:text-emerald-400' : 'text-[var(--color-text-secondary)]'}`}>
                       {hasCoordinates ? 'Mapped' : 'Map location missing'}
                     </span>
                   </button>
                 );
               })
             ) : (
-              <p className="px-3 py-4 text-center text-xs text-slate-500 dark:text-neutral-400">
+              <p className="px-3 py-4 text-center text-sm text-[var(--color-text-secondary)]">
                 No listings match this search and filter.
               </p>
             )}
@@ -456,21 +470,21 @@ export default function MapPageClient() {
         )}
       </div>
 
-      {/* Geolocation Notice if Error (Oblong) */}
+      {/* Geolocation Notice if Error */}
       {beachLoadError && (
-        <div className="absolute top-20 left-1/2 z-30 flex w-[90%] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-xl bg-red-700 px-4 py-3 text-xs font-medium text-white shadow-lg pointer-events-auto font-display">
+        <div className="absolute top-20 left-1/2 z-30 flex w-[90%] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-xl bg-rose-700 px-4 py-3 text-xs font-medium text-white shadow-lg pointer-events-auto">
           <span>Beach listings could not be loaded: {beachLoadError}</span>
           <button
             type="button"
             onClick={() => setBeachReloadTrigger((value) => value + 1)}
-            className="shrink-0 underline"
+            className="shrink-0 underline cursor-pointer"
           >
             Retry
           </button>
         </div>
       )}
       {locationError && (
-        <div className="absolute top-18 sm:top-20 left-1/2 -translate-x-1/2 z-30 max-w-md w-[90%] bg-red-600 text-white text-xs font-medium px-5 py-2.5 rounded-full shadow-lg flex items-center justify-between gap-3 pointer-events-auto font-display">
+        <div className="absolute top-18 sm:top-20 left-1/2 -translate-x-1/2 z-30 max-w-md w-[90%] bg-rose-700 text-white text-xs font-medium px-5 py-2.5 rounded-full shadow-lg flex items-center justify-between gap-3 pointer-events-auto">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{locationError}</span>
@@ -481,12 +495,12 @@ export default function MapPageClient() {
         </div>
       )}
 
-      {/* 2. ACTIVE ROUTE BANNER (White in light mode, Dark in dark mode, Flat corners rounded-none, No blinking green light, Dive button) */}
+      {/* 2. ACTIVE ROUTE BANNER */}
       {routeActive && selectedBeach && routeData && (
         <div className="absolute top-20 left-3 right-3 sm:left-6 sm:right-6 z-30 pointer-events-none">
-          <div className="max-w-2xl mx-auto pointer-events-auto bg-white/95 dark:bg-black/95 text-slate-900 dark:text-white backdrop-blur-md p-4 rounded-none shadow-2xl border border-slate-200 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 font-display">
+          <div className="max-w-2xl mx-auto pointer-events-auto ui-surface p-4 rounded-xl shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-full bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 flex items-center justify-center flex-shrink-0 text-brand-navy-500 dark:text-brand-teal-300 shadow-sm">
+              <div className="w-10 h-10 rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] flex items-center justify-center flex-shrink-0 text-[var(--color-title)] shadow-sm">
                 {travelMode === 'motorcycle' ? (
                   <Bike className="w-5 h-5" />
                 ) : travelMode === 'commute' ? (
@@ -498,26 +512,25 @@ export default function MapPageClient() {
                 )}
               </div>
               <div className="space-y-0.5">
-                <div className="text-sm font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+                <div className="text-sm font-semibold flex items-center gap-2 text-[var(--color-title)]">
                   <span>Your Location</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-brand-navy-500 dark:text-brand-teal-300" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[var(--color-text-secondary)]" />
                   <span>{selectedBeach.name}</span>
                 </div>
-                <div className="text-xs text-slate-600 dark:text-neutral-400 flex items-center gap-2 pt-0.5">
-                  <span>Distance: <strong className="text-slate-900 dark:text-white">{routeData.distanceKm} km</strong></span>
+                <div className="text-xs text-[var(--color-text-secondary)] flex items-center gap-2 pt-0.5">
+                  <span>Distance: <strong className="text-[var(--color-title)]">{routeData.distanceKm} km</strong></span>
                   <span>&bull;</span>
-                  <span>Est. Time: <strong className="text-slate-900 dark:text-white">{routeData.durationFormatted}</strong></span>
+                  <span>Est. Time: <strong className="text-[var(--color-title)]">{routeData.durationFormatted}</strong></span>
                 </div>
               </div>
             </div>
 
-            {/* Clear Route Oblong Button: Yellow Accent */}
             <button
               type="button"
               onClick={handleClearRoute}
-              className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs font-bold rounded-full transition-colors self-end sm:self-center cursor-pointer shadow-md font-display"
+              className="btn-primary rounded-full gap-1.5 !px-6 self-end sm:self-center shadow-md"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-4 h-4" />
               <span>Clear Route</span>
             </button>
           </div>
@@ -546,41 +559,41 @@ export default function MapPageClient() {
       {selectedBeach && !routeActive && (
         <aside
           aria-label={`${selectedBeach.name} beach details`}
-          className="fixed inset-x-0 bottom-0 z-40 max-h-[85vh] rounded-t-3xl bg-white dark:bg-black backdrop-blur-xl border-t border-slate-200/90 dark:border-neutral-800 shadow-2xl flex flex-col pointer-events-auto animate-in slide-in-from-bottom duration-300 overflow-hidden sm:fixed-none sm:absolute sm:inset-auto sm:top-0 sm:left-0 sm:bottom-0 sm:h-full sm:max-h-full sm:w-[410px] md:w-[430px] sm:rounded-none sm:border-t-0 sm:border-r sm:slide-in-from-left font-display"
+          className="ui-sidebar fixed inset-x-0 bottom-0 z-40 max-h-[85vh] rounded-t-3xl flex flex-col pointer-events-auto overflow-hidden sm:absolute sm:inset-auto sm:top-0 sm:left-0 sm:bottom-0 sm:h-full sm:max-h-full sm:w-[410px] md:w-[430px] sm:rounded-none"
         >
-          {/* Mobile Drag Indicator Handle - Clickable to close */}
+          {/* Mobile Drag Indicator Handle */}
           <button
             type="button"
             onClick={() => setSelectedBeach(null)}
-            className="w-12 h-1.5 rounded-full bg-slate-300 dark:bg-neutral-700 mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0 cursor-pointer hover:bg-slate-400 dark:hover:bg-neutral-600 transition-colors"
+            className="w-12 h-1.5 rounded-full bg-[var(--color-border)] mx-auto mt-2.5 mb-1 sm:hidden flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
             aria-label="Close beach details"
           />
 
-          {/* Sidebar Top Header: Title, Location & Close Action (No card background, no border-b) */}
+          {/* Sidebar Top Header */}
           <div className="px-4 pt-3 pb-2 sm:px-5 sm:pt-4 sm:pb-2.5 flex items-start justify-between gap-3 flex-shrink-0">
             <div className="min-w-0 flex-1">
-              <h3 className="font-medium text-lg sm:text-xl text-brand-navy-500 dark:text-brand-teal-400 font-display truncate tracking-tight">
+              <h3 className="ui-card-title truncate">
                 {selectedBeach.name}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-neutral-400 flex items-center gap-1 mt-0.5 truncate">
-                <Navigation className="w-3 h-3 text-brand-navy-500 dark:text-brand-teal-400 flex-shrink-0" />
+              <p className="text-xs text-[var(--color-text-secondary)] flex items-center gap-1 mt-0.5 truncate">
+                <Navigation className="w-3 h-3 text-[var(--color-title)] flex-shrink-0" />
                 <span>{selectedBeach.location || 'Binongkalan, Catmon, Cebu'}</span>
               </p>
             </div>
             <button
               type="button"
               onClick={() => setSelectedBeach(null)}
-              className="p-1 text-slate-400 hover:text-slate-700 dark:text-neutral-400 dark:hover:text-white cursor-pointer transition-colors shrink-0"
+              className="inline-flex items-center justify-center min-h-10 min-w-10 rounded-full text-[var(--color-text-secondary)] hover:text-[var(--color-title)] hover:bg-[var(--color-surface)] cursor-pointer transition-colors shrink-0"
               aria-label="Close details"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Scrollable Body: Virtual Tour Preview, Entrance Fee, Hours, Travel Mode, Description */}
+          {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 no-scrollbar">
-            {/* 360 Virtual Tour / Cover Image Preview Banner (Flat corners / rounded-none as requested) */}
-            <div className="relative w-full h-48 sm:h-52 rounded-none overflow-hidden bg-slate-950 shadow-md border border-slate-200/80 dark:border-neutral-800 flex-shrink-0">
+            {/* 360 Virtual Tour / Cover Image Preview Banner */}
+            <div className="relative w-full h-48 sm:h-52 rounded-xl overflow-hidden bg-neutral-900 shadow-sm border border-[var(--color-border)] flex-shrink-0">
               {selectedBeach.virtualtoururl ? (
                 <div className="relative w-full h-full">
                   <iframe
@@ -603,10 +616,10 @@ export default function MapPageClient() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                 </div>
               ) : (
-                <div className="relative w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-brand-navy-500 to-brand-teal-600 text-white p-4 text-center">
-                  <Navigation className="w-8 h-8 text-brand-teal-300 mb-1" />
-                  <span className="text-xs font-bold text-white tracking-wide">{selectedBeach.name}</span>
-                  <span className="text-[10px] text-brand-navy-200">
+                <div className="relative w-full h-full flex flex-col items-center justify-center bg-[#144679] text-white p-4 text-center">
+                  <Navigation className="w-8 h-8 text-[#62a7b7] mb-1" />
+                  <span className="text-sm font-semibold text-white">{selectedBeach.name}</span>
+                  <span className="text-xs text-white/80">
                     {selectedBeach.location || 'Location not provided'}
                   </span>
                 </div>
@@ -614,27 +627,27 @@ export default function MapPageClient() {
 
               {/* Floating Rating Pill Top-Right */}
               {selectedBeach.averagerating > 0 && (
-                <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 border border-white/10 shadow-sm z-10 pointer-events-none">
-                  <Star className="w-3.5 h-3.5 fill-brand-sun-400 text-brand-sun-700" />
+                <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 border border-white/15 shadow-sm z-10 pointer-events-none">
+                  <Star className="w-3.5 h-3.5 fill-[var(--color-gold)] text-[var(--color-gold)]" />
                   <span>{selectedBeach.averagerating.toFixed(1)}</span>
                 </div>
               )}
             </div>
 
-            {/* 1. About Description (with See more / See less) */}
+            {/* 1. About Description */}
             {selectedBeach.description && (
               <div className="pt-1">
-                <span className="block text-[11px] font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-wider mb-1">
+                <span className="block text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
                   About
                 </span>
-                <p className={`text-justify text-xs text-slate-600 dark:text-neutral-300 leading-relaxed ${showFullAbout ? '' : 'line-clamp-3'}`}>
+                <p className={`ui-card-body ${showFullAbout ? '' : 'line-clamp-3'}`}>
                   {selectedBeach.description}
                 </p>
                 {selectedBeach.description.length > 130 && (
                   <button
                     type="button"
                     onClick={() => setShowFullAbout(!showFullAbout)}
-                    className="mt-1 text-[11px] font-bold text-brand-navy-500 dark:text-brand-teal-400 hover:underline cursor-pointer"
+                    className="mt-1 text-xs font-semibold text-[var(--color-title)] hover:underline cursor-pointer"
                   >
                     {showFullAbout ? 'See less' : 'See more'}
                   </button>
@@ -644,19 +657,19 @@ export default function MapPageClient() {
 
             {/* 2. Official Contact Information */}
             {(selectedBeach.contactphone || selectedBeach.contactemail) && (
-              <div className="space-y-1.5 pt-0.5 text-xs">
-                <span className="block text-[11px] font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-wider mb-1">
+              <div className="space-y-1.5 pt-0.5 ui-card-body">
+                <span className="block text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
                   Contact Information
                 </span>
                 {selectedBeach.contactphone && (
-                  <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-                    <Phone className="w-3.5 h-3.5 text-brand-navy-500 dark:text-brand-teal-400 shrink-0" />
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-3.5 h-3.5 text-[var(--color-title)] shrink-0" />
                     <span>{formatContactPhone(selectedBeach.contactphone)}</span>
                   </div>
                 )}
                 {selectedBeach.contactemail && (
-                  <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-                    <Mail className="w-3.5 h-3.5 text-brand-navy-500 dark:text-brand-teal-400 shrink-0" />
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-3.5 h-3.5 text-[var(--color-title)] shrink-0" />
                     <span className="truncate">{selectedBeach.contactemail}</span>
                   </div>
                 )}
@@ -664,93 +677,60 @@ export default function MapPageClient() {
             )}
 
             {/* 3. Operating Hours */}
-            <div className="flex items-center justify-between py-1 text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-400" />
+            <div className="flex items-center justify-between py-1 ui-card-body">
+              <span className="font-semibold text-[var(--color-title)] flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[var(--color-title)]" />
                 <span>Operating Hours</span>
               </span>
-              <span className="text-slate-600 dark:text-slate-400 font-medium">
+              <span className="font-medium">
                 {parseOpeningHoursSummary(selectedBeach.openinghours)}
               </span>
             </div>
 
             {/* 4. Entrance Fee */}
             {selectedBeach.entrancefee && (
-              <div className="flex items-center justify-between py-1 text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">
+              <div className="flex items-center justify-between py-1 ui-card-body">
+                <span className="font-semibold text-[var(--color-title)]">
                   Entrance Fee
                 </span>
-                <span className="font-extrabold text-brand-navy-500 dark:text-brand-teal-400">
+                <span className="font-semibold text-[var(--color-title)]">
                   {parseEntranceFee(selectedBeach.entrancefee, selectedBeach.entrance_fee_adults, selectedBeach.entrance_fee_children, selectedBeach.entrance_fee_senior)}
                 </span>
               </div>
             )}
 
-            {/* 5. Travel Mode Vector Selector (Car, Motorcycle, Commute, Walking) */}
+            {/* 5. Travel Mode Selector */}
             <div className="space-y-1.5 pt-1">
-              <span className="block text-[11px] font-bold text-slate-500 dark:text-neutral-400 uppercase tracking-wider">
+              <span className="block text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Travel Mode
               </span>
               <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Travel mode">
-                <button
-                  type="button"
-                  onClick={() => setTravelMode('car')}
-                  aria-pressed={travelMode === 'car'}
-                  className={`rounded-full border py-2 px-1 text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                    travelMode === 'car'
-                      ? 'border-[#F4BF3E] bg-[#F4BF3E] text-black shadow-xs'
-                      : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-neutral-800'
-                  }`}
-                >
-                  <Car className="w-3.5 h-3.5" />
-                  <span>Car</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTravelMode('motorcycle')}
-                  aria-pressed={travelMode === 'motorcycle'}
-                  className={`rounded-full border py-2 px-1 text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                    travelMode === 'motorcycle'
-                      ? 'border-[#F4BF3E] bg-[#F4BF3E] text-black shadow-xs'
-                      : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-neutral-800'
-                  }`}
-                >
-                  <Bike className="w-3.5 h-3.5" />
-                  <span>Motor</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTravelMode('commute')}
-                  aria-pressed={travelMode === 'commute'}
-                  className={`rounded-full border py-2 px-1 text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                    travelMode === 'commute'
-                      ? 'border-[#F4BF3E] bg-[#F4BF3E] text-black shadow-xs'
-                      : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-neutral-800'
-                  }`}
-                >
-                  <Bus className="w-3.5 h-3.5" />
-                  <span>Commute</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTravelMode('walking')}
-                  aria-pressed={travelMode === 'walking'}
-                  className={`rounded-full border py-2 px-1 text-[11px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                    travelMode === 'walking'
-                      ? 'border-brand-navy-500 bg-brand-navy-500 text-white shadow-xs'
-                      : 'border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-neutral-800'
-                  }`}
-                >
-                  <Footprints className="w-3.5 h-3.5" />
-                  <span>Walk</span>
-                </button>
+                {travelModes.map((mode) => {
+                  const isActive = travelMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setTravelMode(mode.id)}
+                      aria-pressed={isActive}
+                      className={`rounded-full border min-h-11 py-2 px-1 text-xs font-medium flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                        isActive
+                          ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/20 font-semibold'
+                          : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
+                      }`}
+                    >
+                      {mode.icon}
+                      <span>{mode.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {!selectedBeachCoordinates && (
-              <div className="rounded-lg border border-brand-sun-300 bg-brand-sun-50 p-3 text-[11px] text-brand-navy-700 dark:border-brand-navy-800 dark:bg-brand-navy-900/40 dark:text-brand-sun-200">
+              <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs text-[var(--color-text)]">
                 No verified map coordinates are available for this listing, so it is not shown as a marker.
-                <Link href="/owner/beach" className="ml-1 font-bold underline">
+                <Link href="/owner/beach" className="ml-1 font-semibold text-[var(--color-title)] underline">
                   Owners can update its map location.
                 </Link>
               </div>
@@ -758,7 +738,7 @@ export default function MapPageClient() {
             {selectedBeachImages.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Beach photos">
                 {selectedBeachImages.map((image, index) => (
-                  <div key={`${image}-${index}`} className="relative h-16 w-20 shrink-0 overflow-hidden rounded-md">
+                  <div key={`${image}-${index}`} className="relative h-16 w-20 shrink-0 overflow-hidden rounded-md border border-[var(--color-border)]">
                     <Image
                       src={image}
                       alt={`${selectedBeach.name} photo ${index + 1}`}
@@ -772,26 +752,24 @@ export default function MapPageClient() {
             )}
           </div>
 
-          {/* Sticky Bottom Action Bar: View Details & Calculate Route */}
-          <div className="p-4 sm:p-5 bg-white dark:bg-black border-t border-slate-100 dark:border-neutral-800/80 flex items-center gap-2.5 flex-shrink-0">
-            {/* View Details button (Oblong secondary) */}
+          {/* Sticky Bottom Action Bar */}
+          <div className="p-4 sm:p-5 bg-[var(--sidebar-bg)] border-t border-[var(--color-border)] flex items-center gap-2.5 flex-shrink-0">
             <Link
               href={`/beaches/${selectedBeach.slug}`}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 border-2 border-[#F4BF3E] bg-transparent hover:bg-[#F4BF3E]/10 text-[#F4BF3E] text-xs font-medium rounded-full transition-colors text-center cursor-pointer font-display"
+              className="btn-secondary flex-1 rounded-full gap-1.5 text-center"
             >
               <span>View Details</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </Link>
 
-            {/* Calculate Route button (Oblong primary Yellow) */}
             <button
               type="button"
               onClick={handleCalculateRoute}
               disabled={routingLoading}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[#F4BF3E] hover:bg-[#e2af35] disabled:opacity-50 text-black text-xs font-medium rounded-full transition-colors shadow-md cursor-pointer font-display"
+              className="btn-primary flex-1 rounded-full gap-1.5 shadow-sm"
             >
               {routingLoading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <SeaRoute size={14} />
               )}

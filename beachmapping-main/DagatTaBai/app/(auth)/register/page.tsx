@@ -38,6 +38,9 @@ export default function UserRegisterPage() {
   const [nameInputError, setNameInputError] = useState<string | null>(null);
   const [emailInputError, setEmailInputError] = useState<string | null>(null);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [focusedField, setFocusedField] = useState<
+    'name' | 'email' | 'password' | 'confirmPassword' | null
+  >(null);
   const [touched, setTouched] = useState({
     name: false,
     email: false,
@@ -89,11 +92,18 @@ export default function UserRegisterPage() {
   // ── Validation ──────────────────────────────────────────────
   const nameValidation = validateFullName(formData.name);
   const nameValid = nameValidation.ok && !nameInputError;
-  const nameError = nameInputError || nameValidation.error;
+  const nameError = touched.name
+    ? nameInputError || nameValidation.error
+    : null;
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
     formData.email.trim()
   );
+  const emailFormatError =
+    touched.email && formData.email && !emailValid
+      ? 'Please enter a valid email address'
+      : null;
+  const emailErrorText = emailInputError || emailFormatError;
 
   const passwordChecks = useMemo(
     () => ({
@@ -255,25 +265,17 @@ export default function UserRegisterPage() {
   };
 
   // Input Styling
-  const inputCls = (
-    fieldTouched: boolean,
-    isValid: boolean,
-    hasValue: boolean
-  ) =>
-    `w-full px-5 py-3.5 text-sm bg-white dark:bg-neutral-900 border rounded-full text-slate-900 dark:text-white caret-brand-navy-500 dark:caret-brand-teal-600 placeholder:text-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 transition-all duration-200 ${
-      fieldTouched && !isValid && hasValue
-        ? 'border-red-400 dark:border-red-600 focus:ring-red-500/20'
-        : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
-    }`;
+  const inputCls = (hasError: boolean, rightPadClass = '') =>
+    `field-underline ${rightPadClass} ${hasError ? 'error' : ''}`.trim();
 
   return (
-    <div className="min-h-screen flex flex-col justify-between items-center px-4 py-8 bg-white dark:bg-black transition-colors duration-200">
+    <div className="auth-page min-h-screen flex flex-col justify-between items-center py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
 
       {/* Top Navigation */}
-      <div className="w-full px-4 sm:px-8 md:px-12 flex items-center justify-start">
+      <div className="w-full px-5 md:px-8 lg:px-12 flex items-center justify-start">
         <Link
           href="/"
-          className="inline-flex items-center gap-1 text-xs sm:text-sm font-display font-medium text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-white transition-colors group"
+          className="inline-flex min-h-11 items-center gap-1 text-[length:var(--font-button)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors group"
         >
           <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
           <span>Back to Home</span>
@@ -281,7 +283,7 @@ export default function UserRegisterPage() {
       </div>
 
       {/* Main Registration Area */}
-      <div className="w-full max-w-sm sm:max-w-md my-auto py-4">
+      <div className="auth-container my-auto py-4">
 
         {/* Header */}
         <div className="flex flex-col items-center text-center mb-8 sm:mb-9">
@@ -305,23 +307,23 @@ export default function UserRegisterPage() {
             </div>
           </Link>
 
-          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-brand-navy-500 dark:text-brand-teal-300">
+          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
             Join the Coast
           </h1>
 
-          <p className="text-xs font-display text-slate-500 dark:text-neutral-400 mt-1 font-normal leading-relaxed max-w-xs mx-auto">
+          <p className="ui-card-body mt-1.5 max-w-xs mx-auto">
             Discover. Explore. Experience Binongkalan.
           </p>
         </div>
 
         {/* Registration Form */}
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
 
           {/* Full Name */}
-          <div className="space-y-1.5">
+          <div>
             <label
               htmlFor="register-full-name"
-              className="block text-xs font-display font-semibold text-slate-700 dark:text-neutral-300 ml-1"
+              className={focusedField === 'name' ? 'focused' : undefined}
             >
               Full name
             </label>
@@ -335,6 +337,7 @@ export default function UserRegisterPage() {
                 autoComplete="name"
                 inputMode="text"
                 value={formData.name}
+                onFocus={() => setFocusedField('name')}
                 onChange={(e) => {
                   const rawValue = e.target.value;
                   const validation = validateFullName(rawValue);
@@ -352,6 +355,9 @@ export default function UserRegisterPage() {
                   }));
                 }}
                 onBlur={() => {
+                  setFocusedField((current) =>
+                    current === 'name' ? null : current
+                  );
                   setTouched((current) => ({
                     ...current,
                     name: true,
@@ -374,16 +380,12 @@ export default function UserRegisterPage() {
                 aria-describedby={
                   nameError ? 'register-full-name-error' : undefined
                 }
-                className={inputCls(
-                  Boolean(nameError),
-                  nameValid,
-                  !!formData.name
-                )}
+                className={inputCls(Boolean(nameError), nameError ? '!pr-7' : '')}
               />
 
               {nameError && (
-                <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                  <AlertCircle className="w-4 h-4 text-red-500" />
+                <div className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2">
+                  <AlertCircle className="w-4 h-4 text-[var(--auth-line-error)]" />
                 </div>
               )}
             </div>
@@ -392,19 +394,18 @@ export default function UserRegisterPage() {
               <p
                 id="register-full-name-error"
                 role="alert"
-                className="text-[11px] text-red-600 flex items-center gap-1 mt-1 ml-2"
+                className="field-error-text"
               >
-                <AlertCircle className="w-3 h-3 flex-shrink-0" />
                 {nameError}
               </p>
             )}
           </div>
 
           {/* Email Address */}
-          <div className="space-y-1.5">
+          <div>
             <label
               htmlFor="register-email"
-              className="block text-xs font-display font-semibold text-slate-700 dark:text-neutral-300 ml-1"
+              className={focusedField === 'email' ? 'focused' : undefined}
             >
               Email address
             </label>
@@ -416,13 +417,11 @@ export default function UserRegisterPage() {
                 required
                 autoComplete="email"
                 value={formData.email}
-                aria-invalid={Boolean(
-                  emailInputError ||
-                  (touched.email && formData.email && !emailValid)
-                )}
+                aria-invalid={Boolean(emailErrorText)}
                 aria-describedby={
                   emailInputError ? 'register-email-error' : undefined
                 }
+                onFocus={() => setFocusedField('email')}
                 onChange={(e) => {
                   setFormData((current) => ({
                     ...current,
@@ -431,30 +430,31 @@ export default function UserRegisterPage() {
 
                   setEmailInputError(null);
                 }}
-                onBlur={() =>
+                onBlur={() => {
+                  setFocusedField((current) =>
+                    current === 'email' ? null : current
+                  );
                   setTouched((current) => ({
                     ...current,
                     email: true,
-                  }))
-                }
+                  }));
+                }}
                 className={inputCls(
-                  touched.email || Boolean(emailInputError),
-                  emailValid && !emailInputError,
-                  !!formData.email
+                  Boolean(emailErrorText),
+                  emailErrorText ? '!pr-7' : ''
                 )}
               />
 
-              {touched.email && formData.email && !emailValid && (
-                <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                  <AlertCircle className="w-4 h-4 text-red-500" />
+              {emailErrorText && (
+                <div className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2">
+                  <AlertCircle className="w-4 h-4 text-[var(--auth-line-error)]" />
                 </div>
               )}
             </div>
 
-            {touched.email && formData.email && !emailValid && (
-              <p className="text-[11px] text-red-500 flex items-center gap-1 mt-1 ml-2">
-                <AlertCircle className="w-3 h-3 flex-shrink-0" />
-                Please enter a valid email address
+            {emailFormatError && (
+              <p className="field-error-text">
+                {emailFormatError}
               </p>
             )}
 
@@ -462,19 +462,18 @@ export default function UserRegisterPage() {
               <p
                 id="register-email-error"
                 role="alert"
-                className="text-[11px] text-red-600 flex items-center gap-1 mt-1 ml-2"
+                className="field-error-text"
               >
-                <AlertCircle className="w-3 h-3 flex-shrink-0" />
                 {emailInputError}
               </p>
             )}
           </div>
 
           {/* Password */}
-          <div className="space-y-1.5">
+          <div>
             <label
               htmlFor="register-password"
-              className="block text-xs font-display font-semibold text-slate-700 dark:text-neutral-300 ml-1"
+              className={focusedField === 'password' ? 'focused' : undefined}
             >
               Password
             </label>
@@ -486,37 +485,47 @@ export default function UserRegisterPage() {
                 required
                 autoComplete="new-password"
                 value={formData.password}
+                onFocus={() => setFocusedField('password')}
                 onChange={(e) =>
                   setFormData((current) => ({
                     ...current,
                     password: e.target.value,
                   }))
                 }
-                onBlur={() =>
+                onBlur={() => {
+                  setFocusedField((current) =>
+                    current === 'password' ? null : current
+                  );
                   setTouched((current) => ({
                     ...current,
                     password: true,
-                  }))
-                }
+                  }));
+                }}
                 aria-describedby="register-password-requirements"
-                className={`w-full pl-5 pr-12 py-3.5 text-sm bg-white dark:bg-neutral-900 border rounded-full text-slate-900 dark:text-white caret-brand-navy-500 dark:caret-brand-teal-600 placeholder:text-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 transition-all duration-200 ${
-                  touched.password && !passwordValid && formData.password
-                    ? 'border-red-400 dark:border-red-600 focus:ring-red-500/20'
-                    : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
-                }`}
+                className={inputCls(
+                  Boolean(
+                    touched.password && formData.password && !passwordValid
+                  ),
+                  touched.password && formData.password && !passwordValid
+                    ? '!pr-14'
+                    : '!pr-9'
+                )}
               />
 
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
                 {touched.password &&
                   formData.password &&
                   !passwordValid && (
-                    <AlertCircle className="w-4 h-4 text-red-500" />
+                    <AlertCircle className="w-4 h-4 text-[var(--auth-line-error)] pointer-events-none" />
                   )}
 
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="p-1 rounded-full text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-neutral-800 transition-colors"
+                  className={`auth-eye-btn flex min-h-9 items-center justify-end pl-1 pr-0.5 cursor-pointer ${
+                    focusedField === 'password' ? 'focused' : ''
+                  }`}
                   aria-label={
                     showPassword ? 'Hide password' : 'Show password'
                   }
@@ -534,9 +543,9 @@ export default function UserRegisterPage() {
             {touched.password && formData.password && !passwordValid && (
               <div
                 id="register-password-requirements"
-                className="mt-1.5 px-3 py-1.5 space-y-1"
+                className="mt-2 py-1 space-y-1"
               >
-                <p className="text-[10px] font-semibold text-slate-600 dark:text-neutral-400 mb-0.5">
+                <p className="ui-feedback text-[var(--color-text-secondary)] mb-0.5">
                   Password must have:
                 </p>
 
@@ -559,16 +568,16 @@ export default function UserRegisterPage() {
                     className="flex items-center gap-2"
                   >
                     {item.check ? (
-                      <CheckCircle2 className="w-3 h-3 text-brand-navy-500 dark:text-brand-teal-300 flex-shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--field-focus)] flex-shrink-0" />
                     ) : (
-                      <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-slate-300 dark:border-neutral-600 flex-shrink-0" />
+                      <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[var(--color-border)] flex-shrink-0" />
                     )}
 
                     <span
-                      className={`text-[10px] ${
+                      className={`ui-feedback ${
                         item.check
-                          ? 'text-brand-navy-500 dark:text-brand-teal-300 font-medium'
-                          : 'text-slate-500 dark:text-neutral-400'
+                          ? 'text-[var(--color-title)]'
+                          : 'text-[var(--color-text-secondary)]'
                       }`}
                     >
                       {item.label}
@@ -580,10 +589,12 @@ export default function UserRegisterPage() {
           </div>
 
           {/* Confirm Password */}
-          <div className="space-y-1.5">
+          <div>
             <label
               htmlFor="register-confirm-password"
-              className="block text-xs font-display font-semibold text-slate-700 dark:text-neutral-300 ml-1"
+              className={
+                focusedField === 'confirmPassword' ? 'focused' : undefined
+              }
             >
               Confirm password
             </label>
@@ -595,40 +606,50 @@ export default function UserRegisterPage() {
                 required
                 autoComplete="new-password"
                 value={formData.confirmPassword}
+                onFocus={() => setFocusedField('confirmPassword')}
                 onChange={(e) =>
                   setFormData((current) => ({
                     ...current,
                     confirmPassword: e.target.value,
                   }))
                 }
-                onBlur={() =>
+                onBlur={() => {
+                  setFocusedField((current) =>
+                    current === 'confirmPassword' ? null : current
+                  );
                   setTouched((current) => ({
                     ...current,
                     confirmPassword: true,
-                  }))
-                }
-                className={`w-full pl-5 pr-12 py-3.5 text-sm bg-white dark:bg-neutral-900 border rounded-full text-slate-900 dark:text-white caret-brand-navy-500 dark:caret-brand-teal-600 placeholder:text-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 transition-all duration-200 ${
-                  touched.confirmPassword &&
-                  !confirmValid &&
-                  formData.confirmPassword
-                    ? 'border-red-400 dark:border-red-600 focus:ring-red-500/20'
-                    : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
-                }`}
+                  }));
+                }}
+                className={inputCls(
+                  Boolean(
+                    touched.confirmPassword &&
+                      formData.confirmPassword &&
+                      !confirmValid
+                  ),
+                  touched.confirmPassword && formData.confirmPassword
+                    ? '!pr-14'
+                    : '!pr-9'
+                )}
               />
 
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
                 {touched.confirmPassword &&
                   formData.confirmPassword &&
                   (confirmValid ? (
-                    <CheckCircle2 className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-300" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--auth-line-focus)] pointer-events-none" />
                   ) : (
-                    <AlertCircle className="w-4 h-4 text-red-500" />
+                    <AlertCircle className="w-4 h-4 text-[var(--auth-line-error)] pointer-events-none" />
                   ))}
 
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="p-1 rounded-full text-slate-500 dark:text-neutral-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-neutral-800 transition-colors"
+                  className={`auth-eye-btn flex min-h-9 items-center justify-end pl-1 pr-0.5 cursor-pointer ${
+                    focusedField === 'confirmPassword' ? 'focused' : ''
+                  }`}
                   aria-label={
                     showConfirm ? 'Hide password' : 'Show password'
                   }
@@ -645,16 +666,15 @@ export default function UserRegisterPage() {
             {touched.confirmPassword &&
               formData.confirmPassword &&
               !confirmValid && (
-                <p className="text-[11px] text-red-500 flex items-center gap-1 mt-1 ml-2">
-                  <AlertCircle className="w-3 h-3 flex-shrink-0" />
+                <p className="field-error-text">
                   Passwords do not match
                 </p>
               )}
           </div>
 
           {/* Privacy Policy and Terms */}
-          <div className="pt-1 px-1">
-            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+          <div className="pt-1">
+            <label className="auth-consent-label flex items-start gap-2.5 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={formData.agreeConsent}
@@ -664,15 +684,15 @@ export default function UserRegisterPage() {
                     agreeConsent: e.target.checked,
                   }))
                 }
-                className="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-neutral-700 text-brand-navy-500 focus:ring-brand-teal-400/30 cursor-pointer accent-brand-navy-500"
+                className="mt-0.5 w-4 h-4 rounded border-[var(--color-border)] cursor-pointer accent-[var(--field-focus)]"
               />
 
-              <span className="text-[11px] font-display text-slate-600 dark:text-neutral-400 leading-relaxed">
+              <span className="ui-feedback text-[var(--color-text)] leading-relaxed">
                 I agree to the{' '}
                 <Link
                   href="/privacy"
                   target="_blank"
-                  className="text-brand-navy-500 dark:text-brand-teal-300 font-semibold underline hover:opacity-80"
+                  className="text-[var(--color-title)] font-semibold underline hover:opacity-80"
                 >
                   Privacy Policy
                 </Link>{' '}
@@ -680,7 +700,7 @@ export default function UserRegisterPage() {
                 <Link
                   href="/terms"
                   target="_blank"
-                  className="text-brand-navy-500 dark:text-brand-teal-300 font-semibold underline hover:opacity-80"
+                  className="text-[var(--color-title)] font-semibold underline hover:opacity-80"
                 >
                   Terms of Use
                 </Link>
@@ -692,8 +712,8 @@ export default function UserRegisterPage() {
           {/* Create Account Button */}
           <button
             type="submit"
-            disabled={loading || !nameValid}
-            className="group relative w-full py-3.5 mt-2 bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-navy-500 dark:hover:bg-brand-navy-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-display uppercase tracking-[0.14em] font-medium text-xs sm:text-sm rounded-full transition-all duration-200 shadow-md hover:shadow-lg shadow-brand-navy-500/25 flex items-center justify-center cursor-pointer"
+            disabled={loading}
+            className="btn-primary w-full rounded-full mt-2"
           >
             {loading ? (
               <div className="flex items-center justify-center gap-2">
@@ -728,13 +748,13 @@ export default function UserRegisterPage() {
 
         {/* Divider */}
         <div className="relative flex items-center gap-3 my-4">
-          <div className="flex-1 h-px bg-[#1F3F74]/15 dark:bg-[#4987BA]/20" />
+          <div className="flex-1 h-px bg-[var(--color-border)]" />
 
-          <span className="text-xs text-slate-400 dark:text-neutral-500 font-display font-normal select-none">
+          <span className="ui-feedback text-[var(--color-text-secondary)] select-none">
             or register with
           </span>
 
-          <div className="flex-1 h-px bg-[#1F3F74]/15 dark:bg-[#4987BA]/20" />
+          <div className="flex-1 h-px bg-[var(--color-border)]" />
         </div>
 
         {/* Google OAuth Button */}
@@ -742,7 +762,7 @@ export default function UserRegisterPage() {
           type="button"
           onClick={handleGoogleSignIn}
           disabled={loading || lockoutSeconds > 0}
-          className="w-full py-3.5 px-5 bg-white dark:bg-neutral-900 border border-[#1F3F74]/40 dark:border-[#4987BA]/40 hover:bg-white dark:hover:bg-neutral-900 disabled:opacity-50 disabled:cursor-not-allowed rounded-full text-slate-700 dark:text-neutral-200 text-xs sm:text-sm font-display font-medium tracking-wide transition-all duration-200 flex items-center justify-center gap-3 shadow-2xs hover:shadow-xs cursor-pointer"
+          className="btn-secondary w-full rounded-full gap-3"
         >
           <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24">
             <path
@@ -770,9 +790,9 @@ export default function UserRegisterPage() {
         </button>
 
         {lockoutSeconds > 0 && (
-          <p role="alert" className="mt-2.5 text-center text-[11px] font-medium text-amber-700 dark:text-amber-400">
+          <p role="alert" className="mt-2.5 text-center field-error-text">
             Temporary Security Lockout: Google sign-in is disabled. You can still create an account, then wait{' '}
-            <span className="font-bold underline">
+            <span className="font-semibold underline">
               {Math.floor(lockoutSeconds / 60) > 0
                 ? `${Math.floor(lockoutSeconds / 60)}m ${lockoutSeconds % 60}s`
                 : `${lockoutSeconds}s`}
@@ -781,13 +801,12 @@ export default function UserRegisterPage() {
           </p>
         )}
 
-        {/* ── Link to Login (Line above completely removed) ── */}
-        <p className="text-center text-sm font-display text-slate-600 dark:text-neutral-400 pt-5">
+        <p className="text-center ui-card-body pt-5">
           Already have an account?{' '}
 
           <Link
             href="/login"
-            className="text-brand-navy-500 dark:text-brand-teal-300 font-bold hover:underline transition-colors"
+            className="text-[var(--color-title)] font-semibold hover:underline transition-colors"
           >
             Sign in
           </Link>

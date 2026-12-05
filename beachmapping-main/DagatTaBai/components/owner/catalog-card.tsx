@@ -78,11 +78,11 @@ export function OwnerCatalogCard({
       onClick={onView}
       onKeyDown={handleCardKeyDown}
       aria-label={onView ? `View details for ${name}` : undefined}
-      className={`group flex h-full min-h-[164px] min-w-0 items-stretch gap-3.5 rounded-[18px] border border-brand-sand-200 bg-white p-3 shadow-sm transition-[border-color,box-shadow] motion-reduce:transition-none dark:bg-neutral-950 ${
-        onView ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950' : ''
-      } hover:border-brand-teal-400 hover:shadow-md dark:border-neutral-700 dark:hover:border-brand-teal-500`}
+      className={`group ui-card flex h-full min-h-[164px] min-w-0 items-stretch gap-3.5 p-3 shadow-2xs transition-[border-color,box-shadow] motion-reduce:transition-none ${
+        onView ? 'cursor-pointer hover:border-[var(--field-focus)] hover:shadow-md' : ''
+      }`}
     >
-      <span className="relative block aspect-[4/3] w-24 min-[400px]:w-32 shrink-0 self-center overflow-hidden rounded-xl bg-slate-100 dark:bg-neutral-800">
+      <span className="relative block aspect-[4/3] w-24 min-[400px]:w-32 shrink-0 self-center overflow-hidden rounded-xl bg-[var(--color-bg)]">
         {imageUrl && !imageFailed ? (
           <Image
             src={imageUrl}
@@ -96,12 +96,12 @@ export function OwnerCatalogCard({
             onError={() => setFailedImageUrl(imageUrl)}
           />
         ) : (
-          <span className="absolute inset-0 flex items-center justify-center text-slate-500 dark:text-neutral-400">
+          <span className="absolute inset-0 flex items-center justify-center text-[var(--color-text-secondary)]">
             <Camera aria-hidden="true" className="h-6 w-6" />
           </span>
         )}
         {photoCount > 1 && (
-          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-slate-900/70 px-2 py-1 text-[11px] font-semibold leading-none text-white">
+          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-1 text-[11px] font-semibold leading-none text-white">
             <Camera aria-hidden="true" className="h-3 w-3 shrink-0" />
             {photoCount} photos
           </span>
@@ -110,11 +110,11 @@ export function OwnerCatalogCard({
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex min-w-0 items-start justify-between gap-1.5">
-          <h3 className="line-clamp-2 min-w-0 break-words text-base font-semibold leading-5 text-brand-navy-600 dark:text-brand-teal-300">
+          <h3 className="ui-card-title line-clamp-2 min-w-0 break-words">
             {name}
           </h3>
           {type === 'cottage' && price?.trim() && (
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-brand-sand-100 px-2.5 py-1 text-xs font-semibold text-brand-navy-700 dark:bg-brand-navy-800 dark:text-brand-sand-100">
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[length:var(--font-feedback)] font-medium text-[var(--color-title)]">
               {formatPrice(price, priceSuffix)}
             </span>
           )}
@@ -123,14 +123,14 @@ export function OwnerCatalogCard({
         <div className="min-w-0">
           {type === 'cottage' ? (
             infoLabel && (
-              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand-teal-100 px-2.5 py-1 text-xs font-semibold text-brand-teal-700 dark:bg-brand-teal-700 dark:text-white">
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[length:var(--font-feedback)] font-medium text-[var(--color-title)]">
                 <UsersRound aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 <span className="min-w-0 break-words">{infoLabel}</span>
               </span>
             )
           ) : (
             infoLabel && (
-              <span className="inline-flex max-w-full rounded-full bg-brand-teal-100 px-2.5 py-1 text-xs font-semibold text-brand-teal-700 dark:bg-brand-teal-700 dark:text-white">
+              <span className="inline-flex max-w-full rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[length:var(--font-feedback)] font-medium text-[var(--color-title)]">
                 <span className="break-words">{infoLabel}</span>
               </span>
             )
@@ -138,34 +138,31 @@ export function OwnerCatalogCard({
         </div>
 
         {description?.trim() && (
-          <p className="line-clamp-2 text-left text-sm leading-relaxed text-slate-500 dark:text-brand-sand-100">
+          <p className="line-clamp-2 text-left ui-card-body">
             {description}
           </p>
         )}
 
         {type === 'facility' && fees.length > 0 && (
           <div className="grid grid-cols-2 gap-1.5 min-[1024px]:grid-cols-3">
-            {fees.map((fee, index) => {
-              const isFree = fee.amount === null || fee.amount === 0;
-              return (
-                <div
-                  key={`${fee.label}-${index}`}
-                  className="min-w-0 rounded-lg bg-brand-sand-50 px-2 py-1.5 dark:bg-neutral-900"
-                >
-                  <div className="truncate text-xs leading-4 text-slate-500 dark:text-brand-sand-100">
-                    {fee.label}
-                  </div>
-                  <div className={`truncate text-sm font-semibold ${isFree ? 'text-brand-navy-600 dark:text-brand-sand-100' : 'text-brand-navy-600 dark:text-brand-teal-200'}`}>
-                    {formatFacilityFeeAmount(fee.amount)}
-                  </div>
+            {fees.map((fee, index) => (
+              <div
+                key={`${fee.label}-${index}`}
+                className="min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1.5"
+              >
+                <div className="truncate text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
+                  {fee.label}
                 </div>
-              );
-            })}
+                <div className="truncate text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
+                  {formatFacilityFeeAmount(fee.amount)}
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
         <div className="mt-auto flex min-w-0 items-center justify-between gap-2 pt-1">
-          <span className="min-w-0 truncate text-sm font-semibold text-brand-navy-600 dark:text-brand-teal-300">
+          <span className="min-w-0 truncate text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
             {hasPhotos ? 'View photos ›' : 'View details ›'}
           </span>
           {(onEdit || onDelete) && (
@@ -176,7 +173,7 @@ export function OwnerCatalogCard({
                   onClick={(event) => handleActionClick(event, onEdit)}
                   title={`Edit ${name}`}
                   aria-label={`Edit ${name}`}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-brand-navy-600 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 motion-reduce:transition-none dark:bg-neutral-800 dark:text-brand-teal-200 dark:hover:bg-neutral-700"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] transition-colors hover:border-[var(--field-focus)] cursor-pointer"
                 >
                   <Pencil aria-hidden="true" className="h-4 w-4" />
                 </button>
@@ -187,7 +184,7 @@ export function OwnerCatalogCard({
                   onClick={(event) => handleActionClick(event, onDelete)}
                   title={`Delete ${name}`}
                   aria-label={`Delete ${name}`}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 motion-reduce:transition-none dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)] transition-opacity hover:opacity-85 cursor-pointer"
                 >
                   <Trash2 aria-hidden="true" className="h-4 w-4" />
                 </button>
@@ -204,33 +201,33 @@ export function OwnerCatalogCardSkeleton({ type }: { type: 'cottage' | 'facility
   return (
     <div
       aria-hidden="true"
-      className={`flex h-full min-h-[164px] min-w-0 items-stretch gap-3.5 rounded-[18px] border border-brand-sand-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-950 ${
+      className={`ui-card flex h-full min-h-[164px] min-w-0 items-stretch gap-3.5 p-3 ${
         type === 'facility' ? 'min-h-[214px]' : ''
       }`}
     >
-      <div className="aspect-[4/3] w-24 min-[400px]:w-32 shrink-0 self-center rounded-xl bg-slate-200 dark:bg-neutral-800" />
+      <div className="skeleton aspect-[4/3] w-24 min-[400px]:w-32 shrink-0 self-center !rounded-xl" />
       <div className="flex min-w-0 flex-1 flex-col gap-3 py-1">
         <div className="flex min-w-0 items-start justify-between gap-2">
-          <div className="h-10 w-3/5 rounded bg-slate-200 dark:bg-neutral-800" />
-          {type === 'cottage' && <div className="h-6 w-2/5 shrink-0 rounded-full bg-slate-200 dark:bg-neutral-800" />}
+          <div className="skeleton h-6 w-3/5" />
+          {type === 'cottage' && <div className="skeleton h-6 w-1/4 shrink-0 !rounded-full" />}
         </div>
-        <div className="h-6 w-2/5 rounded-full bg-slate-200 dark:bg-neutral-800" />
-        <div className="space-y-1">
-          <div className="h-4 w-full rounded bg-slate-100 dark:bg-neutral-900" />
-          <div className="h-4 w-4/5 rounded bg-slate-100 dark:bg-neutral-900" />
+        <div className="skeleton h-5 w-2/5 !rounded-full" />
+        <div className="space-y-1.5">
+          <div className="skeleton h-3.5 w-full" />
+          <div className="skeleton h-3.5 w-4/5" />
         </div>
         {type === 'facility' && (
           <div className="grid grid-cols-2 gap-1.5 min-[1024px]:grid-cols-3">
             {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="h-12 rounded-lg bg-brand-sand-50 dark:bg-neutral-900" />
+              <div key={index} className="skeleton h-12 !rounded-lg" />
             ))}
           </div>
         )}
         <div className="mt-auto flex justify-between">
-          <div className="h-5 w-2/5 rounded bg-slate-200 dark:bg-neutral-800" />
+          <div className="skeleton h-5 w-2/5" />
           <div className="flex gap-1.5">
-            <div className="h-10 w-10 rounded-xl bg-slate-200 dark:bg-neutral-800" />
-            <div className="h-10 w-10 rounded-xl bg-slate-200 dark:bg-neutral-800" />
+            <div className="skeleton h-11 w-11 !rounded-xl" />
+            <div className="skeleton h-11 w-11 !rounded-xl" />
           </div>
         </div>
       </div>

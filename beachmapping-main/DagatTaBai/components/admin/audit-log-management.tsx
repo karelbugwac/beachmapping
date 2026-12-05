@@ -183,33 +183,33 @@ export function AuditLogManagement() {
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       <header className="flex items-center gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-navy-50 text-brand-navy-600 dark:bg-brand-navy-900/50 dark:text-brand-teal-300">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)]">
           <ClipboardList className="h-5 w-5" aria-hidden="true" />
         </span>
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-brand-navy-500 dark:text-white sm:text-3xl">Audit Logs</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">Review recorded account and application activity.</p>
+          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">Audit Logs</h1>
+          <p className="mt-1 text-[length:var(--font-body)] text-[var(--color-text)]">Review recorded account and application activity.</p>
         </div>
       </header>
 
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900" aria-label="Audit log filters">
+      <section className="ui-card space-y-4" aria-label="Audit log filters">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="text-xs font-bold text-slate-600 dark:text-neutral-300">
+          <label className="ui-label">
             Date range
-            <select value={dateRange} onChange={(event) => { setDateRange(event.target.value as DateRange); setPage(1); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white">
+            <select value={dateRange} onChange={(event) => { setDateRange(event.target.value as DateRange); setPage(1); }} className="mt-1.5 ui-field font-normal">
               {dateRanges.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </label>
-          <label className="text-xs font-bold text-slate-600 dark:text-neutral-300">
+          <label className="ui-label">
             Activity type
-            <select value={action} onChange={(event) => { setAction(event.target.value); setPage(1); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white">
+            <select value={action} onChange={(event) => { setAction(event.target.value); setPage(1); }} className="mt-1.5 ui-field font-normal">
               <option value="all">All activities</option>
               {activityOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
-          <label className="text-xs font-bold text-slate-600 dark:text-neutral-300">
+          <label className="ui-label">
             Account role
-            <select value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white">
+            <select value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }} className="mt-1.5 ui-field font-normal">
               <option value="all">All roles</option>
               <option value="admin">Admin</option>
               <option value="user">User</option>
@@ -218,9 +218,9 @@ export function AuditLogManagement() {
               <option value="beach_owner_applicant">Beach Owner Applicant</option>
             </select>
           </label>
-          <label className="text-xs font-bold text-slate-600 dark:text-neutral-300">
+          <label className="ui-label">
             Sort
-            <select value={sort} onChange={(event) => { setSort(event.target.value as 'newest' | 'oldest'); setPage(1); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white">
+            <select value={sort} onChange={(event) => { setSort(event.target.value as 'newest' | 'oldest'); setPage(1); }} className="mt-1.5 ui-field font-normal">
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
             </select>
@@ -228,34 +228,34 @@ export function AuditLogManagement() {
         </div>
         {dateRange === 'custom' && (
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-bold text-slate-600 dark:text-neutral-300">From
-              <input type="date" value={customStart} max={customEnd || undefined} onChange={(event) => { setCustomStart(event.target.value); setPage(1); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal dark:border-neutral-700 dark:bg-neutral-950" />
+            <label className="ui-label">From
+              <input type="date" value={customStart} max={customEnd || undefined} onChange={(event) => { setCustomStart(event.target.value); setPage(1); }} className="mt-1.5 ui-field font-normal" />
             </label>
-            <label className="text-xs font-bold text-slate-600 dark:text-neutral-300">To
-              <input type="date" value={customEnd} min={customStart || undefined} onChange={(event) => { setCustomEnd(event.target.value); setPage(1); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal dark:border-neutral-700 dark:bg-neutral-950" />
+            <label className="ui-label">To
+              <input type="date" value={customEnd} min={customStart || undefined} onChange={(event) => { setCustomEnd(event.target.value); setPage(1); }} className="mt-1.5 ui-field font-normal" />
             </label>
           </div>
         )}
-        <label className="relative block max-w-lg text-xs font-bold text-slate-600 dark:text-neutral-300">
+        <label className="relative block max-w-lg ui-label">
           Search by name or username
-          <Search className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 text-slate-400" aria-hidden="true" />
-          <input type="search" maxLength={60} value={searchDraft} onChange={(event) => { setSearchDraft(event.target.value); setPage(1); }} placeholder="Search activity participants..." className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm font-normal dark:border-neutral-700 dark:bg-neutral-950 dark:text-white" />
+          <Search className="pointer-events-none absolute bottom-3.5 left-3 h-4 w-4 text-[var(--color-text-secondary)]" aria-hidden="true" />
+          <input type="search" maxLength={60} value={searchDraft} onChange={(event) => { setSearchDraft(event.target.value); setPage(1); }} placeholder="Search activity participants..." className="mt-1.5 ui-field !pl-9 font-normal" />
         </label>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900" aria-label="Audit log results" aria-live="polite">
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-neutral-800">
-          <p className="text-sm font-bold text-slate-700 dark:text-neutral-200">{visibleData?.total ?? 0} matching records</p>
-          {visibleLoading && <Loader2 className="h-4 w-4 animate-spin text-brand-navy-500" aria-label="Loading audit logs" />}
+      <section className="ui-surface overflow-hidden" aria-label="Audit log results" aria-live="polite">
+        <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3">
+          <p className="ui-card-title text-sm">{visibleData?.total ?? 0} matching records</p>
+          {visibleLoading && <Loader2 className="h-4 w-4 animate-spin text-[var(--color-title)]" aria-label="Loading audit logs" />}
         </div>
         {visibleError ? (
-          <p role="alert" className="p-6 text-sm text-rose-700 dark:text-rose-300">{visibleError}</p>
+          <p role="alert" className="p-6 ui-feedback-error">{visibleError}</p>
         ) : !visibleLoading && !visibleData?.logs.length ? (
-          <p className="p-10 text-center text-sm text-slate-500 dark:text-neutral-400">No audit records match these filters.</p>
+          <p className="p-10 text-center ui-card-body">No audit records match these filters.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
-              <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:bg-neutral-950 dark:text-neutral-400">
+              <thead className="bg-[var(--color-bg)] text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
                 <tr>
                   <th className="px-4 py-3">Activity ID</th>
                   <th className="px-4 py-3">User / Role</th>
@@ -266,35 +266,35 @@ export function AuditLogManagement() {
                   <th className="px-4 py-3">Date &amp; exact time</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-neutral-800">
+              <tbody className="divide-y divide-[var(--color-border)]">
                 {visibleData?.logs.map((log) => (
-                  <tr key={log.id} className="align-top text-slate-700 dark:text-neutral-200">
-                    <td className="px-4 py-3 font-mono text-[10px] text-slate-500">{log.id}</td>
+                  <tr key={log.id} className="align-top text-[var(--color-text)]">
+                    <td className="px-4 py-3 font-mono text-xs text-[var(--color-text-secondary)]">{log.id}</td>
                     <td className="px-4 py-3">
-                      <div className="font-semibold">{log.actor_name || 'Unknown user'}</div>
-                      <div className="text-xs text-slate-500">{formatRole(log.actor_role)}</div>
-                      {log.target_name && log.target_name !== log.actor_name && <div className="mt-1 text-xs text-slate-500">Target: {log.target_name} ({formatRole(log.target_role)})</div>}
+                      <div className="font-semibold text-[var(--color-title)]">{log.actor_name || 'Unknown user'}</div>
+                      <div className="ui-feedback text-[var(--color-text-secondary)]">{formatRole(log.actor_role)}</div>
+                      {log.target_name && log.target_name !== log.actor_name && <div className="mt-1 ui-feedback text-[var(--color-text-secondary)]">Target: {log.target_name} ({formatRole(log.target_role)})</div>}
                     </td>
-                    <td className="px-4 py-3 font-semibold">{formatActivity(log.action)}</td>
-                    <td className="max-w-sm whitespace-pre-wrap px-4 py-3 text-xs leading-relaxed">{log.description}</td>
-                    <td className="px-4 py-3 text-xs">{formatRole(log.module)}</td>
+                    <td className="px-4 py-3 font-semibold text-[var(--color-title)]">{formatActivity(log.action)}</td>
+                    <td className="max-w-sm whitespace-pre-wrap px-4 py-3 ui-card-body">{log.description}</td>
+                    <td className="px-4 py-3 ui-card-body">{formatRole(log.module)}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${log.result === 'success' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'}`}>
+                      <span className={`rounded-full px-2.5 py-1 ui-feedback border ${log.result === 'success' ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]' : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'}`}>
                         {log.result === 'success' ? 'Success' : 'Failure'}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs">{formatTimestamp(log.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 ui-card-body">{formatTimestamp(log.created_at)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 dark:border-neutral-800">
-          <span className="text-xs text-slate-500 dark:text-neutral-400">Page {page} of {totalPages}</span>
+        <div className="flex items-center justify-between border-t border-[var(--color-border)] px-4 py-3">
+          <span className="ui-feedback text-[var(--color-text-secondary)]">Page {page} of {totalPages}</span>
           <div className="flex gap-2">
-            <button type="button" disabled={page <= 1 || visibleLoading} onClick={() => setPage((value) => Math.max(1, value - 1))} aria-label="Previous page" className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-200"><ChevronLeft className="h-4 w-4" /></button>
-            <button type="button" disabled={page >= totalPages || visibleLoading} onClick={() => setPage((value) => Math.min(totalPages, value + 1))} aria-label="Next page" className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-200"><ChevronRight className="h-4 w-4" /></button>
+            <button type="button" disabled={page <= 1 || visibleLoading} onClick={() => setPage((value) => Math.max(1, value - 1))} aria-label="Previous page" className="btn-secondary min-h-11 min-w-11 !px-0 disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+            <button type="button" disabled={page >= totalPages || visibleLoading} onClick={() => setPage((value) => Math.min(totalPages, value + 1))} aria-label="Next page" className="btn-secondary min-h-11 min-w-11 !px-0 disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
           </div>
         </div>
       </section>

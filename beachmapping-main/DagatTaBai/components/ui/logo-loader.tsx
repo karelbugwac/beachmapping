@@ -15,7 +15,7 @@ export function LogoLoader({ className = '', size = 'md' }: LogoLoaderProps) {
   return (
     <div className={`relative flex items-center justify-center ${className}`}>
       <div
-        className={`${sizeClasses} animate-spin rounded-full border-slate-300 dark:border-neutral-700 border-t-[#1F3F74] dark:border-t-[#F4BF3E]`}
+        className={`${sizeClasses} animate-spin rounded-full border-[var(--color-border)] border-t-[var(--field-focus)]`}
         aria-label="Loading"
       />
     </div>

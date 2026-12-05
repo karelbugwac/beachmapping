@@ -2,24 +2,24 @@ import React from 'react';
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-white font-display dark:bg-black text-slate-900 dark:text-zinc-100 transition-colors duration-200">
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
       {/* ── Page Header (Placed Higher Up, Frameless) ── */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-6 text-center space-y-1.5">
-        <h1 className="font-brand text-xl sm:text-2xl font-bold text-[#1F3F74] dark:text-white tracking-tight leading-tight">
+        <h1 className="ui-section-title">
           Terms of Use
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        <p className="ui-card-body text-[var(--color-text-secondary)]">
           Updated on November 22, 2026
         </p>
       </div>
 
       {/* ── Frameless Content (Justified Paragraph Descriptions) ── */}
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-7 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-7 ui-body text-[var(--color-text)]">
         
         {/* Section 1 */}
         <section className="space-y-1.5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+          <h2 className="ui-card-title">
             1. Acceptance of Terms
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -28,8 +28,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 2 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             2. User Accounts and Responsibilities
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -38,8 +38,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 3 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             3. Establishment Registration and Verification
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -48,8 +48,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 4 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             4. Reviews and User-Submitted Content
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -58,8 +58,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 5 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             5. Accuracy of Establishment Listings
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -68,8 +68,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 6 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             6. Weather and Tidal Information Disclaimer
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -78,8 +78,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 7 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             7. Platform Availability and Changes
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -88,8 +88,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 8 */}
-        <section className="space-y-2 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             8. Prohibited Activities
           </h2>
           <p style={{ textAlign: 'justify' }}>Users must not:</p>
@@ -106,8 +106,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 9 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             9. Limitation of Liability
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -116,8 +116,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 10 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             10. Changes to These Terms
           </h2>
           <p style={{ textAlign: 'justify' }}>
@@ -126,8 +126,8 @@ export default function TermsPage() {
         </section>
 
         {/* Section 11 */}
-        <section className="space-y-1.5 border-t border-slate-200 dark:border-neutral-800 pt-5">
-          <h2 className="text-base sm:text-lg font-display font-medium text-[#1F3F74] dark:text-white">
+        <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
+          <h2 className="ui-card-title">
             11. Contact and Concerns
           </h2>
           <p style={{ textAlign: 'justify' }}>

@@ -190,18 +190,18 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="admin-console min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[#f8fafc] dark:bg-black transition-colors duration-200 font-display">
+    <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       {/* ── Top Page Loader Line Indicator ── */}
       {loading && (
-        <div className="fixed top-0 left-0 right-0 h-1 bg-brand-navy-500 dark:bg-brand-teal-600 z-[400] animate-pulse overflow-hidden">
-          <div className="h-full bg-brand-teal-400 w-1/2 animate-[progress_1s_ease-in-out_infinite]" />
+        <div className="fixed top-0 left-0 right-0 h-1 bg-[var(--color-navy)] z-[400] animate-pulse overflow-hidden">
+          <div className="h-full bg-[var(--field-focus)] w-1/2" />
         </div>
       )}
 
-      {/* ── Main Seamless Form Area (NO Box Container / Frameless Layout) ── */}
+      {/* ── Main Seamless Form Area ── */}
       <div className="w-full max-w-sm sm:max-w-md py-6">
         {/* Header: Dagat Ta Bai Logo + Admin Portal */}
-        <div className="flex flex-col items-center text-center mb-12">
+        <div className="flex flex-col items-center text-center mb-10">
           <Link href="/" className="inline-block transition-transform hover:scale-105 mb-4">
             <div className="relative w-16 h-16 flex items-center justify-center">
               <Image
@@ -215,16 +215,16 @@ export default function AdminLoginPage() {
               />
             </div>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
+          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
             Admin Portal
           </h1>
-          <p className="text-xs text-slate-500 dark:text-neutral-400 max-w-xs mx-auto mt-1 leading-relaxed">
+          <p className="ui-card-body max-w-xs mx-auto mt-1.5">
             Enter your 6-digit PIN to access administrative features.
           </p>
         </div>
 
         <form onSubmit={handleFormSubmit} className="space-y-6">
-          {/* 6-Digit PIN Fields with Separate Squares for Numbers */}
+          {/* 6-Digit PIN Fields */}
           <div className="space-y-3">
             <div className="flex justify-center items-center gap-2 sm:gap-2.5">
               {pinDigits.map((digit, i) => (
@@ -243,33 +243,32 @@ export default function AdminLoginPage() {
                   onChange={(e) => handleDigitChange(i, e.target.value)}
                   onKeyDown={(e) => handleDigitKeyDown(i, e)}
                   onPaste={handleDigitPaste}
-                  className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-xl sm:text-2xl font-bold font-mono rounded-xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 ${
+                  className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-base font-bold font-mono rounded-xl border transition-colors ${
                     digit
-                      ? 'border-brand-navy-500 ring-2 ring-brand-teal-400/20 bg-brand-navy-50/20 text-brand-navy-500 dark:text-brand-teal-300 dark:bg-brand-navy-900/20'
-                      : 'border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-white focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20'
+                      ? 'border-[var(--field-focus)] bg-[var(--field-bg)] text-[var(--color-title)]'
+                      : 'border-[var(--field-border)] bg-[var(--field-bg)] text-[var(--field-text)]'
                   }`}
                 />
               ))}
             </div>
 
-            {/* Hide/Show PIN Button aligned center below the squares */}
+            {/* Hide/Show PIN Button */}
             <div className="flex justify-center pt-1">
               <button
                 type="button"
                 onClick={() => setShowPin(!showPin)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-brand-teal-300 transition-colors cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 px-3 text-[length:var(--font-btn)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors cursor-pointer"
               >
-                {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 <span>{showPin ? 'Hide PIN' : 'Show PIN'}</span>
               </button>
             </div>
           </div>
 
-          {/* Login Button: Oblong, renamed to "Login", NO button loading spinner */}
           <button
             type="submit"
             disabled={loading || pin.length !== 6}
-            className="w-full py-3.5 bg-[#F4BF3E] hover:bg-[#e2af35] active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-bold text-sm tracking-wide rounded-full transition-all shadow-md flex items-center justify-center cursor-pointer"
+            className="btn-primary w-full rounded-full"
           >
             <span>Login</span>
           </button>

@@ -23,17 +23,24 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
 
   if (!now) {
     return (
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900 h-72 animate-pulse" />
+      <div className="ui-card container-box space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="skeleton h-5 w-32" />
+          <div className="skeleton h-6 w-36 !rounded-full" />
+        </div>
+        <div className="skeleton h-16 w-full" />
+        <div className="skeleton h-28 w-full" />
+      </div>
     );
   }
 
   if (!extremes || extremes.length < 2) {
     return (
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
-        <h3 className="font-bold text-sm text-brand-navy-500 dark:text-white uppercase tracking-wider">
+      <div className="ui-card">
+        <h3 className="ui-card-title uppercase tracking-wider">
           Tide Status
         </h3>
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Tide readings are currently unavailable.</p>
+        <p className="mt-3 ui-card-body">Tide readings are currently unavailable.</p>
       </div>
     );
   }
@@ -115,45 +122,41 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
   const nowY = y(currentTide?.currentHeight ?? 0);
 
   return (
-    <div className="glass-card rounded-3xl p-4 shadow-lg shadow-slate-200/40 dark:shadow-black/10 sm:p-5">
+    <div className="ui-card container-box space-y-3">
       {/* Top Header: Waves icon removed, arrow removed from status pill */}
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-bold text-sm text-brand-navy-500 dark:text-white uppercase tracking-wider">
+        <h3 className="ui-card-title uppercase tracking-wider">
           Tide Status
         </h3>
 
         {/* Clean status pill without arrow */}
         <span
-          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-            isRising
-              ? 'bg-brand-navy-100 text-brand-navy-500 dark:bg-brand-navy-900/70 dark:text-brand-teal-300'
-              : 'bg-brand-sun-100 text-brand-navy-700 dark:bg-brand-navy-900/70 dark:text-brand-sun-300'
-          }`}
+          className="inline-flex items-center px-3 py-1 rounded-full ui-feedback border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]"
         >
           {tideLabel}
         </span>
       </div>
 
       {/* Current Water Level & Next Tide */}
-      <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-white/60 bg-white/40 p-2.5 backdrop-blur-md dark:border-white/5 dark:bg-black/20">
+      <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
         <div>
-          <span className="text-[11px] text-slate-500 font-medium">Estimated Tide Height</span>
-          <div className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <span className="ui-feedback text-[var(--color-text-secondary)]">Estimated Tide Height</span>
+          <div className="text-lg sm:text-xl font-bold text-[var(--color-title)] tracking-tight">
             {currentTide ? `${currentTide.currentHeight.toFixed(1)} m` : '--'}
           </div>
-          <span className="text-[10px] text-slate-400">
+          <span className="ui-feedback text-[var(--color-text-secondary)]">
             {currentTide?.status ?? 'Tide trend unavailable'}
           </span>
         </div>
 
         <div>
-          <span className="text-[11px] text-slate-500 font-medium">
+          <span className="ui-feedback text-[var(--color-text-secondary)]">
             Next: {nextTide?.type === 'high' ? 'High Tide' : 'Low Tide'}
           </span>
-          <div className="text-lg sm:text-xl font-extrabold text-brand-navy-500 dark:text-brand-teal-300 tracking-tight">
+          <div className="text-lg sm:text-xl font-bold text-[var(--color-title)] tracking-tight">
             {nextTide ? formatTime(nextTide.time) : '--'}
           </div>
-          <span className="text-[10px] text-slate-400">
+          <span className="ui-feedback text-[var(--color-text-secondary)]">
             {nextTide ? `${getCountdown(nextTide.time)} · ${nextTide.height.toFixed(1)} m` : ''}
           </span>
         </div>
@@ -164,8 +167,8 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
           <defs>
             <linearGradient id={`grad-dive-${clipId}`} x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="rgb(var(--brand-navy-500))" stopOpacity="0.30" />
-              <stop offset="100%" stopColor="rgb(var(--brand-teal-400))" stopOpacity="0.03" />
+              <stop offset="0%" stopColor="var(--color-brand-navy)" stopOpacity="0.25" />
+              <stop offset="100%" stopColor="var(--color-brand-navy)" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
@@ -176,7 +179,7 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
           <path
             d={linePath}
             fill="none"
-            stroke="rgb(var(--brand-navy-500))"
+            stroke="var(--color-brand-navy)"
             strokeWidth="2.5"
             vectorEffect="non-scaling-stroke"
           />
@@ -192,13 +195,13 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
           return (
             <div
               key={i}
-              className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white dark:border-black shadow-xs cursor-help"
+              className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--color-surface)] shadow-xs cursor-help"
               style={{
                 left: `${dotX}%`,
                 top: `${dotY}%`,
                 backgroundColor: extreme.type === 'high'
-                  ? 'rgb(var(--brand-navy-500))'
-                  : 'rgb(var(--brand-sun-600))',
+                  ? 'var(--color-brand-navy)'
+                  : 'var(--color-peach)',
               }}
               title={`${extreme.type === 'high' ? 'High Tide' : 'Low Tide'}: ${extreme.height.toFixed(1)}m at ${formatTime(extreme.time)}`}
             />
@@ -210,15 +213,15 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
           className="absolute inset-y-0 flex -translate-x-1/2 flex-col items-center pointer-events-none"
           style={{ left: `${(nowMinutes / 1440) * 100}%` }}
         >
-          <div className="rounded-full bg-brand-navy-500 px-1.5 py-0.2 text-[8px] font-bold text-white shadow-xs">
+          <div className="rounded-full bg-[var(--color-navy)] px-1.5 py-0.2 text-[9px] font-bold text-white shadow-xs">
             Now
           </div>
-          <div className="w-px flex-1 border-l border-dashed border-brand-navy-500/60" />
+          <div className="w-px flex-1 border-l border-dashed border-[var(--color-border)]" />
         </div>
 
         {/* Current Level Dot on curve */}
         <div
-          className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-navy-500 ring-2 ring-white dark:ring-black shadow-xs pointer-events-none"
+          className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--color-brand-navy)] ring-2 ring-[var(--color-surface)] shadow-xs pointer-events-none"
           style={{
             left: `${(nowMinutes / 1440) * 100}%`,
             top: `${(nowY / H) * 100}%`,
@@ -227,7 +230,7 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
       </div>
 
       {/* 24-Hour Timeline Labels */}
-      <div className="flex justify-between text-[10px] text-slate-400 font-medium px-1">
+      <div className="flex justify-between text-[11px] text-[var(--color-text-secondary)] font-medium px-1">
         <span>12 AM</span>
         <span>6 AM</span>
         <span>12 PM</span>
@@ -236,8 +239,8 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
       </div>
 
       {/* Today's Schedule Row */}
-      <div className="pt-2 border-t border-slate-100 dark:border-neutral-800">
-        <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+      <div className="pt-2 border-t border-[var(--color-border)]">
+        <div className="ui-feedback text-[var(--color-text-secondary)] uppercase tracking-wider mb-1.5">
           Today&apos;s Tide Schedule
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -249,31 +252,29 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
             return (
               <div
                 key={i}
-                className={`rounded-lg border p-1.5 text-center transition-all ${
+                className={`rounded-lg border p-2 text-center transition-all ${
                   isPassed
-                    ? 'opacity-40 border-white/40 bg-white/25 dark:border-white/5 dark:bg-black/15'
+                    ? 'opacity-45 border-[var(--color-border)] bg-[var(--color-bg)]'
                     : isNext
-                    ? 'border-brand-navy-500/70 bg-white/55 ring-1 ring-brand-teal-400/60 dark:border-brand-teal-300/50 dark:bg-brand-teal-700/30'
-                    : 'border-white/50 bg-white/35 dark:border-white/5 dark:bg-black/20'
+                    ? 'border-[var(--field-focus)] bg-[var(--color-surface)] ring-1 ring-[var(--field-focus)]/40'
+                    : 'border-[var(--color-border)] bg-[var(--color-bg)]'
                 }`}
               >
-                <div className="text-[9px] font-bold flex items-center justify-center gap-0.5">
-                  {extreme.type === 'high' ? (
-                    <span className="text-brand-navy-500 dark:text-brand-teal-300">High</span>
-                  ) : (
-                    <span className="text-brand-navy-700 dark:text-brand-sun-400">Low</span>
-                  )}
-                  {isNext && <span className="text-[8px] bg-brand-navy-500 text-white px-1 rounded-xs">Next</span>}
+                <div className="text-[11px] font-semibold flex items-center justify-center gap-1">
+                  <span className="text-[var(--color-title)]">
+                    {extreme.type === 'high' ? 'High' : 'Low'}
+                  </span>
+                  {isNext && <span className="text-[10px] bg-[var(--color-navy)] text-white px-1.5 rounded-xs">Next</span>}
                 </div>
-                <div className="text-xs font-bold text-slate-900 dark:text-white mt-0.5">{time}</div>
-                <div className="text-[9px] text-slate-500">{extreme.height.toFixed(1)} m</div>
+                <div className="ui-card-title text-sm mt-0.5">{time}</div>
+                <div className="ui-feedback text-[var(--color-text-secondary)]">{extreme.height.toFixed(1)} m</div>
               </div>
             );
           })}
         </div>
       </div>
       {attribution && (
-        <p className="pt-2 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+        <p className="pt-2 ui-feedback text-[var(--color-text-secondary)]">
           <a href="https://openwaters.io/api/tides/" target="_blank" rel="noreferrer" className="underline underline-offset-2">
             OpenWaters
           </a>

@@ -19,9 +19,7 @@ const LandingMapPreview = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-full flex items-center justify-center bg-sky-50 dark:bg-neutral-900 text-xs text-slate-400">
-        Loading map preview...
-      </div>
+      <div className="skeleton w-full h-full !rounded-none" aria-label="Loading map preview" />
     ),
   }
 );
@@ -120,7 +118,7 @@ const BEACHES: VirtualTourItem[] = [
     name: 'Hinagdan Beach',
     tagline: 'Natural Rock Steps & Crystal Waters',
     shortDescription: 'Iconic limestone staircase descending directly into refreshing natural tidal pools.',
-    fullDescription: 'Iconic limestone staircase descending directly into refreshing natural tidal pools. Known throughout Catmon for its dramatic cliffside rock formations, refreshing natural salt tidal pools, and thrilling cliff-jumping experience right on the edge of the sea.',
+    fullDescription: 'Iconic limestone staircase descending directly into refreshing natural tidal pools. Known throughout Binongkalan, Catmon for its dramatic cliffside rock formations, refreshing natural salt tidal pools, and thrilling cliff-jumping experience right on the edge of the sea.',
     coverImage: '/panoee-hinagdan.webp',
     heroImage: '/hinagdan.jpg',
     tourUrl: 'https://tour.panoee.net/6ac4ba7dbbd7eb16f94d4334',
@@ -270,7 +268,14 @@ export default function HomePage() {
   });
 
   /* Gyroscope forwarding to tour iframe */
-  const visibleBeaches = activeBeachSlugs
+  const normalizeBeachKey = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+
+  const baseBeaches = activeBeachSlugs
     ? BEACHES.filter(
         (beach) =>
           activeBeachSlugs.has(beach.slug.toLowerCase()) ||
@@ -278,6 +283,32 @@ export default function HomePage() {
           activeBeachSlugs.has(beach.name.toLowerCase())
       )
     : BEACHES;
+
+  const visibleBeaches = baseBeaches.map((beach) => {
+    const dbBeach = beachesList.find(
+      (b) =>
+        normalizeBeachKey(b.slug || '') === normalizeBeachKey(beach.slug) ||
+        normalizeBeachKey(b.slug || '') === normalizeBeachKey(beach.id) ||
+        normalizeBeachKey(b.name || '') === normalizeBeachKey(beach.name)
+    );
+    const dbDescription = dbBeach?.description?.trim();
+    const resolvedFullDescription = dbDescription || beach.fullDescription;
+    const maxShortLength = 145;
+    let resolvedShortDescription = resolvedFullDescription;
+    if (resolvedFullDescription.length > maxShortLength) {
+      const cut = resolvedFullDescription.slice(0, maxShortLength);
+      const lastSpace = cut.lastIndexOf(' ');
+      resolvedShortDescription = `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim()}...`;
+    }
+    return {
+      ...beach,
+      name: dbBeach?.name?.trim() || beach.name,
+      tourUrl: dbBeach?.virtualtoururl?.trim() || beach.tourUrl,
+      shortDescription: resolvedShortDescription,
+      fullDescription: resolvedFullDescription,
+      hasMoreAbout: resolvedFullDescription.length > resolvedShortDescription.length,
+    };
+  });
 
   /* Scroll to top on mount */
   useEffect(() => {
@@ -342,7 +373,7 @@ export default function HomePage() {
   }, [loadVirtualTour]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-white dark:bg-black text-slate-900 dark:text-white font-display overflow-x-hidden transition-colors duration-200">
+    <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] overflow-x-hidden transition-colors duration-200">
 
       {/* Hero section */}
       <section className="editorial-hero relative w-full h-[85vh] sm:h-[90vh] lg:h-screen overflow-hidden">
@@ -356,35 +387,31 @@ export default function HomePage() {
           sizes="100vw"
         />
         {/* Dark gradient overlay for text readability */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/10 to-black/50" />
-        {/* Additional Dark Overlay in Dark Mode */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/55" />
         <div className="absolute inset-0 hidden dark:block bg-black/45 pointer-events-none" />
 
-        {/* Hero Text Content — Center Aligned */}
+        {/* Hero Text Content */}
         <div className="absolute inset-0 flex flex-col justify-center items-center text-center px-6 sm:px-10 lg:px-20">
           <ScrollReveal direction="up" duration={900}>
             <h1
-              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-semibold uppercase leading-[1.1] tracking-normal max-w-4xl mx-auto animate-binongkalan-title select-none"
+              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-semibold uppercase leading-[1.1] tracking-normal max-w-4xl mx-auto text-white drop-shadow-md select-none"
               style={{ fontFamily: 'var(--font-sig-caveat), cursive' }}
             >
               BINONGKALAN
             </h1>
           </ScrollReveal>
           <ScrollReveal direction="up" duration={800} delay={100}>
-            <p
-              className="text-lg sm:text-xl md:text-2xl text-white/90 drop-shadow-md select-none font-normal"
-              style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
-            >
+            <p className="font-heading text-lg sm:text-xl md:text-2xl text-white/90 drop-shadow-md select-none font-medium">
               CATMON, CEBU
             </p>
           </ScrollReveal>
           <ScrollReveal direction="up" duration={800} delay={200}>
             <div className="mt-24 sm:mt-28 md:mt-32 flex flex-col items-center justify-center text-center gap-3.5 max-w-xl mx-auto">
-              {/* Start Exploring Button */}
+              {/* Single Primary Gold Action */}
               <div>
                 <Link
                   href={isAuthenticated ? '/map' : '/register?redirect=/map'}
-                  className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black font-display uppercase tracking-[0.12em] font-semibold text-xs sm:text-sm transition-all duration-200 shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer group"
+                  className="btn-primary rounded-full !px-6 !py-2.5 text-sm uppercase tracking-[0.08em] font-semibold group"
                 >
                   <span>Start Exploring</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -392,11 +419,11 @@ export default function HomePage() {
               </div>
 
               {/* Beach Owner Application Anchor Link */}
-              <p className="font-display text-xs sm:text-sm text-white/95 flex items-center justify-center gap-1.5 flex-wrap drop-shadow-md">
+              <p className="text-xs sm:text-sm text-white/95 flex items-center justify-center gap-1.5 flex-wrap drop-shadow-md">
                 <span>Are you a beach or resort owner who wants to get featured?</span>
                 <a
                   href="#apply-section"
-                  className="inline-flex items-center gap-1 text-[#F4BF3E] hover:text-amber-300 font-bold underline underline-offset-4 transition-all hover:translate-x-0.5 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-white font-semibold underline underline-offset-4 hover:opacity-85 transition-opacity cursor-pointer"
                 >
                   <span>Apply here</span>
                   <span aria-hidden="true">&rarr;</span>
@@ -406,29 +433,29 @@ export default function HomePage() {
           </ScrollReveal>
         </div>
 
-        {/* Interactive & Animated Scroll indicator */}
+        {/* Scroll indicator */}
         <a
           href="#choose-beach"
           aria-label="Scroll down to explore beaches"
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 text-white/80 hover:text-[#F4BF3E] transition-all duration-200 cursor-pointer group z-20"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 text-white/85 hover:text-white transition-opacity cursor-pointer z-20"
         >
-          <span className="text-[10px] uppercase tracking-[0.25em] font-display font-medium text-white/75 group-hover:text-[#F4BF3E] transition-colors">
+          <span className="text-[11px] uppercase tracking-[0.22em] font-medium text-white/80">
             Scroll
           </span>
-          <ChevronDown className="w-5 h-5 text-[#F4BF3E] animate-bounce" />
+          <ChevronDown className="w-5 h-5 text-white" />
         </a>
       </section>
 
       {/* Beach picker section */}
-      <section id="choose-beach" className="w-full bg-white dark:bg-black pt-8 sm:pt-10 lg:pt-12 pb-4 sm:pb-6 px-6 sm:px-10 lg:px-20 text-center scroll-mt-6">
+      <section id="choose-beach" className="w-full bg-[var(--color-surface)] pt-8 sm:pt-10 lg:pt-12 pb-4 sm:pb-6 px-6 sm:px-10 lg:px-20 text-center scroll-mt-6">
         <ScrollReveal direction="up" duration={700}>
-          <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.28em] text-[#F4BF3E] uppercase block mb-2">
-            Explore Catmon Coastlines
+          <span className="text-xs font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block mb-2">
+            Explore Coastlines
           </span>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-[length:var(--font-h2)] font-semibold leading-[1.3] uppercase tracking-tight text-[var(--color-title)]">
             Choose Your Beach
           </h2>
-          <div className="w-12 h-0.5 bg-[#F4BF3E] mx-auto mt-4" />
+          <div className="w-12 h-0.5 bg-[var(--color-border)] mx-auto mt-4" />
         </ScrollReveal>
       </section>
 
@@ -442,7 +469,7 @@ export default function HomePage() {
           <section
             key={beach.id}
             id={`beach-${beach.id}`}
-            className="editorial-beach-section relative w-full overflow-hidden"
+            className="editorial-beach-section relative w-full overflow-hidden bg-[var(--color-bg)]"
           >
             {/* DESKTOP LAYOUT (lg+) */}
             <div className="hidden lg:grid lg:grid-cols-2 min-h-[70vh] xl:min-h-[75vh]">
@@ -463,30 +490,31 @@ export default function HomePage() {
               {/* Text Side */}
               <div className={`relative flex items-center ${isEven ? 'order-2 pl-8 xl:pl-16 pr-12 xl:pr-20' : 'order-1 pr-8 xl:pr-16 pl-12 xl:pl-20'} py-16`}>
                 {/* Large Decorative Number */}
-                <span className={`editorial-number absolute ${isEven ? 'right-8 xl:right-16' : 'left-8 xl:left-16'} top-1/2 -translate-y-1/2 text-[12rem] xl:text-[16rem] font-brand font-bold text-[#F4BF3E]/25 dark:text-neutral-700/70 select-none pointer-events-none leading-none`}>
+                <span className={`editorial-number absolute ${isEven ? 'right-8 xl:right-16' : 'left-8 xl:left-16'} top-1/2 -translate-y-1/2 text-[12rem] xl:text-[16rem] font-bold text-[var(--color-border)] opacity-60 select-none pointer-events-none leading-none`}>
                   {number}
                 </span>
 
                 <ScrollReveal direction={isEven ? 'left' : 'right'} duration={700}>
                   <div className="relative z-10 max-w-md">
                     <h3
-                      className="text-2xl xl:text-3xl font-semibold text-slate-900 dark:text-white uppercase tracking-normal leading-tight"
-                      style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
+                      className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] uppercase tracking-normal leading-tight"
                     >
                       {beach.name}
                     </h3>
 
-                    {/* Beach Details — About ONLY with See More */}
-                    <div className="mt-5 text-sm text-slate-600 dark:text-slate-300">
-                      <p className="leading-relaxed">
+                    {/* Beach Details */}
+                    <div className="mt-5 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)]">
+                      <p>
                         {isExpanded ? beach.fullDescription : beach.shortDescription}
-                        <button
-                          type="button"
-                          onClick={() => toggleAbout(beach.id)}
-                          className="ml-2 text-[#1F3F74] dark:text-[#F4BF3E] font-semibold underline text-xs cursor-pointer hover:opacity-80 transition-opacity inline-block"
-                        >
-                          {isExpanded ? 'See less' : 'See more'}
-                        </button>
+                        {beach.hasMoreAbout && (
+                          <button
+                            type="button"
+                            onClick={() => toggleAbout(beach.id)}
+                            className="ml-2 text-[var(--color-title)] font-semibold underline text-xs cursor-pointer hover:opacity-80 transition-opacity inline-block"
+                          >
+                            {isExpanded ? 'See less' : 'See more'}
+                          </button>
+                        )}
                       </p>
                     </div>
 
@@ -494,18 +522,22 @@ export default function HomePage() {
                     <div className="mt-7 flex items-center gap-4">
                       <Link
                         href={isAuthenticated ? `/beaches/${beach.slug}` : `/register?redirect=/beaches/${beach.slug}`}
-                        className="inline-flex items-center gap-2 text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] dark:hover:text-amber-300 transition-colors group"
+                        className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity group"
                       >
                         More Details
-                        <span className="inline-block w-5 h-px bg-[#1F3F74] dark:bg-[#F4BF3E] group-hover:bg-[#F4BF3E] group-hover:w-8 transition-all duration-300" />
+                        <span className="inline-block w-5 h-px bg-[var(--color-title)] group-hover:w-8 transition-all duration-300" />
                       </Link>
                       <button
                         type="button"
                         onClick={() => {
+                          if (!isAuthenticated) {
+                            router.push(`/register?redirect=/beaches/${beach.slug}`);
+                            return;
+                          }
                           setSelectedTour(beach);
                           setLoadVirtualTour(true);
                         }}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs font-display font-semibold uppercase tracking-wider transition-all duration-200 cursor-pointer"
+                        className="btn-secondary gap-2 uppercase tracking-wider text-xs"
                       >
                         Explore 360°
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -518,7 +550,6 @@ export default function HomePage() {
 
             {/* MOBILE / TABLET LAYOUT (<lg) */}
             <div className="lg:hidden">
-              {/* Full-width image */}
               <div className="relative w-full h-[45vh] sm:h-[50vh] editorial-clip-bottom">
                 <Image
                   src={beach.heroImage}
@@ -530,50 +561,51 @@ export default function HomePage() {
                 />
               </div>
 
-              {/* Text content below image */}
               <div className="relative px-6 sm:px-10 py-10 sm:py-14">
-                {/* Decorative Number */}
-                <span className="editorial-number absolute right-4 sm:right-8 top-0 -translate-y-1/3 text-[8rem] sm:text-[10rem] font-brand font-bold text-[#F4BF3E]/25 dark:text-neutral-700/70 select-none pointer-events-none leading-none">
+                <span className="editorial-number absolute right-4 sm:right-8 top-0 -translate-y-1/3 text-[8rem] sm:text-[10rem] font-bold text-[var(--color-border)] opacity-60 select-none pointer-events-none leading-none">
                   {number}
                 </span>
 
                 <ScrollReveal direction="up" duration={650}>
                   <div className="relative z-10 max-w-lg">
-                    <h3
-                      className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white uppercase tracking-normal leading-tight"
-                      style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
-                    >
+                    <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] uppercase tracking-normal leading-tight">
                       {beach.name}
                     </h3>
 
-                    <div className="mt-4 text-sm text-slate-600 dark:text-slate-300">
-                      <p className="leading-relaxed">
+                    <div className="mt-4 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)]">
+                      <p>
                         {isExpanded ? beach.fullDescription : beach.shortDescription}
-                        <button
-                          type="button"
-                          onClick={() => toggleAbout(beach.id)}
-                          className="ml-2 text-[#1F3F74] dark:text-[#F4BF3E] font-semibold underline text-xs cursor-pointer hover:opacity-80 transition-opacity inline-block"
-                        >
-                          {isExpanded ? 'See less' : 'See more'}
-                        </button>
+                        {beach.hasMoreAbout && (
+                          <button
+                            type="button"
+                            onClick={() => toggleAbout(beach.id)}
+                            className="ml-2 text-[var(--color-title)] font-semibold underline text-xs cursor-pointer hover:opacity-80 transition-opacity inline-block"
+                          >
+                            {isExpanded ? 'See less' : 'See more'}
+                          </button>
+                        )}
                       </p>
                     </div>
 
                     <div className="mt-6 flex flex-wrap items-center gap-3">
                       <Link
                         href={isAuthenticated ? `/beaches/${beach.slug}` : `/register?redirect=/beaches/${beach.slug}`}
-                        className="inline-flex items-center gap-2 text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] dark:hover:text-amber-300 transition-colors"
+                        className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity"
                       >
                         More Details
-                        <span className="inline-block w-5 h-px bg-[#1F3F74] dark:bg-[#F4BF3E]" />
+                        <span className="inline-block w-5 h-px bg-[var(--color-title)]" />
                       </Link>
                       <button
                         type="button"
                         onClick={() => {
+                          if (!isAuthenticated) {
+                            router.push(`/register?redirect=/beaches/${beach.slug}`);
+                            return;
+                          }
                           setSelectedTour(beach);
                           setLoadVirtualTour(true);
                         }}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs font-display font-semibold uppercase tracking-wider transition-all duration-200 cursor-pointer"
+                        className="btn-secondary gap-2 uppercase tracking-wider text-xs"
                       >
                         Explore 360°
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -588,24 +620,24 @@ export default function HomePage() {
       })}
 
       {/* What to expect previews */}
-      <section className="w-full bg-white dark:bg-black border-t border-slate-100 dark:border-neutral-900 transition-colors duration-200 py-16 sm:py-24 px-6 sm:px-10 lg:px-20 overflow-hidden">
+      <section className="w-full bg-[var(--color-bg)] border-t border-[var(--color-border)] transition-colors duration-200 py-16 sm:py-24 px-6 sm:px-10 lg:px-20 overflow-hidden">
         <div className="max-w-6xl mx-auto space-y-16 sm:space-y-24">
           <ScrollReveal direction="up" duration={700}>
             <div className="text-center max-w-2xl mx-auto space-y-3">
-              <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.28em] text-[#F4BF3E] uppercase block">
-                Next-Gen Coastal Guide
+              <span className="text-xs font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block">
+                Next-Gen Guide
               </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
+              <h2 className="text-[length:var(--font-h2)] font-semibold leading-[1.3] uppercase tracking-tight text-[var(--color-title)]">
                 What to Expect on Dagat Ta Bai
               </h2>
-              <div className="w-12 h-0.5 bg-[#F4BF3E] mx-auto mt-4" />
+              <div className="w-12 h-0.5 bg-[var(--color-border)] mx-auto mt-4" />
             </div>
           </ScrollReveal>
 
-          {/* Row 1: Embedded Interactive Map Preview (Left) + Description & Gated CTA (Right) */}
+          {/* Row 1: Embedded Interactive Map Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <ScrollReveal direction="left" duration={700} className="lg:col-span-6">
-              <div className="relative w-full h-[300px] sm:h-[350px] overflow-hidden border border-slate-200 dark:border-neutral-800 shadow-lg">
+              <div className="relative w-full h-[300px] sm:h-[350px] overflow-hidden rounded-2xl border border-[var(--color-border)] shadow-lg">
                 <LandingMapPreview
                   beaches={beachesList}
                   center={[10.6348, 124.0272]}
@@ -614,19 +646,19 @@ export default function HomePage() {
                   onSelectBeach={(beach) => setPreviewSelectedBeach(beach)}
                 />
                 {previewSelectedBeach && (
-                  <div className="absolute bottom-3 left-3 right-3 z-[400] flex items-center justify-between gap-2 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md px-4 py-2.5 border border-slate-200 dark:border-neutral-700 shadow-md">
+                  <div className="absolute bottom-3 left-3 right-3 z-[400] flex items-center justify-between gap-2 rounded-xl bg-[var(--color-surface)]/95 backdrop-blur-md px-4 py-2.5 border border-[var(--color-border)] shadow-md">
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#1F3F74] dark:text-white truncate">
+                      <p className="ui-card-title text-sm truncate">
                         {previewSelectedBeach.name}
                       </p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                        Preview mode — sign up to view full details &amp; routes
+                      <p className="ui-feedback text-[var(--color-text-secondary)]">
+                        Preview mode: sign up to view full details &amp; routes
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setPreviewSelectedBeach(null)}
-                      className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 cursor-pointer"
+                      className="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-[var(--color-title)] cursor-pointer"
                       aria-label="Close preview info"
                     >
                       <X className="w-4 h-4" />
@@ -637,55 +669,55 @@ export default function HomePage() {
             </ScrollReveal>
 
             <ScrollReveal direction="right" duration={700} className="lg:col-span-6 space-y-4">
-              <span className="inline-block text-[11px] font-display font-semibold uppercase tracking-[0.24em] text-[#F4BF3E]">
+              <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
                 01 &bull; Shoreline Navigation
               </span>
-              <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">
+              <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] leading-tight">
                 Interactive Coastal Map
               </h3>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-[length:var(--font-body)] text-[var(--color-text)] leading-[1.6]">
                 Explore Binongkalan&apos;s coastline with GPS-mapped beach pins, cottage pricing, road entryways, and instant turn-by-turn directions.
               </p>
               <div className="pt-2">
                 <Link
                   href={isAuthenticated ? '/map' : '/register?redirect=/map'}
-                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] transition-colors group"
+                  className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity group"
                 >
                   <span>Explore Map</span>
-                  <span className="inline-block w-5 h-px bg-[#1F3F74] dark:bg-[#F4BF3E] group-hover:bg-[#F4BF3E] group-hover:w-8 transition-all duration-300" />
+                  <span className="inline-block w-5 h-px bg-[var(--color-title)] group-hover:w-8 transition-all duration-300" />
                 </Link>
               </div>
             </ScrollReveal>
           </div>
 
-          {/* Row 2: Weather & Tide Interactive Preview (Right) + Description & Gated CTA (Left) */}
+          {/* Row 2: Weather & Tide Interactive Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <ScrollReveal direction="left" duration={700} className="lg:col-span-6 order-2 lg:order-1 space-y-4">
-              <span className="inline-block text-[11px] font-display font-semibold uppercase tracking-[0.24em] text-[#F4BF3E]">
+              <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
                 02 &bull; Live Marine Data
               </span>
-              <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">
+              <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] leading-tight">
                 Tide &amp; Weather Forecast
               </h3>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                Check real-time Catmon weather, wind speed, UV index, and high/low tide curves so you always know the best time to swim.
+              <p className="text-[length:var(--font-body)] text-[var(--color-text)] leading-[1.6]">
+                Check real-time weather, wind speed, UV index, and high/low tide curves so you always know the best time to swim.
               </p>
               <div className="pt-2">
                 <Link
                   href={isAuthenticated ? '/weather' : '/register?redirect=/weather'}
-                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] transition-colors group"
+                  className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity group"
                 >
                   <span>Check Weather</span>
-                  <span className="inline-block w-5 h-px bg-[#1F3F74] dark:bg-[#F4BF3E] group-hover:bg-[#F4BF3E] group-hover:w-8 transition-all duration-300" />
+                  <span className="inline-block w-5 h-px bg-[var(--color-title)] group-hover:w-8 transition-all duration-300" />
                 </Link>
               </div>
             </ScrollReveal>
 
             <ScrollReveal direction="right" duration={700} className="lg:col-span-6 order-1 lg:order-2">
               <div
-                className="relative overflow-hidden text-white p-5 sm:p-6 shadow-lg space-y-4 border border-slate-200/30 dark:border-neutral-800"
+                className="relative overflow-hidden rounded-2xl text-white p-5 sm:p-6 shadow-lg space-y-4 border border-[var(--color-border)]"
                 style={{
-                  backgroundImage: 'linear-gradient(180deg, #1F3F74 0%, #24687A 100%)',
+                  backgroundImage: 'linear-gradient(180deg, #144679 0%, #1c5a74 100%)',
                 }}
               >
                 {/* Live Weather Header */}
@@ -698,70 +730,68 @@ export default function HomePage() {
                     />
                     <div>
                       <div className="flex items-baseline gap-2">
-                        <span className="text-2xl sm:text-3xl font-extrabold text-white leading-none">
-                          {liveWeather ? `${Math.round(liveWeather.temperature)}°C` : '—'}
+                        <span className="text-2xl sm:text-3xl font-bold text-white leading-none">
+                          {liveWeather ? `${Math.round(liveWeather.temperature)}°C` : '--'}
                         </span>
                         <span className="text-xs font-medium text-white/90">
                           {liveWeather?.conditionLabel || 'Loading...'}
                         </span>
                       </div>
-                      <p className="text-[11px] text-white/80 mt-1">
+                      <p className="text-xs text-white/80 mt-1">
                         Barangay Binongkalan, Catmon, Cebu
                       </p>
                     </div>
                   </div>
 
-                  <div className="hidden sm:grid grid-cols-3 gap-3 text-center text-[11px] bg-white/10 px-3 py-2">
+                  <div className="hidden sm:grid grid-cols-3 gap-3 text-center text-xs bg-white/10 rounded-xl px-3 py-2">
                     <div>
-                      <span className="text-white/70 block text-[10px]">Wind</span>
-                      <span className="font-bold">
-                        {liveWeather ? `${Math.round(liveWeather.windSpeed)} km/h` : '—'}
+                      <span className="text-white/75 block text-[11px]">Wind</span>
+                      <span className="font-semibold">
+                        {liveWeather ? `${Math.round(liveWeather.windSpeed)} km/h` : '--'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-white/70 block text-[10px]">Waves</span>
-                      <span className="font-bold">
+                      <span className="text-white/75 block text-[11px]">Waves</span>
+                      <span className="font-semibold">
                         {liveWeather?.waveHeight !== null && liveWeather?.waveHeight !== undefined
                           ? `${liveWeather.waveHeight.toFixed(1)} m`
                           : 'Calm'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-white/70 block text-[10px]">UV</span>
-                      <span className="font-bold">
+                      <span className="text-white/75 block text-[11px]">UV</span>
+                      <span className="font-semibold">
                         {liveWeather?.uvIndex !== null && liveWeather?.uvIndex !== undefined
                           ? liveWeather.uvIndex.toFixed(1)
-                          : '—'}
+                          : '--'}
                       </span>
                     </div>
                   </div>
                 </div>
 
                 {/* Real Live TideCard */}
-                <div className="[&_.glass-card]:rounded-none [&_.glass-card]:bg-white/95 dark:[&_.glass-card]:bg-neutral-900/95">
+                <div>
                   <TideCard extremes={liveTides} />
                 </div>
               </div>
             </ScrollReveal>
           </div>
 
-          {/* Row 3: Embedded Interactive Bai AI Chat Preview (Left) + Description & Gated CTA (Right) */}
+          {/* Row 3: Embedded Interactive Bai AI Chat Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <ScrollReveal direction="left" duration={700} className="lg:col-span-6">
-              <div className="overflow-hidden bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-lg">
-                {/* Mini Bai Header with wavy curve */}
-                <div className="relative bg-gradient-to-r from-[#1F3F74] to-[#285296] px-5 pt-4 pb-6 text-white">
+              <div className="overflow-hidden rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-lg">
+                <div className="relative bg-[#144679] px-5 pt-4 pb-6 text-white">
                   <div className="flex items-center gap-2.5">
                     <Image src="/images/bai.png" alt="Bai" width={34} height={34} className="w-8 h-8 object-contain" />
-                    <span className="font-display text-sm font-bold">Bai</span>
+                    <span className="text-sm font-bold">Bai</span>
                     <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   </div>
                   <svg viewBox="0 0 400 20" preserveAspectRatio="none" className="absolute bottom-0 left-0 right-0 h-3 w-full" aria-hidden="true">
-                    <path d="M0,14 Q100,2 200,14 T400,12 L400,20 L0,20 Z" className="fill-slate-50 dark:fill-neutral-900" />
+                    <path d="M0,14 Q100,2 200,14 T400,12 L400,20 L0,20 Z" className="fill-[var(--color-surface)]" />
                   </svg>
                 </div>
 
-                {/* Interactive Q&A Preview (does NOT redirect) */}
                 <div className="p-5 space-y-4">
                   <div className="flex flex-wrap gap-1.5">
                     {PREVIEW_AI_CONVERSATIONS.map((conv, idx) => (
@@ -769,10 +799,10 @@ export default function HomePage() {
                         key={conv.chip}
                         type="button"
                         onClick={() => setActiveAiPrompt(idx)}
-                        className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                        className={`min-h-10 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
                           activeAiPrompt === idx
-                            ? 'bg-[#1F3F74] text-white dark:bg-[#F4BF3E] dark:text-black shadow-xs'
-                            : 'bg-white dark:bg-neutral-800 text-slate-600 dark:text-slate-300 hover:bg-[#F4BF3E]/25'
+                            ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] font-semibold'
+                            : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
                         }`}
                       >
                         {conv.chip}
@@ -780,15 +810,15 @@ export default function HomePage() {
                     ))}
                   </div>
 
-                  <div className="space-y-2.5 text-xs">
+                  <div className="space-y-2.5 text-sm">
                     <div className="flex justify-end">
-                      <div className="max-w-[82%] rounded-2xl rounded-br-sm bg-[#1F3F74] text-white px-3.5 py-2.5 leading-relaxed">
+                      <div className="max-w-[82%] rounded-2xl rounded-br-sm bg-[#144679] text-white px-3.5 py-2.5 leading-relaxed">
                         {PREVIEW_AI_CONVERSATIONS[activeAiPrompt].q}
                       </div>
                     </div>
                     <div className="flex items-end gap-2">
                       <Image src="/images/bai.png" alt="" width={32} height={32} className="w-8 h-8 shrink-0 object-contain" />
-                      <div className="max-w-[84%] rounded-2xl rounded-bl-sm bg-white dark:bg-neutral-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 shadow-xs leading-relaxed">
+                      <div className="max-w-[84%] rounded-2xl rounded-bl-sm border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] px-3.5 py-2.5 leading-relaxed">
                         {PREVIEW_AI_CONVERSATIONS[activeAiPrompt].a}
                       </div>
                     </div>
@@ -798,13 +828,13 @@ export default function HomePage() {
             </ScrollReveal>
 
             <ScrollReveal direction="right" duration={700} className="lg:col-span-6 space-y-4">
-              <span className="inline-block text-[11px] font-display font-semibold uppercase tracking-[0.24em] text-[#F4BF3E]">
+              <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
                 03 &bull; 24/7 Local Guide
               </span>
-              <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">
+              <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] leading-tight">
                 Bai Coastal Assistant
               </h3>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-[length:var(--font-body)] text-[var(--color-text)] leading-[1.6]">
                 Ask questions anytime in Bisaya or English for verified entrance rates, cottage info, travel tips, and beach recommendations.
               </p>
               <div className="pt-2">
@@ -817,10 +847,10 @@ export default function HomePage() {
                       router.push('/register?redirect=/home');
                     }
                   }}
-                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-display font-semibold text-[#1F3F74] dark:text-[#F4BF3E] uppercase tracking-wider hover:text-[#F4BF3E] transition-colors group cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity group cursor-pointer"
                 >
                   <span>Ask Bai Now</span>
-                  <span className="inline-block w-5 h-px bg-[#1F3F74] dark:bg-[#F4BF3E] group-hover:bg-[#F4BF3E] group-hover:w-8 transition-all duration-300" />
+                  <span className="inline-block w-5 h-px bg-[var(--color-title)] group-hover:w-8 transition-all duration-300" />
                 </button>
               </div>
             </ScrollReveal>
@@ -829,17 +859,17 @@ export default function HomePage() {
       </section>
 
       {/* Platform feedback */}
-      <section className="w-full bg-white dark:bg-black border-t border-slate-100 dark:border-neutral-900 transition-colors duration-200 py-16 sm:py-20 lg:py-24 px-6 sm:px-10 lg:px-20">
+      <section className="w-full bg-[var(--color-bg)] border-t border-[var(--color-border)] transition-colors duration-200 py-16 sm:py-20 lg:py-24 px-6 sm:px-10 lg:px-20">
         <div className="max-w-6xl mx-auto">
           <ScrollReveal direction="up" duration={700}>
             <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
-              <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.28em] text-[#F4BF3E] uppercase block mb-2">
+              <span className="text-xs font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block mb-2">
                 Visitor Experiences
               </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
+              <h2 className="text-[length:var(--font-h2)] font-semibold leading-[1.3] uppercase tracking-tight text-[var(--color-title)]">
                 What People Are Saying
               </h2>
-              <div className="w-12 h-0.5 bg-[#F4BF3E] mx-auto mt-4" />
+              <div className="w-12 h-0.5 bg-[var(--color-border)] mx-auto mt-4" />
             </div>
           </ScrollReveal>
 
@@ -851,11 +881,11 @@ export default function HomePage() {
                   className="w-[82vw] max-w-[320px] flex-shrink-0 snap-center sm:w-auto sm:max-w-none sm:flex-shrink"
                 >
                   <ScrollReveal direction="up" delay={index * 100} duration={600} className="h-full">
-                    <div className="h-full min-h-[200px] p-6 sm:p-7 bg-white dark:bg-black border border-[#1F3F74]/25 dark:border-[#4987BA]/40 shadow-sm hover:shadow-lg flex flex-col justify-between gap-4 hover:border-[#1F3F74] dark:hover:border-[#4987BA] transition-all duration-200">
+                    <div className="ui-card h-full min-h-[200px] sm:p-7 flex flex-col justify-between gap-4 hover:border-[var(--field-focus)] transition-all duration-200">
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1F3F74]/10 dark:bg-neutral-800 text-xs font-bold text-[#1F3F74] dark:text-[#4987BA] border border-[#1F3F74]/30 dark:border-[#4987BA]/50">
+                            <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-bg)] text-xs font-semibold text-[var(--color-title)] border border-[var(--color-border)]">
                               <span>{item.user_name?.trim().charAt(0).toUpperCase() || 'U'}</span>
                               {item.profileimageurl && (
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -873,36 +903,36 @@ export default function HomePage() {
                               )}
                             </div>
                             <div className="min-w-0">
-                              <div className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                              <div className="ui-card-title text-sm truncate">
                                 {maskUserName(item.user_name)}
                               </div>
-                              <div className="text-[11px] text-slate-400 dark:text-neutral-500">
+                              <div className="ui-feedback text-[var(--color-text-secondary)]">
                                 {formatRole(item.user_role)}
                               </div>
                             </div>
                           </div>
 
                           {/* Star Rating */}
-                          <div className="flex items-center gap-0.5 text-amber-500 flex-shrink-0">
+                          <div className="flex items-center gap-0.5 flex-shrink-0">
                             {[...Array(5)].map((_, i) => (
                               <Star
                                 key={i}
                                 className={`w-3.5 h-3.5 ${
                                   i < Math.round(item.rating)
-                                    ? 'fill-[#F4BF3E] text-[#F4BF3E]'
-                                    : 'fill-slate-200 text-slate-300 dark:fill-neutral-800 dark:text-neutral-700'
+                                    ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
+                                    : 'fill-transparent text-[var(--color-border)]'
                                 }`}
                               />
                             ))}
                           </div>
                         </div>
 
-                        <p className="break-words text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed [overflow-wrap:anywhere]">
+                        <p className="break-words ui-card-body [overflow-wrap:anywhere]">
                           &ldquo;{item.comment}&rdquo;
                         </p>
                       </div>
 
-                      <time className="text-[11px] text-slate-400 dark:text-neutral-500" dateTime={item.createdat}>
+                      <time className="ui-feedback text-[var(--color-text-secondary)]" dateTime={item.createdat}>
                         {new Date(item.createdat).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                       </time>
                     </div>
@@ -912,18 +942,18 @@ export default function HomePage() {
             </div>
           ) : (
             <ScrollReveal direction="up" duration={600}>
-              <div className="mx-auto max-w-md border border-[#1F3F74]/30 bg-white dark:bg-[#0c0c0c] dark:border-[#4987BA]/60 p-8 text-center space-y-2">
-                <h3 className="font-display text-sm sm:text-base font-semibold text-slate-900 dark:text-white uppercase">
+              <div className="ui-card mx-auto max-w-md p-8 text-center space-y-2">
+                <h3 className="ui-card-title uppercase">
                   Community Feedback
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="ui-card-body">
                   Share your experience with Dagat Ta Bai to help fellow travelers.
                 </p>
                 <Link
                   href={isAuthenticated ? '/feedback' : '/register?redirect=/feedback'}
-                  className="mt-3 inline-flex text-xs font-semibold text-[#1F3F74] dark:text-[#F4BF3E] hover:underline uppercase tracking-wider"
+                  className="mt-3 inline-flex text-xs font-semibold text-[var(--color-title)] hover:underline uppercase tracking-wider"
                 >
-                  Leave a feedback →
+                  Leave a feedback &rarr;
                 </Link>
               </div>
             </ScrollReveal>
@@ -934,9 +964,8 @@ export default function HomePage() {
       {/* Beach owner application callout */}
       <section
         id="apply-section"
-        className="relative w-full bg-[#122B48] dark:bg-black text-white py-24 sm:py-28 lg:py-32 px-6 sm:px-10 lg:px-20 overflow-hidden scroll-mt-12"
+        className="relative w-full bg-[#144679] text-white py-24 sm:py-28 lg:py-32 px-6 sm:px-10 lg:px-20 overflow-hidden scroll-mt-12"
       >
-        {/* Real Beach Background Image */}
         <Image
           src="/apply.jpg"
           alt="Beach Resort Background"
@@ -944,27 +973,25 @@ export default function HomePage() {
           className="object-cover object-center pointer-events-none"
           sizes="100vw"
         />
-        {/* Distinct Rich Blue Overlay */}
-        <div className="absolute inset-0 bg-[#143e6c]/85 pointer-events-none" />
-        {/* Additional Dark/Black Overlay in Dark Mode */}
-        <div className="absolute inset-0 hidden dark:block bg-black/65 pointer-events-none" />
+        <div className="absolute inset-0 bg-[#144679]/85 pointer-events-none" />
+        <div className="absolute inset-0 hidden dark:block bg-black/55 pointer-events-none" />
 
         <div className="max-w-3xl mx-auto relative z-10 text-center space-y-6">
           <ScrollReveal direction="up" duration={700}>
-            <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.25em] text-[#F4BF3E] uppercase block">
+            <span className="text-xs font-semibold tracking-[0.22em] text-white/85 uppercase block">
               Partner with Dagat Ta Bai
             </span>
-            <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-tight leading-[1.1] text-white dark:text-white">
+            <h2 className="mt-3 text-[length:var(--font-h2)] font-bold uppercase tracking-tight leading-[1.2] text-white">
               Own a Beach or Resort in Binongkalan?
             </h2>
-            <p className="mt-4 text-sm sm:text-base text-slate-200 font-display leading-relaxed max-w-2xl mx-auto">
+            <p className="mt-4 text-[length:var(--font-body)] text-white/90 leading-[1.6] max-w-2xl mx-auto">
               Showcase your cottages, entrance fees, and immersive 360° virtual tours on our interactive mapping platform.
             </p>
 
             <div className="mt-8 flex items-center justify-center">
               <Link
                 href={isAuthenticated ? '/apply' : '/register?redirect=/apply'}
-                className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs sm:text-sm font-display font-semibold uppercase tracking-wider transition-all duration-200 shadow-md hover:shadow-lg cursor-pointer group"
+                className="btn-secondary !border-white !text-white hover:!bg-white/10 uppercase tracking-wider gap-2 group"
               >
                 <span>Apply as Beach Owner</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -981,27 +1008,25 @@ export default function HomePage() {
           aria-modal="true"
           className="fixed inset-0 z-[10002] flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
         >
-          <div className="relative w-full max-w-5xl bg-slate-950 border border-white/20 shadow-2xl flex flex-col overflow-hidden max-h-[92vh]">
-            {/* Modal Header */}
-            <div className="p-4 bg-slate-900 border-b border-white/10 flex items-center justify-between gap-3 text-white">
+          <div className="relative w-full max-w-5xl rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-2xl flex flex-col overflow-hidden max-h-[92vh]">
+            <div className="p-4 bg-[var(--color-bg)] border-b border-[var(--color-border)] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#F4BF3E] animate-pulse" />
-                <h3 className="font-display font-bold text-base sm:text-lg">
-                  {selectedTour.name} — 360° Virtual Tour
+                <h3 className="ui-modal-title">
+                  {selectedTour.name} (360° Virtual Tour)
                 </h3>
               </div>
               <div className="flex items-center gap-2">
                 <Link
                   href={isAuthenticated ? `/beaches/${selectedTour.slug}` : `/register?redirect=/beaches/${selectedTour.slug}`}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs font-medium transition-colors"
+                  className="hidden sm:inline-flex btn-secondary min-h-9 text-xs gap-1.5"
                 >
                   <span>View Beach Profile</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => setSelectedTour(null)}
-                  className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors cursor-pointer"
                   aria-label="Close 360 Tour"
                 >
                   <X className="w-5 h-5" />
@@ -1009,7 +1034,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Modal Iframe Content */}
             <div className="relative w-full h-[55vh] sm:h-[65vh] bg-black">
               <iframe
                 title={selectedTour.name}

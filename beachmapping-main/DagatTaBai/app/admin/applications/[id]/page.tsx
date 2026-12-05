@@ -6,6 +6,7 @@ import { showToast } from '@/components/ui/feedback-toasts';
 import { validateSafeText } from '@/lib/validation/safe-text';
 import { notifyRealtimeSync, useRealtimeSync } from '@/lib/realtime-sync';
 import { getApplicationNotesDisplay } from '@/lib/utils/application-review-notes';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 import {
   ChevronLeft,
   Camera,
@@ -64,6 +65,7 @@ export default function AdminApplicationDetailPage({
   const [notesError, setNotesError] = useState('');
   const [documentMessage, setDocumentMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDelayedLoading(loading, 300);
   const [submitting, setSubmitting] = useState(false);
   const [previewDocument, setPreviewDocument] = useState<{ url: string; title: string } | null>(null);
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -231,9 +233,30 @@ export default function AdminApplicationDetailPage({
   };
 
   if (loading) {
+    if (!showSkeleton) {
+      return <div className="min-h-[60vh]" aria-hidden="true" />;
+    }
     return (
-      <div className="py-24 text-center">
-        <Loader2 className="w-8 h-8 animate-spin mx-auto text-brand-navy-500 dark:text-brand-teal-300" />
+      <div className="max-w-3xl mx-auto space-y-6" aria-busy="true" aria-label="Loading application detail">
+        <div className="skeleton h-6 w-36" />
+        <div className="ui-card container-box space-y-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-2">
+              <div className="skeleton h-7 w-56" />
+              <div className="skeleton h-4 w-44" />
+            </div>
+            <div className="skeleton h-7 w-24 !rounded-full" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="skeleton h-16 w-full !rounded-xl" />
+            <div className="skeleton h-16 w-full !rounded-xl" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="skeleton h-32 w-full !rounded-xl" />
+            <div className="skeleton h-32 w-full !rounded-xl" />
+            <div className="skeleton h-32 w-full !rounded-xl" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -241,11 +264,11 @@ export default function AdminApplicationDetailPage({
   if (!application) {
     return (
       <div className="py-16 max-w-md mx-auto text-center space-y-4">
-        <AlertCircle className="w-10 h-10 text-brand-navy-700 mx-auto" />
-        <h1 className="text-lg font-extrabold text-brand-navy-500 dark:text-white">Application Not Found</h1>
+        <AlertCircle className="w-10 h-10 text-[var(--color-danger)] mx-auto" />
+        <h1 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">Application Not Found</h1>
         <Link
           href="/admin/applications"
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-brand-navy-500 text-white rounded-full text-xs font-bold"
+          className="btn-secondary gap-1.5"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Back</span>
@@ -255,34 +278,34 @@ export default function AdminApplicationDetailPage({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 font-display">
+    <div className="max-w-3xl mx-auto space-y-6">
       <Link
         href="/admin/applications"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-white transition-colors"
+        className="inline-flex min-h-11 items-center gap-1.5 text-[length:var(--font-btn)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
         <span>Back to Applications</span>
       </Link>
 
-      <div className="bg-white dark:bg-neutral-900 rounded-3xl border border-slate-200 dark:border-neutral-800 shadow-xs overflow-hidden">
+      <div className="ui-surface overflow-hidden">
         {/* Header */}
-        <div className="p-6 border-b border-slate-100 dark:border-neutral-800 flex items-start justify-between gap-4">
+        <div className="p-6 border-b border-[var(--color-border)] flex items-start justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-brand-teal-100 dark:bg-brand-teal-700 text-brand-teal-700 dark:text-brand-teal-300 flex items-center justify-center flex-shrink-0">
+            <div className="w-12 h-12 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
               <Palmtree className="w-6 h-6" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-extrabold text-brand-navy-500 dark:text-white truncate">
+                <h1 className="text-[length:var(--font-h2)] font-semibold leading-[1.3] text-[var(--color-title)] truncate">
                   {application.beachname}
                 </h1>
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold capitalize ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ui-feedback border capitalize ${
                     status === 'approved'
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
                       : status === 'rejected'
-                        ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                        : 'bg-brand-sun-50 text-brand-navy-700 dark:bg-brand-navy-900/60 dark:text-brand-sun-300'
+                        ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
+                        : 'bg-[var(--color-bg)] text-[var(--color-title)] border-[var(--color-border)]'
                   }`}
                 >
                   <span
@@ -291,13 +314,13 @@ export default function AdminApplicationDetailPage({
                         ? 'bg-emerald-500'
                         : status === 'rejected'
                           ? 'bg-rose-500'
-                          : 'bg-brand-sun-500'
+                          : 'bg-[var(--field-focus)]'
                     }`}
                   />
                   <span>{status}</span>
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-neutral-400 truncate mt-0.5">
+              <p className="ui-card-body truncate mt-0.5">
                 {application.businessname}
               </p>
             </div>
@@ -306,58 +329,58 @@ export default function AdminApplicationDetailPage({
 
         {/* Body */}
         <div className="p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs bg-slate-50 dark:bg-neutral-800/40 p-4 rounded-2xl border border-slate-100 dark:border-neutral-800">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[var(--color-bg)] p-4 rounded-2xl border border-[var(--color-border)]">
             <div>
-              <span className="text-slate-400 font-bold block uppercase tracking-wider text-[10px]">
+              <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
                 Applicant
               </span>
-              <span className="font-bold text-slate-800 dark:text-neutral-200 mt-1 block">
+              <span className="ui-card-title text-sm mt-1 block">
                 {application.applicantfullname || application.applicant_name || 'Not provided'}
               </span>
             </div>
 
             <div>
-              <span className="text-slate-400 font-bold block uppercase tracking-wider text-[10px]">
+              <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
                 Email
               </span>
-              <span className="font-bold text-slate-800 dark:text-neutral-200 mt-1 block truncate">
+              <span className="ui-card-title text-sm mt-1 block truncate">
                 {application.applicantemail}
               </span>
             </div>
 
             <div>
-              <span className="text-slate-400 font-bold block uppercase tracking-wider text-[10px]">
+              <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
                 Account status
               </span>
-              <span className="font-bold text-slate-800 dark:text-neutral-200 mt-1 block capitalize">
+              <span className="ui-card-title text-sm mt-1 block capitalize">
                 {application.accountstatus?.replaceAll('_', ' ') || 'No linked account'}
               </span>
               {application.accountstatus === 'under_review' && application.account_status_reason && (
-                <span className="mt-1 block text-slate-500 dark:text-neutral-400">
+                <span className="mt-1 block ui-card-body">
                   Internal note: {application.account_status_reason}
                 </span>
               )}
               {application.accountstatus === 'suspended' && application.account_status_reason && (
-                <span className="mt-1 block text-rose-600 dark:text-rose-300">
+                <span className="mt-1 block ui-feedback-error">
                   Reason: {application.account_status_reason}
                 </span>
               )}
             </div>
 
             <div>
-              <span className="text-slate-400 font-bold block uppercase tracking-wider text-[10px]">
+              <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
                 Phone
               </span>
-              <span className="font-bold text-slate-800 dark:text-neutral-200 mt-1 block">
+              <span className="ui-card-title text-sm mt-1 block">
                 {application.contactphone || application.contact_info || 'Not provided'}
               </span>
             </div>
 
             <div>
-              <span className="text-slate-400 font-bold block uppercase tracking-wider text-[10px]">
+              <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
                 Submitted
               </span>
-              <span className="font-bold text-slate-800 dark:text-neutral-200 mt-1 block">
+              <span className="ui-card-title text-sm mt-1 block">
                 {new Date(application.createdat).toLocaleDateString(undefined, {
                   year: 'numeric',
                   month: 'short',
@@ -369,12 +392,12 @@ export default function AdminApplicationDetailPage({
 
           {/* Documents */}
           <div className="space-y-2.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+            <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
               Documents
             </span>
 
             {documentMessage && (
-              <div className="rounded-2xl border border-brand-sun-200 bg-brand-sun-50 px-3.5 py-2 text-xs text-brand-navy-700 dark:border-brand-navy-800 dark:bg-brand-navy-900/40 dark:text-brand-sun-300">
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 py-2.5 ui-card-body">
                 {documentMessage}
               </div>
             )}
@@ -388,17 +411,17 @@ export default function AdminApplicationDetailPage({
                     "Mayor's Business Permit"
                   )
                 }
-                className="p-3.5 rounded-2xl border border-slate-200 dark:border-neutral-800 hover:border-brand-teal-500 bg-white dark:bg-neutral-900 flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
+                className="min-h-11 p-3.5 rounded-xl border border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)] flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-brand-teal-50 dark:bg-brand-teal-700/60 text-brand-teal-600 dark:text-brand-teal-400 flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
                     <FileText className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-white truncate">
+                  <span className="ui-card-title text-sm truncate">
                     Permit
                   </span>
                 </div>
-                <Eye className="w-4 h-4 text-slate-400 group-hover:text-brand-teal-600 flex-shrink-0" />
+                <Eye className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] flex-shrink-0" />
               </button>
 
               <button
@@ -411,17 +434,17 @@ export default function AdminApplicationDetailPage({
                     'Proof of Ownership'
                   )
                 }
-                className="p-3.5 rounded-2xl border border-slate-200 dark:border-neutral-800 hover:border-brand-teal-600 bg-white dark:bg-neutral-900 flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
+                className="min-h-11 p-3.5 rounded-xl border border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)] flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-brand-teal-50 dark:bg-brand-teal-700/20 text-brand-teal-700 dark:text-brand-teal-300 flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
                     <FileText className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-white truncate">
+                  <span className="ui-card-title text-sm truncate">
                     Ownership
                   </span>
                 </div>
-                <Eye className="w-4 h-4 text-slate-400 group-hover:text-brand-teal-700 flex-shrink-0" />
+                <Eye className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] flex-shrink-0" />
               </button>
 
               <button
@@ -432,17 +455,17 @@ export default function AdminApplicationDetailPage({
                     'Live verification snapshot'
                   )
                 }
-                className="p-3.5 rounded-2xl border border-slate-200 dark:border-neutral-800 hover:border-brand-sun-500 bg-white dark:bg-neutral-900 flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
+                className="min-h-11 p-3.5 rounded-xl border border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)] flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-brand-sun-50 dark:bg-brand-navy-900/60 text-brand-navy-700 dark:text-brand-sun-400 flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
                     <Camera className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-white truncate">
+                  <span className="ui-card-title text-sm truncate">
                     Live snapshot
                   </span>
                 </div>
-                <Eye className="w-4 h-4 text-slate-400 text-brand-navy-700 flex-shrink-0" />
+                <Eye className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] flex-shrink-0" />
               </button>
 
               <button
@@ -453,49 +476,49 @@ export default function AdminApplicationDetailPage({
                     'Valid ID'
                   )
                 }
-                className="p-3.5 rounded-2xl border border-slate-200 dark:border-neutral-800 hover:border-brand-navy-500 bg-white dark:bg-neutral-900 flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
+                className="min-h-11 p-3.5 rounded-xl border border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)] flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-brand-navy-50 dark:bg-brand-navy-900/60 text-brand-navy-600 dark:text-brand-teal-300 flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
                     <IdCard className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-white truncate">
+                  <span className="ui-card-title text-sm truncate">
                     Valid ID
                   </span>
                 </div>
-                <Eye className="w-4 h-4 text-slate-400 group-hover:text-brand-navy-600 flex-shrink-0" />
+                <Eye className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] flex-shrink-0" />
               </button>
             </div>
-            <div className="rounded-2xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-800/40 p-3.5 text-xs space-y-2">
+            <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Liveness</span>
-                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Liveness</span>
+                <span className={`rounded-full px-2.5 py-1 ui-feedback border uppercase ${
                   application.livenessstatus === 'passed'
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                    ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
                     : application.livenessstatus === 'flagged'
-                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                      : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                      ? 'bg-[var(--color-bg)] text-[var(--color-title)] border-[var(--color-border)]'
+                      : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
                 }`}>
                   {application.livenessstatus || 'pending'}
                 </span>
-                <span className="text-slate-500 dark:text-slate-400">
+                <span className="ui-card-body">
                   Attempts: {application.livenessattempts || 0}
                 </span>
               </div>
                 {status === 'pending' && application.livenessstatus !== 'passed' && (
-                  <p className="text-rose-700 dark:text-rose-300">
+                  <p className="ui-feedback-error">
                     Live verification must pass before this application can be approved.
                   </p>
                 )}
               {application.livenessflaggedreasons?.length ? (
-                <p className="text-amber-800 dark:text-amber-300">
+                <p className="ui-card-body font-medium text-amber-800 dark:text-amber-300">
                   Flags: {application.livenessflaggedreasons.join(', ')}
                 </p>
               ) : (
-                <p className="text-slate-500 dark:text-slate-400">No review flags.</p>
+                <p className="ui-card-body">No review flags.</p>
               )}
               {application.livenesscheckedat && (
-                <p className="text-slate-500 dark:text-slate-400">
+                <p className="ui-feedback text-[var(--color-text-secondary)]">
                   Checked {new Date(application.livenesscheckedat).toLocaleString()}
                 </p>
               )}
@@ -506,9 +529,9 @@ export default function AdminApplicationDetailPage({
             <div className="space-y-1.5">
               <label
                 htmlFor="application-rejection-reason"
-                className="block text-xs font-semibold text-slate-700 dark:text-neutral-300"
+                className="ui-label"
               >
-                Rejection reason <span className="text-rose-700 dark:text-rose-300">(required for rejection)</span>
+                Rejection reason <span className="text-[var(--color-danger)]">(required for rejection)</span>
               </label>
               <textarea
                 id="application-rejection-reason"
@@ -522,19 +545,19 @@ export default function AdminApplicationDetailPage({
                 }}
                 disabled={status !== 'pending'}
                 placeholder="Explain what needs to be corrected if rejecting."
-                className="min-h-24 w-full rounded-2xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 dark:border-neutral-700 dark:bg-black dark:text-white"
+                className="ui-field min-h-24 rounded-2xl"
               />
-              {notesError && <p role="alert" className="text-xs text-rose-600">{notesError}</p>}
-              <p className="text-right text-[10px] text-slate-400">{adminNotes.length}/500</p>
+              {notesError && <p role="alert" className="ui-feedback-error">{notesError}</p>}
+              <p className="text-right ui-feedback text-[var(--color-text-secondary)]">{adminNotes.length}/500</p>
             </div>
           )}
 
           {notesDisplay?.kind === 'reason' && (
-            <div className="border-l-2 border-rose-600 bg-rose-50 px-4 py-3 dark:border-rose-400 dark:bg-rose-950/30">
-              <h2 className="text-xs font-semibold text-rose-900 dark:text-rose-200">
+            <div className="border-l-2 border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-4 py-3 rounded-r-xl">
+              <h2 className="ui-label text-[var(--color-danger)]">
                 Rejection reason
               </h2>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-rose-800 dark:text-rose-300">
+              <p className="mt-1 whitespace-pre-wrap ui-card-body text-[var(--color-danger)]">
                 {notesDisplay.reason}
               </p>
             </div>
@@ -543,13 +566,13 @@ export default function AdminApplicationDetailPage({
 
         {/* Footer Actions */}
         {(status === 'pending' || status === 'approved') && (
-          <div className="px-6 py-4 bg-slate-50/70 dark:bg-black/30 border-t border-slate-100 dark:border-neutral-800 flex items-center justify-end gap-2.5">
+          <div className="px-6 py-4 bg-[var(--color-bg)] border-t border-[var(--color-border)] flex items-center justify-end gap-2.5">
             {status === 'pending' && (
               <button
                 type="button"
                 disabled={submitting || !adminNotes.trim() || Boolean(notesError)}
                 onClick={handleReject}
-                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs rounded-full transition-colors shadow-xs cursor-pointer"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-5 py-2.5 text-[length:var(--font-btn)] font-medium text-white transition-colors hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 Reject
               </button>
@@ -562,9 +585,9 @@ export default function AdminApplicationDetailPage({
                 ? 'Live verification must pass before approval.'
                 : undefined}
               onClick={handleApprove}
-              className="px-5 py-2 bg-[#F4BF3E] hover:bg-[#e2af35] disabled:opacity-50 text-slate-950 font-bold text-xs rounded-full transition-colors shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
+              className="btn-primary gap-1.5 disabled:opacity-50"
             >
-              {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{status === 'approved' ? 'Resend PIN' : 'Approve'}</span>
             </button>
           </div>
@@ -574,53 +597,56 @@ export default function AdminApplicationDetailPage({
       {/* Document Preview Modal */}
       {previewDocument && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setPreviewDocument(null);
           }}
         >
-          <div ref={previewDialogRef} role="dialog" aria-modal="true" aria-labelledby="application-document-title" className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900">
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-neutral-800">
-              <h3 id="application-document-title" className="text-sm font-extrabold text-brand-navy-500 dark:text-white">
+          <div ref={previewDialogRef} role="dialog" aria-modal="true" aria-labelledby="application-document-title" className="ui-modal flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden !p-0">
+            <div className="flex flex-shrink-0 items-center justify-between border-b border-[var(--color-border)] px-6 py-4">
+              <h3 id="application-document-title" className="ui-modal-title">
                 {previewDocument.title}
               </h3>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-neutral-800 rounded-full px-2 py-1">
+                <div className="flex items-center gap-1 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-full px-2 py-1">
                   <button
                     type="button"
                     onClick={() => setZoomLevel(Math.max(0.5, zoomLevel - 0.25))}
-                    className="p-1 text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white rounded-full transition-colors cursor-pointer"
+                    className="flex min-h-9 min-w-9 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-full transition-colors cursor-pointer"
                     title="Zoom out"
+                    aria-label="Zoom out"
                   >
-                    <ZoomOut className="w-3.5 h-3.5" />
+                    <ZoomOut className="w-4 h-4" />
                   </button>
-                  <span className="text-xs font-bold text-slate-700 dark:text-neutral-300 w-11 text-center">
+                  <span className="ui-label w-12 text-center">
                     {Math.round(zoomLevel * 100)}%
                   </span>
                   <button
                     type="button"
                     onClick={() => setZoomLevel(Math.min(3, zoomLevel + 0.25))}
-                    className="p-1 text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white rounded-full transition-colors cursor-pointer"
+                    className="flex min-h-9 min-w-9 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-full transition-colors cursor-pointer"
                     title="Zoom in"
+                    aria-label="Zoom in"
                   >
-                    <ZoomIn className="w-3.5 h-3.5" />
+                    <ZoomIn className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setZoomLevel(1)}
-                    className="p-1 text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white rounded-full transition-colors cursor-pointer"
+                    className="flex min-h-9 min-w-9 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-full transition-colors cursor-pointer"
                     title="Reset zoom"
+                    aria-label="Reset zoom"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-4 h-4" />
                   </button>
                 </div>
               </div>
             </div>
-            <div className="flex-1 overflow-auto p-6 bg-slate-100 dark:bg-black/60 flex justify-center items-start">
+            <div className="flex-1 overflow-auto p-6 bg-[var(--color-bg)] flex justify-center items-start">
               {previewDocument.url.toLowerCase().endsWith('.pdf') ? (
                 <iframe
                   src={previewDocument.url}
-                  className="border-0 bg-white rounded-2xl shadow-lg w-full max-w-4xl min-h-[800px]"
+                  className="border border-[var(--color-border)] bg-white rounded-2xl shadow-lg w-full max-w-4xl min-h-[800px]"
                   title={`Preview ${previewDocument.title}`}
                 />
               ) : (
@@ -632,8 +658,8 @@ export default function AdminApplicationDetailPage({
                 />
               )}
             </div>
-            <div className="flex flex-shrink-0 justify-end border-t border-slate-200 px-6 py-3 dark:border-neutral-800">
-              <button type="button" onClick={() => setPreviewDocument(null)} className="rounded-full border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800">
+            <div className="flex flex-shrink-0 justify-end border-t border-[var(--color-border)] px-6 py-3">
+              <button type="button" onClick={() => setPreviewDocument(null)} className="btn-secondary">
                 Close preview
               </button>
             </div>

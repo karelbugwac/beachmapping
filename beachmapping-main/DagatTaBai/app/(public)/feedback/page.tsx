@@ -102,195 +102,191 @@ export default function PlatformFeedbackPage() {
   const activeDisplayRating = hoverRating !== null ? hoverRating : rating;
 
   return (
-    <div className="min-h-screen bg-white font-display dark:bg-black">
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
       <div className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6">
-      <header className="space-y-1 text-center">
-        <h1 className="font-brand text-xl font-bold tracking-tight text-brand-navy-500 dark:text-white sm:text-2xl">
-          Platform Feedback
-        </h1>
-        <p className="text-xs text-slate-600 dark:text-white sm:text-sm">
-          Share your experience using Dagat Ta Bai.
-        </p>
-      </header>
+        <header className="space-y-1 text-center">
+          <h1 className="ui-section-title">
+            Platform Feedback
+          </h1>
+          <p className="ui-body text-[var(--color-text-secondary)]">
+            Share your experience using Dagat Ta Bai.
+          </p>
+        </header>
 
-      {signedIn ? (
-        <form onSubmit={submit} className="space-y-5">
-          <fieldset>
-            <div className="flex items-center gap-3 mb-2">
-              <legend className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                Your rating
-              </legend>
-              <span className="text-xs font-bold text-brand-navy-700 dark:text-brand-sun-400">
-                {activeDisplayRating} {activeDisplayRating === 1 ? 'Star' : 'Stars'} &bull; {RATING_LABELS[activeDisplayRating]}
-              </span>
-            </div>
-
-            {/* Interactive Stars with toggle & hover */}
-            <div
-              className="flex items-center gap-1.5"
-              role="radiogroup"
-              aria-label="Platform rating"
-              onMouseLeave={() => setHoverRating(null)}
-            >
-              {[1, 2, 3, 4, 5].map((value) => {
-                const isLit = value <= activeDisplayRating;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={rating === value}
-                    aria-label={`${value} stars`}
-                    onClick={() => handleStarClick(value)}
-                    onMouseEnter={() => setHoverRating(value)}
-                    className="p-1 -m-1 text-slate-300 transition-transform hover:scale-110 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
-                    title={`Rate ${value} star${value > 1 ? 's' : ''}`}
-                  >
-                    <Star
-                      className={`h-7 w-7 transition-colors duration-150 ${
-                        isLit ? 'fill-brand-sun-400 text-brand-navy-700' : 'text-slate-300 dark:text-neutral-700'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <label className="block space-y-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-            <span>Your feedback</span>
-            <textarea
-              required
-              minLength={5}
-              maxLength={2000}
-              rows={4}
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              placeholder="Tell us what you liked, what can be improved, or suggestions for the platform..."
-              className="w-full rounded-2xl border border-slate-300 dark:border-neutral-800 bg-white dark:bg-black p-3.5 text-xs sm:text-sm font-normal text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-teal-400 placeholder:italic"
-            />
-          </label>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center justify-center rounded-full bg-[#F4BF3E] px-6 py-2.5 text-xs font-display font-medium normal-case text-black transition shadow-md hover:bg-[#e0a92e] disabled:opacity-50 cursor-pointer"
-          >
-            {submitting ? 'Submitting…' : 'Submit feedback'}
-          </button>
-        </form>
-      ) : null}
-
-      {/* Platform Feedback Categories & Feed */}
-      <section className="space-y-6" aria-label="Platform feedback list">
-        {/* Expanded Equal Sectioning Category Filter Pills (Responsive on Mobile and Desktop) */}
-        <div className="flex w-full gap-2 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          {(['all', 5, 4, 3, 2, 1] as const).map((cat) => {
-            const count = cat === 'all'
-              ? reviews.length
-              : reviews.filter((r) => Math.round(r.rating) === cat).length;
-            const isSelected = activeCategory === cat;
-
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`shrink-0 snap-start whitespace-nowrap rounded-full px-3 py-2.5 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs sm:flex-1 sm:snap-none ${
-                  isSelected
-                    ? 'bg-brand-navy-500 text-white dark:bg-[#F4BF3E] dark:text-black font-bold'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-[#4987BA]/40 dark:bg-black dark:text-white dark:hover:border-[#4987BA]'
-                }`}
-              >
-                <span>{cat === 'all' ? 'All' : `${cat} Star${cat > 1 ? 's' : ''}`}</span>
-                <span className={`text-[10px] ${isSelected ? 'text-white/80 dark:text-black/80 font-bold' : 'text-slate-400 dark:text-zinc-400'}`}>
-                  ({count})
+        {signedIn ? (
+          <form onSubmit={submit} className="ui-card p-5 sm:p-6 space-y-5">
+            <fieldset>
+              <div className="flex flex-wrap items-center gap-3 mb-2">
+                <legend className="ui-label">
+                  Your rating
+                </legend>
+                <span className="text-xs font-semibold text-[var(--color-title)]">
+                  {activeDisplayRating} {activeDisplayRating === 1 ? 'Star' : 'Stars'} &bull; {RATING_LABELS[activeDisplayRating]}
                 </span>
-              </button>
-            );
-          })}
-        </div>
+              </div>
 
-        {/* Feedback List or Frameless Empty State (No card box, no subtitle) */}
-        {filteredReviews.length === 0 ? (
-          <div className="py-14 flex flex-col items-center justify-center text-center space-y-2">
-            <Star className="w-8 h-8 text-slate-300 dark:text-neutral-700 stroke-1" />
-            <p className="text-sm font-bold text-slate-700 dark:text-white">
-              No ratings yet
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredReviews.map((review) => (
-              <article
-                key={review.id}
-                className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-neutral-800 dark:bg-black"
+              <div
+                className="flex items-center gap-1.5"
+                role="radiogroup"
+                aria-label="Platform rating"
+                onMouseLeave={() => setHoverRating(null)}
               >
-                <div className="flex items-center justify-between gap-4 text-sm">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-navy-50 text-sm font-bold text-brand-navy-500 dark:bg-brand-navy-900/60 dark:text-brand-navy-200">
-                      {review.user_name?.trim().charAt(0).toUpperCase() || 'U'}
-                      {review.profileimageurl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={review.profileimageurl}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="absolute inset-0 h-full w-full object-cover"
-                          onError={(event) => {
-                            event.currentTarget.style.display = 'none';
-                          }}
-                        />
-                      )}
-                    </div>
-                    <span className="truncate font-bold text-slate-900 dark:text-white">
-                      {maskReviewerName(review.user_name)}
-                    </span>
-                  </div>
-
-                  {/* Star Icons instead of "5 / 5" */}
-                  <div
-                    className="flex items-center gap-1 text-brand-sun-700"
-                    aria-label={`${review.rating} out of 5 stars`}
-                  >
-                    {Array.from({ length: 5 }, (_, i) => (
+                {[1, 2, 3, 4, 5].map((value) => {
+                  const isLit = value <= activeDisplayRating;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={rating === value}
+                      aria-label={`${value} stars`}
+                      onClick={() => handleStarClick(value)}
+                      onMouseEnter={() => setHoverRating(value)}
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full transition-transform hover:scale-110 cursor-pointer"
+                      title={`Rate ${value} star${value > 1 ? 's' : ''}`}
+                    >
                       <Star
-                        key={i}
-                        className={`w-3.5 h-3.5 ${
-                          i < review.rating
-                            ? 'fill-brand-sun-400 text-brand-navy-700'
-                            : 'text-slate-200 dark:text-neutral-700'
+                        className={`h-7 w-7 transition-colors duration-150 ${
+                          isLit ? 'fill-[var(--color-gold)] text-[var(--color-gold)]' : 'text-[var(--color-border)]'
                         }`}
                       />
-                    ))}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <label className="block space-y-2">
+              <span className="ui-label block">Your feedback</span>
+              <textarea
+                required
+                minLength={5}
+                maxLength={2000}
+                rows={4}
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+                placeholder="Tell us what you liked, what can be improved, or suggestions for the platform..."
+                className="ui-field rounded-2xl"
+              />
+            </label>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary rounded-full"
+            >
+              {submitting ? 'Submitting...' : 'Submit feedback'}
+            </button>
+          </form>
+        ) : null}
+
+        {/* Platform Feedback Categories & Feed */}
+        <section className="space-y-6" aria-label="Platform feedback list">
+          <div className="flex w-full gap-2 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {(['all', 5, 4, 3, 2, 1] as const).map((cat) => {
+              const count = cat === 'all'
+                ? reviews.length
+                : reviews.filter((r) => Math.round(r.rating) === cat).length;
+              const isSelected = activeCategory === cat;
+
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`shrink-0 min-h-11 snap-start whitespace-nowrap rounded-full border px-3 py-2 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:flex-1 sm:snap-none ${
+                    isSelected
+                      ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/20'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
+                  }`}
+                >
+                  <span>{cat === 'all' ? 'All' : `${cat} Star${cat > 1 ? 's' : ''}`}</span>
+                  <span className="text-xs opacity-75">
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredReviews.length === 0 ? (
+            <div className="py-14 flex flex-col items-center justify-center text-center space-y-2">
+              <Star className="w-8 h-8 text-[var(--color-text-secondary)] opacity-50 stroke-1" />
+              <p className="text-sm font-semibold text-[var(--color-title)]">
+                No ratings yet
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredReviews.map((review) => (
+                <article
+                  key={review.id}
+                  className="ui-card space-y-2 p-4"
+                >
+                  <div className="flex items-center justify-between gap-4 text-sm">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] text-sm font-bold text-[var(--color-title)]">
+                        {review.user_name?.trim().charAt(0).toUpperCase() || 'U'}
+                        {review.profileimageurl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={review.profileimageurl}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="absolute inset-0 h-full w-full object-cover"
+                            onError={(event) => {
+                              event.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        )}
+                      </div>
+                      <span className="truncate font-semibold text-[var(--color-title)]">
+                        {maskReviewerName(review.user_name)}
+                      </span>
+                    </div>
+
+                    <div
+                      className="flex items-center gap-1"
+                      aria-label={`${review.rating} out of 5 stars`}
+                    >
+                      {Array.from({ length: 5 }, (_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-3.5 h-3.5 ${
+                            i < review.rating
+                              ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
+                              : 'text-[var(--color-border)]'
+                          }`}
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <p className="whitespace-pre-line text-xs text-slate-700 dark:text-white sm:text-sm leading-relaxed">
-                  {review.comment}
-                </p>
+                  <p className="whitespace-pre-line ui-card-body text-[var(--color-text)]">
+                    {review.comment}
+                  </p>
 
-                <time className="block text-[11px] text-slate-400 dark:text-zinc-400" dateTime={review.createdat}>
-                  {new Date(review.createdat).toLocaleDateString()}
-                </time>
-              </article>
-            ))}
+                  <time className="block text-xs text-[var(--color-text-secondary)]" dateTime={review.createdat}>
+                    {new Date(review.createdat).toLocaleDateString()}
+                  </time>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {!signedIn && (
+          <div className="flex justify-center pb-4">
+            <Link
+              href="/register"
+              className="btn-primary rounded-full !px-8"
+            >
+              Sign up to submit feedback
+            </Link>
           </div>
         )}
-      </section>
-
-      {!signedIn && (
-        <div className="flex justify-center pb-4">
-          <Link
-            href="/register"
-            className="inline-flex items-center justify-center rounded-full bg-[#F4BF3E] px-8 py-3 text-xs font-display font-medium normal-case text-black shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#e0a92e] active:translate-y-0 sm:text-sm"
-          >
-            Sign up to submit feedback
-          </Link>
-        </div>
-      )}
       </div>
     </div>
   );

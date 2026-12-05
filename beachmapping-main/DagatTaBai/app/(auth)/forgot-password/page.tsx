@@ -12,6 +12,8 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const requestInProgress = useRef(false);
 
@@ -27,9 +29,16 @@ export default function ForgotPasswordPage() {
   }, [errorMessage]);
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const emailErrorText =
+    touched && email && !emailValid
+      ? 'Please enter a valid email address.'
+      : submitted && !email.trim()
+      ? 'Please enter your email address.'
+      : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
     setTouched(true);
 
     if (!emailValid || requestInProgress.current || sent) return;
@@ -70,55 +79,55 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between items-center px-4 py-8 bg-slate-50 dark:bg-black transition-colors duration-200">
+    <div className="auth-page min-h-screen flex flex-col justify-between items-center py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
 
       {/* Floating Error Banner */}
       {errorMessage && (
         <div
           role="alert"
           aria-live="assertive"
-          className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 bg-red-600 text-white rounded-full shadow-xl shadow-red-950/25 max-w-[90vw] animate-in fade-in slide-in-from-top-4 duration-300"
+          className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 bg-rose-700 text-white rounded-full shadow-xl max-w-[90vw]"
         >
           <AlertCircle className="w-4 h-4 text-white flex-shrink-0" />
 
-          <span className="text-xs sm:text-sm font-semibold tracking-wide">
+          <span className="text-xs sm:text-sm font-medium">
             {errorMessage.charAt(0).toUpperCase() + errorMessage.slice(1)}
           </span>
         </div>
       )}
 
       {/* Top Navigation */}
-      <div className="w-full px-4 sm:px-8 md:px-12 flex items-center justify-start">
+      <div className="w-full px-5 md:px-8 lg:px-12 flex items-center justify-start">
         {!sent ? (
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-white transition-colors group"
+            className="inline-flex min-h-11 items-center gap-1.5 text-[length:var(--font-button)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors group"
           >
             <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
             <span>Back to Sign In</span>
           </Link>
         ) : (
-          <div className="h-6" />
+          <div className="h-11" />
         )}
       </div>
 
       {/* Main Area */}
-      <div className="w-full max-w-sm sm:max-w-md my-auto py-6">
+      <div className="auth-container my-auto py-6">
         {sent ? (
 
           /* Success View */
           <div className="py-4 text-center space-y-5">
 
-            <div className="w-16 h-16 rounded-full border-2 border-brand-navy-500 dark:border-brand-teal-600 bg-transparent text-brand-navy-500 dark:text-brand-teal-300 flex items-center justify-center mx-auto">
+            <div className="w-16 h-16 rounded-full border-2 border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-success)] flex items-center justify-center mx-auto">
               <Check className="w-8 h-8 stroke-[2.5]" />
             </div>
 
             <div className="space-y-2">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
+              <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
                 Recovery Email Sent
               </h1>
 
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-neutral-300 leading-relaxed max-w-sm mx-auto">
+              <p className="text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)] max-w-sm mx-auto">
                 If an account exists for this email address, you will receive
                 password reset instructions. Please check your inbox and spam
                 folder.
@@ -129,7 +138,7 @@ export default function ForgotPasswordPage() {
             <div className="pt-3">
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center w-full py-3.5 bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-navy-500 dark:hover:bg-brand-navy-600 text-white font-bold text-sm rounded-full transition-all duration-200 shadow-md hover:shadow-lg shadow-brand-navy-500/25 cursor-pointer"
+                className="btn-primary w-full rounded-full"
               >
                 Return to Sign In
               </Link>
@@ -162,23 +171,23 @@ export default function ForgotPasswordPage() {
                   />
                 </div>
               </Link>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-[#F4BF3E]">
+              <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
                 Reset Password
               </h1>
 
-              <p className="text-xs font-display text-slate-500 dark:text-neutral-400 mt-1 font-normal leading-relaxed max-w-xs mx-auto">
+              <p className="ui-card-body mt-1.5 max-w-xs mx-auto">
                 Enter your email and we&apos;ll send you instructions to reset
                 your account password.
               </p>
             </div>
 
             {/* Forgot Password Form */}
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-6">
 
-              <div className="space-y-1.5">
+              <div>
                 <label
                   htmlFor="forgot-password-email"
-                  className="block text-xs font-semibold text-slate-700 dark:text-neutral-300 ml-1"
+                  className={focused ? 'focused' : undefined}
                 >
                   Email address
                 </label>
@@ -190,38 +199,37 @@ export default function ForgotPasswordPage() {
                     required
                     autoComplete="email"
                     value={email}
+                    onFocus={() => setFocused(true)}
                     onChange={(e) => setEmail(e.target.value)}
-                    onBlur={() => setTouched(true)}
-                    aria-invalid={touched && !!email && !emailValid}
-                    aria-describedby={
-                      touched && email && !emailValid
-                        ? 'email-error'
-                        : undefined
-                    }
-                    className={`w-full px-5 py-3.5 pr-12 text-sm bg-white dark:bg-neutral-900 border rounded-full text-slate-900 dark:text-white caret-brand-navy-500 dark:caret-brand-teal-600 placeholder:text-transparent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F3F74]/30 focus:ring-1 transition-all duration-200 ${
-                      touched && !emailValid && email
-                        ? 'border-red-400 dark:border-red-600 focus:ring-red-500/20'
-                        : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 focus:border-[#1F3F74] dark:focus:border-[#4987BA] focus:ring-[#1F3F74]/30 dark:focus:ring-[#4987BA]/30'
+                    onBlur={() => {
+                      setFocused(false);
+                      setTouched(true);
+                    }}
+                    aria-invalid={Boolean(emailErrorText)}
+                    aria-describedby={emailErrorText ? 'email-error' : undefined}
+                    className={`field-underline ${
+                      emailErrorText
+                        ? '!pr-7 error'
+                        : touched && email && emailValid
+                        ? '!pr-7'
+                        : ''
                     }`}
                   />
 
-                  {touched && email && (
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                      {emailValid ? (
-                        <CheckCircle2 className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-300" />
+                  {(emailErrorText || (touched && email && emailValid)) && (
+                    <div className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2">
+                      {emailErrorText ? (
+                        <AlertCircle className="w-4 h-4 text-[var(--auth-line-error)]" />
                       ) : (
-                        <AlertCircle className="w-4 h-4 text-red-500" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--auth-line-focus)]" />
                       )}
                     </div>
                   )}
                 </div>
 
-                {touched && email && !emailValid && (
-                  <p
-                    id="email-error"
-                    className="text-[11px] text-red-500 ml-2"
-                  >
-                    Please enter a valid email address.
+                {emailErrorText && (
+                  <p id="email-error" className="field-error-text">
+                    {emailErrorText}
                   </p>
                 )}
               </div>
@@ -230,20 +238,30 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={loading || sent}
-                className="group w-full py-3.5 mt-2 bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-navy-500 dark:hover:bg-brand-navy-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm rounded-full transition-all duration-200 shadow-md hover:shadow-lg shadow-brand-navy-500/25 flex items-center justify-center cursor-pointer"
+                className="btn-primary w-full rounded-full mt-2"
               >
-                {loading ? 'Sending link...' : 'Send Reset Link'}
+                {loading ? (
+                  <div className="flex items-center justify-center gap-2">
+                    <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    <span>Sending link...</span>
+                  </div>
+                ) : (
+                  <span>Send Reset Link</span>
+                )}
               </button>
 
             </form>
 
             {/* Sign In Link */}
-            <p className="text-center text-sm text-slate-600 dark:text-neutral-400 pt-5">
+            <p className="text-center ui-card-body pt-5">
               Remember your password?{' '}
 
               <Link
                 href="/login"
-                className="text-brand-navy-500 dark:text-brand-teal-300 font-bold hover:underline transition-colors"
+                className="text-[var(--color-title)] font-semibold hover:underline transition-colors"
               >
                 Sign in
               </Link>

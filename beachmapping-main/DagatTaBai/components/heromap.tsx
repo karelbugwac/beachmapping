@@ -247,20 +247,20 @@ export function HeroMapSection({
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center md:justify-start gap-2.5">
               <Link
                 href={resolvedCtaHref}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black font-display uppercase tracking-[0.12em] font-medium text-xs transition-all duration-200 shadow-lg shadow-amber-500/20 hover:shadow-amber-500/35 hover:-translate-y-0.5 active:translate-y-0 group border border-amber-300/50 cursor-pointer"
+                className="btn-primary"
               >
                 <span>{resolvedCtaText}</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
         ) : (
         <div className="space-y-2.5 sm:space-y-3 max-w-xl w-full">
 
-          {/* Dynamic Beach Name Headline: Refined & Elegant Size, Emphasizing Beach Photography */}
+          {/* Dynamic Beach Name Headline */}
           <h1
             key={`title-${activeSlide.id}`}
-            className="font-display font-medium tracking-tight text-white leading-[1.16] text-xl sm:text-2xl md:text-3xl lg:text-4xl drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)] animate-in fade-in slide-in-from-bottom-2 duration-700"
+            className="font-heading tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)]"
           >
             {activeSlide.resortName}
           </h1>
@@ -268,38 +268,38 @@ export function HeroMapSection({
           {/* Subtitle: Resort Vibe Description */}
           <p
             key={`desc-${activeSlide.id}`}
-            className="text-xs sm:text-[13px] md:text-sm text-white/90 font-display font-light leading-relaxed max-w-lg mx-auto md:mx-0 drop-shadow-md animate-in fade-in duration-700"
+            className="text-[length:var(--font-body)] text-white/95 font-normal leading-relaxed max-w-lg mx-auto md:mx-0 drop-shadow-md"
           >
             {activeSlide.subtext}
           </p>
 
-          {/* Call to Action Button Row: Compact & Refined Button */}
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center md:justify-start gap-2.5">
+          {/* Call to Action Button Row */}
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center md:justify-start gap-3">
             <Link
               href={resolvedCtaHref}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black font-display uppercase tracking-[0.12em] font-medium text-xs transition-all duration-200 shadow-lg shadow-amber-500/20 hover:shadow-amber-500/35 hover:-translate-y-0.5 active:translate-y-0 group border border-amber-300/50 cursor-pointer"
+              className="btn-primary"
             >
               <span>{isAuthenticated || userRole !== 'visitor' ? 'Explore Beaches' : 'Start Exploring'}</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
 
             {showOwnerButton && (
               <Link
                 href="/owner/dashboard"
-                className="inline-flex min-h-[38px] w-full max-w-xs items-center justify-center gap-2 rounded-full border border-white/70 bg-white/10 px-5 py-2 font-display uppercase tracking-[0.12em] font-medium text-xs text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent sm:w-auto sm:max-w-none"
+                className="inline-flex min-h-11 w-full max-w-xs items-center justify-center gap-2 rounded-xl border-[1.5px] border-white bg-black/25 px-5 py-2 text-[length:var(--font-button)] font-medium text-white transition-colors hover:bg-black/40 sm:w-auto sm:max-w-none"
               >
-                <Store size={16} className="shrink-0" />
+                <Store size={16} className="shrink-0" aria-hidden="true" />
                 <span>Go to Dashboard</span>
               </Link>
             )}
           </div>
 
-          {/* Owner feature prompt: Apply here hyperlink in yellow font color */}
-          <p className="text-[11px] sm:text-xs text-white/85 drop-shadow-md pt-0.5 font-display">
+          {/* Owner feature prompt */}
+          <p className="text-[length:var(--font-card-body)] text-white/90 drop-shadow-md pt-0.5">
             Own a beach or resort in Binongkalan and want to get featured?{' '}
             <Link
               href={isAuthenticated ? '/apply' : '/register?redirect=/apply'}
-              className="text-[#F4BF3E] hover:text-[#ffe082] font-bold underline underline-offset-4 transition-colors"
+              className="text-[var(--color-gold)] hover:underline font-semibold underline underline-offset-4 transition-colors"
             >
               Apply here
             </Link>
@@ -309,12 +309,12 @@ export function HeroMapSection({
         )}
       </div>
 
-      {/* ── Scroll Indicator: hints there's more content below ── */}
+      {/* Scroll Indicator */}
       <div className="absolute bottom-12 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center gap-1 text-white/90">
-        <span className="font-display text-[10px] font-medium uppercase tracking-[0.2em] drop-shadow-md">
+        <span className="text-[length:var(--font-feedback)] font-medium uppercase tracking-[0.2em] drop-shadow-md">
           Scroll
         </span>
-        <ChevronDown className="h-5 w-5 animate-bounce drop-shadow-md" />
+        <ChevronDown className="h-5 w-5 drop-shadow-md" aria-hidden="true" />
       </div>
     </section>
   );

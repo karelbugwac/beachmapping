@@ -27,11 +27,13 @@ import {
   MapPin,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/themetoggle';
+import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import type { AuthUser } from '@/lib/db/auth';
 import { publishAuthSession, updateAuthSessionUser } from '@/lib/client/session';
 import { signOutAndClearClientState } from '@/lib/client/logout';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { showToast } from '@/components/ui/feedback-toasts';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 // Helper function to get display name from AuthUser
 function getDisplayName(user: AuthUser): string {
@@ -47,6 +49,8 @@ export function Navbar() {
   const [notificationHoverOpen, setNotificationHoverOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const showDelayedNotifications = useDelayedLoading(loadingNotifications, 300);
+  const showDelayedAuth = useDelayedLoading(authLoading, 300);
   const [weather, setWeather] = useState<{ temp: number; condition: string; icon: string } | null>(null);
 
   const pathname = usePathname();
@@ -322,38 +326,38 @@ export function Navbar() {
       <header
         className={`${
           hasTransparentHero ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
-        } z-40 transition-all duration-300 ease-in-out ${
+        } z-40 transition-colors duration-200 ${
           isTransparent
-            ? 'bg-transparent border-transparent shadow-none'
-            : 'bg-white/95 dark:bg-black/95 backdrop-blur-md border-b border-slate-200/80 dark:border-neutral-900 shadow-xs'
+            ? 'bg-transparent border-b border-transparent shadow-none'
+            : 'ui-navbar'
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 md:h-18">
+          <div className="flex items-center justify-between h-16 md:h-[72px]">
             
             {/* ── LEFT: On /home or public pages Logo + Name; on signed-in subpages Back to Home ── */}
             {user && !isHomePage ? (
               <Link
                 href="/home"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-[#1F3F74] dark:text-white hover:bg-slate-100 dark:hover:bg-neutral-900 transition-colors"
+                className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl text-[length:var(--font-button)] font-medium text-[var(--navbar-text)] hover:bg-[var(--color-surface)] transition-colors"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 <span>Back to Home</span>
               </Link>
             ) : (
               <Link
                 href={user ? '/home' : '/'}
-                className="group flex items-center gap-2.5 sm:gap-3 flex-shrink-0 select-none py-1 transition-all duration-300 hover:scale-[1.02] opacity-100"
+                className="group flex min-h-11 items-center gap-2.5 flex-shrink-0 select-none py-1 transition-opacity duration-200 hover:opacity-90"
                 aria-label="Dagat Ta Bai Home"
               >
-                <div className="relative w-8 h-8 sm:w-9 sm:h-9 flex-shrink-0 transition-transform duration-300 group-hover:scale-105">
+                <div className="relative w-8 h-8 flex-shrink-0">
                   <Image
                     src="/logo.png"
                     alt="Dagat Ta Bai Logo"
-                    width={36}
-                    height={36}
+                    width={32}
+                    height={32}
                     style={{ width: 'auto', height: 'auto' }}
-                    className={`object-contain transition-all duration-200 ${
+                    className={`object-contain ${
                       isTransparent ? 'drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]' : ''
                     }`}
                     priority={false}
@@ -361,19 +365,7 @@ export function Navbar() {
                 </div>
 
                 {/* Signature Brand Typography */}
-                <span
-                  style={{ fontFamily: 'var(--font-sig-caveat), cursive' }}
-                  className={`text-2xl sm:text-3xl md:text-[32px] font-semibold tracking-normal normal-case transition-colors duration-200 inline-flex items-center translate-y-[2px] ${
-                    isTransparent
-                      ? 'text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]'
-                      : 'text-[#1F3F74] dark:text-white'
-                  }`}
-                >
-                  <span>Dagat Ta&nbsp;</span>
-                  <span className="text-[#F4BF3E] dark:text-[#F4BF3E] transition-transform duration-200 group-hover:scale-105 inline-block">
-                    Bai
-                  </span>
-                </span>
+                <BrandWordmark isOnTransparentHero={isTransparent} className="transition-colors duration-200" />
               </Link>
             )}
 
@@ -381,7 +373,7 @@ export function Navbar() {
             {!user && (
               <nav
                 aria-label="Main Navigation"
-                className={`hidden md:flex items-center gap-1 lg:gap-1.5 transition-all duration-300 ease-out ${
+                className={`hidden md:flex items-center gap-1 lg:gap-1.5 transition-all duration-200 ${
                   showDesktopLinks
                     ? 'opacity-100 translate-y-0 pointer-events-auto'
                     : 'opacity-0 -translate-y-2 pointer-events-none'
@@ -397,15 +389,18 @@ export function Navbar() {
                     <Link
                       key={link.id}
                       href={link.href}
-                      className={`relative px-3.5 py-1.5 rounded-full font-display uppercase tracking-[0.16em] text-[11px] lg:text-xs font-semibold transition-all duration-150 ${
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`nav-link relative min-h-11 inline-flex items-center px-3.5 py-2 rounded-xl transition-colors duration-150 ${
                         isActive
-                          ? 'text-[#1F3F74] dark:text-[#F4BF3E] font-bold'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-neutral-800/60'
+                          ? 'text-[var(--field-focus)]'
+                          : isTransparent
+                            ? 'text-white/95 hover:text-white hover:bg-white/10'
+                            : 'text-[var(--color-text)] hover:text-[var(--color-title)] hover:bg-[var(--color-surface)]'
                       }`}
                     >
                       <span>{link.label}</span>
                       {isActive && (
-                        <span className="absolute left-3.5 right-3.5 -bottom-0.5 h-[2px] rounded-full bg-[#1F3F74] dark:bg-[#F4BF3E]" />
+                        <span className="absolute left-3.5 right-3.5 bottom-1.5 h-[2px] rounded-full bg-[var(--field-focus)]" />
                       )}
                     </Link>
                   );
@@ -415,21 +410,13 @@ export function Navbar() {
                 {weather && (
                   <Link
                     href="/weather"
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-display text-[11px] lg:text-xs font-semibold transition-all duration-150 ${
+                    className={`nav-link min-h-11 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors duration-150 ${
                       isTransparent
-                        ? 'text-white hover:bg-white/15'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-neutral-800/60'
+                        ? 'text-white hover:bg-white/10'
+                        : 'text-[var(--color-text)] hover:text-[var(--color-title)] hover:bg-[var(--color-surface)]'
                     }`}
                   >
-                    <span className="text-lg">
-                      {weather.condition.toLowerCase().includes('sun') || weather.condition.toLowerCase().includes('clear')
-                        ? '☀️'
-                        : weather.condition.toLowerCase().includes('cloud')
-                        ? '☁️'
-                        : weather.condition.toLowerCase().includes('rain')
-                        ? '🌧️'
-                        : '🌤️'}
-                    </span>
+                    <CloudSun className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{weather.temp}°C</span>
                   </Link>
                 )}
@@ -459,17 +446,17 @@ export function Navbar() {
                         if (user) window.location.href = '/notifications';
                       }}
                       aria-label={unreadNotifications ? `Notifications, ${unreadNotifications} unread` : 'Notifications'}
-                      className={`relative rounded-full p-2 transition-colors ${
+                      className={`relative min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl p-2 transition-colors ${
                         isTransparent
                           ? 'text-white hover:bg-white/15 drop-shadow-sm'
                           : pathname === '/notifications'
-                            ? 'text-[#1F3F74] dark:text-[#5B9BD5]'
-                            : 'text-[#122B48] dark:text-slate-200 hover:bg-white/80 dark:hover:bg-neutral-800'
+                            ? 'text-[var(--field-focus)]'
+                            : 'text-[var(--navbar-text)] hover:bg-[var(--color-surface)]'
                       }`}
                     >
-                      <Bell className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                      <Bell className="h-5 w-5" aria-hidden="true" />
                       {unreadNotifications > 0 && (
-                        <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[10px] font-bold leading-4 text-white">
+                        <span className="absolute right-1 top-1 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[10px] font-bold leading-4 text-white">
                           {unreadNotifications > 9 ? '9+' : unreadNotifications}
                         </span>
                       )}
@@ -479,12 +466,12 @@ export function Navbar() {
                     {notificationHoverOpen && user && (
                       <>
                         {/* Connecting Arrow */}
-                        <div className="absolute -top-1.5 right-4 text-white dark:text-neutral-900">
-                          <ChevronUp className="w-4 h-4" />
+                        <div className="absolute -top-1.5 right-4 text-[var(--color-surface)]">
+                          <ChevronUp className="w-4 h-4" aria-hidden="true" />
                         </div>
-                        <div className="absolute right-0 top-full mt-2 w-80 max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-xl z-50 p-3">
-                        <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-neutral-800">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white">Notifications</span>
+                        <div className="absolute right-0 top-full mt-2 w-80 max-h-96 overflow-y-auto ui-modal shadow-xl z-50 p-3">
+                        <div className="flex items-center justify-between mb-3 pb-2 border-b border-[var(--color-border)]">
+                          <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">Notifications</span>
                           <div className="flex items-center gap-2">
                             {unreadNotifications > 0 ? (
                               <button
@@ -505,7 +492,7 @@ export function Navbar() {
                                     console.error('Failed to mark all as read:', err);
                                   }
                                 }}
-                                className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline"
+                                className="text-[length:var(--font-feedback)] font-medium text-[var(--color-title)] hover:underline"
                               >
                                 Mark all as read
                               </button>
@@ -528,25 +515,32 @@ export function Navbar() {
                                     console.error('Failed to mark all as unread:', err);
                                   }
                                 }}
-                                className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline"
+                                className="text-[length:var(--font-feedback)] font-medium text-[var(--color-title)] hover:underline"
                               >
                                 Mark all as unread
                               </button>
                             )}
                             <Link
                               href="/notifications"
-                              className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline"
+                              className="text-[length:var(--font-feedback)] font-medium text-[var(--color-title)] hover:underline"
                             >
                               View all
                             </Link>
                           </div>
                         </div>
                         {loadingNotifications ? (
-                          <div className="flex items-center justify-center py-8">
-                            <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#1F3F74]" />
-                          </div>
+                          showDelayedNotifications ? (
+                            <div className="space-y-2 py-2" aria-label="Loading notifications">
+                              {[0, 1, 2].map((idx) => (
+                                <div key={idx} className="rounded-xl border border-[var(--color-border)] p-2.5 space-y-1.5">
+                                  <div className="skeleton h-3.5 w-2/3" />
+                                  <div className="skeleton h-3 w-full" />
+                                </div>
+                              ))}
+                            </div>
+                          ) : null
                         ) : notifications.length === 0 ? (
-                          <div className="py-6 text-center text-xs text-slate-500 dark:text-neutral-400">
+                          <div className="py-6 text-center ui-card-body">
                             No notifications
                           </div>
                         ) : (
@@ -555,40 +549,40 @@ export function Navbar() {
                               <Link
                                 key={notif.id}
                                 href="/notifications"
-                                className={`block p-2.5 rounded-xl text-xs leading-relaxed transition-colors ${
+                                className={`block p-2.5 rounded-xl ui-card-body transition-colors ${
                                   notif.readat
-                                    ? 'bg-slate-50 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-700'
-                                    : 'bg-brand-navy-50 dark:bg-brand-navy-900/50 text-slate-900 dark:text-white hover:bg-brand-navy-100 dark:hover:bg-brand-navy-800'
+                                    ? 'bg-[var(--color-bg)] text-[var(--color-text)] hover:opacity-90'
+                                    : 'bg-[var(--color-bg)] border border-[var(--field-focus)] text-[var(--color-title)]'
                                 }`}
                               >
                                 <div className="flex items-start gap-2">
                                   {notif.type === 'new_device_login' && (
                                     <>
                                       {(notif.platform === 'Android' || notif.platform === 'iOS') ? (
-                                        <Smartphone className="w-4 h-4 shrink-0 text-brand-navy-500 dark:text-brand-teal-300 mt-0.5" />
+                                        <Smartphone className="w-4 h-4 shrink-0 text-[var(--color-title)] mt-0.5" aria-hidden="true" />
                                       ) : (
-                                        <Laptop className="w-4 h-4 shrink-0 text-brand-navy-500 dark:text-brand-teal-300 mt-0.5" />
+                                        <Laptop className="w-4 h-4 shrink-0 text-[var(--color-title)] mt-0.5" aria-hidden="true" />
                                       )}
                                     </>
                                   )}
                                   {notif.type === 'new_location_login' && (
-                                    <MapPin className="w-4 h-4 shrink-0 text-brand-teal-500 dark:text-brand-teal-300 mt-0.5" />
+                                    <MapPin className="w-4 h-4 shrink-0 text-[var(--color-title)] mt-0.5" aria-hidden="true" />
                                   )}
                                   {notif.type === 'tour_status' && (
-                                    <Check className="w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-300 mt-0.5" />
+                                    <Check className="w-4 h-4 shrink-0 text-[var(--color-success)] mt-0.5" aria-hidden="true" />
                                   )}
                                   <div className="flex-1 min-w-0">
-                                    <p className="font-semibold text-[11px] text-slate-900 dark:text-white">
+                                    <p className="font-semibold text-[length:var(--font-card-body)] text-[var(--color-title)]">
                                       {notif.type === 'tour_status'
                                         ? notif.title || 'Tour Update'
                                         : notif.type === 'new_location_login'
                                           ? 'New sign-in location detected'
                                           : 'New sign-in detected'}
                                     </p>
-                                    <p className="text-[10px] text-slate-600 dark:text-neutral-400 line-clamp-2">
+                                    <p className="text-[length:var(--font-feedback)] text-[var(--color-text)] line-clamp-2">
                                       {notif.message || ''}
                                     </p>
-                                    <p className="text-[9px] text-slate-400 dark:text-neutral-500 mt-1">
+                                    <p className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)] mt-1">
                                       {new Date(notif.createdat).toLocaleString()}
                                     </p>
                                   </div>
@@ -597,7 +591,7 @@ export function Navbar() {
                             ))}
                           </div>
                         )}
-                        <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-neutral-800">
+                        <div className="mt-3 pt-2.5 border-t border-[var(--color-border)]">
                           <button
                             type="button"
                             onClick={async () => {
@@ -622,9 +616,9 @@ export function Navbar() {
                                 showToast(err instanceof Error ? err.message : 'Could not sign out from all devices.', 'error');
                               }
                             }}
-                            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/50 cursor-pointer"
+                            className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-2 text-[length:var(--font-feedback)] font-medium text-[var(--color-danger)] transition-opacity hover:opacity-90 cursor-pointer"
                           >
-                            <LogOut className="w-3.5 h-3.5" />
+                            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Log out from all devices</span>
                           </button>
                         </div>
@@ -638,13 +632,13 @@ export function Navbar() {
                     href="/profile"
                     title={`Account Settings (${getDisplayName(user)})`}
                     aria-label="Account Settings"
-                    className={`relative group p-0.5 rounded-full transition-all cursor-pointer flex-shrink-0 ${
+                    className={`relative group min-h-11 min-w-11 inline-flex items-center justify-center rounded-full transition-all cursor-pointer flex-shrink-0 ${
                       isTransparent
-                        ? 'ring-2 ring-white/50 hover:ring-white'
-                        : 'ring-2 ring-brand-teal-400/30 hover:ring-[#1F3F74] dark:hover:ring-[#5B9BD5]'
+                        ? 'ring-2 ring-white/60 hover:ring-white'
+                        : 'ring-1 ring-[var(--color-border)] hover:ring-[var(--field-focus)]'
                     }`}
                   >
-                    <div className="relative w-8 h-8 rounded-full bg-[#1F3F74] dark:bg-[#285091] text-white flex items-center justify-center font-bold text-xs overflow-hidden shadow-xs">
+                    <div className="relative w-8 h-8 rounded-full bg-[var(--color-navy)] text-white flex items-center justify-center font-bold text-xs overflow-hidden">
                       <span>{getDisplayName(user).charAt(0).toUpperCase()}</span>
                       {user.profileimageurl && (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -672,41 +666,51 @@ export function Navbar() {
                     <button
                       type="button"
                       onClick={handleSignOut}
-                      className={`hidden sm:inline-flex p-2 rounded-full transition-colors cursor-pointer ${
+                      className={`hidden sm:inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-xl transition-colors cursor-pointer ${
                         isTransparent
-                          ? 'text-white/80 hover:text-rose-300 hover:bg-white/15'
-                          : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                          ? 'text-white/90 hover:text-rose-200 hover:bg-white/15'
+                          : 'text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]'
                       }`}
                       title="Sign Out"
                       aria-label="Sign Out"
                     >
-                      <LogOut className="w-4 h-4" />
+                      <LogOut className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
               ) : (
-                /* Public / Visitor: Sign Up Button (Yellow with black text, not bold) */
+                /* Public / Visitor: Sign Up uses secondary outline so each page's main CTA stays the single gold button */
+                showDelayedAuth ? (
+                  <div className="skeleton h-10 w-24 !rounded-full" aria-hidden="true" />
+                ) : (
                 <Link
                   href="/register"
-                  className="inline-flex items-center justify-center px-4 sm:px-5 py-2 font-display normal-case font-medium text-xs text-black bg-[#F4BF3E] hover:bg-[#e2af35] rounded-full transition-all shadow-md hover:shadow-lg active:scale-95 border border-amber-300/40"
+                  className={
+                    isTransparent
+                      ? 'btn-nav-cta !border-white !text-white hover:!bg-white/15'
+                      : 'btn-nav-cta'
+                  }
                 >
                   Sign Up
                 </Link>
+                )
               )}
 
-              {/* Mobile Menu Hamburger Toggle (Only for public/non-authenticated browsing; /home & sub-pages use Notifications + Profile / Back to Home) */}
+              {/* Mobile Menu Hamburger Toggle */}
               {!user && (
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
-                  className={`md:hidden p-2 rounded-xl transition-all duration-200 cursor-pointer ${
+                  className={`md:hidden min-h-11 min-w-11 inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl transition-colors cursor-pointer ${
                     isTransparent
                       ? 'text-white hover:bg-white/15'
-                      : 'text-slate-800 dark:text-neutral-100 hover:bg-white dark:hover:bg-neutral-800'
+                      : 'text-[var(--navbar-text)] hover:bg-[var(--color-surface)]'
                   }`}
-                  aria-label="Open Mobile Menu"
+                  aria-label="Open menu"
+                  aria-expanded={mobileMenuOpen}
                 >
-                  <Menu className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
+                  <Menu className="w-5 h-5" aria-hidden="true" />
+                  <span className="text-[length:var(--font-button)] font-medium">Menu</span>
                 </button>
               )}
             </div>
@@ -714,61 +718,53 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* ── MOBILE SLIDE-OVER NAVIGATION DRAWER (Optimized for Phone Touch UX) ── */}
+      {/* ── MOBILE SLIDE-OVER NAVIGATION DRAWER ── */}
       {mobileMenuOpen && (
         <>
           {/* Backdrop */}
           <div
-            className="fixed inset-0 z-[10000] bg-black/60 backdrop-blur-xs transition-opacity duration-300 animate-in fade-in"
+            className="fixed inset-0 z-[10000] bg-black/60 transition-opacity duration-200"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
 
-          {/* Drawer Panel: Light Mode White, Dark Mode Pure Black */}
+          {/* Drawer Panel: Same background as page, separated by soft shadow */}
           <aside
-            className="fixed inset-y-0 right-0 z-[10001] w-full max-w-xs sm:max-w-sm bg-white dark:bg-black text-slate-900 dark:text-white shadow-2xl flex flex-col justify-between overflow-y-auto animate-in slide-from-right duration-300 border-l border-slate-200 dark:border-neutral-800 transition-colors duration-200"
+            className="fixed inset-y-0 right-0 z-[10001] w-full max-w-xs sm:max-w-sm ui-sidebar flex flex-col justify-between overflow-y-auto transition-colors duration-200"
             role="dialog"
             aria-modal="true"
             aria-label="Mobile Navigation Menu"
           >
             {/* Drawer Header */}
-            <div className="p-5 border-b border-slate-100 dark:border-neutral-800 flex items-center justify-between">
+            <div className="p-5 border-b border-[var(--navbar-border)] flex items-center justify-between">
               <Link
                 href={user ? '/home' : '/'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2.5 group"
+                className="flex min-h-11 items-center gap-2.5"
               >
                 <div className="relative w-8 h-8 flex-shrink-0">
                   <Image
                     src="/logo.png"
-                    alt="Logo"
+                    alt="Dagat Ta Bai Logo"
                     width={32}
                     height={32}
                     style={{ width: 'auto', height: 'auto' }}
                     className="object-contain"
                   />
                 </div>
-                <span
-                  style={{ fontFamily: 'var(--font-sig-caveat), cursive' }}
-                  className="text-2xl sm:text-3xl font-semibold tracking-normal normal-case text-[#1F3F74] dark:text-white inline-flex items-center translate-y-[2px]"
-                >
-                  <span>Dagat Ta&nbsp;</span>
-                  <span className="text-[#F4BF3E]">
-                    Bai
-                  </span>
-                </span>
+                <BrandWordmark />
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-full text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-[var(--color-text)] hover:text-[var(--color-title)] hover:bg-[var(--color-surface)] transition-colors cursor-pointer"
                 aria-label="Close menu"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Navigation Links: Adaptive to Dark/Light Theme */}
+            {/* Navigation Links */}
             <div className="p-4 space-y-1.5 flex-1 overflow-y-auto">
               {mobileDrawerLinks.map((link) => {
                 const isActive = pathname === link.href;
@@ -777,14 +773,15 @@ export function Navbar() {
                     key={link.id}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between px-4 py-3 rounded-xl font-display uppercase tracking-[0.16em] text-xs font-medium transition-all ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`nav-link flex min-h-11 items-center justify-between px-4 py-3 rounded-xl transition-colors ${
                       isActive
-                        ? 'text-[#1F3F74] dark:text-[#F4BF3E] bg-white dark:bg-neutral-900 font-semibold'
-                        : 'text-slate-700 dark:text-white hover:text-[#1F3F74] dark:hover:text-[#F4BF3E] hover:bg-white dark:hover:bg-neutral-900/60'
+                        ? 'text-[var(--field-focus)] bg-[var(--color-surface)]'
+                        : 'text-[var(--color-text)] hover:text-[var(--color-title)] hover:bg-[var(--color-surface)]'
                     }`}
                   >
                     <span>{link.label}</span>
-                    <ChevronRight className="w-4 h-4 opacity-60" />
+                    <ChevronRight className="w-4 h-4 opacity-60" aria-hidden="true" />
                   </Link>
                 );
               })}
@@ -794,44 +791,34 @@ export function Navbar() {
                 <Link
                   href="/weather"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl font-display text-xs font-semibold text-slate-700 dark:text-white hover:bg-white dark:hover:bg-neutral-900/60 transition-all"
+                  className="nav-link flex min-h-11 items-center gap-3 px-4 py-3 rounded-xl text-[var(--color-text)] hover:text-[var(--color-title)] hover:bg-[var(--color-surface)] transition-colors"
                 >
-                  <span className="text-2xl">
-                    {weather.condition.toLowerCase().includes('sun') || weather.condition.toLowerCase().includes('clear')
-                      ? '☀️'
-                      : weather.condition.toLowerCase().includes('cloud')
-                      ? '☁️'
-                      : weather.condition.toLowerCase().includes('rain')
-                      ? '🌧️'
-                      : '🌤️'}
-                  </span>
+                  <CloudSun className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <div>
-                    <span className="font-bold">{weather.temp}°C</span>
-                    <span className="text-slate-500 dark:text-slate-400 ml-2">{weather.condition}</span>
+                    <span className="font-semibold text-[var(--color-title)]">{weather.temp}°C</span>
+                    <span className="text-[var(--color-text)] ml-2">{weather.condition}</span>
                   </div>
                 </Link>
               )}
             </div>
 
-            {/* Drawer Footer: Modern Theme Toggle & Auth State if Logged In */}
-            <div className="p-5 border-t border-slate-100 dark:border-neutral-800 space-y-4">
-              {/* Modern Style Theme Switch */}
+            {/* Drawer Footer */}
+            <div className="p-5 border-t border-[var(--navbar-border)] space-y-4">
               <ThemeToggle variant="drawer" />
 
-              {/* Logged in User Management (if authenticated) */}
               {user && (
-                <div className="space-y-2 pt-2 border-t border-white/10">
+                <div className="space-y-2 pt-2 border-t border-[var(--color-border)]">
                   <Link
                     href="/profile"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+                    className="flex min-h-11 items-center gap-3 px-3 py-2 rounded-xl text-[length:var(--font-card-body)] font-medium text-[var(--color-title)] hover:bg-[var(--color-surface)] transition-colors"
                   >
-                    <div className="w-6 h-6 rounded-full bg-[#1F3F74] text-white flex items-center justify-center font-bold text-[10px]">
+                    <div className="w-7 h-7 rounded-full bg-[var(--color-navy)] text-white flex items-center justify-center font-bold text-xs">
                       {getDisplayName(user).charAt(0).toUpperCase()}
                     </div>
                     <div className="truncate">
-                      <div className="text-white font-medium">{getDisplayName(user)}</div>
-                      <div className="text-[10px] text-slate-400 font-normal truncate">{user.email}</div>
+                      <div className="text-[var(--color-title)] font-medium">{getDisplayName(user)}</div>
+                      <div className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)] font-normal truncate">{user.email}</div>
                     </div>
                   </Link>
                   <button
@@ -840,9 +827,9 @@ export function Navbar() {
                       setMobileMenuOpen(false);
                       handleSignOut();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/10 rounded-xl cursor-pointer transition-colors"
+                    className="w-full min-h-11 flex items-center gap-2.5 px-3 py-2 text-[length:var(--font-button)] font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] rounded-xl cursor-pointer transition-colors"
                   >
-                    <LogOut className="w-4 h-4" />
+                    <LogOut className="w-4 h-4" aria-hidden="true" />
                     <span>Log Out</span>
                   </button>
                 </div>

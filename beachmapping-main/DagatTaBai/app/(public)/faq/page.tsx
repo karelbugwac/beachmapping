@@ -77,23 +77,23 @@ export default function FaqPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-white dark:bg-black text-slate-900 dark:text-white font-display transition-colors duration-200">
+    <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      {/* ── Page Header (Matching Homepage Typography Scale) ──────── */}
+      {/* Page Header */}
       <section className="pt-12 sm:pt-16 pb-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-center space-y-3">
         <ScrollReveal direction="up" duration={650}>
-          <h1 className="font-brand text-xl sm:text-2xl font-bold tracking-tight text-[#1F3F74] dark:text-white leading-tight">
+          <h1 className="ui-section-title">
             Frequently Asked Questions
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed mt-2">
-            Clear answers to common questions about shoreline coordinates, astronomical tides, cottage rates, and owner verification in Catmon.
+          <p className="ui-body text-[var(--color-text-secondary)] max-w-xl mx-auto mt-2">
+            Clear answers to common questions about shoreline coordinates, astronomical tides, cottage rates, and owner verification in Binongkalan, Catmon.
           </p>
         </ScrollReveal>
       </section>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-8 flex-1 w-full">
         
-        {/* ── Scrollable Category Filter Pills ──────────────────────── */}
+        {/* Scrollable Category Filter Pills */}
         <div className="overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex w-max min-w-full items-center justify-start gap-2 pt-1 sm:justify-center">
             {categories.map((cat) => {
@@ -103,10 +103,10 @@ export default function FaqPage() {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`shrink-0 whitespace-nowrap px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  className={`shrink-0 min-h-11 whitespace-nowrap px-4 py-2 rounded-full border text-xs sm:text-sm font-medium transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-brand-navy-500 text-white shadow-xs'
-                      : 'bg-white dark:bg-neutral-900 text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-neutral-800'
+                      ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/20 font-semibold'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
                   }`}
                 >
                   {cat === 'All'
@@ -124,8 +124,8 @@ export default function FaqPage() {
           </div>
         </div>
 
-        {/* ── FAQ Accordion List (Frameless, Clean Divided Rows) ─────── */}
-        <div className="divide-y divide-slate-200 dark:divide-neutral-800 pt-2">
+        {/* FAQ Accordion List */}
+        <div className="divide-y divide-[var(--color-border)] pt-2">
           {filteredFaqs.length === 0 ? (
             <div className="py-10">
               <CoastalEmptyState
@@ -141,23 +141,23 @@ export default function FaqPage() {
                   <button
                     type="button"
                     onClick={() => toggleFaq(index)}
-                    className="w-full flex items-center justify-between text-left gap-4 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 cursor-pointer"
+                    className="w-full min-h-11 flex items-center justify-between text-left gap-4 group cursor-pointer"
                     aria-expanded={isOpen}
                   >
-                    <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-brand-navy-500 dark:group-hover:text-white transition-colors leading-relaxed">
+                    <span className="font-semibold text-sm sm:text-base text-[var(--color-title)] leading-relaxed">
                       {faq.q}
                     </span>
                     <div
-                      className={`w-7 h-7 rounded-full bg-white dark:bg-neutral-900 flex items-center justify-center flex-shrink-0 text-slate-600 dark:text-slate-300 transition-all duration-200 ${
-                        isOpen ? 'rotate-180 bg-brand-navy-500 text-white dark:bg-brand-navy-500' : ''
+                      className={`w-8 h-8 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center flex-shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 border-[var(--field-focus)] text-[var(--field-focus)]' : 'text-[var(--color-text-secondary)]'
                       }`}
                     >
-                      <ChevronDown className="w-4 h-4 stroke-[2]" />
+                      <ChevronDown className="w-4 h-4" />
                     </div>
                   </button>
 
                   {isOpen && (
-                    <div className="mt-3 text-justify text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed pl-0.5 animate-in fade-in duration-200">
+                    <div className="mt-3 ui-body text-[var(--color-text-secondary)] pl-0.5">
                       {faq.a}
                     </div>
                   )}
@@ -167,18 +167,18 @@ export default function FaqPage() {
           )}
         </div>
 
-        {/* ── Bottom Help Direct Link ──────────────────────────────── */}
-        <div className="pt-8 border-t border-slate-200 dark:border-neutral-800 text-center space-y-3">
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+        {/* Bottom Help Direct Link */}
+        <div className="pt-8 border-t border-[var(--color-border)] text-center space-y-3">
+          <h2 className="ui-card-title">
             Still Have Questions?
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+          <p className="ui-card-body text-[var(--color-text-secondary)] max-w-sm mx-auto">
             Can&apos;t find what you&apos;re looking for? Get in touch with our team directly.
           </p>
           <div className="pt-1">
             <Link
               href="/contact"
-              className="inline-flex items-center justify-center px-8 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black font-display font-medium text-xs sm:text-sm tracking-wide shadow-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
+              className="btn-primary rounded-full !px-8"
             >
               Contact Support
             </Link>

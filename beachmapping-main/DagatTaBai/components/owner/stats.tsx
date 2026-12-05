@@ -25,30 +25,26 @@ export function StatLedger({
 
   return (
     <section
-      className="rounded-2xl border overflow-hidden transition-all shadow-xs"
-      style={{
-        backgroundColor: 'var(--color-surface)',
-        borderColor: 'var(--color-sand-200)',
-      }}
+      className="ui-surface overflow-hidden"
       aria-label="Resort Performance Ledger"
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--color-sand-200)]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--color-border)]">
         {/* SEGMENT 1: RATING */}
         <Link
           href="/owner/reviews"
           prefetch={false}
-          className="group p-5 sm:p-6 transition-colors hover:bg-[var(--color-sand-100)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+          className="group p-5 sm:p-6 transition-colors hover:bg-[var(--color-bg)]"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[11px] font-sans font-medium uppercase tracking-wider text-[var(--color-muted)]">
+            <span className="ui-feedback uppercase tracking-wider text-[var(--color-text-secondary)]">
               Guest Rating
             </span>
             <Star
               className="w-4 h-4"
               strokeWidth={1.75}
               style={{
-                color: hasReviews ? 'var(--color-sun)' : 'var(--color-muted)',
-                fill: hasReviews ? 'var(--color-sun)' : 'transparent',
+                color: hasReviews ? 'var(--color-gold)' : 'var(--color-text-secondary)',
+                fill: hasReviews ? 'var(--color-gold)' : 'transparent',
               }}
               aria-hidden="true"
             />
@@ -57,25 +53,19 @@ export function StatLedger({
           <div className="flex items-baseline gap-2">
             {hasReviews ? (
               <>
-                <span
-                  className="text-2xl sm:text-3xl font-serif font-semibold text-[var(--color-text)] tabular-nums"
-                  style={{ fontFamily: 'var(--font-serif)' }}
-                >
+                <span className="text-2xl sm:text-3xl font-bold text-[var(--color-title)] tabular-nums">
                   {rating.toFixed(1)}
                 </span>
-                <span className="text-xs font-sans text-[var(--color-muted)]">/ 5.0</span>
+                <span className="ui-card-body">/ 5.0</span>
               </>
             ) : (
-              <span
-                className="text-lg sm:text-xl font-serif font-medium text-[var(--color-text)]"
-                style={{ fontFamily: 'var(--font-serif)' }}
-              >
+              <span className="ui-card-title">
                 No reviews yet
               </span>
             )}
           </div>
 
-          <p className="text-xs font-sans text-[var(--color-muted)] mt-1">
+          <p className="ui-card-body mt-1">
             {hasReviews
               ? `Based on ${reviewCount} verified review${reviewCount === 1 ? '' : 's'}`
               : 'Share your listing link to collect reviews'}
@@ -86,37 +76,31 @@ export function StatLedger({
         <Link
           href="/owner/beach"
           prefetch={false}
-          className="group p-5 sm:p-6 transition-colors hover:bg-[var(--color-sand-100)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+          className="group p-5 sm:p-6 transition-colors hover:bg-[var(--color-bg)]"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[11px] font-sans font-medium uppercase tracking-wider text-[var(--color-muted)]">
+            <span className="ui-feedback uppercase tracking-wider text-[var(--color-text-secondary)]">
               Shoreline Gallery
             </span>
-            <ImageIcon className="w-4 h-4 text-[var(--color-sea-700)]" strokeWidth={1.75} aria-hidden="true" />
+            <ImageIcon className="w-4 h-4 text-[var(--color-title)]" strokeWidth={1.75} aria-hidden="true" />
           </div>
 
           <div className="flex items-baseline gap-2">
             {hasPhotos ? (
-              <span
-                className="text-2xl sm:text-3xl font-serif font-semibold text-[var(--color-text)] tabular-nums"
-                style={{ fontFamily: 'var(--font-serif)' }}
-              >
+              <span className="text-2xl sm:text-3xl font-bold text-[var(--color-title)] tabular-nums">
                 {photoCount}
               </span>
             ) : (
-              <span
-                className="text-lg sm:text-xl font-serif font-medium text-[var(--color-text)]"
-                style={{ fontFamily: 'var(--font-serif)' }}
-              >
+              <span className="ui-card-title">
                 Add first photo
               </span>
             )}
             {hasPhotos && (
-              <span className="text-xs font-sans text-[var(--color-muted)]">photos published</span>
+              <span className="ui-card-body">photos published</span>
             )}
           </div>
 
-          <p className="text-xs font-sans text-[var(--color-muted)] mt-1">
+          <p className="ui-card-body mt-1">
             {hasPhotos ? 'Cottages, shore & drone views' : 'Photos help tourists plan their trip'}
           </p>
         </Link>
@@ -125,25 +109,22 @@ export function StatLedger({
         <Link
           href="/owner/beach"
           prefetch={false}
-          className="group p-5 sm:p-6 transition-colors hover:bg-[var(--color-sand-100)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+          className="group p-5 sm:p-6 transition-colors hover:bg-[var(--color-bg)]"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[11px] font-sans font-medium uppercase tracking-wider text-[var(--color-muted)]">
+            <span className="ui-feedback uppercase tracking-wider text-[var(--color-text-secondary)]">
               Daily Schedule
             </span>
-            <Clock className="w-4 h-4 text-[var(--color-sea-700)]" strokeWidth={1.75} aria-hidden="true" />
+            <Clock className="w-4 h-4 text-[var(--color-title)]" strokeWidth={1.75} aria-hidden="true" />
           </div>
 
           <div className="flex items-baseline gap-1.5">
-            <span
-              className="text-lg sm:text-xl font-serif font-semibold text-[var(--color-text)] truncate"
-              style={{ fontFamily: 'var(--font-serif)' }}
-            >
+            <span className="ui-card-title truncate">
               {openingHours || '8:00 AM – 6:00 PM'}
             </span>
           </div>
 
-          <p className="text-xs font-sans text-[var(--color-muted)] mt-1">
+          <p className="ui-card-body mt-1">
             Standard day-tour operating schedule
           </p>
         </Link>
@@ -152,37 +133,31 @@ export function StatLedger({
         <Link
           href="/owner/reviews"
           prefetch={false}
-          className="group p-5 sm:p-6 transition-colors hover:bg-[var(--color-sand-100)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+          className="group p-5 sm:p-6 transition-colors hover:bg-[var(--color-bg)]"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[11px] font-sans font-medium uppercase tracking-wider text-[var(--color-muted)]">
+            <span className="ui-feedback uppercase tracking-wider text-[var(--color-text-secondary)]">
               Recommendation
             </span>
-            <ThumbsUp className="w-4 h-4 text-[var(--color-sea-700)]" strokeWidth={1.75} aria-hidden="true" />
+            <ThumbsUp className="w-4 h-4 text-[var(--color-title)]" strokeWidth={1.75} aria-hidden="true" />
           </div>
 
           <div className="flex items-baseline gap-2">
             {hasRecommendation ? (
               <>
-                <span
-                  className="text-2xl sm:text-3xl font-serif font-semibold text-[var(--color-text)] tabular-nums"
-                  style={{ fontFamily: 'var(--font-serif)' }}
-                >
+                <span className="text-2xl sm:text-3xl font-bold text-[var(--color-title)] tabular-nums">
                   {recommendationRate}%
                 </span>
-                <span className="text-xs font-sans text-[var(--color-sea-700)] font-medium">positive</span>
+                <span className="ui-feedback font-medium text-[var(--color-success)]">positive</span>
               </>
             ) : (
-              <span
-                className="text-lg sm:text-xl font-serif font-medium text-[var(--color-text)]"
-                style={{ fontFamily: 'var(--font-serif)' }}
-              >
+              <span className="ui-card-title">
                 Awaiting visits
               </span>
             )}
           </div>
 
-          <p className="text-xs font-sans text-[var(--color-muted)] mt-1">
+          <p className="ui-card-body mt-1">
             {hasRecommendation
               ? 'Visitors rating 4 stars or above'
               : 'Feedback appears as guests review'}

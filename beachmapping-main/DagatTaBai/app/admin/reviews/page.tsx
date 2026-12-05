@@ -2,15 +2,22 @@
 
 import React, { Suspense } from 'react';
 import { UserModerationHub } from '@/components/admin/users';
-import { Loader2 } from 'lucide-react';
 
 export default function AdminReviewsPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-20 flex flex-col items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-teal-600" />
-          <span className="text-xs text-slate-400 mt-2">Loading Review Moderation Console...</span>
+        <div className="max-w-7xl mx-auto space-y-6" aria-busy="true" aria-label="Loading Review Moderation Console">
+          <div className="space-y-2">
+            <div className="skeleton h-9 w-64" />
+            <div className="skeleton h-4 w-80 max-w-full" />
+          </div>
+          <div className="skeleton h-14 w-full !rounded-2xl" />
+          <div className="ui-card container-box space-y-3">
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx} className="skeleton h-12 w-full" />
+            ))}
+          </div>
         </div>
       }
     >

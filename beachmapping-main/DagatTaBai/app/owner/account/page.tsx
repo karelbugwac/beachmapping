@@ -11,6 +11,7 @@ import { compactMobileError } from '@/components/ui/feedback-toasts';
 import { SignOutAllDevicesButton } from '@/components/auth/signout';
 import { createClient } from '@/lib/supabase/client';
 import { notifyRealtimeSync } from '@/lib/realtime-sync';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 export default function OwnerSettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -23,6 +24,7 @@ export default function OwnerSettingsPage() {
   const [savingResort, setSavingResort] = useState(false);
   const [resortMessage, setResortMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDelayedLoading(loading, 300);
   const [sendingReset, setSendingReset] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
@@ -189,12 +191,23 @@ export default function OwnerSettingsPage() {
   };
 
   if (loading) {
+    if (!showSkeleton) {
+      return <div className="min-h-[60vh]" aria-hidden="true" />;
+    }
     return (
-      <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-500">
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-brand-navy-500 border-t-transparent" />
-        <p className="text-xs font-semibold text-brand-navy-500 dark:text-brand-teal-300">
-          Loading settings...
-        </p>
+      <div className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-20" aria-busy="true" aria-label="Loading owner settings">
+        <div className="space-y-2">
+          <div className="skeleton h-8 w-52" />
+          <div className="skeleton h-4 w-80 max-w-full" />
+        </div>
+        {[0, 1, 2].map((idx) => (
+          <div key={idx} className="ui-card container-box space-y-4">
+            <div className="skeleton h-5 w-44" />
+            <div className="skeleton h-11 w-full !rounded-xl" />
+            <div className="skeleton h-11 w-full !rounded-xl" />
+            <div className="skeleton h-11 w-36 !rounded-xl" />
+          </div>
+        ))}
       </div>
     );
   }
@@ -228,33 +241,33 @@ export default function OwnerSettingsPage() {
         </div>
       )}
 
-      {/* ── Header (No back arrow, Blue header, clean border divider) ── */}
-      <div className="pb-4 border-b border-slate-200 dark:border-neutral-800">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy-500 dark:text-brand-teal-300 tracking-tight font-sans">
+      {/* ── Header ── */}
+      <div className="pb-4 border-b border-[var(--color-border)]">
+        <h1 className="tracking-tight">
           Settings
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-neutral-400 mt-1 font-medium">
+        <p className="mt-1">
           Manage system preferences, administrator support, and credentials.
         </p>
       </div>
 
-      <section className="rounded-2xl border border-[#E8E0CE] bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:p-6">
+      <section className="ui-card p-5 shadow-2xs sm:p-6">
         <div className="mb-5">
-          <h2 className="font-display text-lg font-bold text-[#124067] dark:text-brand-teal-300">
+          <h2 className="ui-card-title">
             Resort details
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-neutral-400">
+          <p className="mt-1 ui-card-body">
             Keep your public resort information up to date.
           </p>
         </div>
         <form className="space-y-4" onSubmit={(event) => void handleSaveResort(event)}>
           <div className="space-y-1.5">
-            <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200" htmlFor="resort-name">
+            <label className="ui-label" htmlFor="resort-name">
               Resort name
             </label>
             <input
               autoComplete="organization"
-              className="min-h-11 w-full rounded-xl border border-[#E8E0CE] bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-[#124067] focus:ring-2 focus:ring-[#124067]/15 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+              className="ui-field"
               id="resort-name"
               maxLength={160}
               onChange={(event) => setBeachName(event.target.value)}
@@ -263,12 +276,12 @@ export default function OwnerSettingsPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200" htmlFor="resort-contact">
+            <label className="ui-label" htmlFor="resort-contact">
               Contact number
             </label>
             <input
               autoComplete="tel"
-              className="min-h-11 w-full rounded-xl border border-[#E8E0CE] bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-[#124067] focus:ring-2 focus:ring-[#124067]/15 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+              className="ui-field"
               id="resort-contact"
               onChange={(event) => setContactPhone(event.target.value)}
               type="tel"
@@ -276,11 +289,11 @@ export default function OwnerSettingsPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-sm font-semibold text-slate-700 dark:text-neutral-200" htmlFor="resort-description">
+            <label className="ui-label" htmlFor="resort-description">
               Description
             </label>
             <textarea
-              className="min-h-32 w-full resize-y rounded-xl border border-[#E8E0CE] bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#124067] focus:ring-2 focus:ring-[#124067]/15 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+              className="ui-field min-h-32 resize-y"
               id="resort-description"
               onChange={(event) => setDescription(event.target.value)}
               rows={5}
@@ -289,14 +302,14 @@ export default function OwnerSettingsPage() {
           </div>
           {resortMessage && (
             <p
-              className={`text-sm font-medium ${resortMessage.type === 'success' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}
+              className={resortMessage.type === 'success' ? 'ui-feedback-success rounded-lg px-3 py-2' : 'ui-feedback-error rounded-lg px-3 py-2'}
               role={resortMessage.type === 'error' ? 'alert' : 'status'}
             >
               {resortMessage.text}
             </p>
           )}
           <button
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#124067] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0D3452] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBC256] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-primary"
             disabled={savingResort || !beachId}
             type="submit"
           >
@@ -305,69 +318,68 @@ export default function OwnerSettingsPage() {
         </form>
       </section>
 
-      <section className="space-y-4 border-b border-slate-200 pb-10 dark:border-neutral-800">
+      <section className="space-y-4 border-b border-[var(--color-border)] pb-10">
         <div>
-          <h2 className="font-sans text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300">
+          <h2 className="ui-card-title">
             Security
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
+          <p className="mt-0.5 ui-card-body">
             End all active sessions for your account.
           </p>
         </div>
         <SignOutAllDevicesButton loginPath="/owner/login" />
       </section>
 
-      {/* ── SECTION 1: APPEARANCE & DISPLAY (Frameless, Modern Visual Preview Cards) ── */}
-      <div className="space-y-4 pb-10 border-b border-slate-200 dark:border-neutral-800">
+      {/* ── SECTION 1: APPEARANCE & DISPLAY ── */}
+      <div className="space-y-4 pb-10 border-b border-[var(--color-border)]">
         <div>
-          <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+          <h2 className="ui-card-title">
             Appearance &amp; Display
           </h2>
-          <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+          <p className="ui-card-body mt-0.5">
             Select your preferred interface theme.
           </p>
         </div>
 
-        {/* Modern Visual Segmented Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
           {/* Light Theme Card */}
           <button
             type="button"
             onClick={() => setTheme('light')}
-            className={`p-4 rounded-2xl border text-left transition-all cursor-pointer relative group ${
+            className={`p-4 rounded-2xl border text-left transition-colors cursor-pointer relative group ${
               theme === 'light'
-                ? 'border-brand-navy-500 ring-2 ring-brand-teal-400/20 bg-brand-navy-50/20'
-                : 'border-slate-200 dark:border-neutral-800 hover:border-slate-300 dark:hover:border-neutral-700 bg-white dark:bg-neutral-950'
+                ? 'border-[var(--field-focus)] ring-2 ring-[var(--field-focus)] bg-[var(--color-surface)]'
+                : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
             }`}
           >
             {/* Miniature Light Mockup */}
-            <div className="h-24 w-full rounded-xl bg-slate-100 border border-slate-200 p-2 flex gap-2 overflow-hidden mb-3">
-              <div className="w-8 h-full bg-white rounded-lg border border-slate-200 flex flex-col gap-1 p-1">
-                <div className="w-full h-1.5 bg-brand-navy-500 rounded-full" />
-                <div className="w-full h-1 bg-slate-200 rounded-full" />
-                <div className="w-full h-1 bg-slate-200 rounded-full" />
+            <div className="h-24 w-full rounded-xl bg-[#FAFAF8] border border-[#D7DBE3] p-2 flex gap-2 overflow-hidden mb-3">
+              <div className="w-8 h-full bg-[#FAFAF8] rounded-lg border border-[#D7DBE3] flex flex-col gap-1 p-1">
+                <div className="w-full h-1.5 bg-[#144679] rounded-full" />
+                <div className="w-full h-1 bg-[#D7DBE3] rounded-full" />
+                <div className="w-full h-1 bg-[#D7DBE3] rounded-full" />
               </div>
               <div className="flex-1 flex flex-col gap-1.5 p-1">
-                <div className="w-1/2 h-2 bg-slate-300 rounded-full" />
-                <div className="w-full h-5 bg-white rounded-md border border-slate-200" />
-                <div className="w-3/4 h-3 bg-white rounded-md border border-slate-200" />
+                <div className="w-1/2 h-2 bg-[#15395c]/25 rounded-full" />
+                <div className="w-full h-5 bg-white rounded-md border border-[#D7DBE3]" />
+                <div className="w-3/4 h-3 bg-white rounded-md border border-[#D7DBE3]" />
               </div>
             </div>
 
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold text-slate-900 dark:text-white block">
+                <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] block">
                   Light Mode
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-neutral-400">
-                  Crisp daylight appearance
+                <span className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
+                  Warm ivory daylight appearance
                 </span>
               </div>
               <div
                 className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                   theme === 'light'
-                    ? 'border-brand-navy-500 bg-brand-navy-500 text-white'
-                    : 'border-slate-300 dark:border-neutral-700'
+                    ? 'border-[var(--field-focus)] bg-[var(--field-focus)] text-white'
+                    : 'border-[var(--color-border)]'
                 }`}
               >
                 {theme === 'light' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -379,40 +391,40 @@ export default function OwnerSettingsPage() {
           <button
             type="button"
             onClick={() => setTheme('dark')}
-            className={`p-4 rounded-2xl border text-left transition-all cursor-pointer relative group ${
+            className={`p-4 rounded-2xl border text-left transition-colors cursor-pointer relative group ${
               theme === 'dark'
-                ? 'border-brand-teal-600 ring-2 ring-brand-teal-400/20 bg-neutral-900'
-                : 'border-slate-200 dark:border-neutral-800 hover:border-slate-300 dark:hover:border-neutral-700 bg-white dark:bg-neutral-950'
+                ? 'border-[var(--field-focus)] ring-2 ring-[var(--field-focus)] bg-[var(--color-surface)]'
+                : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
             }`}
           >
             {/* Miniature Dark Mockup */}
-            <div className="h-24 w-full rounded-xl bg-black border border-neutral-800 p-2 flex gap-2 overflow-hidden mb-3">
-              <div className="w-8 h-full bg-neutral-900 rounded-lg border border-neutral-800 flex flex-col gap-1 p-1">
-                <div className="w-full h-1.5 bg-brand-teal-600 rounded-full" />
-                <div className="w-full h-1 bg-neutral-800 rounded-full" />
-                <div className="w-full h-1 bg-neutral-800 rounded-full" />
+            <div className="h-24 w-full rounded-xl bg-[#1a1a1a] border border-white/15 p-2 flex gap-2 overflow-hidden mb-3">
+              <div className="w-8 h-full bg-[#1a1a1a] rounded-lg border border-white/15 flex flex-col gap-1 p-1">
+                <div className="w-full h-1.5 bg-[#62a7b7] rounded-full" />
+                <div className="w-full h-1 bg-white/15 rounded-full" />
+                <div className="w-full h-1 bg-white/15 rounded-full" />
               </div>
               <div className="flex-1 flex flex-col gap-1.5 p-1">
-                <div className="w-1/2 h-2 bg-neutral-700 rounded-full" />
-                <div className="w-full h-5 bg-neutral-900 rounded-md border border-neutral-800" />
-                <div className="w-3/4 h-3 bg-neutral-900 rounded-md border border-neutral-800" />
+                <div className="w-1/2 h-2 bg-[#EDEBE6]/30 rounded-full" />
+                <div className="w-full h-5 bg-[#1f1f1f] rounded-md border border-white/15" />
+                <div className="w-3/4 h-3 bg-[#1f1f1f] rounded-md border border-white/15" />
               </div>
             </div>
 
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs font-bold text-slate-900 dark:text-white block">
-                  Deep Black Mode
+                <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] block">
+                  Dark Mode
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-neutral-400">
-                  High-contrast true black theme
+                <span className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
+                  Neutral charcoal theme
                 </span>
               </div>
               <div
                 className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                   theme === 'dark'
-                    ? 'border-brand-teal-600 bg-brand-teal-600 text-white'
-                    : 'border-slate-300 dark:border-neutral-700'
+                    ? 'border-[var(--field-focus)] bg-[var(--field-focus)] text-white'
+                    : 'border-[var(--color-border)]'
                 }`}
               >
                 {theme === 'dark' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -423,28 +435,27 @@ export default function OwnerSettingsPage() {
       </div>
 
       {/* ── SECTION 2: CONTACT ── */}
-      <div className="space-y-4 pb-10 border-b border-slate-200 dark:border-neutral-800">
+      <div className="space-y-4 pb-10 border-b border-[var(--color-border)]">
         <div>
-          <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+          <h2 className="ui-card-title">
             Contact
           </h2>
-          <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+          <p className="ui-card-body mt-0.5">
             Send an official request or technical inquiry directly to the Dagat Ta Bai team
           </p>
         </div>
 
         <form onSubmit={handleSendAdminMessage} className="space-y-4 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Custom Modern Styled Dropdown */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Inquiry Category <span className="text-red-500">*</span>
+              <label className="ui-label">
+                Inquiry Category <span className="text-[var(--color-danger)]">*</span>
               </label>
               <div className="relative">
                 <select
                   value={adminCategory}
                   onChange={(e) => setAdminCategory(e.target.value)}
-                  className="w-full appearance-none rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 pl-4 pr-10 text-xs sm:text-sm text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20 transition-all cursor-pointer shadow-2xs"
+                  className="ui-field appearance-none pr-10 cursor-pointer"
                 >
                   <option value="Listing Verification & Permits">Listing Verification &amp; Business Permits</option>
                   <option value="360° Virtual Tour Assistance">360° Virtual Tour Camera Assistance</option>
@@ -452,13 +463,13 @@ export default function OwnerSettingsPage() {
                   <option value="Ownership & Account Information Update">Ownership &amp; Account Transfer</option>
                   <option value="General Support & Inquiries">General Technical Support</option>
                 </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[var(--color-text-secondary)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Subject Line <span className="text-red-500">*</span>
+              <label className="ui-label">
+                Subject Line <span className="text-[var(--color-danger)]">*</span>
               </label>
               <input
                 type="text"
@@ -466,14 +477,14 @@ export default function OwnerSettingsPage() {
                 value={adminSubject}
                 onChange={(e) => setAdminSubject(e.target.value)}
                 placeholder="e.g. Request for updated business permit verification"
-                className="w-full rounded-full border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 py-2.5 px-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20 transition-all shadow-2xs"
+                className="ui-field"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-              Message to Admin <span className="text-red-500">*</span>
+            <label className="ui-label">
+              Message to Admin <span className="text-[var(--color-danger)]">*</span>
             </label>
             <textarea
               rows={4}
@@ -484,18 +495,18 @@ export default function OwnerSettingsPage() {
                 if (adminFormError) setAdminFormError('');
               }}
               placeholder="Describe your inquiry or request in detail for the municipal tourism officers..."
-              className="w-full rounded-2xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-4 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:italic focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-navy-500 focus:ring-2 focus:ring-brand-teal-400/20 transition-all leading-relaxed shadow-2xs"
+              className="ui-field leading-relaxed"
             />
             {adminFormError && (
-              <p role="alert" className="text-[11px] text-red-500 font-normal pl-2">{adminFormError}</p>
+              <p role="alert" className="ui-feedback-error rounded-lg px-3 py-1.5">{adminFormError}</p>
             )}
           </div>
 
-          <div className="flex justify-center pt-2">
+          <div className="flex justify-start pt-2">
             <button
               type="submit"
               disabled={sendingAdminMsg}
-              className="w-full rounded-full px-8 py-3 bg-brand-navy-500 hover:bg-brand-navy-600 active:scale-[0.99] text-white font-bold text-xs sm:w-auto sm:text-sm tracking-wide transition-all shadow-md cursor-pointer disabled:opacity-50"
+              className="btn-secondary"
             >
               {sendingAdminMsg ? 'Sending Message...' : 'Submit Inquiry to Admin'}
             </button>
@@ -503,28 +514,28 @@ export default function OwnerSettingsPage() {
         </form>
       </div>
 
-      {/* ── SECTION 4: ACCOUNT CREDENTIALS & SECURITY (Frameless, Update Email feature removed) ── */}
+      {/* ── SECTION 4: ACCOUNT CREDENTIALS & SECURITY ── */}
       <div className="space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+          <h2 className="ui-card-title">
             Account Email &amp; Security
           </h2>
-          <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+          <p className="ui-card-body mt-0.5">
             Your registered credentials used for official notices and portal authorization.
           </p>
         </div>
 
         {/* Registered Email Display */}
-        <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-neutral-800">
+        <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--color-border)]">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+            <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] mb-0.5">
               Registered Establishment Email
             </span>
             <div className="flex items-center gap-2">
-              <span className="min-w-0 break-all text-xs sm:text-sm font-bold text-slate-900 dark:text-white font-mono">
+              <span className="min-w-0 break-all text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] font-mono">
                 {email || 'owner@catmonbeach.ph'}
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900">
+              <span className="inline-flex shrink-0 items-center gap-1 ui-feedback-success px-2 py-0.5 rounded-full">
                 Verified
               </span>
             </div>
@@ -534,10 +545,10 @@ export default function OwnerSettingsPage() {
         {/* Password Reset Action */}
         <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block">
+            <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] block">
               Reset Portal Password
             </span>
-            <span className="text-[11px] text-slate-500 dark:text-neutral-400">
+            <span className="ui-feedback text-[var(--color-text-secondary)]">
               Dispatches a secure password reset link to your email inbox powered by Supabase Auth.
             </span>
           </div>
@@ -546,7 +557,7 @@ export default function OwnerSettingsPage() {
             type="button"
             onClick={handleRequestPasswordReset}
             disabled={sendingReset || resetSent}
-            className="w-full rounded-full px-6 py-2.5 bg-brand-navy-500 hover:bg-brand-navy-600 active:scale-[0.99] text-white font-bold text-xs tracking-wide transition-all shadow-xs cursor-pointer disabled:opacity-50 sm:w-auto sm:self-auto"
+            className="btn-secondary w-full sm:w-auto"
           >
             {sendingReset ? 'Sending Link...' : resetSent ? 'Link Sent to Email' : 'Send Reset Link'}
           </button>

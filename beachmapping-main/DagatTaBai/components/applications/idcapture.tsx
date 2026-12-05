@@ -145,19 +145,20 @@ const IdCapture = forwardRef<IdCaptureHandle, IdCaptureProps>(function IdCapture
               type="button"
               onClick={capture}
               disabled={status !== 'active'}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#F4BF3E] hover:bg-[#e0a92e] disabled:opacity-50 disabled:cursor-not-allowed text-black text-xs font-semibold shadow-md transition-all cursor-pointer"
+              className="btn-primary"
             >
-              {status === 'starting' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+              {status === 'starting' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Camera className="w-4 h-4" aria-hidden="true" />}
               Capture
             </button>
             <button
               type="button"
               onClick={() => setFacingMode((m) => (m === 'environment' ? 'user' : 'environment'))}
               disabled={status !== 'active'}
-              className="w-10 h-10 rounded-full bg-slate-200 dark:bg-neutral-800 text-slate-700 dark:text-slate-200 flex items-center justify-center disabled:opacity-50 cursor-pointer"
+              className="min-h-11 min-w-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] flex items-center justify-center disabled:opacity-50 cursor-pointer"
               title="Switch camera"
+              aria-label="Switch camera"
             >
-              <SwitchCamera className="w-4 h-4" />
+              <SwitchCamera className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -170,20 +171,28 @@ const IdCapture = forwardRef<IdCaptureHandle, IdCaptureProps>(function IdCapture
   return (
     <div
       onClick={openCamera}
-      className={`rounded-2xl border-2 border-dashed p-6 text-center transition-all space-y-2.5 group ${
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      onKeyDown={(e) => {
+        if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          openCamera();
+        }
+      }}
+      className={`rounded-2xl border-2 border-dashed p-6 text-center transition-colors space-y-2.5 group ${
         invalid
-          ? 'border-red-500 bg-red-50/20 dark:bg-red-950/20'
-          : 'border-[#1F3F74]/40 dark:border-[#4987BA]/40 hover:border-[#1F3F74] dark:hover:border-[#4987BA] bg-white/50 dark:bg-neutral-900/40 hover:bg-brand-navy-50/20'
+          ? 'border-[var(--color-danger)] bg-[var(--color-danger-bg)]'
+          : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
       } ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
     >
-      <div className="font-display w-11 h-11 rounded-full bg-brand-navy-50 dark:bg-brand-navy-900/70 text-brand-navy-500 dark:text-brand-teal-300 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
-        <Camera className="w-5 h-5 stroke-[2]" />
+      <div className="w-11 h-11 rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)] flex items-center justify-center mx-auto">
+        <Camera className="w-5 h-5" aria-hidden="true" />
       </div>
       <div className="space-y-0.5">
-        <span className="font-display block text-xs sm:text-[11px] font-semibold text-slate-800 dark:text-white">
+        <span className="block text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
           Tap to capture your ID
         </span>
-        <span className="font-display block text-[11px] text-slate-400">Position ID inside the frame</span>
+        <span className="block text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">Position ID inside the frame</span>
       </div>
     </div>
   );

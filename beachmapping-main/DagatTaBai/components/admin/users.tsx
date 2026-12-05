@@ -672,14 +672,14 @@ export function UserModerationHub(_props: UserModerationHubProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 font-display">
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-navy-500 dark:text-white">
+          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
             User Management
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-neutral-400">
+          <p className="mt-1 text-[length:var(--font-body)] text-[var(--color-text)]">
             Manage registered users, beach owners, and account statuses.
           </p>
         </div>
@@ -688,9 +688,9 @@ export function UserModerationHub(_props: UserModerationHubProps) {
           type="button"
           onClick={refreshAll}
           disabled={refreshing}
-          className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 rounded-xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-bold text-brand-navy-500 dark:text-brand-teal-300 hover:border-brand-teal-600 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+          className="btn-secondary gap-2 self-start sm:self-auto disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
         </button>
       </div>
@@ -698,113 +698,113 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       <div
         role="group"
         aria-label="Filter users by account group"
-        className="grid grid-cols-2 border-y border-slate-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 sm:grid-cols-4"
+        className="ui-surface overflow-hidden grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--color-border)]"
       >
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')}
           aria-pressed={statusFilter === 'active'}
-          className={`flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 px-4 text-left text-sm transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-neutral-800 dark:hover:bg-neutral-800 dark:active:bg-neutral-700 sm:border-b-0 sm:border-r ${
+          className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-sm transition-colors hover:bg-[var(--color-bg)] cursor-pointer ${
             statusFilter === 'active'
-              ? 'border-l-2 border-l-brand-600 bg-slate-50 font-semibold text-brand-700 dark:bg-neutral-800 dark:text-sky-300'
-              : 'text-slate-600 dark:text-neutral-300'
+              ? 'border-l-2 border-l-[var(--field-focus)] bg-[var(--color-bg)] font-semibold text-[var(--color-title)]'
+              : 'text-[var(--color-text-secondary)]'
           }`}
         >
           <span>Active</span>
-          <span className="tabular-nums text-slate-500 dark:text-neutral-400">{loadingUsers ? '...' : stats.active}</span>
+          <span className="tabular-nums text-[var(--color-title)] font-semibold">{loadingUsers ? '...' : stats.active}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setRoleFilter(roleFilter === 'beach_owner' ? 'all' : 'beach_owner')}
           aria-pressed={roleFilter === 'beach_owner'}
-          className={`flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 px-4 text-left text-sm transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-neutral-800 dark:hover:bg-neutral-800 dark:active:bg-neutral-700 sm:border-b-0 sm:border-r ${
+          className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-sm transition-colors hover:bg-[var(--color-bg)] cursor-pointer ${
             roleFilter === 'beach_owner'
-              ? 'border-l-2 border-l-brand-600 bg-slate-50 font-semibold text-brand-700 dark:bg-neutral-800 dark:text-sky-300'
-              : 'text-slate-600 dark:text-neutral-300'
+              ? 'border-l-2 border-l-[var(--field-focus)] bg-[var(--color-bg)] font-semibold text-[var(--color-title)]'
+              : 'text-[var(--color-text-secondary)]'
           }`}
         >
           <span>Beach owners</span>
-          <span className="tabular-nums text-slate-500 dark:text-neutral-400">{loadingUsers ? '...' : stats.owners}</span>
+          <span className="tabular-nums text-[var(--color-title)] font-semibold">{loadingUsers ? '...' : stats.owners}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'deactivated' ? 'all' : 'deactivated')}
           aria-pressed={statusFilter === 'deactivated'}
-          className={`flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 px-4 text-left text-sm transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-neutral-800 dark:hover:bg-neutral-800 dark:active:bg-neutral-700 sm:border-b-0 sm:border-r ${
+          className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-sm transition-colors hover:bg-[var(--color-bg)] cursor-pointer ${
             statusFilter === 'deactivated'
-              ? 'border-l-2 border-l-brand-600 bg-slate-50 font-semibold text-brand-700 dark:bg-neutral-800 dark:text-sky-300'
-              : 'text-slate-600 dark:text-neutral-300'
+              ? 'border-l-2 border-l-[var(--field-focus)] bg-[var(--color-bg)] font-semibold text-[var(--color-title)]'
+              : 'text-[var(--color-text-secondary)]'
           }`}
         >
           <span>Deactivated</span>
-          <span className="tabular-nums text-slate-500 dark:text-neutral-400">{loadingUsers ? '...' : stats.deactivated}</span>
+          <span className="tabular-nums text-[var(--color-title)] font-semibold">{loadingUsers ? '...' : stats.deactivated}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'suspended' ? 'all' : 'suspended')}
           aria-pressed={statusFilter === 'suspended'}
-          className={`flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 px-4 text-left text-sm transition-colors hover:bg-slate-50 active:bg-slate-100 dark:border-neutral-800 dark:hover:bg-neutral-800 dark:active:bg-neutral-700 sm:border-b-0 sm:last:border-r-0 ${
+          className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-sm transition-colors hover:bg-[var(--color-bg)] cursor-pointer ${
             statusFilter === 'suspended'
-              ? 'border-l-2 border-l-brand-600 bg-slate-50 font-semibold text-brand-700 dark:bg-neutral-800 dark:text-sky-300'
-              : 'text-slate-600 dark:text-neutral-300'
+              ? 'border-l-2 border-l-[var(--field-focus)] bg-[var(--color-bg)] font-semibold text-[var(--color-title)]'
+              : 'text-[var(--color-text-secondary)]'
           }`}
         >
           <span>Suspended</span>
-          <span className="tabular-nums text-slate-500 dark:text-neutral-400">{loadingUsers ? '...' : stats.suspended}</span>
+          <span className="tabular-nums text-[var(--color-title)] font-semibold">{loadingUsers ? '...' : stats.suspended}</span>
         </button>
       </div>
 
       {/* Main Content Container */}
-      <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-slate-200/80 dark:border-neutral-800 shadow-2xs overflow-hidden">
+      <div className="ui-surface overflow-hidden">
         {/* Search & Filters Bar */}
-        <div className="p-4 border-b border-slate-100 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 border-b border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--color-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Search name or email..."
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600 focus:bg-white dark:focus:bg-neutral-900 placeholder:text-slate-400"
+              className="ui-field !pl-10"
             />
           </div>
 
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
             {/* Role Filter */}
             <div className="relative">
-              <Shield className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+              <Shield className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value as any)}
                 aria-label="Filter users by role"
-                className="appearance-none pl-8 pr-8 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 text-slate-700 dark:text-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600 cursor-pointer"
+                className="ui-field appearance-none !pl-9 !pr-8 cursor-pointer"
               >
                 <option value="all">All Roles</option>
                 <option value="user">Users</option>
                 <option value="beach_owner">Beach Owners</option>
                 <option value="admin">Admins</option>
               </select>
-              <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+              <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
             </div>
 
             {/* Status Filter */}
             <div className="relative">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as any)}
                 aria-label="Filter users by account status"
-                className="appearance-none pl-8 pr-8 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-neutral-950 text-slate-700 dark:text-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600 cursor-pointer"
+                className="ui-field appearance-none !pl-9 !pr-8 cursor-pointer"
               >
                 <option value="all">All Statuses</option>
                 <option value="active">Active</option>
                 <option value="deactivated">Deactivated</option>
                 <option value="suspended">Suspended</option>
               </select>
-              <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+              <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
             </div>
 
             {(userSearch || roleFilter !== 'all' || statusFilter !== 'all') && (
@@ -815,7 +815,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   setRoleFilter('all');
                   setStatusFilter('all');
                 }}
-                className="px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer"
+                className="btn-secondary"
               >
                 Reset
               </button>
@@ -825,7 +825,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
 
         {/* User Table */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px] table-fixed border-collapse text-left text-xs">
+          <table className="w-full min-w-[800px] table-fixed border-collapse text-left text-sm">
             <colgroup>
               <col className="w-[36%]" />
               <col className="w-[18%]" />
@@ -834,7 +834,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               <col className="w-[10%]" />
             </colgroup>
             <thead>
-              <tr className="bg-slate-50/80 dark:bg-neutral-950/60 border-b border-slate-100 dark:border-neutral-800 text-slate-500 dark:text-neutral-400 uppercase tracking-wider font-bold text-[11px]">
+              <tr className="bg-[var(--color-bg)] border-b border-[var(--color-border)] text-[var(--color-text-secondary)] uppercase tracking-wider font-semibold text-xs">
                 <th scope="col" className="py-3.5 px-5">User</th>
                 <th scope="col" className="py-3.5 px-5">Role</th>
                 <th scope="col" className="py-3.5 px-5 text-center">Status</th>
@@ -842,20 +842,24 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                 <th scope="col" className="py-3.5 px-5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-neutral-800/80 text-slate-700 dark:text-neutral-300">
+            <tbody className="divide-y divide-[var(--color-border)] text-[var(--color-text)]">
               {loadingUsers && (
-                <tr>
-                  <td colSpan={5} className="py-16 text-center">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-brand-navy-500 dark:text-brand-teal-300" />
-                  </td>
-                </tr>
+                Array.from({ length: 4 }, (_, idx) => (
+                  <tr key={idx}>
+                    <td className="py-4 px-5"><div className="skeleton h-4 w-36" /></td>
+                    <td className="py-4 px-5"><div className="skeleton h-4 w-20" /></td>
+                    <td className="py-4 px-5 text-center"><div className="skeleton mx-auto h-6 w-20 !rounded-full" /></td>
+                    <td className="py-4 px-5 text-center"><div className="skeleton mx-auto h-4 w-24" /></td>
+                    <td className="py-4 px-5 text-right"><div className="skeleton ml-auto h-9 w-16" /></td>
+                  </tr>
+                ))
               )}
 
               {!loadingUsers && filteredUsers.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-16 text-center text-slate-400">
-                    <Users className="mx-auto h-8 w-8 mb-2 text-slate-300 dark:text-neutral-700" />
-                    <p className="text-xs font-semibold text-slate-400">No users found</p>
+                  <td colSpan={5} className="py-16 text-center text-[var(--color-text-secondary)]">
+                    <Users className="mx-auto h-8 w-8 mb-2 opacity-60" />
+                    <p className="ui-card-body">No users found</p>
                   </td>
                 </tr>
               )}
@@ -866,34 +870,26 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   return (
                     <tr
                       key={u.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-neutral-800/30 transition-colors"
+                      className="hover:bg-[var(--color-bg)]/60 transition-colors"
                     >
-                      {/* User (Avatar, Name, Email) */}
+                      {/* User */}
                       <td className="py-3.5 px-5">
                         <div className="flex items-center gap-3">
-                          <div
-                            className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs uppercase shrink-0 ${
-                              u.role === 'admin'
-                                ? 'bg-brand-navy-500 text-white'
-                                : u.role === 'beach_owner'
-                                  ? 'bg-brand-teal-100 dark:bg-brand-teal-700/80 text-brand-teal-700 dark:text-brand-teal-300'
-                                  : 'bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300'
-                            }`}
-                          >
+                          <div className="w-8 h-8 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center font-semibold text-xs uppercase shrink-0">
                             {u.name ? u.name.charAt(0) : 'U'}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-xs sm:text-sm text-brand-navy-500 dark:text-white truncate">
+                              <span className="ui-card-title text-sm truncate">
                                 {u.name}
                               </span>
                               {isSelf && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-navy-500/10 text-brand-navy-500 dark:bg-brand-teal-500/20 dark:text-brand-teal-300">
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                                   You
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-slate-400 dark:text-neutral-400 block truncate">
+                            <span className="ui-card-body text-xs block truncate">
                               {u.email}
                             </span>
                           </div>
@@ -902,15 +898,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
 
                       {/* Role */}
                       <td className="py-3.5 px-5 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                            u.role === 'admin'
-                              ? 'bg-brand-navy-500/10 text-brand-navy-500 dark:bg-brand-navy-500/40 dark:text-brand-teal-400'
-                              : u.role === 'beach_owner'
-                                ? 'bg-brand-teal-50 text-brand-teal-700 dark:bg-brand-teal-700/60 dark:text-brand-teal-300'
-                                : 'bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-neutral-300'
-                          }`}
-                        >
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ui-feedback border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                           <span>{getRoleLabel(u.role)}</span>
                         </span>
                       </td>
@@ -918,12 +906,12 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                       {/* Status */}
                       <td className="py-3.5 px-5 text-center whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold capitalize ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ui-feedback border capitalize ${
                             u.status === 'active'
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                              ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
                               : u.status === 'deactivated'
-                                ? 'bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-neutral-400'
-                                : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
+                                ? 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] border-[var(--color-border)]'
+                                : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
                           }`}
                         >
                           <span
@@ -940,7 +928,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                       </td>
 
                       {/* Joined Date */}
-                      <td className="py-3.5 px-5 text-center whitespace-nowrap text-slate-500 dark:text-neutral-400 tabular-nums">
+                      <td className="py-3.5 px-5 text-center whitespace-nowrap ui-card-body tabular-nums">
                         {new Date(u.joined).toLocaleDateString(undefined, {
                           year: 'numeric',
                           month: 'short',
@@ -953,7 +941,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                         <button
                           type="button"
                           onClick={() => setSelectedUser(u)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-1.5 text-xs font-bold text-brand-navy-500 dark:text-white shadow-2xs transition hover:border-brand-teal-600 hover:text-brand-teal-600 cursor-pointer"
+                          className="btn-secondary min-h-9 px-3 py-1 text-xs gap-1.5"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>View</span>
@@ -970,43 +958,36 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       {/* User details modal */}
       {selectedUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-neutral-800 overflow-hidden my-8">
+          <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-neutral-800 flex items-start justify-between gap-4">
+            <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
-                <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center text-base font-extrabold uppercase shrink-0 ${
-                    selectedUser.role === 'admin'
-                      ? 'bg-brand-navy-500 text-white'
-                      : selectedUser.role === 'beach_owner'
-                        ? 'bg-brand-teal-100 dark:bg-brand-teal-700 text-brand-teal-700 dark:text-brand-teal-300'
-                        : 'bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300'
-                  }`}
-                >
+                <div className="w-11 h-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center text-base font-bold uppercase shrink-0">
                   {selectedUser.name ? selectedUser.name.charAt(0) : 'U'}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base font-extrabold text-brand-navy-500 dark:text-white truncate">
+                    <h3 className="ui-modal-title truncate">
                       {selectedUser.name}
                     </h3>
                     {selectedUser.id === currentAdminId && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-navy-500/10 text-brand-navy-500 dark:bg-brand-teal-500/20 dark:text-brand-teal-300">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                         You
                       </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-xs text-slate-500 dark:text-neutral-400 truncate">
+                    <span className="ui-card-body truncate">
                       {selectedUser.email}
                     </span>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(selectedUser.id)}
-                      className="text-slate-400 hover:text-brand-navy-500 dark:hover:text-white transition-colors cursor-pointer"
+                      className="text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors cursor-pointer"
                       title="Copy User ID"
+                      aria-label="Copy User ID"
                     >
-                      {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedId ? <Check className="w-4 h-4 text-[var(--color-success)]" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
@@ -1015,7 +996,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               <button
                 type="button"
                 onClick={() => setSelectedUser(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                className="flex min-h-11 min-w-11 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-lg hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
                 aria-label="Close modal"
               >
                 <XCircle className="w-5 h-5" />
@@ -1025,17 +1006,17 @@ export function UserModerationHub(_props: UserModerationHubProps) {
             <div className="p-6 space-y-5">
               {/* Badges Bar */}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-brand-navy-500/10 text-brand-navy-500 dark:bg-brand-navy-500/40 dark:text-brand-teal-400">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full ui-feedback border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                   <Shield className="w-3.5 h-3.5" />
                   <span>{getRoleLabel(selectedUser.role)}</span>
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold capitalize ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full ui-feedback border capitalize ${
                     selectedUser.status === 'active'
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
                       : selectedUser.status === 'deactivated'
-                        ? 'bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-neutral-300'
-                        : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                        ? 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] border-[var(--color-border)]'
+                        : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
                   }`}
                 >
                   <span
@@ -1050,7 +1031,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   <span>{selectedUser.status}</span>
                 </span>
                 {selectedUser.has_pin && (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-brand-sun-50 text-brand-navy-700 dark:bg-brand-navy-900/50 dark:text-brand-sun-300">
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full ui-feedback border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                     <KeyRound className="w-3 h-3" />
                     <span>PIN Active</span>
                   </span>
@@ -1058,12 +1039,12 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               </div>
 
               {/* Details Grid */}
-              <div className="grid grid-cols-3 gap-3.5 text-xs bg-slate-50 dark:bg-neutral-800/40 p-4 rounded-xl border border-slate-100 dark:border-neutral-800">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-[var(--color-bg)] p-4 rounded-xl border border-[var(--color-border)]">
                 <div>
-                  <span className="text-slate-400 font-bold block uppercase tracking-wider text-[10px]">
+                  <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
                     Joined
                   </span>
-                  <span className="font-bold text-slate-800 dark:text-neutral-200 mt-1 block">
+                  <span className="ui-card-title text-sm mt-1 block">
                     {new Date(selectedUser.joined).toLocaleDateString(undefined, {
                       year: 'numeric',
                       month: 'short',
@@ -1073,10 +1054,10 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                 </div>
 
                 <div>
-                  <span className="text-slate-400 font-bold block uppercase tracking-wider text-[10px]">
+                  <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
                     Last Sign In
                   </span>
-                  <span className="font-bold text-slate-800 dark:text-neutral-200 mt-1 block">
+                  <span className="ui-card-title text-sm mt-1 block">
                     {selectedUser.last_sign_in_at
                       ? new Date(selectedUser.last_sign_in_at).toLocaleDateString(undefined, {
                           year: 'numeric',
@@ -1088,22 +1069,22 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                 </div>
 
                 <div>
-                  <span className="text-slate-400 font-bold block uppercase tracking-wider text-[10px]">
+                  <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
                     Location
                   </span>
-                  <span className="font-bold text-slate-800 dark:text-neutral-200 mt-1 block truncate">
+                  <span className="ui-card-title text-sm mt-1 block truncate">
                     {selectedUser.location || 'Not set'}
                   </span>
                 </div>
               </div>
 
-              {/* Status Reason Notice if Deactivated or Suspended */}
+              {/* Status Reason Notice */}
               {selectedUser.status !== 'active' && (
-                <div className="p-3.5 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 rounded-xl space-y-1">
-                  <span className="text-xs font-bold text-rose-800 dark:text-rose-300 capitalize block">
+                <div className="p-3.5 bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] rounded-xl space-y-1">
+                  <span className="ui-label text-[var(--color-danger)] capitalize block">
                     {selectedUser.status} Reason
                   </span>
-                  <p className="text-xs text-rose-700 dark:text-rose-400">
+                  <p className="ui-card-body text-[var(--color-danger)]">
                     {selectedUser.statusreason || 'No reason recorded.'}
                   </p>
                 </div>
@@ -1112,14 +1093,14 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               {/* Associated Beaches if any */}
               {selectedUser.beaches.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                  <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
                     Beaches ({selectedUser.beaches.length})
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {selectedUser.beaches.map((b) => (
                       <span
                         key={b.id}
-                        className="px-3 py-1 rounded-full bg-brand-teal-50 dark:bg-brand-teal-700/50 text-brand-teal-700 dark:text-brand-teal-300 border border-brand-teal-200 dark:border-brand-teal-700 text-xs font-bold inline-flex items-center gap-1.5"
+                        className="px-3 py-1 rounded-full bg-[var(--color-bg)] text-[var(--color-title)] border border-[var(--color-border)] ui-feedback inline-flex items-center gap-1.5"
                       >
                         <Palmtree className="w-3.5 h-3.5" />
                         {b.name}
@@ -1131,7 +1112,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
             </div>
 
             {/* Modal Footer Actions */}
-            <div className="px-6 py-4 bg-slate-50/70 dark:bg-black/30 border-t border-slate-100 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-6 py-4 bg-[var(--color-bg)] border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -1140,9 +1121,9 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                     setSelectedUser(null);
                     openEditModal(target);
                   }}
-                  className="px-4 py-2 text-xs font-bold text-slate-950 bg-[#F4BF3E] hover:bg-[#e2af35] rounded-full transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="btn-primary gap-1.5"
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
+                  <Edit3 className="w-4 h-4" />
                   <span>Edit</span>
                 </button>
 
@@ -1154,9 +1135,9 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                     setResetPinUser(target);
                     setNewPin('');
                   }}
-                  className="px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-neutral-200 bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 hover:border-brand-teal-500 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="btn-secondary gap-1.5"
                 >
-                  <KeyRound className="w-3.5 h-3.5 text-brand-teal-600 dark:text-brand-teal-400" />
+                  <KeyRound className="w-4 h-4" />
                   <span>Reset PIN</span>
                 </button>
 
@@ -1166,17 +1147,17 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                       <button
                         type="button"
                         onClick={() => openStatusModal(selectedUser, 'suspended')}
-                        className="px-3.5 py-2 text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer bg-brand-sun-50 text-brand-navy-700 hover:bg-brand-sun-100 dark:bg-brand-navy-900/40 dark:text-brand-sun-300 border border-brand-sun-200 dark:border-brand-navy-800/60"
+                        className="btn-secondary gap-1.5"
                       >
-                        <ShieldAlert className="w-3.5 h-3.5" />
+                        <ShieldAlert className="w-4 h-4" />
                         <span>Edit reason</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => openStatusModal(selectedUser, 'active')}
-                        className="px-3.5 py-2 text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer bg-brand-teal-50 text-brand-teal-700 hover:bg-brand-teal-100 dark:bg-brand-teal-700/20 dark:text-brand-teal-300 border border-brand-teal-200 dark:border-brand-teal-700/60"
+                        className="btn-secondary gap-1.5"
                       >
-                        <UserCheck className="w-3.5 h-3.5" />
+                        <UserCheck className="w-4 h-4" />
                         <span>Reinstate</span>
                       </button>
                     </>
@@ -1185,9 +1166,9 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                     <button
                       type="button"
                       onClick={() => openStatusModal(selectedUser, 'suspended')}
-                      className="px-3.5 py-2 text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-2 text-[length:var(--font-btn)] font-medium text-[var(--color-danger)] cursor-pointer"
                     >
-                      <ShieldAlert className="w-3.5 h-3.5" />
+                      <ShieldAlert className="w-4 h-4" />
                       <span>Suspend</span>
                     </button>
                   ) : null
@@ -1202,9 +1183,9 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                     setSelectedUser(null);
                     openDeleteModal(target);
                   }}
-                  className="px-3.5 py-2 text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[length:var(--font-btn)] font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] transition-colors cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4" />
                   <span>Delete</span>
                 </button>
               )}
@@ -1216,15 +1197,15 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       {/* Edit user modal */}
       {editingUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-neutral-800 overflow-hidden my-8">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-neutral-800 flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-brand-navy-500 dark:text-white">
+          <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8">
+            <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-center justify-between">
+              <h3 className="ui-modal-title">
                 Edit User
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                className="flex min-h-11 min-w-11 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-lg hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
                 aria-label="Close modal"
               >
                 <XCircle className="w-5 h-5" />
@@ -1233,7 +1214,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
 
             <form onSubmit={handleSaveUser} className="p-6 space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="admin-edit-full-name" className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label htmlFor="admin-edit-full-name" className="ui-label">
                   Full Name *
                 </label>
                 <input
@@ -1258,10 +1239,8 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   }}
                   aria-invalid={Boolean(editNameError)}
                   aria-describedby={editNameError ? 'admin-edit-full-name-error' : undefined}
-                  className={`w-full px-3.5 py-2 text-xs rounded-xl border bg-white dark:bg-black text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600 ${
-                    editNameError
-                      ? 'border-red-500 dark:border-red-500'
-                      : 'border-slate-200 dark:border-neutral-700'
+                  className={`ui-field ${
+                    editNameError ? '!border-[var(--color-danger)]' : ''
                   }`}
                   required
                 />
@@ -1269,7 +1248,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   <p
                     id="admin-edit-full-name-error"
                     role="alert"
-                    className="flex items-center gap-1 text-[11px] text-red-600"
+                    className="flex items-center gap-1 ui-feedback-error"
                   >
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     {editNameError}
@@ -1278,39 +1257,39 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Email Address *
                 </label>
                 <input
                   type="email"
                   value={editFormData.email}
                   onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                  className="ui-field"
                   required
                 />
               </div>
 
               {editingUser.role !== 'admin' && (
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                  <label className="ui-label">
                     Role
                   </label>
                   <div className="relative">
                     <select
                       value={editFormData.role}
                       onChange={(e) => setEditFormData({ ...editFormData, role: e.target.value as any })}
-                      className="w-full appearance-none px-3.5 pr-10 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600 cursor-pointer"
+                      className="ui-field appearance-none !pr-10 cursor-pointer"
                     >
                       <option value="user">User</option>
                       <option value="beach_owner">Beach Owner</option>
                     </select>
-                    <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                    <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
                   </div>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Location
                 </label>
                 <input
@@ -1318,25 +1297,25 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   placeholder="e.g. Catmon, Cebu"
                   value={editFormData.location}
                   onChange={(e) => setEditFormData({ ...editFormData, location: e.target.value })}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                  className="ui-field"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-neutral-800">
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--color-border)]">
                 <button
                   type="button"
                   onClick={() => setEditingUser(null)}
                   disabled={submitting}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer"
+                  className="btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || !editNameValid}
-                  className="px-5 py-2 text-xs font-bold text-white bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-teal-600 dark:hover:bg-brand-teal-600 rounded-xl transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  className="btn-primary gap-1.5 disabled:opacity-50"
                 >
-                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>Save Changes</span>
                 </button>
               </div>
@@ -1347,13 +1326,13 @@ export function UserModerationHub(_props: UserModerationHubProps) {
 
       {/* Account status modal */}
       {statusModalUser && targetStatus === 'suspended' && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-xs">
           <div
             ref={statusModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="suspension-dialog-title"
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+            className="ui-modal max-h-[90vh] w-full max-w-md overflow-y-auto"
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 event.preventDefault();
@@ -1376,20 +1355,20 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               }
             }}
           >
-            <h2 id="suspension-dialog-title" className="text-lg font-extrabold text-brand-navy-500 dark:text-white">
+            <h2 id="suspension-dialog-title" className="ui-modal-title">
               {statusModalUser.accountstatus === 'suspended'
                 ? `Edit suspension reason: ${statusModalUser.name}`
                 : `Suspend ${statusModalUser.name}`}
             </h2>
             <div className="mt-2">
-              <span className="rounded-full bg-brand-teal-50 px-2.5 py-1 text-[11px] font-bold text-brand-teal-700 dark:bg-brand-teal-900/40 dark:text-brand-teal-300">
+              <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-title)]">
                 {statusModalUser.role === 'user' ? 'User' : 'Beach owner'}
               </span>
-              <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">{statusModalUser.email}</p>
+              <p className="mt-1 ui-card-body">{statusModalUser.email}</p>
             </div>
             <div className="mt-4 space-y-3">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Reason type <span className="text-rose-600">*</span>
+              <label className="ui-label">
+                Reason type <span className="text-[var(--color-danger)]">*</span>
                 <select
                   ref={suspensionReasonTypeRef}
                   required
@@ -1402,7 +1381,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                     setStatusModalError(event.target.value ? '' : ADMIN_MESSAGES.reasonTypeRequired);
                   }}
                   aria-describedby="hub-suspension-error"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1.5 ui-field"
                 >
                   <option value="">Choose a reason type</option>
                   {SUSPENSION_REASON_TYPES.map((reasonType) => (
@@ -1410,8 +1389,8 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   ))}
                 </select>
               </label>
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Reason (shown to the account holder) <span className="text-rose-600">*</span>
+              <label className="ui-label">
+                Reason (shown to the account holder) <span className="text-[var(--color-danger)]">*</span>
                 <textarea
                   value={statusReason}
                   required
@@ -1432,20 +1411,20 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   }}
                   aria-describedby="hub-suspension-help hub-suspension-error"
                   aria-invalid={!suspensionReasonValidation.ok}
-                  className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1.5 ui-field resize-y"
                 />
-                <span className="mt-1 flex justify-between gap-3 font-normal text-slate-500">
-                  <span id="hub-suspension-error" role={statusModalError ? 'alert' : undefined} className={statusModalError ? 'text-rose-600 dark:text-rose-400' : ''}>
+                <span className="mt-1 flex justify-between gap-3 ui-feedback text-[var(--color-text-secondary)]">
+                  <span id="hub-suspension-error" role={statusModalError ? 'alert' : undefined} className={statusModalError ? 'text-[var(--color-danger)]' : ''}>
                     {statusModalError}
                   </span>
                   <span className="shrink-0">{statusReason.length} / 500</span>
                 </span>
-                <span id="hub-suspension-help" className="mt-1 block font-normal text-slate-500 dark:text-neutral-400">
+                <span id="hub-suspension-help" className="mt-1 block ui-feedback text-[var(--color-text-secondary)]">
                   The user will see this message. Keep it clear and respectful.
                 </span>
               </label>
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Suspend until <span className="font-normal text-slate-500">(optional; default is until I lift it)</span>
+              <label className="ui-label">
+                Suspend until <span className="font-normal text-[var(--color-text-secondary)]">(optional; default is until I lift it)</span>
                 <span className="mt-1.5 flex items-center gap-3">
                   <input
                     type="date"
@@ -1458,31 +1437,31 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                         ? ''
                         : ADMIN_MESSAGES.suspensionDateInvalid);
                     }}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+                    className="ui-field"
                   />
                   {suspensionEndDate && (
-                    <button type="button" onClick={() => { setSuspensionEndDate(''); setStatusModalError(''); }} className="text-xs font-semibold text-brand-navy-500 underline dark:text-brand-teal-300">
+                    <button type="button" onClick={() => { setSuspensionEndDate(''); setStatusModalError(''); }} className="btn-secondary min-h-11 text-xs">
                       Clear
                     </button>
                   )}
                 </span>
               </label>
               {statusModalUser.role === 'beach_owner' && (
-                <p className="rounded-xl bg-brand-sun-50 p-3 text-xs font-medium text-brand-navy-700 dark:bg-brand-navy-900/50 dark:text-brand-sun-200">
+                <p className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 ui-card-body">
                   Their beach listing will be hidden from the public pages and the map until the suspension is lifted. Nothing is deleted.
                 </p>
               )}
             </div>
-            {statusModalSuccess && <p role="status" className="mt-3 rounded-lg bg-brand-teal-50 px-3 py-2 text-xs font-semibold text-brand-teal-800 dark:bg-brand-teal-900/30 dark:text-brand-teal-200">{statusModalSuccess}</p>}
+            {statusModalSuccess && <p role="status" className="mt-3 ui-feedback-success">{statusModalSuccess}</p>}
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" disabled={submitting} onClick={closeStatusModal} className="rounded-full border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200">
+              <button type="button" disabled={submitting} onClick={closeStatusModal} className="btn-secondary">
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={submitting || Boolean(statusModalSuccess) || !statusReasonType || !suspensionReasonValidation.ok || !suspensionDateValidation.ok}
                 onClick={() => void handleSaveStatus()}
-                className="inline-flex min-w-24 items-center justify-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                className="inline-flex min-h-11 min-w-24 items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-2 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {statusModalUser.accountstatus === 'suspended' ? 'Save changes' : 'Suspend'}
@@ -1494,22 +1473,22 @@ export function UserModerationHub(_props: UserModerationHubProps) {
 
       {statusModalUser && targetStatus !== 'suspended' && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-neutral-800 overflow-hidden my-8">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-neutral-800 flex items-center justify-between">
+          <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8">
+            <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-center justify-between">
               <div>
-                <h3 className="text-base font-extrabold text-brand-navy-500 dark:text-white">
+                <h3 className="ui-modal-title">
                   {statusModalUser.accountstatus === 'suspended' && targetStatus === 'active'
                     ? `Reinstate ${statusModalUser.name}`
                     : 'Account Status'}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+                <p className="ui-card-body mt-0.5">
                   {statusModalUser.name} ({statusModalUser.email})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setStatusModalUser(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                className="flex min-h-11 min-w-11 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-lg hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
                 aria-label="Close modal"
               >
                 <XCircle className="w-5 h-5" />
@@ -1518,12 +1497,11 @@ export function UserModerationHub(_props: UserModerationHubProps) {
 
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-1 gap-2.5">
-                {/* Active */}
                 <label
                   className={`p-3.5 rounded-xl border flex items-center gap-3 cursor-pointer transition-all ${
                     targetStatus === 'active'
-                      ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30'
-                      : 'border-slate-200 dark:border-neutral-800 hover:bg-slate-50 dark:hover:bg-neutral-800/60'
+                      ? 'border-[var(--field-focus)] bg-[var(--color-bg)]'
+                      : 'border-[var(--color-border)] hover:bg-[var(--color-bg)]'
                   }`}
                 >
                   <input
@@ -1532,20 +1510,19 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                     value="active"
                     checked={targetStatus === 'active'}
                     onChange={() => setTargetStatus('active')}
-                    className="text-emerald-600 focus:ring-brand-teal-400"
+                    className="accent-[var(--field-focus)]"
                   />
-                  <div className="flex items-center gap-1.5 font-bold text-xs text-emerald-700 dark:text-emerald-400">
+                  <div className="flex items-center gap-1.5 font-semibold text-sm text-[var(--color-success)]">
                     <UserCheck className="w-4 h-4" />
                     <span>Active</span>
                   </div>
                 </label>
 
-                {/* Deactivate */}
                 <label
                   className={`p-3.5 rounded-xl border flex items-center gap-3 cursor-pointer transition-all ${
                     targetStatus === 'deactivated'
-                      ? 'border-slate-500 bg-slate-100/80 dark:bg-neutral-800'
-                      : 'border-slate-200 dark:border-neutral-800 hover:bg-slate-50 dark:hover:bg-neutral-800/60'
+                      ? 'border-[var(--field-focus)] bg-[var(--color-bg)]'
+                      : 'border-[var(--color-border)] hover:bg-[var(--color-bg)]'
                   }`}
                 >
                   <input
@@ -1554,33 +1531,32 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                     value="deactivated"
                     checked={targetStatus === 'deactivated'}
                     onChange={() => setTargetStatus('deactivated')}
-                    className="text-slate-600 focus:ring-slate-500"
+                    className="accent-[var(--field-focus)]"
                   />
-                  <div className="flex items-center gap-1.5 font-bold text-xs text-slate-700 dark:text-neutral-200">
+                  <div className="flex items-center gap-1.5 font-semibold text-sm text-[var(--color-title)]">
                     <Clock className="w-4 h-4" />
                     <span>Deactivate</span>
                   </div>
                 </label>
-
               </div>
 
               {targetStatus !== 'active' && (
                 <div className="space-y-1.5 pt-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                    Reason <span className="text-rose-500">*</span>
+                  <label className="ui-label">
+                    Reason <span className="text-[var(--color-danger)]">*</span>
                   </label>
                   <textarea
                     rows={3}
                     placeholder="Reason..."
                     value={statusReason}
                     onChange={(e) => setStatusReason(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-black text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+                    className="ui-field"
                     required
                   />
                 </div>
               )}
               {targetStatus === 'active' && statusModalUser.accountstatus === 'suspended' && (
-                <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+                <label className="ui-label">
                   Optional note
                   <textarea
                     rows={3}
@@ -1591,20 +1567,20 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                       const validation = validateSafeText(event.target.value, { max: 500 });
                       setStatusModalError(validation.ok ? '' : validation.error || ADMIN_MESSAGES.serverError);
                     }}
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+                    className="mt-1.5 ui-field"
                   />
                 </label>
               )}
-              {statusModalError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{statusModalError}</p>}
-              {statusModalSuccess && <p role="status" className="rounded-lg bg-brand-teal-50 px-3 py-2 text-xs font-semibold text-brand-teal-800 dark:bg-brand-teal-900/30 dark:text-brand-teal-200">{statusModalSuccess}</p>}
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-neutral-800">
+              {statusModalError && <p role="alert" className="ui-feedback-error">{statusModalError}</p>}
+              {statusModalSuccess && <p role="status" className="ui-feedback-success">{statusModalSuccess}</p>}
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--color-border)]">
                 <button
                   type="button"
                   onClick={() => statusModalUser.accountstatus === 'suspended'
                     ? closeStatusModal()
                     : setStatusModalUser(null)}
                   disabled={submitting}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer"
+                  className="btn-secondary"
                 >
                   Cancel
                 </button>
@@ -1616,9 +1592,9 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                       ? !validateSafeText(statusReason, { max: 500 }).ok
                       : false
                   )}
-                  className="px-5 py-2 text-xs font-bold text-white bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-teal-600 dark:hover:bg-brand-teal-600 rounded-xl transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  className="btn-primary gap-1.5 disabled:opacity-50"
                 >
-                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{statusModalUser.accountstatus === 'suspended' && targetStatus === 'active' ? 'Confirm reinstate' : 'Apply'}</span>
                 </button>
               </div>
@@ -1630,17 +1606,17 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       {/* Delete account modal */}
       {deleteModalUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 dark:border-rose-900/60 space-y-4 my-8">
+          <div className="ui-modal max-w-md w-full space-y-4 my-8">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
-                <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950 flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 text-[var(--color-danger)]">
+                <div className="w-10 h-10 rounded-xl bg-[var(--color-danger-bg)] flex items-center justify-center shrink-0">
                   <Trash2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  <h3 className="ui-modal-title">
                     Delete Account
                   </h3>
-                  <p className="text-xs text-rose-600 dark:text-rose-400">
+                  <p className="ui-feedback-error">
                     {deleteModalUser.name} ({deleteModalUser.email})
                   </p>
                 </div>
@@ -1648,18 +1624,19 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               <button
                 type="button"
                 onClick={() => setDeleteModalUser(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                className="flex min-h-11 min-w-11 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-lg hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
+                aria-label="Close modal"
               >
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
 
-            <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-700 dark:text-neutral-300 select-none">
+            <label className="flex items-start gap-2.5 cursor-pointer ui-card-body select-none">
               <input
                 type="checkbox"
                 checked={deletePolicyAccepted}
                 onChange={(e) => setDeletePolicyAccepted(e.target.checked)}
-                className="mt-0.5 rounded text-rose-600 focus:ring-rose-500"
+                className="mt-0.5 rounded accent-[var(--color-danger)]"
               />
               <span>
                 I confirm that permanently deleting this account is authorized.
@@ -1667,7 +1644,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
             </label>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
+              <label className="ui-label">
                 Type <strong>DELETE</strong> to confirm:
               </label>
               <input
@@ -1675,16 +1652,16 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                 placeholder="DELETE"
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
-                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-neutral-700 bg-white dark:bg-black text-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-rose-500"
+                className="ui-field"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-neutral-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
               <button
                 type="button"
                 onClick={() => setDeleteModalUser(null)}
                 disabled={submitting}
-                className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer"
+                className="btn-secondary"
               >
                 Cancel
               </button>
@@ -1697,9 +1674,9 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   (deleteConfirmText.trim().toLowerCase() !== 'delete' &&
                     deleteConfirmText.trim().toLowerCase() !== deleteModalUser.email.trim().toLowerCase())
                 }
-                className="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-rose-700 px-5 py-2 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-40 cursor-pointer"
               >
-                {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Delete</span>
               </button>
             </div>
@@ -1710,17 +1687,17 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       {/* Reset PIN modal */}
       {resetPinUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-neutral-800 space-y-4">
+          <div className="ui-modal max-w-md w-full space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-brand-teal-50 dark:bg-brand-teal-700/60 flex items-center justify-center text-brand-teal-600 dark:text-brand-teal-400">
+                <div className="w-10 h-10 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] flex items-center justify-center text-[var(--color-title)]">
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-brand-navy-500 dark:text-white">
+                  <h3 className="ui-modal-title">
                     Reset 6-Digit PIN
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-neutral-400">
+                  <p className="ui-card-body">
                     {resetPinUser.name}
                   </p>
                 </div>
@@ -1728,7 +1705,8 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               <button
                 type="button"
                 onClick={() => setResetPinUser(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                className="flex min-h-11 min-w-11 items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-title)] rounded-lg hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
+                aria-label="Close modal"
               >
                 <XCircle className="w-5 h-5" />
               </button>
@@ -1741,15 +1719,15 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               value={newPin}
               onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
               placeholder="••••••"
-              className="w-full px-4 py-3 border border-slate-200 dark:border-neutral-700 rounded-xl text-center text-2xl font-mono tracking-[0.4em] bg-slate-50 dark:bg-black text-brand-navy-500 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:border-brand-teal-600"
+              className="ui-field text-center font-mono tracking-[0.4em] py-3"
             />
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-neutral-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
               <button
                 type="button"
                 onClick={() => setResetPinUser(null)}
                 disabled={submitting}
-                className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer"
+                className="btn-secondary"
               >
                 Cancel
               </button>
@@ -1757,9 +1735,9 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                 type="button"
                 onClick={handleResetPin}
                 disabled={submitting || newPin.length !== 6}
-                className="px-5 py-2 text-xs font-bold text-white bg-brand-navy-500 hover:bg-brand-navy-600 dark:bg-brand-teal-600 dark:hover:bg-brand-teal-600 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                className="btn-primary gap-1.5 disabled:opacity-40"
               >
-                {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Save PIN</span>
               </button>
             </div>

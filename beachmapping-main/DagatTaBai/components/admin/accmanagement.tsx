@@ -204,7 +204,7 @@ export function DialogFrame({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`max-h-[90dvh] min-w-0 w-full max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto border border-slate-200 bg-white p-5 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900 ${
+        className={`ui-modal max-h-[90dvh] min-w-0 w-full max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto ${
           bottomSheet
             ? 'max-w-[440px] rounded-t-3xl sm:rounded-2xl'
             : 'max-w-md rounded-2xl'
@@ -627,11 +627,11 @@ export function AdminAccountManagement() {
     : Boolean(suspendDate && validateSuspensionEndDate(suspendDate).ok);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 font-display">
+    <div className="mx-auto max-w-7xl space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-brand-navy-500 dark:text-white sm:text-3xl">User Management</h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400 sm:text-sm">Review and manage visitor and beach owner accounts.</p>
+          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">User Management</h1>
+          <p className="mt-1 text-[length:var(--font-body)] text-[var(--color-text)]">Review and manage visitor and beach owner accounts.</p>
         </div>
         <button
           type="button"
@@ -640,7 +640,7 @@ export function AdminAccountManagement() {
             setCreateAccountError('');
             setCreateAccountSuccess('');
           }}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand-navy-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500"
+          className="btn-primary gap-2"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Create Account
@@ -648,7 +648,7 @@ export function AdminAccountManagement() {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex w-fit rounded-xl border border-slate-200 bg-white p-1 dark:border-neutral-800 dark:bg-neutral-900" role="tablist" aria-label="Account role">
+        <div className="inline-flex w-fit rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="tablist" aria-label="Account role">
           {([
             { role: 'users', label: 'Users' },
             { role: 'beach_owner', label: 'Beach Owners' },
@@ -666,26 +666,26 @@ export function AdminAccountManagement() {
                 setOpenMenuId(null);
                 setDetails(null);
               }}
-              className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${
+              className={`min-h-10 rounded-lg px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
                 roleTab === tab.role
-                  ? 'bg-brand-teal-50 text-brand-navy-500 dark:bg-brand-teal-900/30 dark:text-brand-teal-200'
-                  : 'text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-white'
+                  ? 'bg-[var(--color-bg)] text-[var(--color-title)] border border-[var(--field-focus)]'
+                  : 'border border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
               }`}
             >
               {tab.label}
-              <span className="ml-2 text-xs opacity-70">{result?.roleCounts?.[tab.role] ?? '...'}</span>
+              <span className="ml-2 text-xs opacity-75">{result?.roleCounts?.[tab.role] ?? '...'}</span>
             </button>
           ))}
         </div>
-        <span className="text-xs text-slate-500 dark:text-neutral-400">
+        <span className="ui-feedback text-[var(--color-text-secondary)]">
           {roleTab === 'users' ? 'Users and other non-owner roles' : 'Beach owners'} · {result?.counts?.all ?? '...'} matching
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="space-y-4 border-b border-slate-100 p-4 dark:border-neutral-800">
+      <div className="ui-surface overflow-hidden">
+        <div className="space-y-4 border-b border-[var(--color-border)] p-4">
           <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" />
             <input
               type="search"
               value={search}
@@ -694,9 +694,9 @@ export function AdminAccountManagement() {
               placeholder={roleTab === 'users' ? 'Search users by name or email...' : 'Search owners by name, email or beach...'}
               aria-label={roleTab === 'users' ? 'Search users' : 'Search beach owners'}
               aria-invalid={Boolean(searchError)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-4 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white"
+              className="ui-field !pl-10"
             />
-            {searchError && <p className="mt-1 text-xs text-rose-600" role="alert">{searchError}</p>}
+            {searchError && <p className="mt-1 ui-feedback-error" role="alert">{searchError}</p>}
           </div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by account status">
             {statusOptions.map((option) => (
@@ -707,21 +707,21 @@ export function AdminAccountManagement() {
                   setStatusFilter(option.value);
                   setPage(1);
                 }}
-                className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`min-h-10 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === option.value
-                    ? 'border-brand-teal-600 bg-brand-teal-50 text-brand-navy-500 dark:bg-brand-teal-900/30 dark:text-brand-teal-200'
-                    : 'border-slate-200 text-slate-600 hover:border-brand-teal-500 dark:border-neutral-700 dark:text-neutral-300'
+                    ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)]'
+                    : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
                 }`}
               >
-                {option.label} <span className="ml-1 opacity-70">{result?.counts?.[option.value] ?? '...'}</span>
+                {option.label} <span className="ml-1 opacity-75">{result?.counts?.[option.value] ?? '...'}</span>
               </button>
             ))}
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-xs">
-            <thead className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:border-neutral-800 dark:bg-black/30 dark:text-neutral-400">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-[var(--color-border)] bg-[var(--color-bg)] text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
               <tr>
                 <th className="px-5 py-3.5">Account</th>
                 <th className="px-5 py-3.5">Role</th>
@@ -730,13 +730,21 @@ export function AdminAccountManagement() {
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700 dark:divide-neutral-800 dark:text-neutral-300">
+            <tbody className="divide-y divide-[var(--color-border)] text-[var(--color-text)]">
               {loading ? (
-                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-16 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-brand-teal-600" /></td></tr>
+                Array.from({ length: 4 }, (_, idx) => (
+                  <tr key={idx}>
+                    <td className="px-5 py-4"><div className="skeleton h-4 w-36" /></td>
+                    <td className="px-5 py-4"><div className="skeleton h-4 w-20" /></td>
+                    {roleTab === 'beach_owner' && <td className="px-5 py-4"><div className="skeleton h-4 w-28" /></td>}
+                    <td className="px-5 py-4"><div className="skeleton h-4 w-24" /></td>
+                    <td className="px-5 py-4 text-right"><div className="skeleton ml-auto h-9 w-16" /></td>
+                  </tr>
+                ))
               ) : loadError ? (
-                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-rose-600">{loadError}</td></tr>
+                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-[var(--color-danger)]">{loadError}</td></tr>
               ) : !result?.accounts.length ? (
-                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-slate-400">No accounts found.</td></tr>
+                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-[var(--color-text-secondary)]">No accounts found.</td></tr>
               ) : result.accounts.map((account) => {
                 const disabled = account.id === result.currentAdminId;
                 const isAdmin = account.role === 'admin';
@@ -745,29 +753,29 @@ export function AdminAccountManagement() {
                   ? account.suspendeduntil ? `Until ${formatDate(account.suspendeduntil)}` : 'Until further notice'
                   : '';
                 return (
-                  <tr key={account.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-neutral-800/30">
+                  <tr key={account.id} className="align-top hover:bg-[var(--color-bg)]/60">
                     <td className="px-5 py-4">
-                      <div className="font-bold text-sm text-brand-navy-500 dark:text-white">{account.name}</div>
-                      <div className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">{account.email}</div>
-                      <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${statusStyle(account.accountstatus)}`}>
+                      <div className="ui-card-title text-sm">{account.name}</div>
+                      <div className="mt-0.5 ui-card-body text-xs">{account.email}</div>
+                      <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 ui-feedback ${statusStyle(account.accountstatus)}`}>
                         {statusLabels[account.accountstatus]}
                       </span>
                       {account.accountstatus === 'suspended' && (
-                        <div className="mt-1 max-w-xs text-[11px] text-rose-700 dark:text-rose-300">
+                        <div className="mt-1 max-w-xs ui-feedback text-[var(--color-danger)]">
                           <p className="truncate" title={account.statusreason || ''}>{account.statusreason || 'No reason provided'}</p>
-                          <p className="text-slate-500 dark:text-neutral-400">
+                          <p className="text-[var(--color-text-secondary)]">
                             {account.statusreasontype || 'Other'} · {endPreview} · by {account.status_changed_by_name || 'Administrator'} on {formatDate(account.statuschangedat)}
                           </p>
                         </div>
                       )}
                       {account.accountstatus === 'under_review' && account.statusreason && (
-                        <div className="mt-1 max-w-xs truncate text-[11px] text-brand-navy-700 dark:text-brand-sun-300" title={account.statusreason}>
+                        <div className="mt-1 max-w-xs truncate ui-feedback text-[var(--color-title)]" title={account.statusreason}>
                           Internal note: {account.statusreason}
                         </div>
                       )}
                     </td>
                     <td className="px-5 py-4">
-                      <span className="inline-flex rounded-full bg-brand-sun-50 px-2.5 py-1 text-[11px] font-bold text-brand-navy-700 dark:bg-brand-navy-900/50 dark:text-brand-sun-300">
+                      <span className="inline-flex rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-title)]">
                         {formatRole(account.role)}
                       </span>
                     </td>
@@ -776,7 +784,7 @@ export function AdminAccountManagement() {
                         {account.beach_names.join(', ') || 'No beach linked'}
                       </td>
                     )}
-                    <td className="whitespace-nowrap px-5 py-4 text-slate-500 dark:text-neutral-400">{formatDate(account.joined)}</td>
+                    <td className="whitespace-nowrap px-5 py-4 ui-card-body">{formatDate(account.joined)}</td>
                     <td className="px-5 py-4 text-right">
                       <div className="relative inline-block text-left">
                         <button
@@ -788,14 +796,14 @@ export function AdminAccountManagement() {
                           aria-label={`Actions for ${account.name}`}
                           aria-expanded={openMenuId === account.id}
                           onClick={() => setOpenMenuId(openMenuId === account.id ? null : account.id)}
-                          className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:border-brand-teal-500 hover:text-brand-navy-500 dark:border-neutral-700 dark:text-neutral-300"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </button>
                         {openMenuId === account.id && (
-                          <div className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-neutral-700 dark:bg-neutral-900">
+                          <div className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-xl">
                             <ActionItem icon={<Eye />} label="View" onClick={() => void openDetails(account)} />
-                                      {disabled && <p className="px-2.5 py-2 text-left text-[11px] font-semibold text-slate-500">You cannot change your own account status.</p>}
+                                      {disabled && <p className="px-2.5 py-2 text-left ui-feedback text-[var(--color-text-secondary)]">You cannot change your own account status.</p>}
                                       {canManageStatus && account.accountstatus === 'active' && <ActionItem icon={<Clock />} label="Set under review" onClick={() => openStatus(account, 'under_review')} />}
                             {canManageStatus && ['active', 'under_review'].includes(account.accountstatus) && <ActionItem icon={<Shield />} label="Disable" onClick={() => openStatus(account, 'suspended')} />}
                             {canManageStatus && account.accountstatus === 'suspended' && <ActionItem icon={<Shield />} label="Edit reason" onClick={() => openStatus(account, 'suspended')} />}
@@ -812,20 +820,20 @@ export function AdminAccountManagement() {
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 dark:border-neutral-800">
-          <span className="text-xs text-slate-500 dark:text-neutral-400">
+        <div className="flex items-center justify-between border-t border-[var(--color-border)] px-4 py-3">
+          <span className="ui-feedback text-[var(--color-text-secondary)]">
             Page {page} of {Math.max(1, Math.ceil((result?.total || 0) / 10))}
           </span>
           <div className="flex gap-2">
-            <button type="button" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)} className="rounded-lg border border-slate-200 p-2 text-slate-600 disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-300" aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></button>
-            <button type="button" disabled={loading || page >= Math.ceil((result?.total || 0) / 10)} onClick={() => setPage(page + 1)} className="rounded-lg border border-slate-200 p-2 text-slate-600 disabled:opacity-40 dark:border-neutral-700 dark:text-neutral-300" aria-label="Next page"><ChevronRight className="h-4 w-4" /></button>
+            <button type="button" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)} className="btn-secondary min-h-11 min-w-11 !px-0 disabled:opacity-40" aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></button>
+            <button type="button" disabled={loading || page >= Math.ceil((result?.total || 0) / 10)} onClick={() => setPage(page + 1)} className="btn-secondary min-h-11 min-w-11 !px-0 disabled:opacity-40" aria-label="Next page"><ChevronRight className="h-4 w-4" /></button>
           </div>
         </div>
       </div>
 
       {notice && (
-        <div role="status" className="fixed bottom-5 right-5 z-40 rounded-xl border border-brand-teal-200 bg-white px-4 py-3 text-sm font-semibold text-brand-navy-500 shadow-lg dark:border-brand-teal-800 dark:bg-neutral-900 dark:text-brand-teal-200">
-          <button type="button" onClick={() => setNotice('')} className="absolute right-2 top-2 text-slate-400" aria-label="Dismiss"><X className="h-3 w-3" /></button>
+        <div role="status" className="fixed bottom-5 right-5 z-40 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 pr-9 text-sm font-medium text-[var(--color-title)] shadow-lg">
+          <button type="button" onClick={() => setNotice('')} className="absolute right-2 top-2 p-1 text-[var(--color-text-secondary)] cursor-pointer" aria-label="Dismiss"><X className="h-3.5 w-3.5" /></button>
           {notice}
         </div>
       )}
@@ -839,23 +847,23 @@ export function AdminAccountManagement() {
           returnFocusRef={statusReturnFocusRef}
           closeOnBackdrop
         >
-          <h2 id="account-status-title" className="text-xl font-extrabold text-slate-900 dark:text-white">
+          <h2 id="account-status-title" className="ui-modal-title">
             {targetStatus === 'suspended'
               ? editingSuspensionReason ? `Edit disable reason` : 'Disable this account'
               : targetStatus === 'under_review' ? `Set under review: ${statusAccount.name}` : `Enable ${statusAccount.name}`}
           </h2>
-          {targetStatus === 'suspended' && <p className="mt-1 text-sm text-slate-600 dark:text-neutral-300">For how long? The user is signed out right away.</p>}
+          {targetStatus === 'suspended' && <p className="mt-1 ui-modal-body">For how long? The user is signed out right away.</p>}
           <div className="mt-2">
-            <span className="rounded-full bg-brand-teal-50 px-2.5 py-1 text-[11px] font-bold text-brand-teal-700 dark:bg-brand-teal-900/40 dark:text-brand-teal-300">
+            <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-title)]">
               {formatRole(statusAccount.role)}
             </span>
-            <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">{statusAccount.email}</p>
+            <p className="mt-1 ui-card-body">{statusAccount.email}</p>
           </div>
           {targetStatus === 'suspended' ? (
             <div className="mt-5 space-y-4">
               <section aria-labelledby="suspension-duration-label">
-                <h3 id="suspension-duration-label" className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Duration</h3>
-                <div className="mt-2 grid grid-cols-5 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-neutral-800" role="group" aria-label="Suspension duration">
+                <h3 id="suspension-duration-label" className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Duration</h3>
+                <div className="mt-2 grid grid-cols-5 gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1" role="group" aria-label="Suspension duration">
                   {([
                     { value: '1', label: '1 day' },
                     { value: '3', label: '3 days' },
@@ -868,10 +876,10 @@ export function AdminAccountManagement() {
                       type="button"
                       aria-pressed={suspendDuration === option.value}
                       onClick={() => selectSuspensionDuration(option.value)}
-                      className={`min-h-11 rounded-lg px-1 text-[10px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-700 sm:text-xs ${
+                      className={`min-h-11 rounded-lg px-1 text-xs font-semibold transition-colors cursor-pointer ${
                         suspendDuration === option.value
-                          ? 'bg-white text-brand-teal-700 shadow-sm dark:bg-neutral-700 dark:text-brand-teal-200'
-                          : 'text-slate-700 hover:bg-white/70 dark:text-neutral-200 dark:hover:bg-neutral-700/70'
+                          ? 'border border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-xs'
+                          : 'border border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]/70'
                       }`}
                     >
                       {option.label}
@@ -882,7 +890,7 @@ export function AdminAccountManagement() {
 
               <section aria-labelledby="suspension-ends-label">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 id="suspension-ends-label" className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Ends on</h3>
+                  <h3 id="suspension-ends-label" className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Ends on</h3>
                   <button
                     ref={calendarTriggerRef}
                     type="button"
@@ -891,7 +899,7 @@ export function AdminAccountManagement() {
                       if (!calendarOpen && suspendDate) setCalendarMonth(dateFromInput(suspendDate));
                       setCalendarOpen((open) => !open);
                     }}
-                    className="min-h-11 px-2 text-xs font-bold text-brand-teal-700 underline decoration-brand-teal-300 underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-700 dark:text-brand-teal-300"
+                    className="min-h-11 px-2 text-xs font-semibold text-[var(--color-title)] underline underline-offset-2 cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <CalendarDays className="h-4 w-4" aria-hidden="true" />
@@ -910,31 +918,31 @@ export function AdminAccountManagement() {
                         aria-label={date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                         aria-pressed={selected}
                         onClick={() => selectSuspensionDate(dateValue)}
-                        className={`flex min-h-[54px] min-w-0 flex-col items-center justify-center rounded-xl px-0.5 text-[10px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-700 ${
+                        className={`flex min-h-[54px] min-w-0 flex-col items-center justify-center rounded-xl px-0.5 text-xs font-semibold border cursor-pointer ${
                           selected
-                            ? 'bg-brand-teal-700 text-white'
-                            : 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700'
+                            ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/25'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:bg-[var(--color-surface)]'
                         }`}
                       >
-                        <span className="text-[9px] font-semibold opacity-80">{date.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                        <span className="text-[11px] font-medium opacity-80">{date.toLocaleDateString(undefined, { weekday: 'short' })}</span>
                         <span className="mt-0.5 text-sm">{date.getDate()}</span>
                       </button>
                     );
                   })}
                 </div>
                 {calendarOpen && (
-                  <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-950">
+                  <div className="mt-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 shadow-sm">
                     <div className="mb-3 flex items-center justify-between">
                       <button
                         type="button"
                         disabled={!canGoToPreviousMonth}
                         onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}
                         aria-label="Previous month"
-                        className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-700 disabled:opacity-40 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                        className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text)] hover:bg-[var(--color-surface)] disabled:opacity-40 cursor-pointer"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">
+                      <span className="ui-card-title text-sm">
                         {calendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
                       </span>
                       <button
@@ -942,12 +950,12 @@ export function AdminAccountManagement() {
                         disabled={!canGoToNextMonth}
                         onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}
                         aria-label="Next month"
-                        className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-700 disabled:opacity-40 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                        className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text)] hover:bg-[var(--color-surface)] disabled:opacity-40 cursor-pointer"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
                     </div>
-                    <div className="mb-1 grid grid-cols-7 text-center text-[10px] font-bold text-slate-500">
+                    <div className="mb-1 grid grid-cols-7 text-center ui-feedback text-[var(--color-text-secondary)]">
                       {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => <span key={day} className="py-1">{day}</span>)}
                     </div>
                     <div className="grid grid-cols-7 gap-1">
@@ -966,8 +974,8 @@ export function AdminAccountManagement() {
                               selectSuspensionDate(value);
                               setCalendarOpen(false);
                             }}
-                            className={`min-h-10 rounded-lg text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-700 disabled:cursor-not-allowed disabled:opacity-30 ${
-                              selected ? 'bg-brand-teal-700 text-white' : date.getMonth() === calendarMonth.getMonth() ? 'text-slate-800 hover:bg-slate-100 dark:text-neutral-100 dark:hover:bg-neutral-800' : 'text-slate-400'
+                            className={`min-h-10 rounded-lg text-xs font-semibold border disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer ${
+                              selected ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/25' : date.getMonth() === calendarMonth.getMonth() ? 'border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface)]' : 'border-transparent text-[var(--color-text-secondary)]'
                             }`}
                           >
                             {date.getDate()}
@@ -977,11 +985,11 @@ export function AdminAccountManagement() {
                     </div>
                   </div>
                 )}
-                {suspendDateError && <p role="alert" className="mt-1 text-xs text-rose-700 dark:text-rose-300">{suspendDateError}</p>}
+                {suspendDateError && <p role="alert" className="mt-1 ui-feedback-error">{suspendDateError}</p>}
               </section>
 
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Reason type <span className="text-rose-600">*</span>
+              <label className="ui-label">
+                Reason type <span className="text-[var(--color-danger)]">*</span>
                 <select
                   ref={reasonTypeRef}
                   required
@@ -995,15 +1003,15 @@ export function AdminAccountManagement() {
                   }}
                   aria-invalid={Boolean(reasonTypeError)}
                   aria-describedby={reasonTypeError ? 'suspension-reason-type-error' : undefined}
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1.5 ui-field"
                 >
                   <option value="">Choose a reason type</option>
                   {SUSPENSION_REASON_TYPES.map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
-                {reasonTypeError && <span id="suspension-reason-type-error" role="alert" className="mt-1 block font-normal text-rose-600">{reasonTypeError}</span>}
+                {reasonTypeError && <span id="suspension-reason-type-error" role="alert" className="mt-1 block ui-feedback-error">{reasonTypeError}</span>}
               </label>
-              <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Reason (shown to the user) <span className="text-rose-600">*</span>
+              <label className="ui-label">
+                Reason (shown to the user) <span className="text-[var(--color-danger)]">*</span>
                 <textarea
                   ref={reasonRef}
                   value={reason}
@@ -1029,21 +1037,21 @@ export function AdminAccountManagement() {
                   rows={3}
                   aria-invalid={Boolean(reasonError)}
                   aria-describedby="suspension-reason-error"
-                  className={`mt-1.5 min-h-[72px] w-full resize-y rounded-xl border bg-white px-3 py-2.5 text-sm text-slate-900 dark:bg-neutral-950 dark:text-white ${reasonError ? 'border-rose-500 focus-visible:ring-rose-500' : 'border-slate-300 dark:border-neutral-700'}`}
+                  className={`mt-1.5 ui-field min-h-[72px] resize-y ${reasonError ? '!border-[var(--color-danger)]' : ''}`}
                   id="suspension-reason"
                 />
-                <span id="suspension-reason-error" role={reasonError ? 'alert' : undefined} className="mt-1 flex justify-between gap-3 font-normal text-slate-500">
-                  <span className={reasonError ? 'text-rose-700 dark:text-rose-300' : ''}>{reasonError}</span>
+                <span id="suspension-reason-error" role={reasonError ? 'alert' : undefined} className="mt-1 flex justify-between gap-3 ui-feedback text-[var(--color-text-secondary)]">
+                  <span className={reasonError ? 'text-[var(--color-danger)]' : ''}>{reasonError}</span>
                   <span className="shrink-0">{reason.length} / 500</span>
                 </span>
               </label>
-              <div className="rounded-[14px] border border-teal-200 bg-teal-50 p-3.5 text-slate-900 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-100">
-                <p className="text-sm font-bold">
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5">
+                <p className="ui-card-title text-sm">
                   {suspendDuration === 'indefinite'
                     ? 'Disabled until you enable it'
                     : suspendDate ? `Back on ${formatLongDate(suspendDate)}` : 'Choose an end date'}
                 </p>
-                <p className="mt-1 text-xs text-slate-700 dark:text-teal-200">
+                <p className="mt-1 ui-card-body">
                   {suspendDuration === 'indefinite'
                     ? 'Access returns when you enable the account.'
                     : suspendDate
@@ -1052,28 +1060,28 @@ export function AdminAccountManagement() {
                 </p>
               </div>
               {['beach_owner', 'beach_manager'].includes(statusAccount.role) && (
-                <p className="rounded-xl bg-brand-sun-50 p-3 text-xs font-medium text-brand-navy-700 dark:bg-brand-navy-900/50 dark:text-brand-sun-200">
+                <p className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 ui-card-body">
                   Their beach listing will be hidden from the public pages and the map until the account is enabled. Nothing is deleted.
                 </p>
               )}
             </div>
           ) : (
-            <label className="mt-4 block text-xs font-bold text-slate-700 dark:text-neutral-300">
+            <label className="mt-4 ui-label">
               {targetStatus === 'under_review' ? 'Optional internal note' : 'Optional note'}
-              <textarea value={internalNote} maxLength={500} onChange={(event) => setInternalNote(event.target.value)} className="mt-1.5 min-h-20 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-950" />
-              {internalNote && !validateSafeText(internalNote, { max: 500 }).ok && <span className="mt-1 block font-normal text-rose-600">{SAFE_TEXT_MESSAGES.invalid}</span>}
-              <span className="mt-1 block font-normal text-right text-slate-500">{internalNote.length}/500</span>
+              <textarea value={internalNote} maxLength={500} onChange={(event) => setInternalNote(event.target.value)} className="mt-1.5 ui-field min-h-20" />
+              {internalNote && !validateSafeText(internalNote, { max: 500 }).ok && <span className="mt-1 block ui-feedback-error">{SAFE_TEXT_MESSAGES.invalid}</span>}
+              <span className="mt-1 block text-right ui-feedback text-[var(--color-text-secondary)]">{internalNote.length}/500</span>
             </label>
           )}
-          {modalError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{modalError}</p>}
-          {modalSuccess && <p role="status" className="mt-3 rounded-lg bg-brand-teal-50 px-3 py-2 text-xs font-semibold text-brand-teal-800 dark:bg-brand-teal-900/30 dark:text-brand-teal-200">{modalSuccess}</p>}
+          {modalError && <p role="alert" className="mt-3 ui-feedback-error">{modalError}</p>}
+          {modalSuccess && <p role="status" className="mt-3 ui-feedback-success">{modalSuccess}</p>}
           <div className={`mt-5 ${targetStatus === 'suspended' ? 'space-y-2' : 'flex justify-end gap-2'}`}>
             {targetStatus === 'suspended' && (
               <button
                 type="button"
                 disabled={submitting || Boolean(modalSuccess) || !reasonType || !reasonValidation.ok || !suspensionDateValid}
                 onClick={() => void submitStatus()}
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-3 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2 disabled:opacity-50"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-3 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {editingSuspensionReason ? 'Save changes' : 'Disable account'}
@@ -1084,8 +1092,8 @@ export function AdminAccountManagement() {
               disabled={submitting}
               onClick={closeStatus}
               className={targetStatus === 'suspended'
-                ? 'mx-auto block min-h-11 min-w-32 rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-700 focus-visible:ring-offset-2 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800'
-                : 'rounded-full border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200'}
+                ? 'btn-secondary mx-auto block min-w-32'
+                : 'btn-secondary disabled:opacity-50'}
             >
               {modalSuccess ? 'Close' : 'Cancel'}
             </button>
@@ -1094,7 +1102,7 @@ export function AdminAccountManagement() {
                 type="button"
                 disabled={submitting || Boolean(modalSuccess) || Boolean(internalNote && !validateSafeText(internalNote, { max: 500 }).ok)}
                 onClick={() => void submitStatus()}
-                className="inline-flex min-w-24 items-center justify-center gap-2 rounded-full bg-[#F4BF3E] px-5 py-2 text-sm font-bold text-slate-950 shadow-sm disabled:opacity-50 hover:bg-[#e2af35]"
+                className="btn-primary gap-2 disabled:opacity-50"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {targetStatus === 'under_review' ? 'Set under review' : 'Enable account'}
@@ -1102,13 +1110,13 @@ export function AdminAccountManagement() {
             )}
           </div>
           {showDiscardConfirmation && (
-            <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/40 p-4">
+            <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/50 p-4">
               <div
                 ref={discardDialogRef}
                 role="alertdialog"
                 aria-modal="true"
                 aria-labelledby="discard-status-title"
-                className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-neutral-700 dark:bg-neutral-900"
+                className="ui-modal w-full max-w-sm"
                 onKeyDown={(event) => {
                   if (event.key !== 'Tab') return;
                   event.stopPropagation();
@@ -1123,11 +1131,11 @@ export function AdminAccountManagement() {
                   }
                 }}
               >
-                <h3 id="discard-status-title" className="text-base font-extrabold text-slate-900 dark:text-white">Discard changes?</h3>
-                <p className="mt-1 text-sm text-slate-600 dark:text-neutral-300">Your unsaved changes will be lost.</p>
+                <h3 id="discard-status-title" className="ui-modal-title">Discard changes?</h3>
+                <p className="mt-1 ui-modal-body">Your unsaved changes will be lost.</p>
                 <div className="mt-5 flex justify-end gap-2">
-                  <button type="button" onClick={() => { setShowDiscardConfirmation(false); (targetStatus === 'suspended' ? reasonRef.current : undefined)?.focus(); }} className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-bold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-700 dark:border-neutral-700 dark:text-neutral-200">Keep editing</button>
-                  <button type="button" onClick={discardStatusChanges} className="min-h-11 rounded-full bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700">Discard</button>
+                  <button type="button" onClick={() => { setShowDiscardConfirmation(false); (targetStatus === 'suspended' ? reasonRef.current : undefined)?.focus(); }} className="btn-secondary">Keep editing</button>
+                  <button type="button" onClick={discardStatusChanges} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-4 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 cursor-pointer">Discard</button>
                 </div>
               </div>
             </div>
@@ -1137,35 +1145,35 @@ export function AdminAccountManagement() {
 
       {(details || loadingDetails) && (
         <DialogFrame onClose={() => setDetails(null)} labelledBy="account-details-title">
-          {loadingDetails ? <Loader2 className="mx-auto h-7 w-7 animate-spin text-brand-teal-600" /> : details && (
+          {loadingDetails ? <Loader2 className="mx-auto h-7 w-7 animate-spin text-[var(--color-title)]" /> : details && (
             <>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 id="account-details-title" className="text-lg font-extrabold text-brand-navy-500 dark:text-white">{details.account.name}</h2>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">{details.account.email}</p>
+                  <h2 id="account-details-title" className="ui-modal-title">{details.account.name}</h2>
+                  <p className="mt-1 ui-card-body">{details.account.email}</p>
                 </div>
-                <button type="button" onClick={() => setDetails(null)} aria-label="Close details" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-neutral-800"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setDetails(null)} aria-label="Close details" className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-bg)] cursor-pointer"><X className="h-4 w-4" /></button>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-brand-teal-50 px-2.5 py-1 text-[11px] font-bold text-brand-teal-700 dark:bg-brand-teal-900/40 dark:text-brand-teal-300">{formatRole(details.account.role)}</span>
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusStyle(details.account.accountstatus)}`}>{statusLabels[details.account.accountstatus]}</span>
+                <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-title)]">{formatRole(details.account.role)}</span>
+                <span className={`rounded-full px-2.5 py-1 ui-feedback ${statusStyle(details.account.accountstatus)}`}>{statusLabels[details.account.accountstatus]}</span>
               </div>
-              <dl className="mt-4 space-y-3 rounded-xl bg-slate-50 p-3 text-xs dark:bg-neutral-800/50">
-                {details.account.statusreasontype && <div><dt className="font-bold text-slate-500">Reason type</dt><dd className="mt-1">{details.account.statusreasontype}</dd></div>}
-                <div><dt className="font-bold text-slate-500">Reason</dt><dd className="mt-1 whitespace-pre-wrap text-slate-800 dark:text-neutral-200">{details.account.statusreason || 'No reason recorded.'}</dd></div>
-                {details.account.accountstatus === 'suspended' && <div><dt className="font-bold text-slate-500">Disabled until</dt><dd className="mt-1">{formatDate(details.account.suspendeduntil)}</dd></div>}
-                <div><dt className="font-bold text-slate-500">Changed by</dt><dd className="mt-1">{details.changedby?.fullname || details.changedby?.email || 'System'}</dd></div>
-                <div><dt className="font-bold text-slate-500">Changed at</dt><dd className="mt-1">{formatDate(details.account.statuschangedat)}</dd></div>
+              <dl className="mt-4 space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 ui-card-body">
+                {details.account.statusreasontype && <div><dt className="ui-label text-[var(--color-text-secondary)]">Reason type</dt><dd className="mt-1 text-[var(--color-title)]">{details.account.statusreasontype}</dd></div>}
+                <div><dt className="ui-label text-[var(--color-text-secondary)]">Reason</dt><dd className="mt-1 whitespace-pre-wrap text-[var(--color-title)]">{details.account.statusreason || 'No reason recorded.'}</dd></div>
+                {details.account.accountstatus === 'suspended' && <div><dt className="ui-label text-[var(--color-text-secondary)]">Disabled until</dt><dd className="mt-1 text-[var(--color-title)]">{formatDate(details.account.suspendeduntil)}</dd></div>}
+                <div><dt className="ui-label text-[var(--color-text-secondary)]">Changed by</dt><dd className="mt-1 text-[var(--color-title)]">{details.changedby?.fullname || details.changedby?.email || 'System'}</dd></div>
+                <div><dt className="ui-label text-[var(--color-text-secondary)]">Changed at</dt><dd className="mt-1 text-[var(--color-title)]">{formatDate(details.account.statuschangedat)}</dd></div>
               </dl>
-              <h3 className="mt-5 text-xs font-extrabold uppercase tracking-wide text-slate-500">History</h3>
+              <h3 className="mt-5 ui-label uppercase tracking-wide text-[var(--color-text-secondary)]">History</h3>
               <div className="mt-2 max-h-52 space-y-2 overflow-y-auto">
                 {details.history.length ? details.history.map((item) => (
-                  <div key={item.id} className="rounded-xl border border-slate-100 p-3 text-xs dark:border-neutral-800">
-                    <div className="flex justify-between gap-2 font-bold"><span>{item.action === 'status_change' ? `${item.fromstatus || 'Created'} → ${item.tostatus || 'Updated'}` : item.action === 'reason_edit' ? 'Disable reason updated' : item.action === 'reset_pin' ? 'PIN reset' : 'Password reset email'}</span><span className="shrink-0 text-slate-400">{formatDate(item.createdat)}</span></div>
-                    {item.reasontype && <p className="mt-1 font-semibold text-slate-500">{item.reasontype}</p>}
-                    {item.reason && <p className="mt-1 whitespace-pre-wrap text-slate-600 dark:text-neutral-300">{item.reason}</p>}
+                  <div key={item.id} className="rounded-xl border border-[var(--color-border)] p-3 ui-card-body">
+                    <div className="flex justify-between gap-2 font-semibold text-[var(--color-title)]"><span>{item.action === 'status_change' ? `${item.fromstatus || 'Created'} → ${item.tostatus || 'Updated'}` : item.action === 'reason_edit' ? 'Disable reason updated' : item.action === 'reset_pin' ? 'PIN reset' : 'Password reset email'}</span><span className="shrink-0 ui-feedback text-[var(--color-text-secondary)]">{formatDate(item.createdat)}</span></div>
+                    {item.reasontype && <p className="mt-1 font-medium text-[var(--color-text-secondary)]">{item.reasontype}</p>}
+                    {item.reason && <p className="mt-1 whitespace-pre-wrap text-[var(--color-text)]">{item.reason}</p>}
                   </div>
-                )) : <p className="text-xs text-slate-500">No account history yet.</p>}
+                )) : <p className="ui-card-body">No account history yet.</p>}
               </div>
             </>
           )}
@@ -1174,19 +1182,19 @@ export function AdminAccountManagement() {
 
       {resetAccount && (
         <DialogFrame onClose={() => { if (!submitting) { setResetAccount(null); setModalError(''); } }} labelledBy="reset-confirm-title">
-          <h2 id="reset-confirm-title" className="text-lg font-extrabold text-brand-navy-500 dark:text-white">
+          <h2 id="reset-confirm-title" className="ui-modal-title">
             {resetAction === 'reset_password' ? `Send a password reset email to ${resetAccount.email}?` : `Reset the PIN for ${resetAccount.name}?`}
           </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-neutral-300">
+          <p className="mt-2 ui-modal-body">
             {resetAction === 'reset_password'
               ? 'The account holder will receive a reset link by email.'
               : 'The owner will need to create a new PIN the next time they sign in.'}
           </p>
-          {modalError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{modalError}</p>}
-          {modalSuccess && <p role="status" className="mt-3 rounded-lg bg-brand-teal-50 px-3 py-2 text-xs font-semibold text-brand-teal-800 dark:bg-brand-teal-900/30 dark:text-brand-teal-200">{modalSuccess}</p>}
+          {modalError && <p role="alert" className="mt-3 ui-feedback-error">{modalError}</p>}
+          {modalSuccess && <p role="status" className="mt-3 ui-feedback-success">{modalSuccess}</p>}
           <div className="mt-5 flex justify-end gap-2">
-            <button type="button" disabled={submitting} onClick={() => { setResetAccount(null); setModalSuccess(''); }} className="rounded-full border border-slate-300 px-4 py-2 text-sm font-bold dark:border-neutral-700">{modalSuccess ? 'Close' : 'Cancel'}</button>
-            <button type="button" disabled={submitting || Boolean(modalSuccess)} onClick={() => void confirmReset()} className="inline-flex items-center gap-2 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] px-5 py-2 text-sm font-bold text-slate-950 shadow-sm disabled:opacity-50">
+            <button type="button" disabled={submitting} onClick={() => { setResetAccount(null); setModalSuccess(''); }} className="btn-secondary">{modalSuccess ? 'Close' : 'Cancel'}</button>
+            <button type="button" disabled={submitting || Boolean(modalSuccess)} onClick={() => void confirmReset()} className="btn-primary gap-2 disabled:opacity-50">
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}Confirm
             </button>
           </div>
@@ -1205,14 +1213,14 @@ export function AdminAccountManagement() {
           lockBodyScroll
           closeOnBackdrop
         >
-          <h2 id="create-account-title" className="text-lg font-extrabold text-brand-navy-500 dark:text-white">
+          <h2 id="create-account-title" className="ui-modal-title">
             Create Account
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-neutral-300">
+          <p className="mt-1 ui-modal-body">
             The account holder will receive secure setup instructions by email.
           </p>
           <form onSubmit={(event) => void submitCreateAccount(event)} className="mt-5 space-y-4">
-            <label className="block text-xs font-bold text-slate-700 dark:text-neutral-200">
+            <label className="ui-label">
               Full name
               <input
                 type="text"
@@ -1221,10 +1229,10 @@ export function AdminAccountManagement() {
                 autoComplete="name"
                 value={createAccountName}
                 onChange={(event) => setCreateAccountName(event.target.value)}
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                className="mt-1.5 ui-field font-normal"
               />
             </label>
-            <label className="block text-xs font-bold text-slate-700 dark:text-neutral-200">
+            <label className="ui-label">
               Email address
               <input
                 type="email"
@@ -1233,22 +1241,22 @@ export function AdminAccountManagement() {
                 autoComplete="email"
                 value={createAccountEmail}
                 onChange={(event) => setCreateAccountEmail(event.target.value)}
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                className="mt-1.5 ui-field font-normal"
               />
             </label>
-            <label className="block text-xs font-bold text-slate-700 dark:text-neutral-200">
+            <label className="ui-label">
               Account type
               <select
                 value={createAccountRole}
                 onChange={(event) => setCreateAccountRole(event.target.value as 'user' | 'beach_owner')}
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                className="mt-1.5 ui-field font-normal"
               >
                 <option value="user">User</option>
                 <option value="beach_owner">Beach Owner</option>
               </select>
             </label>
-            {createAccountError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{createAccountError}</p>}
-            {createAccountSuccess && <p role="status" className="rounded-lg bg-brand-teal-50 px-3 py-2 text-xs font-semibold text-brand-teal-800 dark:bg-brand-teal-900/30 dark:text-brand-teal-200">{createAccountSuccess}</p>}
+            {createAccountError && <p role="alert" className="ui-feedback-error">{createAccountError}</p>}
+            {createAccountSuccess && <p role="status" className="ui-feedback-success">{createAccountSuccess}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
@@ -1258,14 +1266,14 @@ export function AdminAccountManagement() {
                   setCreateAccountError('');
                   setCreateAccountSuccess('');
                 }}
-                className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-bold dark:border-neutral-700"
+                className="btn-secondary"
               >
                 {createAccountSuccess ? 'Close' : 'Cancel'}
               </button>
               <button
                 type="submit"
                 disabled={submitting || Boolean(createAccountSuccess)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-navy-500 px-4 text-sm font-bold text-white disabled:opacity-50"
+                className="btn-primary gap-2 disabled:opacity-50"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create
@@ -1280,7 +1288,7 @@ export function AdminAccountManagement() {
 
 function ActionItem({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-neutral-200 dark:hover:bg-neutral-800">
+    <button type="button" onClick={onClick} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-bg)] cursor-pointer">
       {React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: 'h-3.5 w-3.5' })}
       {label}<ChevronDown className="ml-auto h-3 w-3 -rotate-90" />
     </button>

@@ -17,6 +17,7 @@ import type { BeachRecord } from '@/lib/db/beaches';
 import type { WeatherData } from '@/lib/services/weather';
 import { HomeBeachPlanner } from '@/components/homebeachplanner';
 import { WeatherIcon } from '@/components/weathericon';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface TideApiResponse {
   current?: {
@@ -231,6 +232,7 @@ export default function AuthenticatedHomePage() {
   const router = useRouter();
   const [user, setUser] = useState<{ id: string; fullname?: string; email?: string } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const showHomeSkeleton = useDelayedLoading(!authChecked, 300);
   const [beaches, setBeaches] = useState<BeachRecord[]>([]);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [tides, setTides] = useState<TideApiResponse | null>(null);
@@ -331,16 +333,30 @@ export default function AuthenticatedHomePage() {
   };
 
   if (!authChecked) {
+    if (!showHomeSkeleton) {
+      return <div className="min-h-screen bg-[var(--color-bg)]" aria-hidden="true" />;
+    }
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-black text-[#1F3F74] dark:text-[#4987BA]">
-        <div className="animate-spin rounded-full h-9 w-9 border-3 border-[#1F3F74] dark:border-[#4987BA] border-t-transparent" />
+      <div className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" aria-label="Loading homepage">
+        <div className="skeleton h-[460px] sm:h-[520px] w-full !rounded-none" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+          <div className="skeleton h-64 sm:h-72 w-full !rounded-3xl" />
+          <div className="ui-card container-box space-y-4">
+            <div className="skeleton h-6 w-56" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[0, 1, 2, 3].map((idx) => (
+                <div key={idx} className="skeleton h-32 w-full !rounded-2xl" />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-black text-slate-900 dark:text-white font-display">
-      {/* ═══ 1. HERO SECTION — homecover.jpg background, centered greeting, search bar, Explore Beaches ═══ */}
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
+      {/* ═══ 1. HERO SECTION ═══ */}
       <section className="relative w-full min-h-[460px] sm:min-h-[520px] flex items-center justify-center overflow-hidden">
         <Image
           src="/homecover.jpg"
@@ -353,18 +369,18 @@ export default function AuthenticatedHomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/65" />
 
         <div className="relative z-10 w-full max-w-2xl mx-auto px-5 sm:px-6 py-16 text-center space-y-5">
-          <h1 className="text-3xl sm:text-5xl font-display font-normal normal-case text-white tracking-tight leading-tight drop-shadow-sm">
+          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] text-white tracking-tight drop-shadow-sm">
             {greeting}
           </h1>
 
-          <p className="text-sm sm:text-base text-white/90 max-w-lg mx-auto leading-relaxed">
+          <p className="text-[length:var(--font-body)] text-white/90 max-w-lg mx-auto leading-[1.6]">
             Search for a beach below, or click Explore Beaches to discover spots in Binongkalan.
           </p>
 
           {/* Search Bar */}
           <form onSubmit={handleSearchSubmit} className="relative max-w-lg mx-auto">
-            <div className="flex items-center rounded-full bg-white dark:bg-neutral-900 shadow-lg border border-white/60 dark:border-neutral-700 px-3.5 sm:px-4 py-1.5">
-              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+            <div className="flex items-center rounded-full bg-[var(--field-bg)] shadow-lg border border-[var(--field-border)] px-3.5 sm:px-4 py-1.5">
+              <Search className="w-4 h-4 text-[var(--field-placeholder)] shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
@@ -372,26 +388,26 @@ export default function AuthenticatedHomePage() {
                 placeholder="Search beaches in Binongkalan"
                 aria-label="Search beaches in Binongkalan"
                 style={{ outline: 'none', boxShadow: 'none' }}
-                className="w-full bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 px-2.5 sm:px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400"
+                className="w-full bg-transparent border-0 outline-none px-2.5 sm:px-3 py-2 text-base text-[var(--field-text)] placeholder:text-[var(--field-placeholder)]"
               />
               <button
                 type="submit"
-                className="px-4 py-2 rounded-full bg-[#1F3F74] hover:bg-[#17315c] text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus:ring-0"
+                className="btn-secondary min-h-10 rounded-full !px-4 !py-1.5 text-xs shrink-0"
               >
                 Search
               </button>
             </div>
 
             {matchingBeaches.length > 0 && (
-              <div className="absolute left-0 right-0 mt-2 rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-xl overflow-hidden text-left z-30">
+              <div className="absolute left-0 right-0 mt-2 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-xl overflow-hidden text-left z-30">
                 {matchingBeaches.map((b) => (
                   <Link
                     key={b.id}
                     href={`/beaches/${b.slug}`}
-                    className="flex items-center justify-between px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-neutral-800 transition-colors"
+                    className="flex min-h-11 items-center justify-between px-4 py-2.5 text-sm text-[var(--color-title)] hover:bg-[var(--color-bg)] transition-colors"
                   >
                     <span className="font-medium">{b.name}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                    <ArrowRight className="w-4 h-4 text-[var(--color-text-secondary)]" />
                   </Link>
                 ))}
               </div>
@@ -402,7 +418,7 @@ export default function AuthenticatedHomePage() {
           <div className="pt-1">
             <Link
               href="/beaches"
-              className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#F4BF3E] hover:bg-[#eab12a] text-black font-semibold text-xs sm:text-sm shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+              className="btn-primary rounded-full !px-7 gap-2"
             >
               <span>Explore Beaches</span>
               <ArrowRight className="w-4 h-4" />
@@ -443,13 +459,13 @@ export default function AuthenticatedHomePage() {
             {/* Top Bar */}
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/15">
               <div className="flex items-center gap-2 text-xs text-white/95">
-                <MapPin className="w-3.5 h-3.5 text-[#F4BF3E] shrink-0" />
+                <MapPin className="w-4 h-4 text-white shrink-0" />
                 <span className="font-semibold text-white">Binongkalan, Catmon, Cebu</span>
               </div>
 
               <Link
                 href="/weather"
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/90 hover:bg-[#F4BF3E] text-[#1F3F74] hover:text-black text-xs font-semibold shadow-xs transition-all"
+                className="btn-secondary min-h-10 !border-white !text-white hover:!bg-white/15 rounded-full text-xs gap-1.5"
               >
                 <span>View Weather Details</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -480,7 +496,7 @@ export default function AuthenticatedHomePage() {
                             ? `  •  High ${Math.round(weather.dailyForecast[0].high)}°  •  Low ${Math.round(weather.dailyForecast[0].low)}°`
                             : ''
                         }`
-                      : 'Loading Catmon weather data'}
+                      : 'Loading Binongkalan, Catmon weather data'}
                   </p>
                 </div>
               </div>
@@ -554,23 +570,23 @@ export default function AuthenticatedHomePage() {
         {/* ═══ 3. INTERACTIVE 4-DAY BEACH PLANNER ═══ */}
         <HomeBeachPlanner weather={weather} />
 
-        {/* ═══ 4. BEFORE YOU HIT THE BEACH — Clean 4-column horizontal coastal strip, no dots, simple words ═══ */}
+        {/* ═══ 4. BEFORE YOU HIT THE BEACH ═══ */}
         <section aria-label="Coastal reminders">
-          <div className="rounded-3xl bg-sky-50/85 dark:bg-neutral-950 border border-sky-200/70 dark:border-neutral-800 shadow-xs overflow-hidden">
-            <div className="px-5 sm:px-6 py-4 border-b border-sky-200/60 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 text-center sm:text-left">
-              <h2 className="font-display text-base sm:text-lg font-bold text-[#1F3F74] dark:text-white">
+          <div className="ui-surface overflow-hidden">
+            <div className="px-5 sm:px-6 py-4 border-b border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 text-center sm:text-left">
+              <h2 className="ui-card-title">
                 Before You Hit the Beach
               </h2>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="ui-card-body">
                 Simple reminders for today&apos;s forecast
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-sky-200/60 dark:divide-neutral-800">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--color-border)]">
               {simpleReminders.map((item) => (
                 <div key={item.id} className="px-5 py-4 sm:py-5 flex items-center gap-3.5">
                   {item.icon}
-                  <p className="text-xs sm:text-[13px] font-medium text-[#122B48] dark:text-slate-200 leading-snug">
+                  <p className="ui-card-body text-[var(--color-text)] font-medium leading-snug">
                     {item.text}
                   </p>
                 </div>
@@ -583,26 +599,27 @@ export default function AuthenticatedHomePage() {
       {/* ═══ 5. FULL-WIDTH BEACH OWNER PARTNERSHIP SECTION (CENTERED) ═══ */}
       <section
         aria-label="Partner with Dagat Ta Bai"
-        className="relative w-full bg-[#122B48] text-white overflow-hidden"
+        className="relative w-full bg-[#144679] text-white overflow-hidden"
       >
         <Image
           src="/apply.jpg"
-          alt="Catmon Beach Resort"
+          alt="Binongkalan, Catmon Beach Resort"
           fill
           className="object-cover object-center opacity-40"
           sizes="100vw"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0c1d36]/85 via-[#122B48]/80 to-[#0c1d36]/90" />
+        <div className="absolute inset-0 bg-[#144679]/85" />
+        <div className="absolute inset-0 hidden dark:block bg-black/55 pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 flex flex-col items-center text-center justify-center gap-5">
           <div className="space-y-2.5">
-            <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F4BF3E]">
+            <span className="inline-block text-xs font-semibold uppercase tracking-[0.22em] text-white/85">
               Partner With Dagat Ta Bai
             </span>
-            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight">
+            <h2 className="text-[length:var(--font-h2)] font-bold text-white leading-tight">
               Own a Beach or Resort in Binongkalan?
             </h2>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl mx-auto">
+            <p className="text-[length:var(--font-body)] text-white/90 leading-[1.6] max-w-xl mx-auto">
               Showcase your cottages, entrance fees, and 360° virtual tours so more travelers can discover your destination.
             </p>
           </div>
@@ -611,7 +628,7 @@ export default function AuthenticatedHomePage() {
             {applicationStatus.status === 'none' ? (
               <Link
                 href="/apply"
-                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#F4BF3E] hover:bg-[#eab12a] text-black font-semibold text-xs sm:text-sm shadow-lg transition-all hover:-translate-y-0.5"
+                className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
               >
                 <span>Apply as Beach Owner</span>
                 <ArrowRight className="w-4 h-4" />

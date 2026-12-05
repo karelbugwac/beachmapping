@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Building2,
+  ChevronLeft,
+  ChevronRight,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
@@ -13,10 +15,12 @@ import {
   Star,
 } from 'lucide-react';
 import { signOutAndClearClientState } from '@/lib/client/logout';
-import { SidebarToggle } from '@/components/ui/sidebar-toggle';
+import { ThemeToggle } from '@/components/themetoggle';
 
 interface SidebarProps {
   collapsed: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
   onToggleCollapse: () => void;
   reviewCount?: number;
   beachName?: string;
@@ -26,31 +30,29 @@ const navItems = [
   {
     label: 'Dashboard',
     href: '/owner/dashboard',
-    summary: 'Your resort overview and recent visitor activity.',
     icon: LayoutDashboard,
   },
   {
     label: 'Cottages & Sheds',
     href: '/owner/beach#cottages',
-    summary: 'Review your cottage listings or add a new one.',
     icon: Building2,
   },
   {
     label: 'Reviews',
     href: '/owner/reviews',
-    summary: 'Read guest ratings and manage review reports.',
     icon: Star,
   },
   {
     label: 'Settings',
     href: '/owner/account',
-    summary: 'Update resort details and account preferences.',
     icon: Settings,
   },
 ];
 
 export function Sidebar({
   collapsed,
+  mobileOpen,
+  onCloseMobile,
   onToggleCollapse,
   reviewCount = 0,
   beachName = 'Your Beach',
@@ -60,25 +62,58 @@ export function Sidebar({
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const [hoverTooltip, setHoverTooltip] = useState<{ label: string; left: number; top: number } | null>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
 
   const showNavTooltip = (label: string, element: HTMLAnchorElement) => {
-    if (!collapsed) return;
+    if (!collapsed || mobileOpen) return;
     const rect = element.getBoundingClientRect();
-    setHoverTooltip({ label, left: rect.right + 8, top: rect.top + rect.height / 2 });
+    setHoverTooltip({ label, left: rect.right + 10, top: rect.top + rect.height / 2 });
   };
 
   useEffect(() => {
-    if (!confirmLogout) return;
+    if (!mobileOpen) return;
+    const sidebar = sidebarRef.current;
+    const firstControl = sidebar?.querySelector<HTMLElement>('button:not(:disabled), a[href]');
+    firstControl?.focus();
 
-    const previousBodyOverflow = document.body.style.overflow;
-    const previousDocumentOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previousBodyOverflow;
-      document.documentElement.style.overflow = previousDocumentOverflow;
+    const handleMenuKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseMobile();
+        return;
+      }
+
+      if (event.key !== 'Tab' || !sidebar) return;
+      const focusable = Array.from(
+        sidebar.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)')
+      ).filter((element) => element.offsetParent !== null);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-  }, [confirmLogout]);
+
+    sidebar?.addEventListener('keydown', handleMenuKeydown);
+    return () => sidebar?.removeEventListener('keydown', handleMenuKeydown);
+  }, [mobileOpen, onCloseMobile]);
+
+  useEffect(() => {
+    if (!confirmLogout) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !loggingOut) {
+        setConfirmLogout(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [confirmLogout, loggingOut]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -95,62 +130,124 @@ export function Sidebar({
 
   return (
     <>
+      {mobileOpen && (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+          onClick={onCloseMobile}
+          aria-label="Close navigation"
+        />
+      )}
+
       <aside
+        ref={sidebarRef}
         id="owner-sidebar"
         aria-label="Owner navigation"
-        className={`fixed inset-y-0 left-0 z-40 flex h-[100dvh] shrink-0 flex-col border-r border-[#E8E0CE] bg-white shadow-sm transition-[width] duration-200 dark:border-neutral-800 dark:bg-neutral-950 ${
-          collapsed ? 'w-20' : 'w-[248px]'
+        role={mobileOpen ? 'dialog' : undefined}
+        aria-modal={mobileOpen ? true : undefined}
+        className={`fixed lg:static top-0 inset-y-0 left-0 z-50 flex h-screen h-[100dvh] shrink-0 flex-col justify-between ui-sidebar transition-[width,transform] duration-200 overflow-visible ${
+          collapsed && !mobileOpen ? 'w-[76px]' : 'w-[260px]'
+        } ${
+          mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'
         }`}
       >
-        <div className={`relative flex h-24 items-center border-b border-[#E8E0CE] dark:border-neutral-800 ${collapsed ? 'justify-center px-2' : 'gap-3 px-5'}`}>
-          <Link
-            aria-label={`${beachName} dashboard`}
-            className="relative z-10 flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#124067]"
-            href="/owner/dashboard"
-          >
-            <Image
-              alt=""
-              className="h-11 w-11 shrink-0 object-contain"
-              height={44}
-              src="/logo.png"
-              width={44}
-            />
-            {!collapsed && (
-              <span className="min-w-0 truncate font-display text-sm font-bold text-[#124067] dark:text-neutral-100">
-                {beachName}
-              </span>
-            )}
-          </Link>
-          <SidebarToggle
-            collapsed={collapsed}
-            controls="owner-sidebar"
-            onToggle={() => {
-              setHoverTooltip(null);
+        {/* Collapse toggle */}
+        <button
+          type="button"
+          onClick={() => {
+            setHoverTooltip(null);
+            if (mobileOpen) {
+              onCloseMobile();
+            } else {
               onToggleCollapse();
-            }}
-          />
-        </div>
+            }
+          }}
+          className="absolute -right-3.5 top-1/2 z-[60] hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-sm transition-colors hover:border-[var(--field-focus)] lg:flex cursor-pointer"
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          aria-controls="owner-navigation"
+        >
+          {collapsed ? <ChevronRight className="h-4 w-4" aria-hidden="true" /> : <ChevronLeft className="h-4 w-4" aria-hidden="true" />}
+        </button>
 
-        <nav aria-label="Owner sections" className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-6">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = item.href.startsWith('/owner/beach')
-              ? pathname.startsWith('/owner/beach')
-              : pathname === item.href
-                  || (item.href !== '/owner/dashboard' && pathname.startsWith(`${item.href}/`));
+        <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
+          {/* Header */}
+          <div className={`px-5 py-6 border-b border-[var(--navbar-border)] flex flex-col items-center`}>
+            {collapsed && !mobileOpen ? (
+              <Link
+                aria-label={`${beachName} dashboard`}
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl"
+                href="/owner/dashboard"
+              >
+                <Image
+                  alt=""
+                  className="h-10 w-10 shrink-0 object-contain"
+                  height={40}
+                  src="/logo.png"
+                  width={40}
+                />
+              </Link>
+            ) : (
+              <>
+                {mobileOpen && (
+                  <div className="flex items-center justify-end w-full mb-2 lg:hidden">
+                    <button
+                      type="button"
+                      onClick={onCloseMobile}
+                      className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-[var(--color-text)] hover:bg-[var(--color-surface)] hover:text-[var(--color-title)] cursor-pointer"
+                      aria-label="Close navigation"
+                    >
+                      <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+
+                <Link
+                  aria-label={`${beachName} dashboard`}
+                  className="flex flex-col items-center gap-2.5 rounded-xl"
+                  href="/owner/dashboard"
+                  onClick={mobileOpen ? onCloseMobile : undefined}
+                >
+                  <Image
+                    alt="Dagat Ta Bai Logo"
+                    className="h-14 w-14 shrink-0 object-contain"
+                    height={56}
+                    src="/logo.png"
+                    width={56}
+                  />
+                  <span className="ui-wordmark text-center truncate max-w-[210px]">
+                    {beachName}
+                  </span>
+                </Link>
+                <span className="mt-1 text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)]">
+                  Owner Portal
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Navigation Links */}
+          <nav id="owner-navigation" aria-label="Owner sections" className="p-4 space-y-2 pt-6 flex-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = item.href.startsWith('/owner/beach')
+                ? pathname.startsWith('/owner/beach')
+                : pathname === item.href ||
+                  (item.href !== '/owner/dashboard' && pathname.startsWith(`${item.href}/`));
 
               return (
-                <div className="relative" key={item.label}>
-                  <Link
-                    aria-current={active ? 'page' : undefined}
-                    aria-label={collapsed ? item.label : undefined}
-                    aria-describedby={collapsed ? 'owner-sidebar-tooltip' : undefined}
-                    className={`group flex min-h-12 items-center rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#124067] ${
-                    collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+                <Link
+                  key={item.label}
+                  aria-current={active ? 'page' : undefined}
+                  aria-label={collapsed && !mobileOpen ? item.label : undefined}
+                  aria-describedby={collapsed && !mobileOpen ? 'owner-sidebar-tooltip' : undefined}
+                  className={`group relative flex min-h-12 items-center rounded-xl text-[length:var(--font-nav-link)] transition-colors ${
+                    collapsed && !mobileOpen ? 'justify-center px-2 py-3' : 'justify-between px-4 py-3'
                   } ${
                     active
-                      ? 'bg-[#124067] text-white shadow-sm'
-                      : 'text-slate-700 hover:bg-[#FAF6EE] hover:text-[#124067] dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white'
+                      ? 'bg-[var(--color-surface)] text-[var(--color-title)] font-semibold border-l-[3px] border-[var(--field-focus)] shadow-2xs'
+                      : 'text-[var(--color-text)] font-medium hover:bg-[var(--color-surface)] hover:text-[var(--color-title)]'
                   }`}
                   href={item.href}
                   onMouseEnter={(event) => showNavTooltip(item.label, event.currentTarget)}
@@ -158,6 +255,7 @@ export function Sidebar({
                   onFocus={(event) => showNavTooltip(item.label, event.currentTarget)}
                   onBlur={() => setHoverTooltip(null)}
                   onClick={() => {
+                    if (mobileOpen) onCloseMobile();
                     if (item.href.includes('#')) {
                       window.dispatchEvent(new CustomEvent('owner-section-change', {
                         detail: item.href.slice(item.href.indexOf('#') + 1),
@@ -166,43 +264,60 @@ export function Sidebar({
                   }}
                   prefetch={false}
                 >
-                  <Icon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={1.9} />
-                  {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
-                  {!collapsed && item.label === 'Reviews' && reviewCount > 0 && (
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${active ? 'bg-white/15 text-white' : 'bg-[#FAF6EE] text-[#124067] dark:bg-neutral-800 dark:text-neutral-100'}`}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Icon
+                      aria-hidden="true"
+                      className={`h-5 w-5 shrink-0 ${active ? 'text-[var(--field-focus)]' : ''}`}
+                      strokeWidth={1.9}
+                    />
+                    {(!collapsed || mobileOpen) && (
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    )}
+                  </div>
+
+                  {(!collapsed || mobileOpen) && item.label === 'Reviews' && reviewCount > 0 && (
+                    <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[length:var(--font-feedback)] font-medium text-[var(--color-title)]">
                       {reviewCount}
                     </span>
                   )}
                 </Link>
-              </div>
-            );
-          })}
-        </nav>
+              );
+            })}
+          </nav>
+        </div>
 
-        <div className={`mt-auto border-t border-[#E8E0CE] p-3 dark:border-neutral-800 ${collapsed ? 'flex justify-center' : ''}`}>
+        {/* Footer: Theme toggle + Log out */}
+        <div className="p-4 border-t border-[var(--navbar-border)] space-y-3">
+          {(!collapsed || mobileOpen) ? (
+            <ThemeToggle variant="drawer" />
+          ) : (
+            <div className="flex justify-center">
+              <ThemeToggle />
+            </div>
+          )}
+
           <button
-            aria-label={collapsed ? 'Log out' : undefined}
-            className={`flex min-h-11 items-center rounded-xl border border-red-200 bg-red-50 text-sm font-bold text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/60 ${
-              collapsed ? 'w-12 justify-center' : 'w-full justify-center gap-2 px-3'
+            aria-label={collapsed && !mobileOpen ? 'Log out' : undefined}
+            className={`flex min-h-11 items-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[length:var(--font-button)] font-medium text-[var(--color-danger)] transition-opacity hover:opacity-90 cursor-pointer ${
+              collapsed && !mobileOpen ? 'w-11 mx-auto justify-center' : 'w-full justify-center gap-2 px-3'
             }`}
             onClick={() => {
               setLogoutError('');
               setConfirmLogout(true);
             }}
-            title={collapsed ? 'Log out' : undefined}
+            title={collapsed && !mobileOpen ? 'Log out' : undefined}
             type="button"
           >
             <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Log out</span>}
+            {(!collapsed || mobileOpen) && <span>Log out</span>}
           </button>
         </div>
-
       </aside>
 
-      {collapsed && hoverTooltip && (
+      {collapsed && !mobileOpen && hoverTooltip && (
         <div
           id="owner-sidebar-tooltip"
-          className="pointer-events-none fixed z-[80] -translate-y-1/2 rounded-md bg-[#124067] px-2.5 py-1.5 text-xs font-semibold text-white shadow-md"
+          className="pointer-events-none fixed z-[80] -translate-y-1/2 rounded-md bg-[var(--color-title)] px-2.5 py-1.5 text-[length:var(--font-feedback)] font-medium text-[var(--color-bg)] shadow-md"
           role="tooltip"
           style={{ left: hoverTooltip.left, top: hoverTooltip.top }}
         >
@@ -212,7 +327,7 @@ export function Sidebar({
 
       {confirmLogout && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget && !loggingOut) setConfirmLogout(false);
           }}
@@ -220,23 +335,23 @@ export function Sidebar({
           <section
             aria-labelledby="owner-logout-title"
             aria-modal="true"
-            className="w-full max-w-sm rounded-2xl border border-[#E8E0CE] bg-white p-6 shadow-2xl dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full max-w-sm ui-modal p-6 shadow-2xl"
             role="dialog"
           >
-            <h2 className="font-display text-lg font-bold text-[#124067] dark:text-neutral-100" id="owner-logout-title">
+            <h2 className="ui-modal-title" id="owner-logout-title">
               Log out?
             </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-neutral-300">
+            <p className="mt-2 ui-modal-body">
               You will be signed out of your resort owner account.
             </p>
             {logoutError && (
-              <p className="mt-3 text-sm font-medium text-red-700 dark:text-red-300" role="alert">
+              <p className="mt-3 ui-feedback-error rounded-lg px-3 py-2" role="alert">
                 {logoutError}
               </p>
             )}
             <div className="mt-6 flex justify-end gap-3">
               <button
-                className="min-h-10 rounded-lg border border-[#E8E0CE] px-4 text-sm font-semibold text-slate-700 hover:bg-[#FAF6EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#124067] disabled:opacity-60 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                className="btn-secondary"
                 disabled={loggingOut}
                 onClick={() => setConfirmLogout(false)}
                 type="button"
@@ -244,7 +359,7 @@ export function Sidebar({
                 Cancel
               </button>
               <button
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-wait disabled:opacity-70"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-700 px-4 text-[length:var(--font-button)] font-medium text-white hover:bg-rose-800 disabled:cursor-wait disabled:opacity-70 cursor-pointer"
                 disabled={loggingOut}
                 onClick={() => void handleLogout()}
                 type="button"

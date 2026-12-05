@@ -95,14 +95,14 @@ export function ConfirmDialog() {
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-5 shadow-2xl animate-in zoom-in-95 duration-150 text-left">
+      <div className="w-full max-w-sm ui-modal p-5 shadow-2xl text-left">
         <h3
           id="confirm-dialog-title"
-          className="text-base font-bold text-slate-900 dark:text-white"
+          className="ui-modal-title"
         >
           {dialog.title || 'Are you sure?'}
         </h3>
-        <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-neutral-400 leading-relaxed">
+        <p className="mt-2 ui-modal-body">
           {dialog.message}
         </p>
 
@@ -110,7 +110,7 @@ export function ConfirmDialog() {
           <button
             type="button"
             onClick={handleCancel}
-            className="rounded-full border border-slate-300 dark:border-neutral-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-neutral-300 hover:bg-white dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+            className="btn-secondary"
           >
             {dialog.cancelLabel || 'Cancel'}
           </button>
@@ -118,11 +118,11 @@ export function ConfirmDialog() {
             ref={confirmBtnRef}
             type="button"
             onClick={handleConfirm}
-            className={`rounded-full px-5 py-2 text-xs font-bold text-white transition-colors shadow-xs cursor-pointer ${
+            className={
               isDanger
-                ? 'bg-rose-600 hover:bg-rose-700'
-                : 'bg-brand-navy-500 hover:bg-brand-navy-600'
-            }`}
+                ? 'inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-5 py-2 text-[length:var(--font-button)] font-medium text-white transition-colors hover:bg-rose-800 cursor-pointer'
+                : 'btn-primary'
+            }
           >
             {dialog.confirmLabel || (isDanger ? 'Delete' : 'Confirm')}
           </button>

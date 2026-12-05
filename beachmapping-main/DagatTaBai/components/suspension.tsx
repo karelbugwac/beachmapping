@@ -46,7 +46,19 @@ export function AccountSuspensionGate() {
     pathname === '/feedback' ||
     pathname === '/community-guidelines' ||
     pathname === '/owner-requirements';
-  const bypassGate = isAdminRoute || pathname === '/suspended' || pathname === '/login' || pathname === '/owner/login';
+  const bypassGate =
+    isAdminRoute ||
+    pathname === '/suspended' ||
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password' ||
+    pathname === '/owner/login' ||
+    pathname === '/owner/reset-pin' ||
+    pathname === '/staff/login' ||
+    pathname === '/staff/reset-password' ||
+    pathname === '/unauthorized' ||
+    pathname.startsWith('/auth/');
   const [account, setAccount] = useState<AccountState | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -117,17 +129,7 @@ export function AccountSuspensionGate() {
 
   const isSuspended = account?.status === 'suspended';
   if (loading && !hasLoaded) {
-    if (isPublicRoute) return null;
-    return (
-      <div className="fixed inset-0 z-[200] flex items-center justify-center bg-white dark:bg-black" role="status" aria-live="polite">
-        <img
-          src="/logo.png"
-          alt="Dagat Ta Bai"
-          className="w-16 h-16 animate-spin"
-          style={{ width: '64px', height: '64px', objectFit: 'contain' }}
-        />
-      </div>
-    );
+    return null;
   }
 
   if (!isSuspended && !loadError) return null;
@@ -138,14 +140,14 @@ export function AccountSuspensionGate() {
     : 'We could not verify your account status';
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="account-suspension-title"
         aria-describedby="account-suspension-description"
-        className="w-full max-w-md rounded-2xl border border-amber-200 bg-white p-5 shadow-2xl dark:border-amber-900 dark:bg-neutral-900 sm:p-6"
+        className="w-full max-w-md ui-modal p-5 shadow-2xl sm:p-6"
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault();
@@ -166,22 +168,22 @@ export function AccountSuspensionGate() {
           }
         }}
       >
-        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
           <AlertTriangle className="h-5 w-5" aria-hidden="true" />
         </div>
-        <h1 id="account-suspension-title" className="text-lg font-bold leading-snug text-brand-navy-600 dark:text-white">
+        <h1 id="account-suspension-title" className="ui-modal-title">
           {title}
         </h1>
-        <div id="account-suspension-description" className="mt-4 space-y-3 text-sm text-slate-700 dark:text-neutral-300">
+        <div id="account-suspension-description" className="mt-4 space-y-3 ui-modal-body">
           {isSuspended ? (
             <>
-              <p><span className="font-semibold">Reason:</span> {account.suspensionreason?.trim() || 'No reason was provided. Please contact support.'}</p>
-              <p><span className="font-semibold">Disabled on:</span> {formatDate(account.suspendedat)}</p>
-              <p><span className="font-semibold">Duration:</span> {account.suspensionendsat ? `Until ${formatDate(account.suspensionendsat)}` : 'Indefinite'}</p>
-              <p className="pt-1">If you believe this is a mistake, please contact support.</p>
+              <p className="ui-modal-body"><span className="font-semibold text-[var(--color-title)]">Reason:</span> {account.suspensionreason?.trim() || 'No reason was provided. Please contact support.'}</p>
+              <p className="ui-modal-body"><span className="font-semibold text-[var(--color-title)]">Disabled on:</span> {formatDate(account.suspendedat)}</p>
+              <p className="ui-modal-body"><span className="font-semibold text-[var(--color-title)]">Duration:</span> {account.suspensionendsat ? `Until ${formatDate(account.suspensionendsat)}` : 'Indefinite'}</p>
+              <p className="ui-modal-body pt-1">If you believe this is a mistake, please contact support.</p>
             </>
           ) : (
-            <p>We couldn&apos;t confirm your account status. Please retry or contact support.</p>
+            <p className="ui-modal-body">We couldn&apos;t confirm your account status. Please retry or contact support.</p>
           )}
         </div>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -189,7 +191,7 @@ export function AccountSuspensionGate() {
             <button
               type="button"
               onClick={() => void retryAccountCheck()}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              className="btn-secondary"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Retry
@@ -199,14 +201,14 @@ export function AccountSuspensionGate() {
             type="button"
             onClick={() => void logOut()}
             disabled={loggingOut}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 disabled:opacity-60 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+            className="btn-secondary"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Log out
           </button>
           <a
             href="mailto:support@dagattabai.ph"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand-navy-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+            className="btn-primary"
           >
             <Mail className="h-4 w-4" aria-hidden="true" />
             Contact Support

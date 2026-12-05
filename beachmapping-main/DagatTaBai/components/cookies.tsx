@@ -83,23 +83,23 @@ export function CookieConsent() {
           showBanner && !isExiting ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
         }`}
       >
-        <div className="w-full bg-white dark:bg-black text-slate-900 dark:text-white border-t border-slate-200 dark:border-neutral-800 shadow-[0_-12px_40px_rgba(0,0,0,0.15)] dark:shadow-[0_-12px_40px_rgba(0,0,0,0.8)]">
+        <div className="w-full bg-[var(--color-surface)] text-[var(--color-text)] border-t border-[var(--color-border)] shadow-[0_-12px_40px_rgba(0,0,0,0.12)]">
           <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 py-5 sm:py-7 lg:py-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-8">
             
-            {/* Left: Justified Legal & Transparency Text */}
-            <div className="flex-1 text-xs sm:text-[13px] text-slate-700 dark:text-white leading-relaxed max-w-4xl space-y-1.5">
-              <p className="text-justify [text-align-last:left]">
-                This site uses essential cookies to keep you signed in and remember your theme mode, plus anonymous page telemetry to count daily beach visits for Catmon resort operators. In compliance with the Philippine Data Privacy Act (RA 10173), we do not sell your personal data or track you across third-party websites. To manage what is stored, click on &ldquo;Cookies Settings&rdquo;. By clicking &ldquo;Accept All Cookies&rdquo;, you agree to our{' '}
+            {/* Left: Legal & Transparency Text */}
+            <div className="flex-1 ui-card-body max-w-4xl space-y-1.5">
+              <p className="ui-card-body">
+                This site uses essential cookies to keep you signed in and remember your theme mode, plus anonymous page telemetry to count daily beach visits for Binongkalan, Catmon resort operators. In compliance with the Philippine Data Privacy Act (RA 10173), we do not sell your personal data or track you across third-party websites. To manage what is stored, click on &ldquo;Cookies Settings&rdquo;. By clicking &ldquo;Accept All Cookies&rdquo;, you agree to our{' '}
                 <Link
                   href="/privacy"
-                  className="text-[#1F3F74] dark:text-[#F4BF3E] underline font-bold hover:opacity-80 transition-opacity"
+                  className="text-[var(--color-title)] underline font-semibold hover:opacity-80 transition-opacity"
                 >
                   Privacy Policy
                 </Link>{' '}
                 and{' '}
                 <Link
                   href="/environmental-policy"
-                  className="text-[#1F3F74] dark:text-[#F4BF3E] underline font-bold hover:opacity-80 transition-opacity"
+                  className="text-[var(--color-title)] underline font-semibold hover:opacity-80 transition-opacity"
                 >
                   Environmental Policy
                 </Link>
@@ -107,12 +107,12 @@ export function CookieConsent() {
               </p>
             </div>
 
-            {/* Right: Actions Row with Text-only Settings & Decline, and Oblong Yellow Accept Button */}
-            <div className="w-full lg:w-auto flex items-center justify-between sm:justify-end gap-5 sm:gap-7 shrink-0 pt-2 lg:pt-0">
+            {/* Right: Actions Row */}
+            <div className="w-full lg:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0 pt-2 lg:pt-0">
               <button
                 type="button"
                 onClick={() => setShowSettingsModal(true)}
-                className="text-slate-600 dark:text-white/80 hover:text-slate-900 dark:hover:text-white font-semibold underline underline-offset-4 transition-colors text-xs cursor-pointer"
+                className="min-h-11 px-2 text-[var(--color-text)] hover:text-[var(--color-title)] font-medium underline underline-offset-4 transition-colors text-[length:var(--font-button)] cursor-pointer"
               >
                 Cookies Settings
               </button>
@@ -120,16 +120,15 @@ export function CookieConsent() {
               <button
                 type="button"
                 onClick={() => dismissWithAction('declined')}
-                className="text-slate-600 dark:text-white/80 hover:text-slate-900 dark:hover:text-white font-semibold underline underline-offset-4 transition-colors text-xs cursor-pointer"
+                className="btn-secondary"
               >
                 Decline
               </button>
 
-              {/* Oblong (pill-shaped) Yellow Accept All Cookies Button with Black Text, Not Bold */}
               <button
                 type="button"
                 onClick={() => dismissWithAction('accepted')}
-                className="px-6 sm:px-8 py-2.5 sm:py-3 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] active:scale-95 text-black font-medium text-xs sm:text-sm tracking-tight transition-all duration-200 shadow-md text-center cursor-pointer shrink-0"
+                className="btn-primary shrink-0"
               >
                 Accept All Cookies
               </button>
@@ -139,66 +138,65 @@ export function CookieConsent() {
         </div>
       </aside>
 
-      {/* Cookies Settings Modal: Sharp Corners (No Rounded Corners), White in Light, Blue in Dark */}
+      {/* Cookies Settings Modal */}
       {showSettingsModal && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+          aria-labelledby="cookie-modal-title"
+          className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60"
         >
-          <div className="bg-white dark:bg-[#0a0a0a] border border-slate-300 dark:border-neutral-800 rounded-none max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-4 text-slate-900 dark:text-white">
-            <h3 className="text-lg font-extrabold text-[#1F3F74] dark:text-white tracking-tight">
+          <div className="ui-modal max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-4">
+            <h3 id="cookie-modal-title" className="ui-modal-title">
               Cookie &amp; Privacy Preferences
             </h3>
             
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-justify">
+            <p className="ui-modal-body">
               Dagat Ta Bai operates under Republic Act No. 10173 (Philippine Data Privacy Act). We only store what is strictly necessary to run this platform and measure aggregate beach interest:
             </p>
 
-            <div className="space-y-3 pt-2 text-xs">
-              {/* Essential Storage: Clean outline, no beige container */}
-              <div className="p-4 bg-transparent border border-[#1F3F74]/25 dark:border-neutral-700 rounded-none flex items-start justify-between gap-3">
+            <div className="space-y-3 pt-2">
+              <div className="p-4 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-xl flex items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <span className="font-bold text-sm block text-[#1F3F74] dark:text-white">
+                  <span className="font-semibold text-[length:var(--font-card-body)] block text-[var(--color-title)]">
                     Login &amp; Site Settings
                   </span>
-                  <span className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed block">
+                  <span className="ui-card-body block">
                     Keeps you signed in securely and saves your chosen dark or light theme. Required for the website to function.
                   </span>
                 </div>
-                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
+                <span className="ui-feedback text-[var(--color-success)] shrink-0">
                   Always on
                 </span>
               </div>
 
-              {/* Beach & Page Visit Counts: Clean outline, no beige container */}
-              <div className="p-4 bg-transparent border border-[#1F3F74]/25 dark:border-neutral-700 rounded-none flex items-start justify-between gap-3">
+              <div className="p-4 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-xl flex items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <span className="font-bold text-sm block text-[#1F3F74] dark:text-white">
+                  <span className="font-semibold text-[length:var(--font-card-body)] block text-[var(--color-title)]">
                     Beach &amp; Page Visit Counts
                   </span>
-                  <span className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed block">
-                    Counts total visits to beaches and pages so Catmon resort owners know which destinations are popular. No personal identity is saved, and we never track you across other websites.
+                  <span className="ui-card-body block">
+                    Counts total visits to beaches and pages so Binongkalan, Catmon resort owners know which destinations are popular. No personal identity is saved, and we never track you across other websites.
                   </span>
                 </div>
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-300 shrink-0">
+                <span className="ui-feedback text-[var(--color-text-secondary)] shrink-0">
                   Optional
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
               <button
                 type="button"
                 onClick={() => dismissWithAction('essential_only')}
-                className="px-4 py-2.5 text-xs font-semibold rounded-none border border-[#1F3F74]/40 dark:border-white/40 text-[#1F3F74] dark:text-white hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
+                className="btn-secondary"
               >
                 Save Essential Only
               </button>
               <button
                 type="button"
                 onClick={() => dismissWithAction('accepted')}
-                className="px-6 py-2.5 text-xs font-medium rounded-none bg-[#F4BF3E] hover:bg-[#e2af35] text-black transition-colors shadow-xs cursor-pointer"
+                className="btn-primary"
               >
                 Accept All
               </button>

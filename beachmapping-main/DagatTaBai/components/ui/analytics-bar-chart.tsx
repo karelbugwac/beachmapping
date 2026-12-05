@@ -44,17 +44,17 @@ export function AnalyticsBarChart({
   if (total === 0) {
     return (
       <section aria-label={`${title}: no visits yet`} className="space-y-5">
-        <h2 className="text-base font-bold text-brand-navy-500 dark:text-brand-teal-300">{title}</h2>
-        <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 px-5 text-center dark:border-neutral-700">
-          <Waves className="mb-3 h-8 w-8 text-brand-teal-500" />
-          <p className="text-sm font-semibold text-slate-700 dark:text-neutral-200">No visits yet. Share your page link to get visitors.</p>
+        <h3 className="ui-card-title">{title}</h3>
+        <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--color-border)] px-5 text-center">
+          <Waves className="mb-3 h-8 w-8 text-[var(--color-title)]" aria-hidden="true" />
+          <p className="ui-card-body font-medium text-[var(--color-title)]">No visits yet. Share your page link to get visitors.</p>
           {pageUrl && (
             <button
               type="button"
               onClick={() => void navigator.clipboard.writeText(pageUrl)}
-              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-navy-500 px-5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+              className="mt-4 btn-secondary"
             >
-              <Copy className="h-4 w-4" /> Copy page link
+              <Copy className="h-4 w-4" aria-hidden="true" /> Copy page link
             </button>
           )}
         </div>
@@ -65,34 +65,34 @@ export function AnalyticsBarChart({
   return (
     <section aria-label={title} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-teal-50 text-brand-teal-700 dark:bg-brand-teal-900/30 dark:text-brand-teal-300">
-            <Waves className="h-5 w-5" />
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
+            <Waves className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-sans">
+            <h3 className="ui-card-title">
               {title}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+            </h3>
+            <p className="ui-card-body mt-0.5">
               Daily visitor activity.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-neutral-300">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[length:var(--font-card-body)]">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-title)]">
             {total.toLocaleString()} visits
           </span>
-          <span className="text-slate-600 dark:text-neutral-400">Avg. {avg.toFixed(1)} / day</span>
-          <span className="text-slate-600 dark:text-neutral-400">Peak: {peakDayName}</span>
+          <span className="text-[var(--color-text-secondary)]">Avg. {avg.toFixed(1)} / day</span>
+          <span className="text-[var(--color-text-secondary)]">Peak: {peakDayName}</span>
         </div>
       </div>
 
-      <div className="relative border-b border-slate-200 pb-2 pt-6 dark:border-neutral-800">
+      <div className="relative border-b border-[var(--color-border)] pb-2 pt-6">
         <div className="absolute inset-0 top-6 bottom-10 flex flex-col justify-between pointer-events-none">
-          <div className="border-b border-slate-200 dark:border-neutral-800 w-full" />
-          <div className="border-b border-slate-200 dark:border-neutral-800 w-full" />
-          <div className="border-b border-slate-300 dark:border-neutral-700 w-full" />
+          <div className="border-b border-[var(--color-border)] w-full opacity-50" />
+          <div className="border-b border-[var(--color-border)] w-full opacity-50" />
+          <div className="border-b border-[var(--color-border)] w-full" />
         </div>
 
         <ol
@@ -109,21 +109,17 @@ export function AnalyticsBarChart({
               <li
                 key={point.date}
                 tabIndex={0}
-                className="group relative flex h-full min-w-0 flex-col items-center justify-end gap-2 outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400"
+                className="group relative flex h-full min-w-0 flex-col items-center justify-end gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--field-focus)]"
               >
-                <span className={`pointer-events-none absolute -top-6 rounded-md bg-brand-navy-700 px-2 py-1 text-[10px] tabular-nums font-bold text-white opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 ${
-                  isPeak
-                    ? ''
-                    : ''
-                }`}>
+                <span className="pointer-events-none absolute -top-6 rounded-md bg-[var(--color-title)] px-2 py-1 text-[10px] tabular-nums font-bold text-[var(--color-bg)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   {point.visitors}
                 </span>
 
                 <div
-                  className={`group w-full max-w-14 rounded-t-lg transition-all duration-200 hover:bg-brand-navy-600 focus-visible:bg-brand-navy-600 ${
+                  className={`w-full max-w-14 rounded-t-lg transition-colors duration-200 ${
                     isPeak
-                      ? 'bg-brand-navy-700 dark:bg-brand-teal-500'
-                      : 'bg-brand-navy-500/70 dark:bg-brand-teal-400/70'
+                      ? 'bg-[var(--color-navy)] dark:bg-[var(--color-gold)]'
+                      : 'bg-[var(--color-navy)]/65 dark:bg-[var(--color-peach)]/75'
                   }`}
                   style={{ height: `${height}%` }}
                   role="img"
@@ -131,7 +127,7 @@ export function AnalyticsBarChart({
                 />
 
                 <div className="text-center pt-1.5">
-                  <span className="block text-[10px] font-bold text-slate-600 dark:text-neutral-400">
+                  <span className="block text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)]">
                     {formattedDate}
                   </span>
                 </div>

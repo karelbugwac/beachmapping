@@ -21,6 +21,7 @@ import {
   matchBaiInstantAnswer,
   getBaiApologyFallback,
 } from '@/lib/services/baiknowledge';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface ChatMessage {
   id: string;
@@ -64,7 +65,7 @@ function renderInlineLinks(text: string, isUser: boolean, keyPrefix: string): Re
   const regex = new RegExp(LINK_TOKEN_REGEX.source, 'g');
   const linkClass = isUser
     ? 'underline underline-offset-2 font-semibold !text-white hover:opacity-90 break-words'
-    : 'underline underline-offset-2 font-semibold text-[#1F3F74] dark:text-[#60A5FA] hover:opacity-80 break-words';
+    : 'underline underline-offset-2 font-semibold text-[var(--color-title)] hover:opacity-80 break-words';
 
   while ((match = regex.exec(text)) !== null) {
     if (match.index > lastIndex) {
@@ -162,7 +163,7 @@ function convertMarkdownTablesToBullets(text: string): string {
 
       if (cells.length >= 2) {
         const first = cells[0].startsWith('**') ? cells[0] : `**${cells[0]}**`;
-        out.push(`• ${first}: ${cells.slice(1).join(' — ')}`);
+        out.push(`• ${first}: ${cells.slice(1).join(' - ')}`);
       } else if (cells.length === 1) {
         out.push(`• ${cells[0]}`);
       }
@@ -232,6 +233,7 @@ export function AiChatWidget() {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const showDelayedHistory = useDelayedLoading(historyLoading, 300);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -661,7 +663,7 @@ export function AiChatWidget() {
         >
           <button
             type="button"
-            className="group relative w-14 h-14 sm:w-16 sm:h-16 bg-transparent border-0 p-0 outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 shadow-none pointer-events-none transition-transform duration-300 group-hover:scale-105 animate-float-slow flex items-center justify-center"
+            className="group relative w-14 h-14 sm:w-16 sm:h-16 bg-transparent border-0 p-0 shadow-none pointer-events-none transition-transform duration-200 group-hover:scale-105 flex items-center justify-center"
             aria-label="Open Bai AI Guide (drag to move)"
           >
             <Image
@@ -669,11 +671,10 @@ export function AiChatWidget() {
               alt="Bai AI Guide"
               width={64}
               height={64}
-              className="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-[0_6px_14px_rgba(31,63,116,0.3)] dark:drop-shadow-[0_6px_16px_rgba(0,0,0,0.55)]"
+              className="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-[0_6px_14px_rgba(20,70,121,0.28)] dark:drop-shadow-[0_6px_16px_rgba(0,0,0,0.55)]"
             />
             <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 ring-2 ring-white dark:ring-black" />
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 ring-2 ring-[var(--color-bg)]" />
             </span>
           </button>
         </div>
@@ -683,15 +684,15 @@ export function AiChatWidget() {
       {isOpen && (
         <section
           aria-label="Chat with Bai"
-          className="relative flex h-[min(550px,calc(100dvh-5rem))] max-h-[calc(100dvh-2rem)] w-[min(370px,calc(100vw-1.5rem))] sm:w-[380px] sm:max-h-[80vh] flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white font-display shadow-[0_24px_60px_-15px_rgba(15,23,42,0.45)] animate-in fade-in zoom-in-95 duration-200 dark:border-neutral-800 dark:bg-brand-navy-900"
+          className="relative flex h-[min(550px,calc(100dvh-5rem))] max-h-[calc(100dvh-2rem)] w-[min(370px,calc(100vw-1.5rem))] sm:w-[380px] sm:max-h-[80vh] flex-col overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl"
         >
-          {/* Draggable Branded Header with Wavy Bottom Curve */}
+          {/* Draggable Branded Header */}
           <div
             onPointerDown={handleDragPointerDown}
             onPointerMove={handleDragPointerMove}
             onPointerUp={(e) => handleDragPointerUp(e, false)}
             title="Drag header to move chat window"
-            className="relative shrink-0 bg-gradient-to-r from-[#1F3F74] to-[#285296] px-4 pt-3 pb-5 text-white touch-none cursor-grab active:cursor-grabbing select-none dark:from-[#0e203d] dark:to-[#16315c]"
+            className="relative shrink-0 bg-[var(--color-navy)] px-4 pt-3 pb-4 text-white touch-none cursor-grab active:cursor-grabbing select-none"
           >
             <div className="relative z-10 flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
@@ -704,8 +705,8 @@ export function AiChatWidget() {
                     className="w-9 h-9 object-contain"
                   />
                   <span
-                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#1F3F74] ${
-                      loading ? 'animate-ping bg-amber-300' : 'bg-emerald-400'
+                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--color-navy)] ${
+                      loading ? 'bg-[var(--color-gold)]' : 'bg-emerald-400'
                     }`}
                   />
                 </div>
@@ -785,24 +786,24 @@ export function AiChatWidget() {
             >
               <path
                 d="M0,12 Q100,26 200,12 T400,12 L400,24 L0,24 Z"
-                className="fill-[#E0F2FE] dark:fill-[#0B192C]"
+                className="fill-[#E0F2FE] dark:fill-[var(--color-surface)]"
                 opacity="0.35"
               />
               <path
                 d="M0,16 Q100,2 200,16 T400,14 L400,24 L0,24 Z"
-                className="fill-white/95 dark:fill-brand-navy-900"
+                className="fill-[var(--color-bg)]"
               />
             </svg>
           </div>
 
           {/* ── CHAT HISTORY DRAWER VIEW ── */}
           {historyOpen && signedIn ? (
-            <div className="flex-1 flex flex-col overflow-hidden bg-slate-50 dark:bg-brand-navy-900">
-              <div className="px-4 py-3 border-b border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 flex items-center justify-between gap-2">
+            <div className="flex-1 flex flex-col overflow-hidden bg-[var(--color-bg)]">
+              <div className="px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setHistoryOpen(false)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3F74] dark:text-sky-300 hover:underline cursor-pointer"
+                  className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-[var(--color-title)] hover:underline cursor-pointer"
                 >
                   <ChevronLeft size={14} />
                   <span>Back to chat</span>
@@ -816,7 +817,7 @@ export function AiChatWidget() {
                       void handleStartNewChat();
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F4BF3E] hover:bg-[#eab12a] text-black text-xs font-semibold shadow-2xs cursor-pointer"
+                  className="btn-primary !min-h-10 !px-3.5 !py-1.5 rounded-full gap-1.5 !text-xs shadow-2xs"
                 >
                   <SquarePen size={12} />
                   <span>New chat</span>
@@ -825,28 +826,34 @@ export function AiChatWidget() {
 
               <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
                 {historyLoading ? (
-                  <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
-                    <div className="w-6 h-6 border-2 border-[#1F3F74] border-t-transparent rounded-full animate-spin" />
-                    <span>Loading your conversations...</span>
-                  </div>
+                  showDelayedHistory ? (
+                    <div className="py-3 space-y-2" aria-label="Loading saved conversations">
+                      {[0, 1, 2, 3].map((idx) => (
+                        <div key={idx} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 space-y-1.5">
+                          <div className="skeleton h-3.5 w-3/4" />
+                          <div className="skeleton h-2.5 w-1/3" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : null
                 ) : historyError ? (
                   <div className="py-10 px-4 text-center space-y-2">
-                    <p className="text-xs text-rose-600 dark:text-rose-400">{historyError}</p>
+                    <p className="text-xs text-rose-700 dark:text-rose-400">{historyError}</p>
                     <button
                       type="button"
                       onClick={() => void loadConversationHistory(activeConversationId)}
-                      className="px-4 py-1.5 rounded-full bg-[#1F3F74] text-white text-xs font-semibold cursor-pointer"
+                      className="btn-secondary !min-h-10 !px-4 !py-1.5 rounded-full !text-xs"
                     >
                       Try again
                     </button>
                   </div>
                 ) : conversations.length === 0 ? (
                   <div className="py-12 px-4 text-center space-y-2">
-                    <MessageSquare className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-                    <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    <MessageSquare className="w-8 h-8 text-[var(--color-text-secondary)] opacity-50 mx-auto" />
+                    <p className="text-xs font-medium text-[var(--color-text)]">
                       No saved conversations yet
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-xs text-[var(--color-text-secondary)]">
                       Ask Bai a question to start your first saved chat.
                     </p>
                   </div>
@@ -858,8 +865,8 @@ export function AiChatWidget() {
                         key={conv.id}
                         className={`group flex items-center gap-2 rounded-2xl border px-3 py-2.5 transition-all ${
                           isActive
-                            ? 'bg-[#1F3F74]/10 border-[#1F3F74]/30 dark:bg-sky-900/30 dark:border-sky-700'
-                            : 'bg-white border-slate-200/80 hover:border-[#1F3F74]/30 dark:bg-neutral-950 dark:border-neutral-800'
+                            ? 'bg-[var(--color-surface)] border-[var(--field-focus)] ring-1 ring-[var(--field-focus)]/30'
+                            : 'bg-[var(--color-surface)] border-[var(--color-border)] hover:border-[var(--field-focus)]/60'
                         }`}
                       >
                         <button
@@ -895,7 +902,7 @@ export function AiChatWidget() {
               </div>
 
               {conversations.length > 0 && (
-                <div className="p-3 border-t border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+                <div className="p-3 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
                   <button
                     type="button"
                     onClick={() => setConfirmAction({ type: 'delete_all' })}
@@ -909,7 +916,7 @@ export function AiChatWidget() {
           ) : (
             <>
               {/* ── CONVERSATION STREAM ── */}
-              <div className="relative flex-1 overflow-hidden bg-slate-50/70 dark:bg-brand-navy-900">
+              <div className="relative flex-1 overflow-hidden bg-[var(--color-bg)]">
                 <div
                   role="log"
                   aria-live="polite"
@@ -926,25 +933,36 @@ export function AiChatWidget() {
                       className="w-24 h-24 object-contain"
                     />
                     <div className="space-y-3">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      <p className="text-sm font-semibold text-[var(--color-title)]">
                         Sign in to talk with Bai
                       </p>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed max-w-[230px]">
+                      <p className="text-[11px] text-[var(--color-text-secondary)] leading-relaxed max-w-[230px]">
                         Get answers about beaches, directions, and local tips, with your chats saved automatically.
                       </p>
                       <Link
                         href="/login"
-                        className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#F4BF3E] hover:bg-[#e2af35] text-black text-xs font-semibold shadow-md transition-all hover:scale-105 cursor-pointer"
+                        className="btn-primary"
                       >
                         Sign In
                       </Link>
                     </div>
                   </div>
                 ) : historyLoading && visibleMessages.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
-                    <div className="w-6 h-6 border-2 border-[#1F3F74] border-t-transparent rounded-full animate-spin" />
-                    <span>Loading messages...</span>
-                  </div>
+                  showDelayedHistory ? (
+                    <div className="space-y-3 py-2" aria-label="Loading chat messages">
+                      <div className="flex items-end gap-2">
+                        <div className="skeleton h-9 w-9 shrink-0 !rounded-full" />
+                        <div className="skeleton h-14 w-3/4 !rounded-2xl" />
+                      </div>
+                      <div className="flex justify-end">
+                        <div className="skeleton h-10 w-2/3 !rounded-2xl" />
+                      </div>
+                      <div className="flex items-end gap-2">
+                        <div className="skeleton h-9 w-9 shrink-0 !rounded-full" />
+                        <div className="skeleton h-16 w-4/5 !rounded-2xl" />
+                      </div>
+                    </div>
+                  ) : null
                 ) : (
                   visibleMessages.map((msg) => (
                     <div
@@ -961,25 +979,25 @@ export function AiChatWidget() {
                         />
                       )}
                       <div
-                        style={msg.sender === 'user' ? { backgroundColor: '#1F3F74', color: '#ffffff' } : undefined}
+                        style={msg.sender === 'user' ? { backgroundColor: '#144679', color: '#ffffff' } : undefined}
                         className={`max-w-[84%] min-w-0 space-y-1 px-3.5 py-2.5 shadow-2xs ${
                           msg.sender === 'user'
-                            ? 'rounded-2xl rounded-br-sm bg-[#1F3F74] !text-white'
-                            : 'rounded-2xl rounded-bl-sm border border-slate-200/90 bg-white text-slate-800 dark:border-slate-800 dark:bg-brand-navy-800 dark:text-slate-100'
+                            ? 'rounded-2xl rounded-br-sm bg-[var(--color-navy)] !text-white'
+                            : 'rounded-2xl rounded-bl-sm border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
                         }`}
                       >
                         <p
                           style={msg.sender === 'user' ? { color: '#ffffff' } : undefined}
-                          className={`break-words whitespace-pre-line leading-relaxed [overflow-wrap:anywhere] text-xs ${
-                            msg.sender === 'user' ? '!text-white' : 'text-slate-800 dark:text-slate-100'
+                          className={`break-words whitespace-pre-line leading-relaxed [overflow-wrap:anywhere] text-[length:var(--font-card-body)] ${
+                            msg.sender === 'user' ? '!text-white' : 'text-[var(--color-text)]'
                           }`}
                         >
                           {renderFormattedText(msg.text, msg.sender === 'user')}
                         </p>
                         <span
-                          style={msg.sender === 'user' ? { color: 'rgba(255, 255, 255, 0.8)' } : undefined}
-                          className={`block text-right text-[9px] font-medium ${
-                            msg.sender === 'user' ? '!text-white/80' : 'text-slate-400 dark:text-slate-500'
+                          style={msg.sender === 'user' ? { color: 'rgba(255, 255, 255, 0.85)' } : undefined}
+                          className={`block text-right text-[length:var(--font-feedback)] font-medium ${
+                            msg.sender === 'user' ? '!text-white/85' : 'text-[var(--color-text-secondary)]'
                           }`}
                         >
                           {msg.timestamp}
@@ -999,15 +1017,15 @@ export function AiChatWidget() {
                         height={40}
                         className="mb-1 w-10 h-10 shrink-0 object-contain drop-shadow-xs"
                       />
-                      <div className="max-w-[84%] rounded-2xl rounded-bl-sm border border-slate-200/90 bg-white/95 text-slate-800 dark:border-slate-800 dark:bg-brand-navy-800/95 dark:text-slate-100 px-3.5 py-2.5 shadow-xs backdrop-blur-xs">
-                        <p className="text-xs leading-relaxed">
-                          <span className="font-bold">Kumusta!</span> Ako si Bai, your guide. Ask me anything about beaches, directions, or local tips.
+                      <div className="max-w-[84%] rounded-2xl rounded-bl-sm border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] px-3.5 py-2.5 shadow-xs">
+                        <p className="ui-card-body">
+                          <span className="font-semibold text-[var(--color-title)]">Kumusta!</span> Ako si Bai, your guide. Ask me anything about beaches, directions, or local tips.
                         </p>
                       </div>
                     </div>
 
                     <div className="pl-12">
-                      <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                      <p className="text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)] mb-2">
                         Quick questions
                       </p>
                       <div className="grid grid-cols-2 gap-2">
@@ -1016,7 +1034,7 @@ export function AiChatWidget() {
                             key={item.label}
                             type="button"
                             onClick={() => void submitQuestion(item.question)}
-                            className="border border-slate-200 bg-white px-3 py-2 text-[11px] font-medium text-[#1F3F74] rounded-full transition-colors hover:border-[#F4BF3E] hover:bg-[#FFF9E6] dark:border-slate-700 dark:bg-brand-navy-800 dark:text-slate-200 dark:hover:border-[#4987BA] dark:hover:bg-brand-navy-700 cursor-pointer"
+                            className="border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[length:var(--font-feedback)] font-medium text-[var(--color-title)] rounded-xl transition-colors hover:border-[var(--field-focus)] cursor-pointer"
                           >
                             {item.label}
                           </button>
@@ -1028,7 +1046,7 @@ export function AiChatWidget() {
 
                 {branchQuestions.length > 0 && (
                   <div className="pl-8 space-y-1.5 pt-1">
-                    <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="block text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)]">
                       Keep exploring
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -1038,7 +1056,7 @@ export function AiChatWidget() {
                           type="button"
                           disabled={loading}
                           onClick={() => void submitQuestion(item.question)}
-                          className="rounded-full border border-[#1F3F74]/20 bg-white px-3 py-1 text-[10px] font-medium text-[#1F3F74] transition-colors hover:bg-[#1F3F74] hover:text-white dark:border-slate-700 dark:bg-brand-navy-800 dark:text-slate-200 cursor-pointer"
+                          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-[length:var(--font-feedback)] font-medium text-[var(--color-title)] transition-colors hover:border-[var(--field-focus)] cursor-pointer"
                         >
                           {item.label}
                         </button>
@@ -1048,7 +1066,7 @@ export function AiChatWidget() {
                 )}
 
                 {isThinking && (
-                  <div className="flex items-end gap-2 justify-start" aria-label="Bai is generating an answer">
+                  <div className="flex items-end gap-2 justify-start" aria-label="Bai is typing">
                     <Image
                       src="/images/bai.png"
                       alt=""
@@ -1056,17 +1074,11 @@ export function AiChatWidget() {
                       height={36}
                       className="mb-1 h-9 w-9 shrink-0 object-contain"
                     />
-                    <div className="inline-flex flex-col gap-1 rounded-2xl rounded-bl-sm border border-slate-200 bg-white/95 px-3.5 py-2.5 shadow-2xs dark:border-slate-800 dark:bg-brand-navy-800/95">
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1">
-                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1F3F74] dark:bg-sky-400" />
-                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1F3F74] [animation-delay:0.2s] dark:bg-sky-400" />
-                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1F3F74] [animation-delay:0.4s] dark:bg-sky-400" />
-                        </div>
-                        <span className="text-[11px] font-semibold text-[#1F3F74] dark:text-blue-200">
-                          Thinking...
-                        </span>
-                      </div>
+                    <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 shadow-2xs">
+                      <span className="typing-dot" style={{ animationDelay: '0ms' }} />
+                      <span className="typing-dot" style={{ animationDelay: '150ms' }} />
+                      <span className="typing-dot" style={{ animationDelay: '300ms' }} />
+                      <span className="sr-only">Bai is typing...</span>
                     </div>
                   </div>
                 )}
@@ -1075,13 +1087,13 @@ export function AiChatWidget() {
                 </div>
               </div>
 
-              {/* Message Composer — Single Clean Pill Border (no double outline) */}
+              {/* Message Composer */}
               {signedIn && (
                 <form
                   onSubmit={handleSend}
-                  className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white p-3 dark:border-neutral-800 dark:bg-[#0c1424]"
+                  className="flex shrink-0 items-center gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface)] p-3"
                 >
-                  <div className="relative flex flex-1 items-center rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 transition-colors dark:border-slate-800 dark:bg-[#132035]">
+                  <div className="relative flex flex-1 items-center">
                     <input
                       type="text"
                       value={input}
@@ -1089,16 +1101,15 @@ export function AiChatWidget() {
                       disabled={loading}
                       placeholder={loading ? 'Bai is replying...' : 'Ask Bai anything...'}
                       aria-label="Message Bai"
-                      style={{ outline: 'none', boxShadow: 'none' }}
-                      className="w-full bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 py-1.5 pr-9 text-xs text-slate-900 placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-100"
+                      className="ui-field !pr-11"
                     />
                     <button
                       type="submit"
                       disabled={loading || !input.trim()}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center bg-[#F4BF3E] text-black rounded-full shadow-sm transition hover:bg-[#e2af35] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] rounded-lg transition hover:bg-[var(--btn-primary-bg-hover)] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                       aria-label="Send message"
                     >
-                      <ArrowUp size={14} />
+                      <ArrowUp size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </form>
@@ -1106,23 +1117,23 @@ export function AiChatWidget() {
             </>
           )}
 
-          {/* ── CONFIRMATION POPUP MODAL (No icon, centered text & buttons) ── */}
+          {/* ── CONFIRMATION POPUP MODAL ── */}
           {confirmAction && (
             <div
-              className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4 animate-in fade-in duration-150"
+              className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
               role="dialog"
               aria-modal="true"
             >
-              <div className="w-full max-w-[300px] rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 p-5 shadow-2xl text-center space-y-4">
+              <div className="w-full max-w-[300px] ui-modal p-5 shadow-2xl text-center space-y-4">
                 <div className="space-y-1.5">
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h4 className="ui-modal-title">
                     {confirmAction.type === 'end_chat'
                       ? 'End current chat?'
                       : confirmAction.type === 'delete_one'
                         ? 'Delete this chat?'
                         : 'Delete all chat history?'}
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="ui-modal-body">
                     {confirmAction.type === 'end_chat'
                       ? 'Your current messages stay saved in History, and you will start a fresh chat.'
                       : confirmAction.type === 'delete_one'
@@ -1136,7 +1147,7 @@ export function AiChatWidget() {
                     type="button"
                     disabled={actionBusy}
                     onClick={() => setConfirmAction(null)}
-                    className="px-4 py-2 rounded-full border border-slate-200 dark:border-neutral-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-neutral-800 cursor-pointer"
+                    className="btn-secondary"
                   >
                     Cancel
                   </button>
@@ -1152,11 +1163,11 @@ export function AiChatWidget() {
                         void handleDeleteAllHistory();
                       }
                     }}
-                    className={`px-4 py-2 rounded-full text-xs font-semibold text-white cursor-pointer disabled:opacity-50 ${
+                    className={
                       confirmAction.type === 'end_chat'
-                        ? 'bg-[#1F3F74] hover:bg-[#17315c]'
-                        : 'bg-rose-600 hover:bg-rose-700'
-                    }`}
+                        ? 'btn-primary'
+                        : 'inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-4 py-2 text-[length:var(--font-button)] font-medium text-white hover:bg-rose-800 cursor-pointer disabled:opacity-50'
+                    }
                   >
                     {actionBusy
                       ? 'Please wait...'

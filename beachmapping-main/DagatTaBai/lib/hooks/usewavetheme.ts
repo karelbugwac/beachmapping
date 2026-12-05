@@ -22,14 +22,17 @@ export function frameAt(): WaveFrame {
   };
 }
 
-function applyThemeToDOM(theme: Theme) {
+function applyThemeToDOM(theme: Theme, persist = false) {
   if (typeof document === 'undefined') return;
   const isDark = theme === 'dark';
   document.documentElement.classList.toggle('dark', isDark);
+  document.documentElement.classList.toggle('light', !isDark);
   document.documentElement.setAttribute('data-theme', theme);
-  try {
-    localStorage.setItem('dtb_theme', theme);
-  } catch {}
+  if (persist) {
+    try {
+      localStorage.setItem('dtb_theme', theme);
+    } catch {}
+  }
 }
 
 export function useWaveThemeToggle() {
@@ -39,22 +42,36 @@ export function useWaveThemeToggle() {
 
   // Initialize theme from localStorage or system preference on mount
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('dtb_theme') as Theme | null;
-      if (stored === 'dark' || stored === 'light') {
-        setThemeState(stored);
-        applyThemeToDOM(stored);
-      } else {
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const initialTheme: Theme = prefersDark ? 'dark' : 'light';
-        setThemeState(initialTheme);
-        applyThemeToDOM(initialTheme);
-      }
-    } catch {
-      // Ignore storage errors in restricted contexts
-    } finally {
-      setMounted(true);
-    }
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const syncInitial = () => {
+      try {
+        const stored = localStorage.getItem('dtb_theme') as Theme | null;
+        if (stored === 'dark' || stored === 'light') {
+          setThemeState(stored);
+          applyThemeToDOM(stored, false);
+          return;
+        }
+      } catch {}
+      const systemTheme: Theme = mediaQuery.matches ? 'dark' : 'light';
+      setThemeState(systemTheme);
+      applyThemeToDOM(systemTheme, false);
+    };
+
+    syncInitial();
+    setMounted(true);
+
+    const handleSystemChange = (event: MediaQueryListEvent) => {
+      try {
+        const stored = localStorage.getItem('dtb_theme');
+        if (stored === 'dark' || stored === 'light') return;
+      } catch {}
+      const nextSystemTheme: Theme = event.matches ? 'dark' : 'light';
+      setThemeState(nextSystemTheme);
+      applyThemeToDOM(nextSystemTheme, false);
+    };
+
+    mediaQuery.addEventListener('change', handleSystemChange);
+    return () => mediaQuery.removeEventListener('change', handleSystemChange);
   }, []);
 
   const setThemeWithTransition = useCallback(
@@ -72,19 +89,19 @@ export function useWaveThemeToggle() {
         try {
           const transition = (document as any).startViewTransition(() => {
             setThemeState(nextTheme);
-            applyThemeToDOM(nextTheme);
+            applyThemeToDOM(nextTheme, true);
           });
           await transition.finished.catch(() => {});
         } catch {
           setThemeState(nextTheme);
-          applyThemeToDOM(nextTheme);
+          applyThemeToDOM(nextTheme, true);
         } finally {
           setIsTransitioning(false);
         }
       } else {
         // Standard smooth fallback
         setThemeState(nextTheme);
-        applyThemeToDOM(nextTheme);
+        applyThemeToDOM(nextTheme, true);
         setIsTransitioning(false);
       }
     },

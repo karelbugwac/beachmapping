@@ -9,6 +9,7 @@ import { SignOutAllDevicesButton } from '@/components/auth/signout';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { signOutAndClearClientState } from '@/lib/client/logout';
 import { VerifiedSanctuary, ShorelineMarker } from '@/components/ui/coastal-icons';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface NotificationItem {
   id: string;
@@ -35,6 +36,7 @@ function formatDate(value: string): string {
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDelayedLoading(loading, 300);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [signingOutAll, setSigningOutAll] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
@@ -164,13 +166,13 @@ export default function NotificationsPage() {
   const unreadCount = notifications.filter((item) => !item.readat).length;
 
   return (
-    <main className="min-h-[70vh] bg-white dark:bg-black px-4 py-10 sm:px-6 sm:py-14">
+    <main className="min-h-[70vh] bg-[var(--color-bg)] px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto max-w-3xl">
         <header className="mb-10 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <h1 className="text-xl font-bold tracking-tight text-brand-navy-500 dark:text-white" style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}>Notifications</h1>
+            <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">Notifications</h1>
             {unreadCount > 0 && (
-              <span className="rounded-full bg-brand-navy-50 px-3 py-1.5 text-xs font-semibold text-brand-navy-500 dark:bg-brand-navy-900/60 dark:text-brand-teal-200">
+              <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 ui-feedback text-[var(--color-title)]">
                 {unreadCount} unread
               </span>
             )}
@@ -180,7 +182,7 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={handleMarkAllAsRead}
-                className="text-xs font-semibold text-brand-navy-600 hover:text-brand-navy-700 dark:text-brand-teal-200 dark:hover:text-brand-teal-100"
+                className="btn-secondary min-h-11"
               >
                 Mark all as read
               </button>
@@ -188,7 +190,7 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={handleMarkAllAsUnread}
-                className="text-xs font-semibold text-brand-navy-600 hover:text-brand-navy-700 dark:text-brand-teal-200 dark:hover:text-brand-teal-100"
+                className="btn-secondary min-h-11"
               >
                 Mark all as unread
               </button>
@@ -197,20 +199,20 @@ export default function NotificationsPage() {
               type="button"
               disabled={signingOutAll}
               onClick={() => void handleLogoutAllDevices()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-wait disabled:opacity-60 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-4 py-2 text-[length:var(--font-btn)] font-medium text-[var(--color-danger)] transition-colors disabled:cursor-wait disabled:opacity-60 cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-4 w-4" />
               <span>{signingOutAll ? 'Signing out...' : 'Log out from all devices'}</span>
             </button>
           </div>
         </header>
 
-        <section className="mb-8 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <section className="ui-card mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-navy-500 dark:text-brand-teal-300" />
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-title)]" />
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Security</h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
+              <h2 className="ui-card-title">Security</h2>
+              <p className="mt-1 ui-card-body">
                 Sign out everywhere if you no longer recognize a device.
               </p>
             </div>
@@ -218,17 +220,27 @@ export default function NotificationsPage() {
           <SignOutAllDevicesButton buttonLabel="Sign Out All Devices" />
         </section>
 
-
         {loading ? (
-          <div className="flex min-h-64 items-center justify-center" aria-label="Loading notifications">
-            <span className="h-7 w-7 animate-spin rounded-full border-2 border-brand-navy-500/20 border-t-brand-navy-500 dark:border-brand-teal-200/20 dark:border-t-brand-teal-200" />
-          </div>
+          showSkeleton ? (
+            <div className="space-y-3" aria-busy="true" aria-label="Loading notifications">
+              {[0, 1, 2, 3].map((idx) => (
+                <div key={idx} className="ui-card container-box flex items-start gap-3">
+                  <div className="skeleton h-10 w-10 shrink-0 !rounded-xl" />
+                  <div className="flex-1 space-y-2">
+                    <div className="skeleton h-4 w-1/3" />
+                    <div className="skeleton h-3.5 w-3/4" />
+                    <div className="skeleton h-3 w-28" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null
         ) : notifications.length === 0 ? (
           <section className="py-16 text-center">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-navy-500 text-white shadow-sm dark:bg-brand-navy-500">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-sm">
               <Bell className="h-7 w-7" />
             </span>
-            <h2 className="mt-5 text-lg font-semibold text-slate-900 dark:text-white">You&apos;re all caught up</h2>
+            <h2 className="mt-5 ui-card-title">You&apos;re all caught up</h2>
           </section>
         ) : (
           <div className="space-y-0">
@@ -241,12 +253,12 @@ export default function NotificationsPage() {
               return (
                 <article
                   key={notification.id}
-                  className={`py-5 transition-colors sm:py-6 ${
-                    notification.readat ? '' : 'bg-brand-navy-50/50 dark:bg-brand-navy-900/30'
-                  } ${!isLast ? 'border-b border-slate-200 dark:border-neutral-800' : ''}`}
+                  className={`py-5 transition-colors sm:py-6 px-3 rounded-xl ${
+                    notification.readat ? '' : 'bg-[var(--color-surface)]'
+                  } ${!isLast ? 'border-b border-[var(--color-border)]' : ''}`}
                 >
                   <div className="flex items-start gap-4">
-                    <span className="mt-0.5 flex shrink-0 items-center justify-center text-brand-navy-500 dark:text-brand-teal-300">
+                    <span className="mt-0.5 flex shrink-0 items-center justify-center text-[var(--color-title)]">
                       {isLocationAlert
                         ? <ShorelineMarker className="h-5 w-5" />
                         : isMobilePlatform
@@ -256,7 +268,7 @@ export default function NotificationsPage() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-xs font-semibold text-slate-900 dark:text-white">
+                        <h2 className="ui-card-title text-sm">
                           {isTourAlert
                             ? notification.title || 'Tour Update'
                             : isLocationAlert
@@ -264,23 +276,24 @@ export default function NotificationsPage() {
                               : 'New sign-in detected'}
                         </h2>
                         <div className="flex items-center gap-2">
-                          {!notification.readat && <span className="h-2 w-2 rounded-full bg-brand-navy-600" aria-label="Unread" />}
+                          {!notification.readat && <span className="h-2.5 w-2.5 rounded-full bg-[var(--field-focus)]" aria-label="Unread" />}
                           <div className="relative">
                             <button
                               type="button"
                               onClick={() => setMenuOpenId(menuOpenId === notification.id ? null : notification.id)}
-                              className="p-1 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                              aria-label="Notification actions"
+                              className="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-[var(--color-title)] hover:bg-[var(--color-bg)] cursor-pointer"
                             >
                               <MoreVertical className="h-4 w-4" />
                             </button>
                             {menuOpenId === notification.id && (
-                              <div className="absolute right-0 top-full z-10 mt-1 w-32 rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
+                              <div className="absolute right-0 top-full z-10 mt-1 w-36 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] py-1 shadow-lg">
                                 {notification.readat ? (
                                   <button
                                     type="button"
                                     disabled={busyId === notification.id}
                                     onClick={() => void handleAction(notification, 'unread')}
-                                    className="block w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60 dark:text-slate-300 dark:hover:bg-neutral-800"
+                                    className="block w-full px-3 py-2 text-left text-xs text-[var(--color-text)] hover:bg-[var(--color-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                                   >
                                     Mark as unread
                                   </button>
@@ -289,7 +302,7 @@ export default function NotificationsPage() {
                                     type="button"
                                     disabled={busyId === notification.id}
                                     onClick={() => void handleAction(notification, 'read')}
-                                    className="block w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60 dark:text-slate-300 dark:hover:bg-neutral-800"
+                                    className="block w-full px-3 py-2 text-left text-xs text-[var(--color-text)] hover:bg-[var(--color-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                                   >
                                     Mark as read
                                   </button>
@@ -298,7 +311,7 @@ export default function NotificationsPage() {
                                   type="button"
                                   disabled={busyId === notification.id}
                                   onClick={() => void handleAction(notification, 'delete')}
-                                  className="block w-full px-3 py-1.5 text-left text-xs text-rose-600 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                                  className="block w-full px-3 py-2 text-left text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                                 >
                                   Delete
                                 </button>
@@ -309,20 +322,20 @@ export default function NotificationsPage() {
                       </div>
 
                       {isTourAlert ? (
-                        <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">{notification.message}</p>
+                        <p className="mt-1 ui-card-body">{notification.message}</p>
                       ) : isLocationAlert ? (
-                        <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">
-                          Your account was accessed from a new location: <strong className="font-semibold text-slate-800 dark:text-slate-100">{notification.location}</strong>
+                        <p className="mt-1 ui-card-body">
+                          Your account was accessed from a new location: <strong className="font-semibold text-[var(--color-title)]">{notification.location}</strong>
                           {' '}via {notification.browser} on {notification.platform}.
                         </p>
                       ) : (
-                        <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">
-                          Your account was accessed using <strong className="font-semibold text-slate-800 dark:text-slate-100">{notification.browser}</strong> on <strong className="font-semibold text-slate-800 dark:text-slate-100">{notification.platform}</strong>.
+                        <p className="mt-1 ui-card-body">
+                          Your account was accessed using <strong className="font-semibold text-[var(--color-title)]">{notification.browser}</strong> on <strong className="font-semibold text-[var(--color-title)]">{notification.platform}</strong>.
                         </p>
                       )}
 
-                      <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
-                        <Clock3 className="h-3 w-3" />
+                      <p className="mt-2 flex items-center gap-1.5 ui-feedback text-[var(--color-text-secondary)]">
+                        <Clock3 className="h-3.5 w-3.5" />
                         <time dateTime={notification.createdat}>{formatDate(notification.createdat)}</time>
                       </p>
 
@@ -331,7 +344,7 @@ export default function NotificationsPage() {
                           {notification.actionurl && (
                             <Link
                               href={notification.actionurl}
-                              className="rounded-lg bg-brand-navy-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-navy-600"
+                              className="btn-primary min-h-10 text-xs"
                             >
                               View tour
                             </Link>
@@ -341,20 +354,20 @@ export default function NotificationsPage() {
                               type="button"
                               disabled={busyId === notification.id}
                               onClick={() => void handleAction(notification, 'read')}
-                              className="text-xs font-semibold text-brand-navy-600 underline dark:text-brand-teal-200"
+                              className="btn-secondary min-h-10 text-xs"
                             >
                               Mark as read
                             </button>
                           )}
                         </div>
                       ) : notification.response === 'confirmed' ? (
-                        <p className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                          <VerifiedSanctuary className="h-3.5 w-3.5" />
+                        <p className="mt-3 inline-flex items-center gap-2 ui-feedback text-[var(--color-success)]">
+                          <VerifiedSanctuary className="h-4 w-4" />
                           You confirmed this activity.
                         </p>
                       ) : notification.response === 'unrecognized' ? (
-                        <p className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-rose-700 dark:text-rose-300">
-                          <AlertTriangle className="h-3.5 w-3.5" />
+                        <p className="mt-3 inline-flex items-center gap-2 ui-feedback text-[var(--color-danger)]">
+                          <AlertTriangle className="h-4 w-4" />
                           You reported this activity as unrecognized.
                         </p>
                       ) : (
@@ -363,7 +376,7 @@ export default function NotificationsPage() {
                             type="button"
                             disabled={busyId === notification.id}
                             onClick={() => void handleAction(notification, 'confirmed')}
-                            className="rounded-lg bg-brand-navy-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-navy-600 disabled:cursor-wait disabled:opacity-60"
+                            className="btn-primary min-h-10 text-xs disabled:cursor-wait disabled:opacity-60"
                           >
                             This was me
                           </button>
@@ -371,7 +384,7 @@ export default function NotificationsPage() {
                             type="button"
                             disabled={busyId === notification.id}
                             onClick={() => void handleAction(notification, 'unrecognized')}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-2 text-xs font-medium text-[var(--color-danger)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                           >
                             This wasn&apos;t me
                           </button>
@@ -380,7 +393,7 @@ export default function NotificationsPage() {
                               type="button"
                               disabled={signingOutAll}
                               onClick={() => void handleLogoutAllDevices()}
-                              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60 dark:border-neutral-700 dark:text-slate-300 dark:hover:bg-neutral-800"
+                              className="btn-secondary min-h-10 text-xs disabled:cursor-wait disabled:opacity-60"
                             >
                               <LogOut className="h-3.5 w-3.5 inline-block mr-1" />
                               Log out from all devices

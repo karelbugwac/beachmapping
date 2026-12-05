@@ -104,35 +104,35 @@ export function BeachTripPlanner({ beachName, latitude, longitude }: BeachTripPl
       className="mt-6 rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 sm:p-6 shadow-sm transition-all"
     >
       {/* Header */}
-      <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap pb-4 border-b border-slate-100 dark:border-neutral-800">
+      <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap pb-4 border-b border-[var(--color-border)]">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-full bg-[#1F3F74]/10 dark:bg-sky-950/60 text-[#1F3F74] dark:text-sky-300 flex items-center justify-center">
-              <Calendar className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)] flex items-center justify-center">
+              <Calendar className="w-4 h-4" aria-hidden="true" />
             </div>
-            <h3 className="font-sans font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+            <h3 className="ui-card-title">
               Beach Day Planner &bull; {beachName}
             </h3>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 pl-9">
+          <p className="ui-card-body pl-9">
             Pick a date to check forecasted temperature, rain risk, and swimming conditions.
           </p>
         </div>
 
         {/* 4-Day Notice Badge */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-300 text-[11px] font-semibold">
-          <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)] text-[length:var(--font-feedback)] font-medium">
+          <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
           <span>4-Day Forecast Window</span>
         </div>
       </div>
 
       {loading ? (
         <div className="py-10 text-center space-y-2">
-          <div className="w-6 h-6 border-2 border-[#1F3F74] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-500">Checking marine and atmospheric forecast...</p>
+          <div className="w-6 h-6 border-2 border-[var(--field-focus)] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="ui-card-body">Checking marine and atmospheric forecast...</p>
         </div>
       ) : fourDays.length === 0 ? (
-        <div className="py-6 text-center text-xs text-slate-500">
+        <div className="py-6 text-center ui-card-body">
           Forecast currently unavailable. Please check the general Weather page.
         </div>
       ) : (
@@ -147,21 +147,21 @@ export function BeachTripPlanner({ beachName, latitude, longitude }: BeachTripPl
                   key={day.date}
                   type="button"
                   onClick={() => setSelectedDayIndex(idx)}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                  className={`p-3 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
                     isActive
-                      ? 'border-[#1F3F74] dark:border-[#4987BA] bg-blue-50/70 dark:bg-blue-950/40 shadow-xs ring-1 ring-[#1F3F74]/20'
-                      : 'border-slate-200 dark:border-neutral-800 bg-white/50 dark:bg-neutral-800/40 hover:bg-white dark:hover:bg-neutral-800'
+                      ? 'border-[var(--field-focus)] bg-[var(--color-bg)] ring-1 ring-[var(--field-focus)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-bg)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className={`text-xs font-bold ${isActive ? 'text-[#1F3F74] dark:text-sky-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                    <span className={`text-[length:var(--font-card-body)] font-semibold ${isActive ? 'text-[var(--field-focus)]' : 'text-[var(--color-title)]'}`}>
                       {formatDayName(day.date, idx)}
                     </span>
                     {getWeatherIcon(day.weatherCode, day.precipitationProbability)}
                   </div>
                   
-                  <div className="flex items-baseline justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-slate-900 dark:text-white text-xs">
+                  <div className="flex items-baseline justify-between text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
+                    <span className="font-semibold text-[var(--color-title)]">
                       {Math.round(day.high)}°C
                     </span>
                     <span>{Math.round(day.low)}°C</span>
@@ -173,38 +173,37 @@ export function BeachTripPlanner({ beachName, latitude, longitude }: BeachTripPl
 
           {/* Selected Day Detailed Breakdown */}
           {selectedDay && (
-            <div className="rounded-xl border border-slate-100 dark:border-neutral-800 bg-white/70 dark:bg-neutral-800/50 p-4 space-y-3">
+            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 space-y-3">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 flex items-center justify-center shadow-xs">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center">
                     {getWeatherIcon(selectedDay.weatherCode, selectedDay.precipitationProbability)}
                   </div>
                   <div>
-                    <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                    <h4 className="font-semibold text-[length:var(--font-card-body)] text-[var(--color-title)]">
                       {selectedDay.conditionLabel || 'Fair Tropical Conditions'}
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                       Forecast for {new Date(selectedDay.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 text-xs">
-                  <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
-                    <Thermometer className="w-3.5 h-3.5 text-amber-500" />
+                <div className="flex items-center gap-4 text-[length:var(--font-card-body)]">
+                  <div className="flex items-center gap-1.5 text-[var(--color-text)] font-medium">
+                    <Thermometer className="w-3.5 h-3.5 text-[var(--color-title)]" aria-hidden="true" />
                     <span>High: {Math.round(selectedDay.high)}°C</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
-                    <Umbrella className="w-3.5 h-3.5 text-sky-500" />
+                  <div className="flex items-center gap-1.5 text-[var(--color-text)] font-medium">
+                    <Umbrella className="w-3.5 h-3.5 text-[var(--color-title)]" aria-hidden="true" />
                     <span>Rain: {selectedDay.precipitationProbability ?? 15}%</span>
                   </div>
                 </div>
               </div>
 
-              {/* Beach Condition Recommendation */}
-              <div className="pt-2 border-t border-slate-200/60 dark:border-neutral-700/60 flex items-start gap-2 text-xs">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+              <div className="pt-2 border-t border-[var(--color-border)] flex items-start gap-2 ui-card-body">
+                <CheckCircle2 className="w-4 h-4 text-[var(--color-success)] shrink-0 mt-0.5" aria-hidden="true" />
+                <p className="ui-card-body">
                   <strong>Trip Recommendation:</strong> {getBeachAdvice(selectedDay)}
                 </p>
               </div>
@@ -212,8 +211,8 @@ export function BeachTripPlanner({ beachName, latitude, longitude }: BeachTripPl
           )}
 
           {/* 4-Day Strict Boundary Disclaimer */}
-          <div className="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/30 text-[11px] text-amber-900 dark:text-amber-200/90 flex items-start gap-2 leading-relaxed">
-            <Compass className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[length:var(--font-feedback)] text-[var(--color-text)] flex items-start gap-2 leading-relaxed">
+            <Compass className="w-4 h-4 text-[var(--color-title)] shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               <strong>Pahibalo sa Forecast Window:</strong> Ang weather forecast kutob lamang sa <strong>4 ka adlaw</strong> (4 days). Ang atmospheric ug marine wave models lapas sa upat ka adlaw dili pa 100% kasaligan alang sa coastal navigation ug paglangoy. Palihog balik susi 2–3 ka adlaw sa dili pa inyong biyahe.
             </span>

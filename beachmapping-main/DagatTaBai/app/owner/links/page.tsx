@@ -74,36 +74,36 @@ export default function ManageOwnerLinksPage() {
     <div className="py-6 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto space-y-6">
       <Link
         href="/owner/dashboard"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+        className="inline-flex min-h-11 items-center gap-1.5 text-[length:var(--font-button)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors"
       >
-        <ArrowLeft className="w-3.5 h-3.5" />
+        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
         <span>Back to Owner Dashboard</span>
       </Link>
 
-      <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+      <div className="ui-card p-6 sm:p-8 shadow-2xs space-y-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider mb-1">
-            <Share2 className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-1.5 text-[length:var(--font-label)] font-medium text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
+            <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Online Presence</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-heading">
+          <h1>
             External Links &amp; Social Channels
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="mt-1">
             Connect your official Facebook page, Instagram profile, or booking portals to appear on your public beach listing.
           </p>
         </div>
 
         {/* Existing Links List */}
         <div className="space-y-3">
-          <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <h2 className="ui-card-title">
             Connected Links ({links.length})
           </h2>
 
           {loading ? (
-            <p className="py-8 text-center text-xs text-slate-500">Loading saved links...</p>
+            <p className="py-8 text-center ui-card-body">Loading saved links...</p>
           ) : links.length === 0 ? (
-            <div className="py-8 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-center text-xs text-slate-400">
+            <div className="py-8 border border-dashed border-[var(--color-border)] rounded-2xl text-center ui-card-body">
               No external links added yet.
             </div>
           ) : (
@@ -111,21 +111,21 @@ export default function ManageOwnerLinksPage() {
               {links.map((link) => (
                 <div
                   key={link.id}
-                  className="p-3.5 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between gap-4 bg-slate-50 dark:bg-slate-800/60 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                  className="p-3.5 border border-[var(--color-border)] rounded-2xl flex items-center justify-between gap-4 bg-[var(--color-bg)] transition-colors"
                 >
                   <div className="flex items-center gap-3 overflow-hidden">
-                    <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center flex-shrink-0">
-                      <Globe className="w-4 h-4" />
+                    <div className="w-9 h-9 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
+                      <Globe className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div className="overflow-hidden">
-                      <span className="font-bold text-xs text-slate-900 dark:text-white block truncate">
+                      <span className="font-semibold text-[length:var(--font-card-body)] text-[var(--color-title)] block truncate">
                         {link.label}
                       </span>
                       <a
                         href={link.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-brand-teal-600 dark:text-brand-teal-400 hover:underline truncate block"
+                        className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)] hover:underline truncate block"
                       >
                         {link.url}
                       </a>
@@ -135,10 +135,11 @@ export default function ManageOwnerLinksPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete(link.id)}
-                    className="p-2 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                    aria-label={`Remove ${link.label}`}
+                    className="min-h-11 min-w-11 inline-flex items-center justify-center text-[var(--color-danger)] rounded-xl hover:bg-[var(--color-danger-bg)] transition-colors cursor-pointer"
                     title="Remove link"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               ))}
@@ -147,15 +148,15 @@ export default function ManageOwnerLinksPage() {
         </div>
 
         {/* Add New Link Form */}
-        <form onSubmit={handleAddLink} className="border-t border-slate-100 dark:border-slate-800 pt-6 space-y-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
-            <Plus className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+        <form onSubmit={handleAddLink} className="border-t border-[var(--color-border)] pt-6 space-y-4">
+          <div className="flex items-center gap-2 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
+            <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Add New External / Social Link</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="ui-label mb-1">
                 Link Title / Label *
               </label>
               <input
@@ -164,12 +165,12 @@ export default function ManageOwnerLinksPage() {
                 value={newLabel}
                 onChange={(e) => setNewLabel(e.target.value)}
                 placeholder="e.g. Official Facebook Page"
-                className="w-full px-3 py-2.5 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-teal-400 text-slate-900 dark:text-white"
+                className="ui-field"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="ui-label mb-1">
                 Destination URL *
               </label>
               <input
@@ -178,7 +179,7 @@ export default function ManageOwnerLinksPage() {
                 value={newUrl}
                 onChange={(e) => setNewUrl(e.target.value)}
                 placeholder="https://facebook.com/your-resort"
-                className="w-full px-3 py-2.5 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 focus:ring-2 focus:ring-brand-teal-400 text-slate-900 dark:text-white"
+                className="ui-field"
               />
             </div>
           </div>
@@ -186,9 +187,9 @@ export default function ManageOwnerLinksPage() {
           <div className="pt-2">
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-purple-600/20"
+              className="btn-primary"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Add Link</span>
             </button>
           </div>

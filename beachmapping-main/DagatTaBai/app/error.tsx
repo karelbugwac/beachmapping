@@ -15,40 +15,34 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-white dark:bg-black flex items-center justify-center px-4">
-      {/* Subtle animated gradient background */}
-      <div className="absolute inset-0 overflow-hidden opacity-20">
-        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#1F3F74]/5 via-[#16305a]/5 to-[#0c1a30]/5 animate-pulse" />
-      </div>
-
+    <div className="fixed inset-0 z-[9999] bg-[var(--color-bg)] text-[var(--color-text)] flex items-center justify-center px-4">
       <div className="relative z-10 text-center max-w-sm w-full">
-        {/* Alert icon */}
         <div className="mb-6 flex justify-center">
-          <div className="relative">
-            <div className="absolute inset-0 bg-yellow-400/20 blur-xl animate-pulse" />
-            <AlertTriangle className="relative w-12 h-12 text-yellow-500 dark:text-yellow-400" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
+            <AlertTriangle className="w-7 h-7" />
           </div>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white mb-3 tracking-tight">
+        <h1 className="text-[length:var(--font-h1)] font-bold text-[var(--color-title)] mb-3 tracking-tight">
           Something went wrong
         </h1>
-        <p className="text-sm font-display text-slate-600 dark:text-slate-400 mb-4 leading-relaxed max-w-xs mx-auto">
+        <p className="text-[length:var(--font-body)] text-[var(--color-text)] mb-5 leading-relaxed max-w-xs mx-auto">
           Our team is investigating.
         </p>
 
         <div className="flex justify-center mb-4">
           <button
+            type="button"
             onClick={() => reset()}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-8 py-3 rounded-full bg-yellow-400 hover:bg-yellow-500 text-slate-900 text-sm font-display font-semibold transition-all hover:-translate-y-0.5 active:translate-y-0 shadow-lg"
+            className="btn-primary rounded-full gap-2 px-8"
           >
             <RotateCcw className="w-4 h-4" />
-            <span className="font-display">Try again</span>
+            <span>Try again</span>
           </button>
         </div>
 
         {error.digest && (
-          <p className="text-[10px] font-display text-slate-400 dark:text-slate-600 font-mono">
+          <p className="ui-feedback text-[var(--color-text-secondary)] font-mono">
             Error ID: {error.digest}
           </p>
         )}

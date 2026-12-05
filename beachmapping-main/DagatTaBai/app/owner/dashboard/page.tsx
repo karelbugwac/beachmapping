@@ -17,6 +17,7 @@ import type { AnalyticsPoint } from '@/components/ui/analytics-bar-chart';
 import { VisitsBarChart, type VisitsBarPoint } from '@/components/owner/VisitsBarChart';
 import { getValidBeachCoordinates } from '@/lib/utils/beach-coordinates';
 import { useRealtimeSync } from '@/lib/realtime-sync';
+import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface ReviewAnalytics {
   totalReviews: number;
@@ -39,6 +40,7 @@ export default function OwnerDashboardPage() {
   const [tourStatus, setTourStatus] = useState<'in_progress' | 'review' | 'approved'>('in_progress');
   const [greeting, setGreeting] = useState('Maayong buntag');
   const [loading, setLoading] = useState(true);
+  const showSkeleton = useDelayedLoading(loading, 300);
   const isFetchingRef = useRef(false);
 
   // Compute clean date only (e.g. "Sunday, November 1, 2026")
@@ -137,9 +139,34 @@ export default function OwnerDashboardPage() {
   });
 
   if (loading) {
+    if (!showSkeleton) {
+      return <div className="min-h-[60vh]" aria-hidden="true" />;
+    }
     return (
-      <div className="pt-36 pb-24 flex flex-col items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-brand-navy-500 border-t-transparent dark:border-brand-teal-400" />
+      <div className="mx-auto w-full max-w-[1440px] space-y-6" aria-busy="true" aria-label="Loading owner dashboard">
+        <div className="ui-card container-box flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <div className="skeleton h-4 w-36" />
+            <div className="skeleton h-8 w-64 max-w-full" />
+          </div>
+          <div className="skeleton h-11 w-48 !rounded-xl" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((idx) => (
+            <div key={idx} className="ui-card container-box flex min-h-44 flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <div className="skeleton h-4 w-24" />
+                <div className="skeleton h-10 w-10 !rounded-xl" />
+              </div>
+              <div className="skeleton h-8 w-20" />
+              <div className="skeleton h-4 w-28" />
+            </div>
+          ))}
+        </div>
+        <div className="ui-card container-box space-y-4">
+          <div className="skeleton h-6 w-48" />
+          <div className="skeleton h-56 w-full !rounded-xl" />
+        </div>
       </div>
     );
   }
@@ -169,32 +196,32 @@ export default function OwnerDashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-6">
-      <header className="flex flex-col gap-5 rounded-[20px] bg-[#124067] px-5 py-6 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
+      <header className="ui-card flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#FBC256]">{greeting}</p>
-          <h1 className="mt-1 truncate font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          <p className="text-[length:var(--font-label)] font-medium text-[var(--color-text-secondary)]">{greeting}</p>
+          <h1 className="mt-1 truncate tracking-tight">
             {beachName}
           </h1>
         </div>
-        <div className="inline-flex min-h-10 shrink-0 items-center gap-2 self-start rounded-full border border-white/20 bg-white/10 px-4 text-sm font-medium text-white sm:self-auto">
-          <CalendarDays aria-hidden="true" className="h-4 w-4 text-[#FBC256]" />
+        <div className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-4 text-[length:var(--font-card-body)] font-medium text-[var(--color-title)] sm:self-auto">
+          <CalendarDays aria-hidden="true" className="h-4 w-4 text-[var(--color-title)]" />
           <span>{formattedDate}</span>
         </div>
       </header>
 
       {beach && !hasMapPin && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#E8E0CE] bg-white p-4 text-[#124067] dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 sm:flex-row sm:items-center sm:justify-between">
+        <div className="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+            <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-title)]" />
             <div>
-              <p className="text-sm font-bold">Your beach is not on the map yet</p>
-              <p className="mt-1 text-xs text-slate-600 dark:text-neutral-300">
+              <p className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">Your beach is not on the map yet</p>
+              <p className="mt-1 ui-card-body">
                 Add a map pin to help visitors find your beach.
               </p>
             </div>
           </div>
           <Link
-            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-[#124067] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0D3452] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBC256]"
+            className="btn-primary shrink-0"
             href="/owner/beach"
           >
             Set map pin
@@ -204,76 +231,76 @@ export default function OwnerDashboardPage() {
 
       <section aria-label="Resort statistics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link
-          className="group flex min-h-44 flex-col rounded-2xl border border-[#E8E0CE] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#124067] dark:border-neutral-800 dark:bg-neutral-900"
+          className="group ui-card flex min-h-44 flex-col p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md"
           href="/owner/reviews"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-slate-600 dark:text-neutral-300">Visitor Rating</span>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FAF6EE] text-[#124067] dark:bg-neutral-800 dark:text-[#FBC256]">
+            <span className="text-[length:var(--font-label)] font-medium text-[var(--color-text-secondary)]">Visitor Rating</span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
               <Star aria-hidden="true" className="h-5 w-5" />
             </span>
           </div>
           <div className="mt-4 flex-1">
-            <p className="font-display text-xl font-bold text-[#124067] dark:text-neutral-100">
+            <p className="text-xl font-bold text-[var(--color-title)]">
               {reviewCount > 0 ? `${rating.toFixed(1)} / 5` : 'No ratings yet'}
             </p>
           </div>
-          <p className="mt-4 flex items-center gap-1 text-sm font-semibold text-[#124067] group-hover:underline dark:text-[#FBC256]">
+          <p className="mt-4 flex items-center gap-1 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] group-hover:underline">
             {reviewCount} review{reviewCount === 1 ? '' : 's'}
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </p>
         </Link>
 
-        <article className="flex min-h-44 flex-col rounded-2xl border border-[#E8E0CE] bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+        <article className="ui-card flex min-h-44 flex-col p-5 shadow-2xs">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-slate-600 dark:text-neutral-300">Total Visits</span>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FAF6EE] text-[#124067] dark:bg-neutral-800 dark:text-[#FBC256]">
+            <span className="text-[length:var(--font-label)] font-medium text-[var(--color-text-secondary)]">Total Visits</span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
               <Eye aria-hidden="true" className="h-5 w-5" />
             </span>
           </div>
-          <p className="mt-4 flex-1 font-display text-3xl font-bold text-[#124067] dark:text-neutral-100">
+          <p className="mt-4 flex-1 text-3xl font-bold tabular-nums text-[var(--color-title)]">
             {totalVisits.toLocaleString('en-US')}
           </p>
-          <p className="mt-4 text-sm font-semibold text-slate-600 dark:text-neutral-300">
+          <p className="mt-4 text-[length:var(--font-card-body)] font-medium text-[var(--color-text-secondary)]">
             {dailyAverage.toFixed(1)} / day
           </p>
         </article>
 
         <Link
-          className="group flex min-h-44 flex-col rounded-2xl border border-[#E8E0CE] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#124067] dark:border-neutral-800 dark:bg-neutral-900"
+          className="group ui-card flex min-h-44 flex-col p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md"
           href="/owner/beach#cottages"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-slate-600 dark:text-neutral-300">Cottages &amp; Sheds</span>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FAF6EE] text-[#124067] dark:bg-neutral-800 dark:text-[#FBC256]">
+            <span className="text-[length:var(--font-label)] font-medium text-[var(--color-text-secondary)]">Cottages &amp; Sheds</span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
               <Building aria-hidden="true" className="h-5 w-5" />
             </span>
           </div>
-          <p className="mt-4 flex-1 font-display text-2xl font-bold text-[#124067] dark:text-neutral-100">
-            {cottageCount === null ? '— listed' : `${cottageCount} listed`}
+          <p className="mt-4 flex-1 text-2xl font-bold tabular-nums text-[var(--color-title)]">
+            {cottageCount === null ? 'Not available' : `${cottageCount} listed`}
           </p>
-          <p className="mt-4 flex items-center gap-1 text-sm font-semibold text-[#124067] group-hover:underline dark:text-[#FBC256]">
+          <p className="mt-4 flex items-center gap-1 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] group-hover:underline">
             Manage
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </p>
         </Link>
 
         <Link
-          className="group flex min-h-44 flex-col rounded-2xl border border-[#E8E0CE] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#124067] dark:border-neutral-800 dark:bg-neutral-900"
+          className="group ui-card flex min-h-44 flex-col p-5 shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md"
           href="/owner/beach#tour"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-slate-600 dark:text-neutral-300">360° Virtual Tour</span>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FAF6EE] text-[#124067] dark:bg-neutral-800 dark:text-[#FBC256]">
+            <span className="text-[length:var(--font-label)] font-medium text-[var(--color-text-secondary)]">360° Virtual Tour</span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
               <Compass aria-hidden="true" className="h-5 w-5" />
             </span>
           </div>
           <div className="mt-4 flex-1">
-            <span className="inline-flex min-h-8 items-center rounded-full bg-[#FAF6EE] px-3 text-sm font-bold text-[#124067] dark:bg-neutral-800 dark:text-[#FBC256]">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
               {tourStatus === 'approved' ? 'Approved' : tourStatus === 'review' ? 'Review' : 'In progress'}
             </span>
           </div>
-          <p className="mt-4 flex items-center gap-1 text-sm font-semibold text-[#124067] group-hover:underline dark:text-[#FBC256]">
+          <p className="mt-4 flex items-center gap-1 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] group-hover:underline">
             {tourStatus === 'approved' ? 'View tour' : tourStatus === 'review' ? 'View review' : 'Continue setup'}
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </p>
@@ -281,7 +308,7 @@ export default function OwnerDashboardPage() {
       </section>
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        <section className="min-w-0 rounded-2xl border border-[#E8E0CE] bg-white p-4 shadow-sm sm:p-6 lg:col-span-2 dark:border-neutral-800 dark:bg-neutral-900">
+        <section className="ui-card min-w-0 p-4 shadow-2xs sm:p-6 lg:col-span-2">
           <VisitsBarChart
             title="Resort Page Views"
             data={visitsChartData}
@@ -289,13 +316,13 @@ export default function OwnerDashboardPage() {
           />
         </section>
 
-        <section className="min-w-0 rounded-2xl border border-[#E8E0CE] bg-white p-5 shadow-sm sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+        <section className="ui-card min-w-0 p-5 shadow-2xs sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-bold text-[#124067] dark:text-brand-teal-300">
+            <h2 className="ui-card-title">
               Recent Guest Reviews
             </h2>
             <Link
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg text-sm font-bold text-[#124067] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#124067] dark:text-[#FBC256]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] hover:underline"
               href="/owner/reviews"
             >
               View All ({reviewCount})
@@ -304,25 +331,25 @@ export default function OwnerDashboardPage() {
           </div>
 
           {reviews?.reviews && reviews.reviews.length > 0 ? (
-            <div className="mt-4 divide-y divide-[#E8E0CE] dark:divide-neutral-800">
+            <div className="mt-4 divide-y divide-[var(--color-border)]">
               {reviews.reviews.slice(0, 4).map((review) => (
                 <article className="space-y-2 py-4 first:pt-1 last:pb-0" key={review.id}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-bold text-slate-800 dark:text-neutral-100">
+                      <p className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                         {review.user_name || 'Verified Visitor'}
                       </p>
-                      <div aria-label={`${review.rating} out of 5 stars`} className="mt-1 flex text-[#124067] dark:text-[#FBC256]">
+                      <div aria-label={`${review.rating} out of 5 stars`} className="mt-1 flex text-[var(--color-gold)]">
                         {Array.from({ length: review.rating }).map((_, index) => (
                           <Star aria-hidden="true" className="h-3.5 w-3.5 fill-current" key={index} />
                         ))}
                       </div>
                     </div>
-                    <time className="shrink-0 text-xs text-slate-500 dark:text-neutral-400" dateTime={review.createdat}>
+                    <time className="shrink-0 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]" dateTime={review.createdat}>
                       {new Date(review.createdat).toLocaleDateString()}
                     </time>
                   </div>
-                  <p className="line-clamp-4 text-sm leading-relaxed text-slate-600 dark:text-neutral-300">
+                  <p className="line-clamp-4 ui-card-body">
                     {review.comment}
                   </p>
                 </article>
@@ -330,13 +357,13 @@ export default function OwnerDashboardPage() {
             </div>
           ) : (
             <div className="flex min-h-64 flex-col items-center justify-center py-8 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-[#FAF6EE] text-[#124067] dark:bg-neutral-800 dark:text-[#FBC256]">
+              <span className="grid h-12 w-12 place-items-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                 <Users aria-hidden="true" className="h-5 w-5" />
               </span>
-              <p className="mt-4 text-sm font-bold text-[#124067] dark:text-neutral-100">
+              <p className="mt-4 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                 No guest reviews posted yet
               </p>
-              <p className="mt-1 max-w-xs text-sm leading-relaxed text-slate-600 dark:text-neutral-400">
+              <p className="mt-1 max-w-xs ui-card-body">
                 When tourists visit your beach and leave reviews, they will automatically appear here.
               </p>
             </div>
