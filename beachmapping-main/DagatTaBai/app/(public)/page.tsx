@@ -13,6 +13,7 @@ import type { WeatherData } from '@/lib/services/weather';
 import type { TideExtreme } from '@/lib/services/tideinterpolation';
 import { WeatherIcon } from '@/components/weathericon';
 import TideCard from '@/components/tidecard';
+import { TestimonialCard } from '@/components/ui/testimonial-card';
 
 const LandingMapPreview = dynamic(
   () => import('@/components/map/map').then((mod) => mod.MapView),
@@ -884,61 +885,24 @@ export default function HomePage() {
                   className="w-[82vw] max-w-[320px] flex-shrink-0 snap-center sm:w-auto sm:max-w-none sm:flex-shrink"
                 >
                   <ScrollReveal direction="up" delay={index * 100} duration={600} className="h-full">
-                    <div className="ui-card h-full min-h-[200px] sm:p-7 flex flex-col justify-between gap-4 hover:border-[var(--field-focus)] transition-all duration-200">
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-bg)] text-xs font-semibold text-[var(--color-title)] border border-[var(--color-border)]">
-                              <span>{item.user_name?.trim().charAt(0).toUpperCase() || 'U'}</span>
-                              {item.profileimageurl && (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={item.profileimageurl}
-                                  alt=""
-                                  loading="lazy"
-                                  decoding="async"
-                                  referrerPolicy="no-referrer"
-                                  onError={(event) => {
-                                    event.currentTarget.style.display = 'none';
-                                  }}
-                                  className="absolute inset-0 h-full w-full object-cover"
-                                />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="ui-card-title text-sm truncate">
-                                {maskUserName(item.user_name)}
-                              </div>
-                              <div className="ui-feedback text-[var(--color-text-secondary)]">
-                                {formatRole(item.user_role)}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Star Rating */}
-                          <div className="flex items-center gap-0.5 flex-shrink-0">
-                            {[...Array(5)].map((_, i) => (
-                              <Star
-                                key={i}
-                                className={`w-3.5 h-3.5 ${
-                                  i < Math.round(item.rating)
-                                    ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
-                                    : 'fill-transparent text-[var(--color-border)]'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-
-                        <p className="break-words ui-card-body [overflow-wrap:anywhere]">
-                          &ldquo;{item.comment}&rdquo;
-                        </p>
-                      </div>
-
-                      <time className="ui-feedback text-[var(--color-text-secondary)]" dateTime={item.createdat}>
-                        {new Date(item.createdat).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
-                      </time>
-                    </div>
+                    <TestimonialCard
+                      authorName={maskUserName(item.user_name)}
+                      badgeLabel={
+                        !item.user_role || item.user_role === 'user'
+                          ? 'Verified Visitor'
+                          : formatRole(item.user_role)
+                      }
+                      rating={item.rating}
+                      comment={item.comment}
+                      avatarUrl={item.profileimageurl}
+                      dateLabel={new Date(item.createdat).toLocaleDateString(undefined, {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                      dateTime={item.createdat}
+                      className="h-full min-h-[200px]"
+                    />
                   </ScrollReveal>
                 </div>
               ))}

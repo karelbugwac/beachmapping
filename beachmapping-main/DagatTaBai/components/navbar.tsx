@@ -701,7 +701,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
-                  className={`md:hidden min-h-11 min-w-11 inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl transition-colors cursor-pointer ${
+                  className={`menu-toggle md:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
                     isTransparent
                       ? 'text-white hover:bg-white/15'
                       : 'text-[var(--navbar-text)] hover:bg-[var(--color-surface)]'
@@ -709,8 +709,7 @@ export function Navbar() {
                   aria-label="Open menu"
                   aria-expanded={mobileMenuOpen}
                 >
-                  <Menu className="w-5 h-5" aria-hidden="true" />
-                  <span className="text-[length:var(--font-button)] font-medium">Menu</span>
+                  <Menu className="w-6 h-6" aria-hidden="true" />
                 </button>
               )}
             </div>

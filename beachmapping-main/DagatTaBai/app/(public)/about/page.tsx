@@ -10,7 +10,6 @@ import {
   User,
   ChevronLeft,
   ChevronRight,
-  Compass,
   Sparkles,
   Target,
   Eye,
@@ -162,10 +161,10 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Split section: text and photo */}
+      {/* Editorial section: About Dagat Ta Bai & Why Dagat Ta Bai */}
       <section className="w-full bg-[var(--color-bg)] py-16 sm:py-24 px-6 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+
           <ScrollReveal direction="up" duration={700}>
             <div className="space-y-6">
               <div>
@@ -186,97 +185,6 @@ export default function AboutPage() {
               <p className="ui-body text-[var(--color-text-secondary)] text-justify">
                 Born out of the desire to make beach travel transparent and hassle-free, our platform maps Barangay Binongkalan’s coastlines with GPS precision. We eliminate misleading social media posts and hidden resort charges by verifying entrance fees, cottage capacities, and live sea tide predictions directly on the ground.
               </p>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal direction="up" delay={200} duration={700}>
-            <div className="relative">
-              <div className="relative w-full h-[360px] sm:h-[440px] md:h-[480px] rounded-2xl overflow-hidden shadow-xl border border-[var(--color-border)]">
-                <Image
-                  src="/litebay.jpg"
-                  alt="LiteBay Resort Shoreline"
-                  fill
-                  quality={100}
-                  className="object-cover object-center md:hover:scale-105 transition-transform duration-700"
-                  sizes="(max-width: 767px) 160vw, (max-width: 1024px) 100vw, 50vw"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute bottom-5 left-6 right-4 text-white">
-                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider drop-shadow-md">
-                    LiteBay Resort Cove
-                  </p>
-                  <p className="text-xs text-white/85 font-mono">
-                    Binongkalan, Catmon Shoreline • Verified 2026
-                  </p>
-                </div>
-              </div>
-            </div>
-          </ScrollReveal>
-
-        </div>
-      </section>
-
-      {/* Quote banner */}
-      <section className="relative w-full py-24 sm:py-32 px-6 sm:px-10 lg:px-20 overflow-hidden bg-neutral-900 text-white flex items-center justify-center">
-        <Image
-          src="/majestique.jpg"
-          alt="Majestique View Cliffside"
-          fill
-          quality={100}
-          className="object-cover object-center pointer-events-none opacity-45"
-          sizes="(max-width: 767px) 180vw, 100vw"
-        />
-        <div className="absolute inset-0 bg-black/65" />
-
-        <div className="relative z-10 max-w-4xl mx-auto text-center space-y-6">
-          <ScrollReveal direction="up" duration={700}>
-            <div className="flex justify-center mb-4">
-              <Link
-                href="/#choose-beach"
-                className="w-16 h-16 rounded-full border-2 border-white/80 bg-black/30 hover:bg-white/15 text-white flex items-center justify-center shadow-xl transition-all duration-300 group cursor-pointer"
-                title="Explore 360° Tours"
-                aria-label="Explore 360° Tours"
-              >
-                <Compass className="w-8 h-8 group-hover:rotate-45 transition-transform duration-300" />
-              </Link>
-            </div>
-
-            <h2 className="ui-section-title !text-white uppercase tracking-tight drop-shadow-lg max-w-3xl mx-auto">
-              Shaping Coastal Discovery, Crafting Memorable Island Getaways
-            </h2>
-            <p className="text-xs sm:text-sm uppercase tracking-widest text-white/80 pt-2">
-              Barangay Binongkalan, Catmon, Northern Cebu
-            </p>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* Split section: image and metrics */}
-      <section className="w-full bg-[var(--color-bg)] py-16 sm:py-24 px-6 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          
-          <ScrollReveal direction="up" duration={700}>
-            <div className="relative w-full h-[360px] sm:h-[440px] rounded-2xl overflow-hidden shadow-xl border border-[var(--color-border)]">
-              <Image
-                src="/hinagdan.jpg"
-                alt="Hinagdan Beach Rock Formations"
-                fill
-                quality={100}
-                className="object-cover object-center md:hover:scale-105 transition-transform duration-700"
-                sizes="(max-width: 767px) 160vw, (max-width: 1024px) 100vw, 50vw"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
-              <div className="absolute bottom-5 left-5 right-5 text-white flex items-end justify-between">
-                <div>
-                  <span className="text-xs font-mono uppercase px-2.5 py-0.5 rounded bg-black/75 border border-white/25 text-white font-semibold">
-                    GPS Mapped
-                  </span>
-                  <h4 className="mt-1.5 text-sm font-semibold uppercase tracking-wider">
-                    Hinagdan Tidal Pools
-                  </h4>
-                </div>
-                <span className="text-xs text-white/90 font-mono">11.0 km from town</span>
-              </div>
             </div>
           </ScrollReveal>
 

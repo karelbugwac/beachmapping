@@ -125,13 +125,12 @@ export function AppShell({
               setCollapsed(false);
               setMobileOpen(true);
             }}
-            className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-[var(--navbar-text)] transition-colors hover:bg-[var(--color-surface)] cursor-pointer"
-            aria-label="Open sidebar"
+            className="menu-toggle flex min-h-11 min-w-11 items-center justify-center rounded-xl text-[var(--navbar-text)] transition-colors hover:bg-[var(--color-surface)] cursor-pointer"
+            aria-label="Open menu"
             aria-expanded={mobileOpen}
             aria-controls="owner-navigation"
           >
-            <Menu className="w-5 h-5" aria-hidden="true" />
-            <span className="text-[length:var(--font-button)] font-medium">Menu</span>
+            <Menu className="w-6 h-6" aria-hidden="true" />
           </button>
 
           <span className="ui-wordmark truncate max-w-[50vw]">

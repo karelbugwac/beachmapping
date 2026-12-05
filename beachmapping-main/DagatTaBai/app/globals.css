@@ -138,8 +138,9 @@
   --font-h1: 1.5rem;          /* 24px */
   --font-h2: 1.25rem;         /* 20px */
   --font-h3: 1rem;            /* 16px */
-  --font-wordmark: 0.9375rem; /* 15px */
-  --font-navbar: 0.9375rem;   /* 15px */
+  --font-navbar-brand: 1.25rem;  /* 20px mobile brand anchor */
+  --font-wordmark: var(--font-navbar-brand);
+  --font-navbar: var(--font-navbar-brand);
   --font-body: 0.875rem;      /* 14px */
   --font-button: 0.8125rem;   /* 13px */
   --font-btn: var(--font-button);
@@ -150,7 +151,7 @@
   --font-field: 1rem;         /* 16px on ALL breakpoints */
   --font-label: 0.75rem;      /* 12px */
   --font-field-label: 0.75rem;/* 12px */
-  --font-nav-link: 0.875rem;  /* 14px mobile */
+  --font-nav-link: 0.9375rem; /* 15px mobile */
 
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
@@ -162,12 +163,13 @@
 @media (min-width: 768px) {
   :root {
     --navbar-height: 4.5625rem;
-    --font-h1: 2rem;            /* 32px */
-    --font-h2: 1.5rem;          /* 24px */
-    --font-h3: 1.125rem;        /* 18px */
-    --font-wordmark: 1.0625rem; /* 17px */
-    --font-navbar: var(--font-wordmark);
-    --font-body: 1rem;          /* 16px */
+    --font-h1: 1.75rem;         /* 28px */
+    --font-h2: 1.375rem;        /* 22px */
+    --font-h3: 1.0625rem;       /* 17px */
+    --font-navbar-brand: 1.375rem; /* 22px */
+    --font-wordmark: var(--font-navbar-brand);
+    --font-navbar: var(--font-navbar-brand);
+    --font-body: 0.9375rem;     /* 15px */
     --font-button: 0.875rem;    /* 14px */
     --font-card-body: 0.875rem; /* 14px */
     --font-feedback: 0.8125rem; /* 13px */
@@ -175,25 +177,26 @@
     --font-input: 1rem;         /* 16px */
     --font-label: 0.8125rem;    /* 13px */
     --font-field-label: var(--font-label);
-    --font-nav-link: 0.9375rem; /* 15px */
+    --font-nav-link: 0.875rem;  /* 14px */
   }
 }
 
 /* Desktop breakpoint (>=1024px) */
 @media (min-width: 1024px) {
   :root {
-    --font-h1: 2.25rem;         /* 36px */
-    --font-h2: 1.75rem;         /* 28px */
-    --font-h3: 1.1875rem;       /* 19px */
-    --font-wordmark: 1.125rem;  /* 18px */
-    --font-navbar: var(--font-wordmark);
-    --font-body: 1rem;          /* 16px */
+    --font-h1: 2rem;            /* 32px */
+    --font-h2: 1.5rem;          /* 24px */
+    --font-h3: 1.125rem;        /* 18px */
+    --font-navbar-brand: 1.5rem;/* 24px */
+    --font-wordmark: var(--font-navbar-brand);
+    --font-navbar: var(--font-navbar-brand);
+    --font-body: 0.9375rem;     /* 15px */
     --font-button: 0.875rem;    /* 14px */
     --font-card-body: 0.875rem; /* 14px */
     --font-feedback: 0.8125rem; /* 13px */
     --font-input: 1rem;         /* 16px */
     --font-label: 0.8125rem;    /* 13px */
-    --font-nav-link: 0.9375rem; /* 15px */
+    --font-nav-link: 0.875rem;  /* 14px */
   }
 }
 
@@ -524,8 +527,8 @@
   .ui-wordmark,
   .navbar-brand {
     font-family: var(--font-sig-caveat), cursive;
-    font-size: 1.125rem;
-    font-weight: 500;
+    font-size: var(--font-navbar-brand);
+    font-weight: 600;
     line-height: 1.2;
     color: var(--navbar-text);
   }
@@ -533,21 +536,16 @@
   @media (max-width: 767px) {
     .ui-wordmark,
     .navbar-brand {
-      font-size: var(--font-navbar);
+      font-size: var(--font-navbar-brand);
+      font-weight: 600;
     }
   }
 
   .nav-link {
     font-family: var(--font-inter), 'Inter', sans-serif;
-    font-size: 0.9375rem;
+    font-size: var(--font-nav-link);
     font-weight: 500;
     line-height: 1.4;
-  }
-
-  @media (max-width: 767px) {
-    .nav-link {
-      font-size: var(--font-nav-link);
-    }
   }
 
   .btn-nav-cta {
@@ -556,10 +554,10 @@
     justify-content: center;
     min-height: 2.5rem;
     font-family: var(--font-inter), 'Inter', sans-serif;
-    font-size: 0.875rem;
+    font-size: var(--font-button);
     font-weight: 600;
     line-height: 1.25;
-    padding: 0.625rem 1.25rem;
+    padding: 0.5rem 1.125rem;
     border-radius: 9999px;
     border: 1.5px solid var(--btn-secondary-border);
     background-color: transparent;
@@ -634,18 +632,11 @@
   }
 
   @media (max-width: 767px) {
-    .card,
-    .container-box {
-      padding-top: 1rem;
-      padding-bottom: 1rem;
-    }
-
     .container,
     .section-container,
     .card,
     .container-box {
-      padding-left: 1.5rem;
-      padding-right: 1.5rem;
+      padding: 1.5rem;
     }
   }
 
@@ -806,6 +797,13 @@
 
   .btn-secondary:disabled {
     opacity: 0.55;
+  }
+
+  @media (max-width: 767px) {
+    .btn-primary,
+    .btn-secondary {
+      padding: 0.625rem 1.25rem;
+    }
   }
 
   @media (min-width: 768px) {
@@ -1207,4 +1205,164 @@ img[loading="lazy"] {
     padding-left: 0;
     padding-right: 0;
   }
+}
+
+/* ==========================================================================
+   TESTIMONIAL / REVIEW CARD (Shared across User & Owner Portals)
+   ========================================================================== */
+.testimonial-card {
+  position: relative;
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(20, 70, 121, 0.1);
+  padding: 28px 24px 22px;
+  overflow: hidden;
+}
+
+.testimonial-card::before {
+  content: "\201C";
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  font-size: 90px;
+  font-family: Georgia, serif;
+  font-weight: 700;
+  color: rgba(250, 189, 74, 0.22);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.testimonial-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2.5px solid #fabd4a;
+  background: #1e3a5f;
+  color: #ffffff;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.testimonial-name {
+  font-family: var(--font-poppins), 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #15395c;
+  line-height: 1.3;
+}
+
+.testimonial-badge {
+  font-family: var(--font-inter), 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  color: #62a7b7;
+  background: rgba(98, 167, 183, 0.12);
+  padding: 2px 8px;
+  border-radius: 10px;
+  display: inline-block;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+.testimonial-stars {
+  color: #fabd4a;
+  font-size: 14px;
+  letter-spacing: 1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.testimonial-quote {
+  font-family: var(--font-inter), 'Inter', sans-serif;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #334155;
+}
+
+.testimonial-divider {
+  height: 1px;
+  background: #EDEBE6;
+}
+
+.testimonial-date {
+  font-family: var(--font-inter), 'Inter', sans-serif;
+  font-size: 11px;
+  color: #94A3B8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme='light']) .testimonial-card {
+    background: #1f1f1f;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+  :root:not(.light):not([data-theme='light']) .testimonial-card::before {
+    color: rgba(250, 189, 74, 0.18);
+  }
+  :root:not(.light):not([data-theme='light']) .testimonial-avatar {
+    background: #2e2e2e;
+    color: #EDEBE6;
+  }
+  :root:not(.light):not([data-theme='light']) .testimonial-name {
+    color: #EDEBE6;
+  }
+  :root:not(.light):not([data-theme='light']) .testimonial-badge {
+    background: rgba(98, 167, 183, 0.15);
+  }
+  :root:not(.light):not([data-theme='light']) .testimonial-quote {
+    color: #B7B5B0;
+  }
+  :root:not(.light):not([data-theme='light']) .testimonial-divider {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  :root:not(.light):not([data-theme='light']) .testimonial-date {
+    color: #8a8a86;
+  }
+}
+
+.dark .testimonial-card,
+[data-theme='dark'] .testimonial-card {
+  background: #1f1f1f;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.dark .testimonial-card::before,
+[data-theme='dark'] .testimonial-card::before {
+  color: rgba(250, 189, 74, 0.18);
+}
+
+.dark .testimonial-avatar,
+[data-theme='dark'] .testimonial-avatar {
+  background: #2e2e2e;
+  color: #EDEBE6;
+}
+
+.dark .testimonial-name,
+[data-theme='dark'] .testimonial-name {
+  color: #EDEBE6;
+}
+
+.dark .testimonial-badge,
+[data-theme='dark'] .testimonial-badge {
+  background: rgba(98, 167, 183, 0.15);
+}
+
+.dark .testimonial-quote,
+[data-theme='dark'] .testimonial-quote {
+  color: #B7B5B0;
+}
+
+.dark .testimonial-divider,
+[data-theme='dark'] .testimonial-divider {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dark .testimonial-date,
+[data-theme='dark'] .testimonial-date {
+  color: #8a8a86;
 }

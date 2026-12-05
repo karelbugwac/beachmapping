@@ -14,6 +14,7 @@ import {
 import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 import { useRealtimeSync, notifyRealtimeSync } from '@/lib/realtime-sync';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
+import { TestimonialCard } from '@/components/ui/testimonial-card';
 
 interface OwnerReviewItem {
   id: string;
@@ -380,7 +381,7 @@ export default function OwnerReviewsPage() {
         </h2>
 
         {filteredReviews.length > 0 ? (
-          <div className="divide-y divide-[var(--color-border)]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredReviews.map((r) => {
               const formattedDate = r.createdat
                 ? new Date(r.createdat).toLocaleDateString('en-US', {
@@ -391,60 +392,26 @@ export default function OwnerReviewsPage() {
                 : 'Recent';
 
               return (
-                <div
+                <TestimonialCard
                   key={r.id}
-                  className="py-5 first:pt-2 last:pb-0 space-y-2"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-gold)] flex items-center justify-center shrink-0">
-                        <Star className="w-4 h-4 fill-current" aria-hidden="true" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
-                            {maskReviewerName(r.user_name)}
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[length:var(--font-feedback)] font-medium bg-[var(--color-surface)] text-[var(--color-title)] border border-[var(--color-border)]">
-                            Verified Guest
-                          </span>
-                        </div>
-                        <span className="ui-feedback text-[var(--color-text-secondary)]">
-                          {formattedDate}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 self-start sm:self-auto">
-                      <div className="flex items-center gap-1">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star
-                            key={i}
-                            aria-hidden="true"
-                            className={`w-3.5 h-3.5 ${
-                              i < r.rating ? 'fill-[var(--color-gold)] text-[var(--color-gold)]' : 'text-[var(--color-border)]'
-                            }`}
-                          />
-                        ))}
-                      </div>
-
-                      {/* Report Review Button */}
-                      <button
-                        type="button"
-                        onClick={() => handleOpenReportModal(r)}
-                        className="inline-flex min-h-11 items-center gap-1 px-2 text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] transition-colors cursor-pointer"
-                        title="Report review to municipal admin"
-                      >
-                        <Flag className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span className="hidden sm:inline">Report</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <p className="ui-card-body pl-11">
-                    {r.comment}
-                  </p>
-                </div>
+                  authorName={maskReviewerName(r.user_name)}
+                  badgeLabel="Verified Guest"
+                  rating={r.rating}
+                  comment={r.comment}
+                  dateLabel={formattedDate}
+                  dateTime={r.createdat}
+                  actionSlot={
+                    <button
+                      type="button"
+                      onClick={() => handleOpenReportModal(r)}
+                      className="inline-flex min-h-10 items-center gap-1 px-2 text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] transition-colors cursor-pointer"
+                      title="Report review to municipal admin"
+                    >
+                      <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">Report</span>
+                    </button>
+                  }
+                />
               );
             })}
           </div>

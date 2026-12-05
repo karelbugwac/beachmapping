@@ -28,6 +28,7 @@ import { PhotoViewerModal, type PhotoViewerItem } from '@/components/cottages/co
 import { CottageCard } from '@/components/cottages/cottagecard';
 import { FacilityCard } from '@/components/facilitycard';
 import { getFacilityCategoryLabel } from '@/lib/utils/facility-categories';
+import { TestimonialCard } from '@/components/ui/testimonial-card';
 import { formatOpeningHoursGroups } from '@/lib/utils/opening-status';
 import { getFacilityFeeItems } from '@/lib/utils/facility-pricing';
 import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
@@ -879,42 +880,24 @@ export default function BeachProfilePage({
                         : beachReviews.filter((r) => r.rating === reviewCategory);
                       return filtered.length > 0 ? (
                         filtered.map((rev) => (
-                          <div key={rev.id} className="ui-card w-full">
-                            <div className="flex items-start justify-between mb-2">
-                              <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center font-semibold text-xs">
-                                  {maskReviewerName(rev.reviewer_name || 'A').charAt(0)}
-                                </div>
-                                <div>
-                                  <h4 className="ui-card-title text-sm">
-                                    {maskReviewerName(rev.reviewer_name || 'Anonymous')}
-                                  </h4>
-                                  <div className="flex items-center gap-1">
-                                    {[1, 2, 3, 4, 5].map((star) => (
-                                      <Star
-                                        key={star}
-                                        className={`w-3.5 h-3.5 ${
-                                          star <= rev.rating
-                                            ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
-                                            : 'text-[var(--color-border)]'
-                                        }`}
-                                      />
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                              {rev.createdat && (
-                                <span className="ui-feedback text-[var(--color-text-secondary)]">
-                                  {new Date(rev.createdat).toLocaleDateString()}
-                                </span>
-                              )}
-                            </div>
-                            {rev.comment && (
-                              <p className="ui-card-body">
-                                {rev.comment}
-                              </p>
-                            )}
-                          </div>
+                          <TestimonialCard
+                            key={rev.id}
+                            authorName={maskReviewerName(rev.reviewer_name || 'Anonymous')}
+                            badgeLabel="Verified Visitor"
+                            rating={rev.rating}
+                            comment={rev.comment}
+                            dateLabel={
+                              rev.createdat
+                                ? new Date(rev.createdat).toLocaleDateString(undefined, {
+                                    year: 'numeric',
+                                    month: 'short',
+                                    day: 'numeric',
+                                  })
+                                : undefined
+                            }
+                            dateTime={rev.createdat}
+                            className="w-full"
+                          />
                         ))
                       ) : (
                         <p className="text-center ui-card-body py-8">
