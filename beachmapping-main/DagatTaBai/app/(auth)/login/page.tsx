@@ -114,6 +114,17 @@ function UserLoginForm() {
     handledQueryRef.current = queryKey;
 
     if (hashAccessToken && hashRefreshToken) {
+      let lockedUntil = 0;
+      try {
+        lockedUntil = Number(localStorage.getItem('dtb_login_lockout_until') || 0);
+      } catch {}
+      if (Number.isFinite(lockedUntil) && lockedUntil > Date.now()) {
+        const remaining = Math.ceil((lockedUntil - Date.now()) / 1000);
+        updateLockout(remaining);
+        void createClient().auth.signOut().catch(() => {});
+        router.replace('/login', { scroll: false });
+        return;
+      }
       const supabase = createClient();
       void supabase.auth
         .setSession({ access_token: hashAccessToken, refresh_token: hashRefreshToken })

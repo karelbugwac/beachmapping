@@ -30,6 +30,8 @@ import { ThemeToggle } from '@/components/themetoggle';
 import type { AuthUser } from '@/lib/db/auth';
 import { publishAuthSession, updateAuthSessionUser } from '@/lib/client/session';
 import { signOutAndClearClientState } from '@/lib/client/logout';
+import { confirmAction } from '@/components/ui/confirm-dialog';
+import { showToast } from '@/components/ui/feedback-toasts';
 
 // Helper function to get display name from AuthUser
 function getDisplayName(user: AuthUser): string {
@@ -595,6 +597,37 @@ export function Navbar() {
                             ))}
                           </div>
                         )}
+                        <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-neutral-800">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setNotificationHoverOpen(false);
+                              const confirmed = await confirmAction({
+                                title: 'Log out from all devices',
+                                message: 'This will sign you out on this device and every other browser or device where your account is logged in.',
+                                confirmLabel: 'Log out all devices',
+                              });
+                              if (!confirmed) return;
+                              try {
+                                const res = await fetch('/api/auth/sign-out-all', {
+                                  method: 'POST',
+                                  credentials: 'same-origin',
+                                });
+                                const result = await res.json().catch(() => null);
+                                if (!res.ok) throw new Error(result?.error || 'Could not sign out from all devices.');
+                                await signOutAndClearClientState(user.id).catch(() => {});
+                                showToast('Signed out from all devices.');
+                                window.location.replace('/login');
+                              } catch (err: unknown) {
+                                showToast(err instanceof Error ? err.message : 'Could not sign out from all devices.', 'error');
+                              }
+                            }}
+                            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/50 cursor-pointer"
+                          >
+                            <LogOut className="w-3.5 h-3.5" />
+                            <span>Log out from all devices</span>
+                          </button>
+                        </div>
                       </div>
                       </>
                     )}
