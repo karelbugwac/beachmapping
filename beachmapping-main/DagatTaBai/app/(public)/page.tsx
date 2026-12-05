@@ -375,7 +375,7 @@ export default function HomePage() {
               className="text-lg sm:text-xl md:text-2xl text-white/90 drop-shadow-md select-none font-normal"
               style={{ fontFamily: 'var(--font-montserrat), sans-serif' }}
             >
-              CATMON, PHILIPPINES
+              CATMON, CEBU
             </p>
           </ScrollReveal>
           <ScrollReveal direction="up" duration={800} delay={200}>
