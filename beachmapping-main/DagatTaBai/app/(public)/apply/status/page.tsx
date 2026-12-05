@@ -84,7 +84,7 @@ export default function ApplicationStatusPage() {
   const isRejected = application?.status === 'rejected';
   const isNeedsChanges = application?.status === 'needs_changes';
   return (
-    <main className="min-h-screen bg-[var(--color-bg)] px-4 py-12 text-[var(--color-text)]">
+    <main className="min-h-screen bg-[var(--color-bg)] px-7 sm:px-8 py-12 text-[var(--color-text)]">
       <section className="ui-card mx-auto max-w-3xl rounded-3xl p-6 sm:p-10">
         <div className="mb-8 flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">

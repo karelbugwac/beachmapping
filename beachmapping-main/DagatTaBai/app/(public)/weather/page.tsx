@@ -629,7 +629,7 @@ export default function WeatherPage() {
       )}
       
       {/* Main Dashboard Body */}
-      <div className="relative z-10 mx-auto max-w-7xl space-y-6 px-4 pb-12 pt-6 sm:space-y-7 sm:px-6 sm:pt-8 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl space-y-6 px-7 pb-12 pt-6 sm:space-y-7 sm:px-8 sm:pt-8 lg:px-8">
         
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="w-full min-w-0 text-center">

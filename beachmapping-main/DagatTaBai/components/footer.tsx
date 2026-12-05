@@ -17,7 +17,7 @@ export function Footer() {
       className="bg-[var(--color-bg)] border-t border-[var(--color-border)] transition-colors duration-200 pt-12 pb-8 text-[var(--color-text)]"
       style={{ paddingBottom: 'calc(2rem + var(--cookie-bar-height, 0px))' }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <div className="max-w-7xl mx-auto px-7 sm:px-8 lg:px-8 space-y-10">
         <div className="flex flex-col lg:flex-row justify-between items-start gap-10 lg:gap-12">
           <div className="w-full lg:max-w-xs space-y-3.5 flex-shrink-0">
             <Link href="/" className="inline-flex min-h-11 items-center gap-2.5">

@@ -5,7 +5,7 @@ export default function PrivacyPolicyPage() {
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
       {/* ── Page Header (Placed Higher Up, Frameless) ── */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-6 text-center space-y-1.5">
+      <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-6 sm:pt-8 pb-6 text-center space-y-1.5">
         <h1 className="ui-section-title">
           Privacy Policy
         </h1>
@@ -15,7 +15,7 @@ export default function PrivacyPolicyPage() {
       </div>
 
       {/* ── Frameless Content (Justified Descriptions) ── */}
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-7 ui-body text-[var(--color-text)]">
+      <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-20 space-y-7 ui-body text-[var(--color-text)]">
         
         {/* Section 1 */}
         <section className="space-y-1.5">

@@ -119,7 +119,7 @@ export default function ContactPage() {
       )}
 
       {/* Page Header */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-8 text-center space-y-2">
+      <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-10 sm:pt-16 pb-8 text-center space-y-2">
         <ScrollReveal direction="up" duration={650}>
           <h1 className="ui-section-title">
             Contact &amp; Support
@@ -138,7 +138,7 @@ export default function ContactPage() {
       </div>
 
       {/* Form Layout */}
-      <div className="max-w-xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+      <div className="max-w-xl mx-auto px-7 sm:px-8 lg:px-8 pb-20">
 
         {submitted ? (
           <div className="py-16 sm:py-24 text-center space-y-5 max-w-md mx-auto">

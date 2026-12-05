@@ -339,7 +339,7 @@ export default function AuthenticatedHomePage() {
     return (
       <div className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" aria-label="Loading homepage">
         <div className="skeleton h-[460px] sm:h-[520px] w-full !rounded-none" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+        <div className="max-w-7xl mx-auto px-7 sm:px-8 lg:px-8 py-10 space-y-10">
           <div className="skeleton h-64 sm:h-72 w-full !rounded-3xl" />
           <div className="ui-card container-box space-y-4">
             <div className="skeleton h-6 w-56" />
@@ -369,7 +369,7 @@ export default function AuthenticatedHomePage() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/65" />
 
-        <div className="relative z-10 w-full max-w-2xl mx-auto px-5 sm:px-6 py-16 text-center space-y-5">
+        <div className="relative z-10 w-full max-w-2xl mx-auto px-7 sm:px-8 py-16 text-center space-y-5">
           <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] text-white tracking-tight drop-shadow-sm">
             {greeting}
           </h1>
@@ -429,7 +429,7 @@ export default function AuthenticatedHomePage() {
       </section>
 
       {/* ═══ MAIN DASHBOARD CONTAINER ═══ */}
-      <div className="max-w-6xl mx-auto px-6 sm:px-6 lg:px-8 py-10 space-y-10">
+      <div className="max-w-6xl mx-auto px-7 sm:px-8 lg:px-8 py-10 space-y-10">
         {/* ═══ 2. WEATHER CARD WITH LAYERED OCEAN WAVES ═══ */}
         <section aria-label="Coastal weather">
           <div
@@ -613,7 +613,7 @@ export default function AuthenticatedHomePage() {
         <div className="absolute inset-0 bg-[#144679]/85" />
         <div className="absolute inset-0 hidden dark:block bg-black/55 pointer-events-none" />
 
-        <div className="relative z-10 max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 flex flex-col items-center text-center justify-center gap-5">
+        <div className="relative z-10 max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 py-14 sm:py-16 lg:py-20 flex flex-col items-center text-center justify-center gap-5">
           <div className="space-y-2.5">
             <span className="inline-block text-xs font-semibold uppercase tracking-[0.22em] text-white/85">
               Partner With Dagat Ta Bai

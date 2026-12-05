@@ -393,17 +393,17 @@ export default function HomePage() {
         <div className="absolute inset-0 hidden dark:block bg-black/45 pointer-events-none" />
 
         {/* Hero Text Content */}
-        <div className="absolute inset-0 flex flex-col justify-center items-center text-center px-6 sm:px-10 lg:px-20">
+        <div className="absolute inset-0 flex flex-col justify-center items-center text-center px-7 sm:px-10 lg:px-20">
           <ScrollReveal direction="up" duration={900}>
             <h1
-              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-semibold uppercase leading-[1.1] tracking-normal max-w-4xl mx-auto text-white drop-shadow-md select-none"
+              className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-semibold uppercase leading-[1.1] tracking-normal max-w-4xl mx-auto text-white drop-shadow-md select-none"
               style={{ fontFamily: 'var(--font-sig-caveat), cursive' }}
             >
               BINONGKALAN
             </h1>
           </ScrollReveal>
           <ScrollReveal direction="up" duration={800} delay={100}>
-            <p className="font-heading text-lg sm:text-xl md:text-2xl text-white/90 drop-shadow-md select-none font-medium">
+            <p className="font-heading text-base sm:text-xl md:text-2xl text-white/90 drop-shadow-md select-none font-medium">
               CATMON, CEBU
             </p>
           </ScrollReveal>
@@ -413,7 +413,7 @@ export default function HomePage() {
               <div>
                 <Link
                   href={isAuthenticated ? '/map' : '/register?redirect=/map'}
-                  className="btn-primary rounded-full !px-6 !py-2.5 text-sm uppercase tracking-[0.08em] font-semibold group"
+                  className="btn-primary rounded-full !px-5 !py-2 sm:!px-6 sm:!py-2.5 text-xs sm:text-sm uppercase tracking-[0.08em] font-semibold group"
                 >
                   <span>Start Exploring</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -449,7 +449,7 @@ export default function HomePage() {
       </section>
 
       {/* Beach picker section */}
-      <section id="choose-beach" className="w-full bg-[var(--color-surface)] pt-8 sm:pt-10 lg:pt-12 pb-4 sm:pb-6 px-6 sm:px-10 lg:px-20 text-center scroll-mt-6">
+      <section id="choose-beach" className="w-full bg-[var(--color-surface)] pt-8 sm:pt-10 lg:pt-12 pb-4 sm:pb-6 px-7 sm:px-10 lg:px-20 text-center scroll-mt-6">
         <ScrollReveal direction="up" duration={700}>
           <span className="text-xs font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block mb-2">
             Explore Coastlines
@@ -565,7 +565,7 @@ export default function HomePage() {
                 />
               </div>
 
-              <div className="relative px-6 sm:px-10 py-10 sm:py-14">
+              <div className="relative px-7 sm:px-10 py-10 sm:py-14">
                 <span className="editorial-number absolute right-4 sm:right-8 top-0 -translate-y-1/3 text-[8rem] sm:text-[10rem] font-bold text-[var(--color-border)] opacity-60 select-none pointer-events-none leading-none">
                   {number}
                 </span>
@@ -624,7 +624,7 @@ export default function HomePage() {
       })}
 
       {/* What to expect previews */}
-      <section className="w-full bg-[var(--color-bg)] border-t border-[var(--color-border)] transition-colors duration-200 py-16 sm:py-24 px-6 sm:px-10 lg:px-20 overflow-hidden">
+      <section className="w-full bg-[var(--color-bg)] border-t border-[var(--color-border)] transition-colors duration-200 py-16 sm:py-24 px-7 sm:px-10 lg:px-20 overflow-hidden">
         <div className="max-w-6xl mx-auto space-y-16 sm:space-y-24">
           <ScrollReveal direction="up" duration={700}>
             <div className="text-center max-w-2xl mx-auto space-y-3">
@@ -863,7 +863,7 @@ export default function HomePage() {
       </section>
 
       {/* Platform feedback */}
-      <section className="w-full bg-[var(--color-bg)] border-t border-[var(--color-border)] transition-colors duration-200 py-16 sm:py-20 lg:py-24 px-6 sm:px-10 lg:px-20">
+      <section className="w-full bg-[var(--color-bg)] border-t border-[var(--color-border)] transition-colors duration-200 py-16 sm:py-20 lg:py-24 px-7 sm:px-10 lg:px-20">
         <div className="max-w-6xl mx-auto">
           <ScrollReveal direction="up" duration={700}>
             <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
@@ -931,7 +931,7 @@ export default function HomePage() {
       {/* Beach owner application callout */}
       <section
         id="apply-section"
-        className="relative w-full bg-[#144679] text-white py-24 sm:py-28 lg:py-32 px-6 sm:px-10 lg:px-20 overflow-hidden scroll-mt-12"
+        className="relative w-full bg-[#144679] text-white py-24 sm:py-28 lg:py-32 px-7 sm:px-10 lg:px-20 overflow-hidden scroll-mt-12"
       >
         <Image
           src="/apply.jpg"

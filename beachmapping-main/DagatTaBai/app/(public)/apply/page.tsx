@@ -834,14 +834,14 @@ export default function BeachOwnerApplicationPage() {
 
       {/* PAGE HEADER */}
       {!submitted && (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-8 sm:pb-12 text-center">
+        <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-10 sm:pt-14 pb-8 sm:pb-12 text-center">
           <h1 className="ui-section-title">
             Apply as a Beach Owner
           </h1>
         </div>
       )}
 
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+      <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-16">
         {applicationLoadError && (
           <div
             className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
@@ -900,7 +900,7 @@ export default function BeachOwnerApplicationPage() {
         ) : (
           <div>
             {/* STEPPER PROGRESS BAR */}
-            <div className="max-w-xl mx-auto px-4 mb-12 sm:mb-14">
+            <div className="max-w-xl mx-auto px-7 mb-12 sm:mb-14">
               <div className="relative">
                 <div className="absolute left-[12.5%] right-[12.5%] top-6 -translate-y-1/2 h-1.5 bg-[var(--color-border)] rounded-full z-0">
                   <div

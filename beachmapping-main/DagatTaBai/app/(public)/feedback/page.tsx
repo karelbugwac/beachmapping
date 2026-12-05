@@ -103,7 +103,7 @@ export default function PlatformFeedbackPage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
-      <div className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-4xl space-y-8 px-7 py-12 sm:px-8">
         <header className="space-y-1 text-center">
           <h1 className="ui-section-title">
             Platform Feedback

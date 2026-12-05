@@ -10,7 +10,7 @@ export default function EnvironmentalPolicyPage() {
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-6 text-center space-y-2">
+      <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-8 sm:pt-12 pb-6 text-center space-y-2">
         <h1 className="ui-section-title">
           Environmental Policy
         </h1>
@@ -19,7 +19,7 @@ export default function EnvironmentalPolicyPage() {
         </p>
       </div>
 
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-24 space-y-8 ui-body text-[var(--color-text-secondary)]">
+      <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-24 space-y-8 ui-body text-[var(--color-text-secondary)]">
         
         <section className="space-y-3">
           <h2 className="ui-card-title">

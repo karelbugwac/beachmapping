@@ -80,7 +80,7 @@ export default function FaqPage() {
     <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
       {/* Page Header */}
-      <section className="pt-12 sm:pt-16 pb-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-center space-y-3">
+      <section className="pt-12 sm:pt-16 pb-8 px-7 sm:px-8 lg:px-8 max-w-4xl mx-auto text-center space-y-3">
         <ScrollReveal direction="up" duration={650}>
           <h1 className="ui-section-title">
             Frequently Asked Questions
@@ -91,7 +91,7 @@ export default function FaqPage() {
         </ScrollReveal>
       </section>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-8 flex-1 w-full">
+      <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pb-20 space-y-8 flex-1 w-full">
         
         {/* Scrollable Category Filter Pills */}
         <div className="overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">

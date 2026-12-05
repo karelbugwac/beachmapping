@@ -33,7 +33,7 @@ export default function DataSubjectRequestPage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
-      <div className="mx-auto max-w-2xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-2xl space-y-6 px-7 py-12 sm:px-8 lg:px-8">
         <Link
           href="/privacy"
           className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors"

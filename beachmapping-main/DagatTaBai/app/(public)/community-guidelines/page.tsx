@@ -47,7 +47,7 @@ export default function CommunityGuidelinesPage() {
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-6 text-center space-y-1.5">
+      <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-6 sm:pt-8 pb-6 text-center space-y-1.5">
         <h1 className="ui-section-title">
           Community Guidelines
         </h1>
@@ -56,7 +56,7 @@ export default function CommunityGuidelinesPage() {
         </p>
       </div>
 
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-6 ui-body">
+      <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-20 space-y-6 ui-body">
         
         <p className="text-[var(--color-text-secondary)] font-medium">
           Dagat Ta Bai is built around a community of travelers and local beach and resort owners. These guidelines help keep our platform respectful, honest, and welcoming to everyone.

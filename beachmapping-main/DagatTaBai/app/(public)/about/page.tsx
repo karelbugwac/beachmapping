@@ -143,7 +143,7 @@ export default function AboutPage() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80" />
 
-        <div className="relative z-10 text-center px-4 space-y-3 max-w-3xl mx-auto">
+        <div className="relative z-10 text-center px-7 space-y-3 max-w-3xl mx-auto">
           <ScrollReveal direction="up" duration={700}>
             <nav aria-label="Breadcrumb" className="flex items-center justify-center gap-2 text-xs sm:text-sm tracking-widest uppercase text-white/75">
               <Link href="/" className="hover:text-white transition-colors">
@@ -162,7 +162,7 @@ export default function AboutPage() {
       </section>
 
       {/* Editorial section: About Dagat Ta Bai & Why Dagat Ta Bai */}
-      <section className="w-full bg-[var(--color-bg)] py-16 sm:py-24 px-6 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
+      <section className="w-full bg-[var(--color-bg)] py-16 sm:py-24 px-7 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-start">
 
           <ScrollReveal direction="up" duration={700}>
@@ -259,7 +259,7 @@ export default function AboutPage() {
       </section>
 
       {/* What sets us apart */}
-      <section className="w-full bg-[var(--color-surface)] py-16 sm:py-24 px-6 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
+      <section className="w-full bg-[var(--color-surface)] py-16 sm:py-24 px-7 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
         <div className="max-w-6xl mx-auto space-y-12">
           
           <ScrollReveal direction="up" duration={650}>
@@ -361,7 +361,7 @@ export default function AboutPage() {
       </section>
 
       {/* Team section */}
-      <section className="w-full bg-[var(--color-bg)] py-16 sm:py-24 px-6 sm:px-10 lg:px-20 relative overflow-hidden transition-colors border-b border-[var(--color-border)]">
+      <section className="w-full bg-[var(--color-bg)] py-16 sm:py-24 px-7 sm:px-10 lg:px-20 relative overflow-hidden transition-colors border-b border-[var(--color-border)]">
         <div className="max-w-5xl mx-auto space-y-10">
           
           <ScrollReveal direction="up" duration={650}>
@@ -473,7 +473,7 @@ export default function AboutPage() {
       </section>
 
       {/* Contact call to action */}
-      <section className="w-full bg-[var(--color-bg)] py-16 sm:py-20 px-6 sm:px-10 lg:px-20 text-center transition-colors">
+      <section className="w-full bg-[var(--color-bg)] py-16 sm:py-20 px-7 sm:px-10 lg:px-20 text-center transition-colors">
         <div className="max-w-2xl mx-auto space-y-4">
           <ScrollReveal direction="up" duration={600}>
             <h2 className="ui-section-title uppercase tracking-tight">
