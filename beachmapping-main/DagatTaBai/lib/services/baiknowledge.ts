@@ -163,11 +163,6 @@ DETAILED BEACH PROFILES:
 - Dali molawm: Dili ra dali molawm.
 - Pets: Pwede magdala og pets.
 - Parking: Not listed in database.
-- Senior Citizen: Dili accessible sa senior citizens kay daghan ug hagdanan.
-- Sinkhole: Wala (Walay sinkhole).
-- Dali molawm: Dili ra dali molawm.
-- Pets: Pwede magdala og pets.
-- Parking: Not listed in database.
 `.trim();
 
 export interface QuickPromptQuestion {
@@ -877,7 +872,6 @@ function matchSpecificOriginInText(text: string): { origin: SpecificOriginRoute;
  * – Broad: Answer all the beaches (if sa north gikan kay raniola if coming from south; if sa north gikan kay hinagdan).
  */
 function matchNearestBeachFromLocation(userQuery: string): string | null {
-  const lower = userQuery.toLowerCase();
   const lang = detectLanguage(userQuery);
   const isCeb = lang === 'ceb';
 
@@ -1134,70 +1128,73 @@ function buildSpecificSingleBeachAnswer(
 }
 
 /**
- * Detects if the user typed random letters, keyboard mashes, gibberish, or unintelligible text.
+ * Detects if the user typed unreadable keyboard mashes or random gibberish,
+ * while allowing normal conversational expressions (laughter, stretched greetings,
+ * short Bisaya/Tagalog/English chat words, emojis, and numbered option picks).
  */
 export function isRandomOrGibberishInput(userQuery: string): boolean {
   const trimmed = userQuery.trim();
   if (!trimmed) return true;
 
+  // Allow simple option picks like "1", "2", "3", "4" or messages containing emojis
+  if (/^[1-4]$/.test(trimmed)) return false;
+  if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(trimmed)) return false;
+
   const lower = trimmed.toLowerCase();
 
-  // 1. Only symbols, punctuation, or numbers (e.g. "???", "...", "12345", "!@#$")
+  // 1. Only symbols, punctuation, or random long numbers (e.g. "???", "...", "98234792", "!@#$")
   const lettersOnly = lower.replace(/[^a-zñ]/gi, '');
   if (lettersOnly.length === 0) {
     return true;
   }
 
-  // 2. Very short single-letter or 2-letter inputs that are not valid short words
-  const validShortWords = new Set(['hi', 'yo', 'ty', 'oo', 'no', 'ok', 'cr', 'ac', 'fb', 'sm']);
+  // 2. Allow common natural laughter and casual reactions ("haha", "hahaha", "hehehe", "lol", "lmao", "aww", "ohhh")
+  if (/^(ha|he|hi|ho|hu){2,}h?$|^l(o|a)+l+$|^lmao+$|^rofl+$|^aw+h*$|^oh+h*$|^ah+h*$|^uy+$|^oy+$|^ey+$/i.test(lettersOnly)) {
+    return false;
+  }
+
+  // 3. Very short 1-2 letter inputs: allow normal conversational words across English, Bisaya, and Tagalog
+  const validShortWords = new Set([
+    'hi', 'yo', 'ty', 'oo', 'no', 'ok', 'k', 'cr', 'ac', 'fb', 'sm',
+    'uy', 'oy', 'oi', 'aw', 'ay', 'ha', 'eh', 'oh', 'ah', 'ge', 'go',
+    'ya', 'ye', 'po', 'ba', 'di', 'ka', 'sa', 'na', 'ni', 'ko', 'mo',
+    'gm', 'gn', 'np', 'gg', 'wc', 'fr', 'rn', 'ty', 'aq', 'ik', 'we',
+  ]);
   if (lettersOnly.length <= 2 && !validShortWords.has(lettersOnly)) {
     return true;
   }
 
-  // 3. Same character repeated 4 or more times in a row (e.g. "aaaaa", "zzzzz", "hhhhh", "kkkkk")
-  if (/(.)\1{3,}/i.test(lettersOnly)) {
+  // 4. Reject pure single-character mash (e.g. "aaaaa", "zzzzz", "kkkkk"), but allow natural stretched words like "hiiii", "hellooo", "yessss", "thanksss"
+  if (/^(.)\1{3,}$/i.test(lettersOnly)) {
     return true;
   }
 
-  // 4. Common keyboard mash sequences or repetitive syllable gibberish
+  // 5. Common keyboard mash sequences
   if (
-    /(asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwerty|qwert|werty|ertyu|rtyui|tyuio|yuiop|zxcv|xcvb|cvbn|vbnm|fdsa|gfds|hgfd|jhgf|kjhg|lkjh|poiu|oiuy|iuyt|uytr|ytre|rewq|mnbv|nbvc|bvcx|vcxz|qazwsx|wsxedc|plmokn|asdasd|qweqwe|zxczxc|dfgdfg|cvbcvb|jkjkjk|fgfgfg|lklklk|hahaha|hehehe|hihihi|huhuhu|lololol|blabla|nyenye|sksksk)/i.test(
+    /(asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwerty|qwert|werty|ertyu|rtyui|tyuio|yuiop|zxcv|xcvb|cvbn|vbnm|fdsa|gfds|hgfd|jhgf|kjhg|lkjh|poiu|oiuy|iuyt|uytr|ytre|rewq|mnbv|nbvc|bvcx|vcxz|qazwsx|wsxedc|plmokn|asdasd|qweqwe|zxczxc|dfgdfg|cvbcvb|jkjkjk|fgfgfg|lklklk)/i.test(
       lower
     )
   ) {
     return true;
   }
 
-  // 5. Extract alphabetic words
+  // 6. Extract alphabetic words
   const words = lower.match(/[a-zñ]+/gi) || [];
   if (words.length === 0) return true;
 
-  // Check if any word has 5+ consecutive consonants (e.g. "kjhfg", "bvcxz", "sdfgh", "plmkn")
-  const hasExtremeConsonantCluster = words.some((w) => /[bcdfghjklmnpqrstvwxz]{5,}/i.test(w));
+  // Check if any word has 6+ consecutive consonants (e.g. "kjhfgd", "bvcxzs", "sdfghj")
+  const hasExtremeConsonantCluster = words.some((w) => /[bcdfghjklmnpqrstvwxz]{6,}/i.test(w));
   if (hasExtremeConsonantCluster) {
     return true;
   }
 
-  // Check if all words lack vowels (and aren't valid short abbreviations)
+  // Check if all words lack vowels (and aren't valid short abbreviations / Filipino chat shorthand)
   const validVowelLessWords = new Set([
-    'ty',
-    'tysm',
-    'cr',
-    'fb',
-    'sm',
-    'km',
-    'hr',
-    'hrs',
-    'st',
-    'brgy',
-    'srp',
-    'csbt',
-    'bbq',
-    'pwd',
-    'atm',
-    'tv',
-    'id',
-    'vs',
+    'k', 'ty', 'tysm', 'cr', 'fb', 'sm', 'km', 'hr', 'hrs', 'st',
+    'brgy', 'srp', 'csbt', 'bbq', 'pwd', 'atm', 'tv', 'id', 'vs',
+    'cge', 'sge', 'pls', 'plz', 'thx', 'tnx', 'btw', 'idk', 'tbh',
+    'brb', 'np', 'gg', 'wc', 'gm', 'gn', 'fr', 'rn', 'hmm', 'hmmm',
+    'mhm', 'shh', 'psst', 'grr', 'zzz',
   ]);
   const allWordsLackVowels = words.every(
     (w) => !/[aeiouy]/i.test(w) && !validVowelLessWords.has(w)
@@ -1206,10 +1203,10 @@ export function isRandomOrGibberishInput(userQuery: string): boolean {
     return true;
   }
 
-  // 6. Single-word gibberish check: if the user typed a single long word (> 8 chars) with very low vowel ratio (< 18%)
-  if (words.length === 1 && words[0].length > 8) {
+  // 7. Single-word gibberish check: single long word (> 9 chars) with very low vowel ratio (< 16%)
+  if (words.length === 1 && words[0].length > 9) {
     const vowelCount = (words[0].match(/[aeiouy]/gi) || []).length;
-    if (vowelCount / words[0].length < 0.18) {
+    if (vowelCount / words[0].length < 0.16) {
       return true;
     }
   }
@@ -1247,6 +1244,42 @@ export function getCommuteKnowledgeContext(): string {
   ).join('\n\n');
 }
 
+/**
+ * Compact commute summary + dynamic injection of matching origin routes
+ * so prompts stay small and fast while still giving exact step-by-step Cebu directions.
+ */
+export function getCompactCommuteKnowledgeContext(
+  userQuery: string,
+  conversationHistory: { role: 'user' | 'assistant'; text: string }[] = []
+): string {
+  const summary = [
+    'ALL 4 BEACHES sit right along the Cebu North National Highway in Barangay Binongkalan, Catmon, Cebu.',
+    '• Coming from SOUTH (Cebu City, Mandaue, Lapu-Lapu/Mactan, Consolacion, Liloan, Compostela, Danao, Carmen, Catmon Proper, Talisay, South Cebu, Toledo/Balamban): First/nearest beach is Rañola Beach -> Lite Bay Resort -> Majestique View Resort -> Hinagdan Beach.',
+    '• Coming from NORTH (Sogod, Borbon, Tabogon, Bogo City, San Remigio, Medellin, Daanbantayan/Maya, Tabuelan/Tuburan/Asturias via Lugo Sogod): First/nearest beach is Hinagdan Beach -> Majestique View Resort -> Lite Bay Resort -> Rañola Beach.',
+    '• Key Travel Times & Routes: Catmon Proper (5-8 mins, tricycle/bus north) | Carmen (15-20 mins) | Danao (30-40 mins) | Compostela (45m-1hr) | Liloan (50m-1h10m) | Consolacion (1h-1h15m) | Mandaue Highway (1h15m-1h45m) | Cebu City / SM City Cebu North Bus Terminal (1.5-2 hrs; northbound Ceres bus to Sogod/Bogo/Maya, drop off at Brgy. Binongkalan) | IT Park/Lahug/Talamban/Downtown (1h45m-2h15m; jeep to SM North Bus Terminal then northbound bus) | Lapu-Lapu/Mactan/Talisay (2-2.5 hrs via SM North Bus Terminal) | Minglanilla/Naga/Carcar (2.5-3 hrs via CSBT/MyBus -> SM North Bus Terminal) | South/Southwest Cebu (3.5-5 hrs via CSBT -> 01K -> SM North Bus Terminal) | Sogod (5-15 mins, southbound bus) | Borbon/Tabogon (25-45 mins, southbound bus) | Bogo/San Remigio (1h-1h20m, southbound bus) | Medellin/Daanbantayan/Maya (1.5-2.5 hrs, southbound bus) | Tabuelan/Tuburan/Asturias (45m-1.5 hrs via Lugo, Sogod -> southbound bus) | Toledo/Balamban (2.5-3.5 hrs via Transcentral v-hire -> Cebu City -> SM North Bus Terminal).',
+  ].join('\n');
+
+  const recentText = [
+    userQuery,
+    ...conversationHistory.slice(-4).map((m) => m.text),
+  ].join('\n');
+
+  const matchedRoutes = SPECIFIC_CEBU_ORIGINS.filter((route) => route.pattern.test(recentText));
+  if (matchedRoutes.length === 0) {
+    return summary;
+  }
+
+  const detailed = matchedRoutes
+    .slice(0, 3)
+    .map(
+      (route) =>
+        `• Matched Origin — ${route.label} (${route.direction.toUpperCase()}): Travel Time ${route.timeEn}. Steps: ${route.stepsEn}`
+    )
+    .join('\n');
+
+  return `${summary}\n\nDETAILED MATCHED ORIGIN ROUTE(S):\n${detailed}`;
+}
+
 export function getBaiApologyFallback(userQuery: string, userName?: string | null): string {
   const lang = detectLanguage(userQuery);
   const lower = userQuery.toLowerCase();
@@ -1255,23 +1288,23 @@ export function getBaiApologyFallback(userQuery: string, userName?: string | nul
 
   if (isAskingUnverifiedTopic(lower)) {
     if (lang === 'ceb') {
-      return `Maayong pangutana kana${nameSuffix}! 😊 Apan pasensya na, **kana nga detalye kay wala pa sa among beripikadong database** (this information is not available). Isip si **Bai, imong local guide**, ang ako rang mahatag kay ang beripikadong impormasyon bahin sa **4 ka beach sa Barangay Binongkalan, Catmon, Cebu** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**)—sama sa entrance fee, cottage, kwarto, baybayon, sugbaanan, ug unsaon pag-commute. Gusto ba nimo nga ihatag nako ang ilang contact number aron makapangutana ka diretso nila?`;
+      return `Nice na nga question${nameSuffix}! 😊 Pero sorry ha, wala pa sa among verified info kana nga detalye. Ang ma-share ra nako kay verified info about sa **4 ka beach sa Barangay Binongkalan, Catmon** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**) ug unsaon pag-commute padulong didto. Gusto ka ihatag nako ilang contact number para maka-ask ka diretso nila?`;
     }
     if (lang === 'tl') {
-      return `Magandang tanong po iyan${nameSuffix}! 😊 Ngunit pasensya na po, **ang impormasyong ito ay wala sa aming beripikadong database** (this information is not available). Bilang si **Bai, local guide**, ang masasagot ko lamang po ay ang mga beripikadong detalye tungkol sa **4 na beach at commute sa Barangay Binongkalan, Catmon, Cebu** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, at **Hinagdan Beach**). Gusto niyo po bang ibigay ko ang contact number ng resort para matawagan niyo sila nang direkta?`;
+      return `Magandang tanong iyan${nameSuffix}! 😊 Pero pasensya na, wala pa sa aming verified records ang detalyeng iyan. Ang masasagot ko lang ay ang mga beripikadong detalye tungkol sa **4 na beach sa Barangay Binongkalan, Catmon** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, at **Hinagdan Beach**) at paano mag-commute papunta roon. Gusto mo bang ibigay ko ang contact number ng resort para makapagtanong ka nang direkta?`;
     }
-    return `That's a great thing to check before your trip${nameSuffix}! 😊 However, **this information is not available** in our verified system records right now. As **Bai, your local guide**, I can only provide verified details for the **4 beaches and commute routes in Barangay Binongkalan, Catmon, Cebu** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, and **Hinagdan Beach**)—such as entrance fees, cottages, overnight rooms, shoreline conditions, grilling areas, and commute steps. Would you like me to share their contact numbers so you can ask the resort directly?`;
+    return `Good question${nameSuffix}! 😊 I don't have that detail in our verified records right now. As **Bai**, I only share verified info about the **4 beaches in Barangay Binongkalan, Catmon, Cebu** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, and **Hinagdan Beach**) and how to commute there. Want me to share their contact numbers so you can ask the resort directly?`;
   }
 
   if (lang === 'ceb') {
-    return `Ganahan unta ko motubag ana${nameSuffix}, apan ako si **Bai, imong local guide** para lang gyud sa **Dagat Ta Bai**! 😊 Ang ako rang matubag kay ang mga pangutana bahin sa **4 ka opisyal nga beach** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**) ug **unsaon pag-commute** diri sa **Barangay Binongkalan, Catmon, Cebu** (this information is not available outside our beach and commute system).\n\nPwede kaayo ko nimo pangutan-on kung asay pinaka-safe o pinakabarato nga beach, tagpila ang cottages ug kwarto, o unsaon pag-commute gikan sa inyong lugar!`;
+    return `Haha ganahan unta ko motubag ana${nameSuffix}, pero si **Bai** ra ko—beach ug commute guide ra ko para sa **Barangay Binongkalan, Catmon, Cebu**! 😊 Pwede ra kaayo ta mag-chikahan, pero sa mga tubag ug info, limited ra gyud ko sa **4 ka beaches** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**) ug unsaon pag-commute padulong didto. Naa kay plano mag-beach?`;
   }
 
   if (lang === 'tl') {
-    return `Nais ko man pong sagutin iyan${nameSuffix}, ako po si **Bai, ang inyong local guide** para lamang sa **Dagat Ta Bai**! 😊 Ang masasagot ko lamang po ay tungkol sa **4 na opisyal na beach** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, at **Hinagdan Beach**) at **kung paano mag-commute** sa **Barangay Binongkalan, Catmon, Cebu** (this information is not available outside our system).\n\nPwede niyo po akong tanungin tungkol sa entrance fees, cottages, rooms, kung aling beach ang hindi mabato, o paano bumiyahe papunta rito!`;
+    return `Haha gusto ko man sanang sagutin iyan${nameSuffix}, pero si **Bai** lang ako—local beach at commute guide para sa **Barangay Binongkalan, Catmon, Cebu**! 😊 Pwede tayong mag-usap nang normal, pero limited lang talaga ang mga sagot ko sa **4 na beach** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, at **Hinagdan Beach**) at kung paano mag-commute papunta roon. May plano ka bang mag-beach soon?`;
   }
 
-  return `I'd love to chat about that${nameSuffix}, but I'm **Bai, your local guide** built specifically for **Dagat Ta Bai**! 😊 I can only answer questions about the **4 verified beaches** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, and **Hinagdan Beach**) and **commute directions** here in **Barangay Binongkalan, Catmon, Cebu** (this information is not available outside our beach and commute system).\n\nFeel free to ask me which beach fits your trip best, how much entrance fees and cottages cost, or how to commute here from your location!`;
+  return `I'd love to help with that${nameSuffix}, but I'm **Bai**, your local guide strictly for the **4 beaches in Barangay Binongkalan, Catmon, Cebu** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, and **Hinagdan Beach**) and commuting there! 😊 I'm always happy to chat, so feel free to ask me anything about those beaches, rates, or how to commute from your area.`;
 }
 
 interface ConversationContextState {
@@ -1507,7 +1540,7 @@ export function matchBaiInstantAnswer(
       cleanWords
     )
   ) {
-    return `Maayong adlaw sab kanimo${nameSuffix}! 👋 Okay kaayo ko! Ako si **Bai, local guide** diri sa Barangay Binongkalan, Catmon, Cebu. Makapangutana ka bahin sa **Rañola Beach, Lite Bay Resort, Majestique View Resort, o Hinagdan Beach** ug unsaon pag-commute!`;
+    return `Maayong adlaw sab${nameSuffix}! 👋 Okay ra kaayo ko! Ako si **Bai**, imong local guide diri sa Barangay Binongkalan, Catmon, Cebu. Pangutana lang about sa **Rañola Beach, Lite Bay Resort, Majestique View Resort, o Hinagdan Beach** ug unsaon pag-commute!`;
   }
 
   // Casual check-ins ("are u good bro?", "how are you?", "what's up?", "okay ra ka?", "how's your day?")
@@ -1550,7 +1583,7 @@ export function matchBaiInstantAnswer(
         : `Sounds like you could really use a relaxing beach break and some fresh ocean breeze${nameSuffix}! 🏖️🌊 A quick getaway here in **Barangay Binongkalan, Catmon** is a great way to unwind. Would you like me to recommend a chill spot among **Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, or **Hinagdan Beach** and show you how to commute here?`;
     }
     return isCeb
-      ? `Nindot kaayo na paminawon${nameSuffix}! 😄 Mas мо-nindot pa gyud imong adlaw kung mag-beach trip diri sa **Barangay Binongkalan, Catmon**! Unsa nga beach (**Rañola, Lite Bay, Majestique, o Hinagdan**) o commute route ang gusto nimong tan-awon?`
+      ? `Nindot kaayo na paminawon${nameSuffix}! 😄 Mas mo-nindot pa gyud imong adlaw kung mag-beach trip diri sa **Barangay Binongkalan, Catmon**! Unsa nga beach (**Rañola, Lite Bay, Majestique, o Hinagdan**) o commute route ang gusto nimong tan-awon?`
       : `That's awesome to hear${nameSuffix}! 😄 A beach trip here in **Barangay Binongkalan, Catmon** makes a great day even better! Which beach (**Rañola, Lite Bay, Majestique, or Hinagdan**) or commute route would you like to explore?`;
   }
 
@@ -1562,7 +1595,7 @@ export function matchBaiInstantAnswer(
     /^(what\s+can\s+you\s+do|help(\s+me)?|unsay\s+imong\s+mahimo|tabang)$/i.test(cleanWords)
   ) {
     return isCeb
-      ? `Maayong pangutana${nameSuffix}! 😊 Isip si **Bai, imong local guide** sa **Barangay Binongkalan, Catmon, Cebu**, mao kini ang mga nindot nimong ipangutana nako bahin sa atong **4 ka verified beaches** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**) ug **commute**:\n\n• **Presyo ug Kwarto:** *"Tagpila ang entrance fee, cottage, ug overnight rooms?"*\n• **Kahimtang sa Dagat:** *"Batoon ba o balas ang baybayon?"*, *"Asa ang dili dali molawm?"*, o *"Naa bay sinkhole?"*\n• **Safety ug Accessibility:** *"Asay pinaka-safe para sa mga bata?"* o *"Accessible ba sa mga senior citizen?"*\n• **Amenities ug Rules:** *"Naay sugbaanan?"*, *"Pwede magdala og pets?"*, *"Naay tindahan, CR, shower, ug parking?"*\n• **Commute ug Lokasyon:** *"Unsaon pag-commute gikan sa Cebu City / Talamban / Danao / Bogo?"* o *"Unsay pinakaduol nga beach?"*\n\n unsay gusto nimong unahon og pangutana?`
+      ? `Maayong pangutana${nameSuffix}! 😊 Isip si **Bai, imong local guide** sa **Barangay Binongkalan, Catmon, Cebu**, mao kini ang mga nindot nimong ipangutana nako bahin sa atong **4 ka verified beaches** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**) ug **commute**:\n\n• **Presyo ug Kwarto:** *"Tagpila ang entrance fee, cottage, ug overnight rooms?"*\n• **Kahimtang sa Dagat:** *"Batoon ba o balas ang baybayon?"*, *"Asa ang dili dali molawm?"*, o *"Naa bay sinkhole?"*\n• **Safety ug Accessibility:** *"Asay pinaka-safe para sa mga bata?"* o *"Accessible ba sa mga senior citizen?"*\n• **Amenities ug Rules:** *"Naay sugbaanan?"*, *"Pwede magdala og pets?"*, *"Naay tindahan, CR, shower, ug parking?"*\n• **Commute ug Lokasyon:** *"Unsaon pag-commute gikan sa Cebu City / Talamban / Danao / Bogo?"* o *"Unsay pinakaduol nga beach?"*\n\nUnsay gusto nimong unahon og pangutana?`
       : `Great question${nameSuffix}! 😊 Since I'm **Bai, your local guide** for **Barangay Binongkalan, Catmon, Cebu**, here are some helpful questions you can ask me about our **4 verified beaches** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, and **Hinagdan Beach**) and **commute**:\n\n• **Rates & Stays:** *"What are the entrance fees, cottage rates, and overnight room prices?"*\n• **Shoreline & Depth:** *"Which beaches are sandy or rocky?"*, *"Which ones get deep quickly?"*, or *"Are there any sinkholes?"*\n• **Safety & Accessibility:** *"Which beach is the safest for kids?"* or *"Which beach is accessible for senior citizens?"*\n• **Amenities & Rules:** *"Can we grill (sugba) food?"*, *"Are pets allowed?"*, or *"Do they have stores, showers, and free parking?"*\n• **Commute & Travel Time:** *"How do I commute from Cebu City / IT Park / Danao / Bogo?"* or *"Which beach is the nearest?"*\n\nWhich of these would you like to ask about first?`;
   }
 
@@ -1975,7 +2008,7 @@ export function matchBaiInstantAnswer(
   // 6V. LOCATION (Broad)
   if (topics.asksLocation) {
     if (isCeb) {
-      return `Ang tanang 4 ka verified beaches (**Rañola Beach, Lite Bay Resort, Majestique View Resort, ug Hinagdan Beach**) kay nahimutang sa **Barangay Binongkalan, Catmon, Cebu**, daplin ra mismo sa **Cebu North National Highway**.`;
+      return `Ang tanang 4 ka verified beaches (**Rañola Beach, Lite Bay Resort, Majestique View Resort, ug Hinagdan Beach**) kay naa ra sa **Barangay Binongkalan, Catmon, Cebu**, daplin ra gyud sa **Cebu North National Highway**.`;
     }
     return `All 4 verified beaches (**Rañola Beach, Lite Bay Resort, Majestique View Resort, and Hinagdan Beach**) are located in **Barangay Binongkalan, Catmon, Cebu**, right along the **Cebu North National Highway**.`;
   }

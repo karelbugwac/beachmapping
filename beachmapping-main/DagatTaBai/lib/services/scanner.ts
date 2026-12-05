@@ -61,10 +61,14 @@ export interface SystemScanSnapshot {
   scannedAt: number;
 }
 
-const SCAN_CACHE_TTL_MS = 30 * 1000; // 30-second live system & DB cache
+const SCAN_FRESH_TTL_MS = 2 * 60 * 1000; // 2-minute fresh cache
+const SCAN_STALE_TTL_MS = 15 * 60 * 1000; // 15-minute stale-while-revalidate window
+const LIVE_WEATHER_TIDE_TIMEOUT_MS = 750; // Fast timeout so chat never stalls on external APIs
 
 const globalForScanner = globalThis as unknown as {
-  __dagatSystemScanCache?: { data: SystemScanSnapshot; expiresAt: number };
+  __dagatSystemScanCache?: { data: SystemScanSnapshot; freshUntil: number; staleUntil: number };
+  __dagatSystemScanInFlight?: Promise<SystemScanSnapshot> | null;
+  __dagatFormattedScanPromptCache?: { scannedAt: number; text: string };
 };
 
 function mapBeachNameToKey(name: string): BeachKey | null {
@@ -79,10 +83,11 @@ function mapBeachNameToKey(name: string): BeachKey | null {
 function formatRatesArray(rates: unknown): string {
   if (!Array.isArray(rates) || rates.length === 0) return '';
   return rates
-    .map((r: any) => {
+    .map((r: unknown) => {
       if (!r || typeof r !== 'object') return '';
-      const label = r.label || r.key || 'Fee';
-      const amt = r.amount == null || r.amount === 0 ? 'Free' : `₱${r.amount}`;
+      const entry = r as { label?: string; key?: string; amount?: number | null };
+      const label = entry.label || entry.key || 'Fee';
+      const amt = entry.amount == null || entry.amount === 0 ? 'Free' : `₱${entry.amount}`;
       return `${label}: ${amt}`;
     })
     .filter(Boolean)
@@ -104,83 +109,134 @@ function formatTideTimeManila(isoTime: string): string {
   }
 }
 
-/**
- * Gathers live data from:
- * 1) The System (opening status calculator, platform features, system weather & tide services)
- * 2) The Database (beaches, cottages, facilities, beachposts, beachreviews, platformreviews, weathersnapshots)
- */
-export async function scanLiveSystemSnapshot(): Promise<SystemScanSnapshot> {
-  const now = Date.now();
-  if (globalForScanner.__dagatSystemScanCache && globalForScanner.__dagatSystemScanCache.expiresAt > now) {
-    return globalForScanner.__dagatSystemScanCache.data;
-  }
+type ScannerUntypedClient = {
+  from: (table: string) => {
+    select: (cols: string, opts?: Record<string, unknown>) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  };
+};
 
-  const [beachesResult, weatherResult, tidesResult] = await Promise.allSettled([
+interface RawCottageRow {
+  beachid: string;
+  name?: string | null;
+  description?: string | null;
+  price?: number | string | null;
+  capacitylabel?: string | null;
+  capacity?: number | null;
+}
+
+interface RawFacilityRow {
+  beachid: string;
+  name?: string | null;
+  category?: string | null;
+  description?: string | null;
+  price?: number | string | null;
+  pricelabel?: string | null;
+  rates?: unknown;
+}
+
+interface RawPostRow {
+  beachid: string;
+  caption?: string | null;
+  createdat?: string | null;
+}
+
+interface RawReviewRow {
+  beachid: string;
+  rating?: number | null;
+  comment?: string | null;
+  createdat?: string | null;
+}
+
+async function fetchLiveSystemSnapshotFresh(): Promise<SystemScanSnapshot> {
+  const now = Date.now();
+  const admin = (() => {
+    try {
+      return createAdminClient() as unknown as ScannerUntypedClient;
+    } catch {
+      return null;
+    }
+  })();
+
+  const [
+    beachesResult,
+    weatherResult,
+    tidesResult,
+    cRes,
+    fRes,
+    pRes,
+    rRes,
+    prRes,
+    snapRes,
+  ] = await Promise.allSettled([
     getAllBeaches(),
     Promise.race([
       fetchLiveWeather(10.7286, 124.0152),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), LIVE_WEATHER_TIDE_TIMEOUT_MS)),
     ]),
     Promise.race([
       fetchOpenWatersTides(10.6341, 124.0279),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), LIVE_WEATHER_TIDE_TIMEOUT_MS)),
     ]),
+    admin
+      ? admin
+          .from('cottages')
+          .select('beachid, name, description, price, capacitylabel, capacity, isavailable')
+          .eq('isavailable', true)
+      : Promise.resolve({ data: [] }),
+    admin
+      ? admin
+          .from('facilities')
+          .select('beachid, name, category, description, price, pricelabel, rates, isavailable')
+          .eq('isavailable', true)
+      : Promise.resolve({ data: [] }),
+    admin
+      ? admin
+          .from('beachposts')
+          .select('beachid, caption, createdat, status')
+          .eq('status', 'published')
+          .order('createdat', { ascending: false })
+          .limit(20)
+      : Promise.resolve({ data: [] }),
+    admin
+      ? admin
+          .from('beachreviews')
+          .select('beachid, rating, comment, createdat')
+          .order('createdat', { ascending: false })
+          .limit(40)
+      : Promise.resolve({ data: [] }),
+    admin
+      ? admin.from('platformreviews').select('id', { count: 'exact', head: true })
+      : Promise.resolve({ count: 0 }),
+    admin
+      ? admin
+          .from('weathersnapshots')
+          .select('tideextremes, syncedat')
+          .order('syncedat', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
 
   const beaches = beachesResult.status === 'fulfilled' ? beachesResult.value : [];
   const weather = weatherResult.status === 'fulfilled' ? weatherResult.value : null;
   let tides = tidesResult.status === 'fulfilled' ? tidesResult.value : null;
 
-  let cottagesRows: any[] = [];
-  let facilitiesRows: any[] = [];
-  let postsRows: any[] = [];
-  let reviewsRows: any[] = [];
-  let platformReviewsCount = 0;
+  const cottagesRows: RawCottageRow[] =
+    cRes.status === 'fulfilled' && Array.isArray(cRes.value?.data) ? cRes.value.data : [];
+  const facilitiesRows: RawFacilityRow[] =
+    fRes.status === 'fulfilled' && Array.isArray(fRes.value?.data) ? fRes.value.data : [];
+  const postsRows: RawPostRow[] =
+    pRes.status === 'fulfilled' && Array.isArray(pRes.value?.data) ? pRes.value.data : [];
+  const reviewsRows: RawReviewRow[] =
+    rRes.status === 'fulfilled' && Array.isArray(rRes.value?.data) ? rRes.value.data : [];
+  const platformReviewsCount =
+    prRes.status === 'fulfilled' && typeof prRes.value?.count === 'number' ? prRes.value.count : 0;
 
-  try {
-    const admin = createAdminClient();
-    const [cRes, fRes, pRes, rRes, prRes, snapRes] = await Promise.allSettled([
-      (admin.from('cottages') as any)
-        .select('beachid, name, description, price, capacitylabel, capacity, isavailable')
-        .eq('isavailable', true),
-      (admin.from('facilities') as any)
-        .select('beachid, name, category, description, price, pricelabel, rates, isavailable')
-        .eq('isavailable', true),
-      (admin.from('beachposts') as any)
-        .select('beachid, caption, createdat, status')
-        .eq('status', 'published')
-        .order('createdat', { ascending: false })
-        .limit(20),
-      (admin.from('beachreviews') as any)
-        .select('beachid, rating, comment, createdat')
-        .order('createdat', { ascending: false })
-        .limit(40),
-      (admin.from('platformreviews') as any)
-        .select('id', { count: 'exact', head: true }),
-      !tides
-        ? (admin.from('weathersnapshots') as any)
-            .select('tideextremes, syncedat')
-            .order('syncedat', { ascending: false })
-            .limit(1)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
-
-    if (cRes.status === 'fulfilled' && Array.isArray(cRes.value.data)) cottagesRows = cRes.value.data;
-    if (fRes.status === 'fulfilled' && Array.isArray(fRes.value.data)) facilitiesRows = fRes.value.data;
-    if (pRes.status === 'fulfilled' && Array.isArray(pRes.value.data)) postsRows = pRes.value.data;
-    if (rRes.status === 'fulfilled' && Array.isArray(rRes.value.data)) reviewsRows = rRes.value.data;
-    if (prRes.status === 'fulfilled' && typeof prRes.value.count === 'number') {
-      platformReviewsCount = prRes.value.count;
-    }
-    if (!tides && snapRes.status === 'fulfilled' && Array.isArray(snapRes.value?.data?.tideextremes)) {
-      tides = {
-        extremes: snapRes.value.data.tideextremes,
-        copyright: 'Database Tide Snapshot',
-      };
-    }
-  } catch {
-    // Non-fatal if supplemental tables are unavailable
+  if (!tides && snapRes.status === 'fulfilled' && Array.isArray(snapRes.value?.data?.tideextremes)) {
+    tides = {
+      extremes: snapRes.value.data.tideextremes,
+      copyright: 'Database Tide Snapshot',
+    };
   }
 
   const nowDate = new Date();
@@ -251,10 +307,48 @@ export async function scanLiveSystemSnapshot(): Promise<SystemScanSnapshot> {
 
   globalForScanner.__dagatSystemScanCache = {
     data: snapshot,
-    expiresAt: now + SCAN_CACHE_TTL_MS,
+    freshUntil: now + SCAN_FRESH_TTL_MS,
+    staleUntil: now + SCAN_STALE_TTL_MS,
   };
 
   return snapshot;
+}
+
+/**
+ * Gathers live data from:
+ * 1) The System (opening status calculator, platform features, system weather & tide services)
+ * 2) The Database (beaches, cottages, facilities, beachposts, beachreviews, platformreviews, weathersnapshots)
+ * Uses stale-while-revalidate caching so chat requests almost never block on DB or weather/tide latency.
+ */
+export async function scanLiveSystemSnapshot(): Promise<SystemScanSnapshot> {
+  const now = Date.now();
+  const cached = globalForScanner.__dagatSystemScanCache;
+
+  if (cached && cached.freshUntil > now) {
+    return cached.data;
+  }
+
+  // Stale-while-revalidate: serve cached data immediately while refreshing in background
+  if (cached && cached.staleUntil > now) {
+    if (!globalForScanner.__dagatSystemScanInFlight) {
+      globalForScanner.__dagatSystemScanInFlight = fetchLiveSystemSnapshotFresh()
+        .catch(() => cached.data)
+        .finally(() => {
+          globalForScanner.__dagatSystemScanInFlight = null;
+        });
+    }
+    return cached.data;
+  }
+
+  if (globalForScanner.__dagatSystemScanInFlight) {
+    return globalForScanner.__dagatSystemScanInFlight;
+  }
+
+  const refreshPromise = fetchLiveSystemSnapshotFresh().finally(() => {
+    globalForScanner.__dagatSystemScanInFlight = null;
+  });
+  globalForScanner.__dagatSystemScanInFlight = refreshPromise;
+  return refreshPromise;
 }
 
 /**
@@ -264,6 +358,14 @@ export function formatSystemScanForAiPrompt(
   snapshot: SystemScanSnapshot,
   userLocation?: { lat: number; lng: number } | null
 ): string {
+  if (
+    !userLocation &&
+    globalForScanner.__dagatFormattedScanPromptCache &&
+    globalForScanner.__dagatFormattedScanPromptCache.scannedAt === snapshot.scannedAt
+  ) {
+    return globalForScanner.__dagatFormattedScanPromptCache.text;
+  }
+
   const lines: string[] = ['LIVE SYSTEM & DATABASE RECORDS:'];
 
   if (snapshot.weather) {
@@ -365,7 +467,14 @@ export function formatSystemScanForAiPrompt(
   lines.push('  - [Development Team](/about): Built by the Dagat Ta Bai team: Karel C. Bugwac, Ana Marie Q. Calo, Charisse V. Garbo, Patrick James D. Leswe, Julie Mae G. Matugas, Kimberly Claire M. Parot, Jessica C. Raganas, Jamaica Sulla, and Nathaniel James P. Tiro.');
   lines.push(`  - Total Platform Reviews in DB: ${snapshot.platformReviewsCount}`);
 
-  return lines.join('\n');
+  const formatted = lines.join('\n');
+  if (!userLocation) {
+    globalForScanner.__dagatFormattedScanPromptCache = {
+      scannedAt: snapshot.scannedAt,
+      text: formatted,
+    };
+  }
+  return formatted;
 }
 
 /**
@@ -468,7 +577,7 @@ export function scanSystemForDirectAnswer(
         return `• **${b.record.name}:** ${ratingStr}${sampleReview}`;
       });
       return isCeb
-        ? `Mao kini ang **live ratings ug visitor reviews** gikan sa atong database:\n\n${lines.join('\n')}\n\nMakabasa ug makabutang sab ka og review sa matag beach page!`
+        ? `Mao ni ang **live ratings ug reviews** gikan sa database:\n\n${lines.join('\n')}\n\nPwede ka mobasa ug mo-post og review diretso sa beach page!`
         : `Here are the **live ratings and visitor reviews** from our database:\n\n${lines.join('\n')}\n\nYou can also read and post reviews directly on each beach's page!`;
     }
   }
@@ -503,11 +612,11 @@ export function scanSystemForDirectAnswer(
 
     if (lines.length > 0) {
       return isCeb
-        ? `Mao kini ang **peak days/hours ug pinakanindot nga oras sa pagbisita**:\n\n${lines.join('\n')}`
+        ? `Mao ni ang **peak days/hours ug best time para mobisita**:\n\n${lines.join('\n')}`
         : `Here are the **peak days/hours and best visiting times**:\n\n${lines.join('\n')}`;
     }
     return isCeb
-      ? `Sa Barangay Binongkalan, kasagaran daghan og bisita matag **Sabado ug Dominggo (weekends) ug holidays** gikan sa **9:00 AM hangtod 3:00 PM**. Kung gusto ka og mas mingaw ug bugnaw nga panahon, pinakanindot moadto sa **weekdays** o sayo sa buntag (**6:00 AM – 8:00 AM**).`
+      ? `Sa Barangay Binongkalan, kasagaran daghan tawo ig **Sabado, Dominggo (weekends), ug holidays** gikan **9:00 AM hangtod 3:00 PM**. Kung gusto ka og mas mingaw ug dili pa init, mas nindot moadto ig **weekdays** o sayo sa buntag (**6:00 AM – 8:00 AM**).`
       : `In Barangay Binongkalan, the beaches are typically busiest on **weekends (Saturdays and Sundays) and holidays** between **9:00 AM and 3:00 PM**. For a quieter experience and cooler sun, the best time to visit is on **weekdays** or early in the morning (**6:00 AM – 8:00 AM**).`;
   }
 
@@ -570,7 +679,7 @@ export function scanSystemForDirectAnswer(
     )
   ) {
     if (isCeb) {
-      return `Sa atong sistema (**Dagat Ta Bai**):\n• **Libre para sa tanan:** 100% libre gamiton ang Dagat Ta Bai para sa mga beachgoers.\n• **Pag-apply isip Beach Owner:** Ang mga tag-iya o caretaker sa beach sa Binongkalan pwede mo-apply sa [Apply page](/apply) pinaagi sa pag-submit sa ilang detalye, **Mayor's / Business Permit (LGU Catmon)**, **Proof of Ownership o Lease Contract**, ug **live selfie KYC verification** (i-review sulod sa 1–3 ka adlaw).`;
+      return `Sa **Dagat Ta Bai**:\n• **Libre para sa tanan:** 100% libre gamiton ang Dagat Ta Bai para sa mga beachgoers.\n• **Apply as Beach Owner:** Ang mga owner o caretaker sa beach sa Binongkalan pwede mo-apply sa [Apply page](/apply) — i-submit lang ang resort details, **Mayor's / Business Permit (LGU Catmon)**, **Proof of Ownership o Lease Contract**, ug **live selfie KYC verification** (i-review sulod sa 1–3 ka adlaw).`;
     }
     return `In our **Dagat Ta Bai** system:\n• **100% Free for Visitors:** Dagat Ta Bai is completely free to use with no hidden fees or booking markups.\n• **Beach Owner Registration:** Resort owners and caretakers in Barangay Binongkalan can register via the [Apply page](/apply) by submitting establishment details, a valid **LGU Catmon Business Permit**, **Proof of Ownership or Lease Contract**, and completing the **live selfie KYC verification** (reviewed within 1–3 business days).`;
   }
