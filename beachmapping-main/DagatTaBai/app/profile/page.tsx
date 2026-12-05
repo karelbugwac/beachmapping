@@ -594,9 +594,7 @@ export default function ProfilePage() {
         className="hidden"
       />
 
-      {/* ========================================================================= */}
-      {/* 1. GOOGLE-STYLE PROFILE HERO (Centered Avatar, Name, Email, Subtitle)     */}
-      {/* ========================================================================= */}
+      {/* Profile hero */}
       <div className="text-center space-y-3 pt-4">
         {/* Large Profile Picture with Camera Action */}
         <div className="relative inline-block group">
@@ -698,13 +696,9 @@ export default function ProfilePage() {
         </nav>
       )}
 
-      {/* ========================================================================= */}
-      {/* 3. CATEGORY CONTENT SECTION (Seamless / No Box Enclosures)                 */}
-      {/* ========================================================================= */}
+      {/* Settings content */}
       <div className="pt-4 pb-12">
-        {/* ===================================================================== */}
-        {/* CATEGORY 1: PERSONAL INFORMATION (Clean, Senior Designer Layout)       */}
-        {/* ===================================================================== */}
+        {/* Personal information */}
         {activeCategory === 'personal' && (
           <div id="personal-settings" role="tabpanel" aria-labelledby="personal-tab" className="max-w-full sm:max-w-2xl space-y-8">
             {/* Header & Auto-Save Badge */}
@@ -886,9 +880,7 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* ===================================================================== */}
-        {/* CATEGORY 2: PREFERENCES (Senior UI Design, Smooth Toggle Cards)       */}
-        {/* ===================================================================== */}
+        {/* Preferences */}
         {activeCategory === 'appearance' && (
           <div id="appearance-settings" role="tabpanel" aria-labelledby="appearance-tab" className="max-w-full sm:max-w-2xl space-y-6">
             <div className="border-b border-slate-200 pb-4 dark:border-neutral-800">

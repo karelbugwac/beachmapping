@@ -34,7 +34,7 @@ async function runTests() {
 
   // 4. Real OSRM Route Calculation (Cebu City to Catmon)
   try {
-    const res = await fetch('http://localhost:3000/api/route', {
+    const res = await fetch('http://localhost:3000/api/maps/route', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -43,13 +43,13 @@ async function runTests() {
       }),
     });
     const route = await res.json();
-    console.log(`[PASS] /api/route (OSRM Engine):`);
+    console.log(`[PASS] /api/maps/route (OSRM Engine):`);
     console.log(`  - Distance: ${route.distanceKm} km`);
     console.log(`  - Estimated Travel Time: ${route.durationFormatted} (${route.durationMinutes} mins)`);
     console.log(`  - Mode: ${route.transportMode}`);
     console.log(`  - Road Geometry Coordinates: ${route.coordinates?.length} polyline waypoints`);
   } catch (err) {
-    console.error('[FAIL] /api/route error:', err);
+    console.error('[FAIL] /api/maps/route error:', err);
   }
 
   // 5. Bai AI Chatbot (Gemini with Database access)

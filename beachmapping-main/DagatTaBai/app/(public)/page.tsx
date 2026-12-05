@@ -44,9 +44,7 @@ const PREVIEW_AI_CONVERSATIONS = [
   },
 ];
 
-/* ================================================================
-   BEACH DATA WITH AUTHENTIC "ABOUT" CONTENT
-   ================================================================ */
+// Beach data with authentic "about" content
 interface VirtualTourItem {
   id: string;
   name: string;
@@ -136,9 +134,7 @@ const BEACHES: VirtualTourItem[] = [
   },
 ];
 
-/* ================================================================
-   SYSTEM TESTIMONIAL INTERFACE & HELPERS
-   ================================================================ */
+// Testimonials and helpers
 interface SystemTestimonial {
   id: string;
   user_name: string;
@@ -173,9 +169,7 @@ function formatRole(role: string | undefined): string {
   return role ? labels[role] || 'Visitor' : 'Visitor';
 }
 
-/* ================================================================
-   HOME PAGE — Editorial Magazine Layout
-   ================================================================ */
+// Home page — editorial magazine layout
 export default function HomePage() {
   const router = useRouter();
   const [selectedTour, setSelectedTour] = useState<VirtualTourItem | null>(null);
@@ -350,9 +344,7 @@ export default function HomePage() {
   return (
     <div className="flex flex-col min-h-screen bg-white dark:bg-black text-slate-900 dark:text-white font-display overflow-x-hidden transition-colors duration-200">
 
-      {/* ============================================================
-          HERO SECTION — Full-bleed cinematic beach photo with overlay text
-          ============================================================ */}
+      {/* Hero section */}
       <section className="editorial-hero relative w-full h-[85vh] sm:h-[90vh] lg:h-screen overflow-hidden">
         {/* Background Image */}
         <Image
@@ -427,9 +419,7 @@ export default function HomePage() {
         </a>
       </section>
 
-      {/* ============================================================
-          SECTION TITLE — "Choose Your Beach" (Text only)
-          ============================================================ */}
+      {/* Beach picker section */}
       <section id="choose-beach" className="w-full bg-white dark:bg-black pt-8 sm:pt-10 lg:pt-12 pb-4 sm:pb-6 px-6 sm:px-10 lg:px-20 text-center scroll-mt-6">
         <ScrollReveal direction="up" duration={700}>
           <span className="text-[11px] sm:text-xs font-display font-semibold tracking-[0.28em] text-[#F4BF3E] uppercase block mb-2">
@@ -442,11 +432,7 @@ export default function HomePage() {
         </ScrollReveal>
       </section>
 
-      {/* ============================================================
-          ALTERNATING BEACH SECTIONS — Editorial magazine layout
-          Each beach gets a large photo with organic wavy clip-path edge,
-          alternating left/right, with a large decorative number behind text
-          ============================================================ */}
+      {/* Alternating beach sections */}
       {visibleBeaches.map((beach, index) => {
         const isEven = index % 2 === 0;
         const number = `${index + 1}.`;
@@ -601,9 +587,7 @@ export default function HomePage() {
         );
       })}
 
-      {/* ============================================================
-          SECTION 3: WHAT TO EXPECT — Embedded Interactive (Non-Redirecting) Previews
-          ============================================================ */}
+      {/* What to expect previews */}
       <section className="w-full bg-white dark:bg-black border-t border-slate-100 dark:border-neutral-900 transition-colors duration-200 py-16 sm:py-24 px-6 sm:px-10 lg:px-20 overflow-hidden">
         <div className="max-w-6xl mx-auto space-y-16 sm:space-y-24">
           <ScrollReveal direction="up" duration={700}>
@@ -844,9 +828,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ============================================================
-          SECTION 4: WHAT PEOPLE ARE SAYING (Platform Feedback)
-          ============================================================ */}
+      {/* Platform feedback */}
       <section className="w-full bg-white dark:bg-black border-t border-slate-100 dark:border-neutral-900 transition-colors duration-200 py-16 sm:py-20 lg:py-24 px-6 sm:px-10 lg:px-20">
         <div className="max-w-6xl mx-auto">
           <ScrollReveal direction="up" duration={700}>
@@ -949,9 +931,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ============================================================
-          BEACH OWNER APPLICATION SECTION — Editorial Partnership Callout
-          ============================================================ */}
+      {/* Beach owner application callout */}
       <section
         id="apply-section"
         className="relative w-full bg-[#122B48] dark:bg-black text-white py-24 sm:py-28 lg:py-32 px-6 sm:px-10 lg:px-20 overflow-hidden scroll-mt-12"
@@ -994,9 +974,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ============================================================
-          360° Interactive Viewer Modal
-          ============================================================ */}
+      {/* 360° virtual tour modal */}
       {selectedTour && (
         <div
           role="dialog"

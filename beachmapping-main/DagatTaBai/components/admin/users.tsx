@@ -967,9 +967,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* MODAL 1: USER DETAILS MODAL                                               */}
-      {/* ========================================================================= */}
+      {/* User details modal */}
       {selectedUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-neutral-800 overflow-hidden my-8">
@@ -1215,9 +1213,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 2: EDIT USER INFORMATION                                            */}
-      {/* ========================================================================= */}
+      {/* Edit user modal */}
       {editingUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 dark:border-neutral-800 overflow-hidden my-8">
@@ -1349,9 +1345,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 3: ACCOUNT STATUS (ACTIVATE / DEACTIVATE / SUSPEND)                  */}
-      {/* ========================================================================= */}
+      {/* Account status modal */}
       {statusModalUser && targetStatus === 'suspended' && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm">
           <div
@@ -1633,9 +1627,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 4: ACCOUNT DELETION MODAL                                           */}
-      {/* ========================================================================= */}
+      {/* Delete account modal */}
       {deleteModalUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 dark:border-rose-900/60 space-y-4 my-8">
@@ -1715,9 +1707,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 5: RESET 6-DIGIT PIN MODAL                                          */}
-      {/* ========================================================================= */}
+      {/* Reset PIN modal */}
       {resetPinUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-neutral-800 space-y-4">

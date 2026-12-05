@@ -1360,9 +1360,7 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* BEACH DETAILS & MANAGEMENT MODAL                                          */}
-      {/* ========================================================================= */}
+      {/* Beach details and management modal */}
       {editingBeach && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="w-full max-w-3xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">

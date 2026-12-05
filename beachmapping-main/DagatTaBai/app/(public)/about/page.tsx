@@ -131,9 +131,7 @@ export default function AboutPage() {
   return (
     <div className="flex flex-col min-h-screen bg-white dark:bg-black text-slate-900 dark:text-white font-display transition-colors duration-200 overflow-x-hidden">
       
-      {/* ============================================================
-          1. DARK CINEMATIC HERO BANNER (With breadcrumbs & title)
-          ============================================================ */}
+      {/* Hero banner */}
       <section className="relative w-full h-[40vh] sm:h-[46vh] lg:h-[50vh] min-h-[300px] flex items-center justify-center overflow-hidden bg-black text-white">
         <Image
           src="/apply.jpg"
@@ -165,9 +163,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============================================================
-          2. SPLIT SECTION 1: Text on Left + Big Photo with Vertical Badge on Right
-          ============================================================ */}
+      {/* Split section: text and photo */}
       <section className="w-full bg-white dark:bg-black py-16 sm:py-24 px-6 sm:px-10 lg:px-20 border-b border-slate-100 dark:border-neutral-900 transition-colors">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           
@@ -231,9 +227,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============================================================
-          3. FULL-WIDTH CINEMATIC BREAKER BANNER (Centered Quote & Play Icon)
-          ============================================================ */}
+      {/* Quote banner */}
       <section className="relative w-full py-24 sm:py-32 px-6 sm:px-10 lg:px-20 overflow-hidden bg-black text-white flex items-center justify-center">
         {/* Background Coastline Photo */}
         <Image
@@ -269,9 +263,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============================================================
-          4. SPLIT SECTION 2: Image on Left + Metrics & Progress on Right
-          ============================================================ */}
+      {/* Split section: image and metrics */}
       <section className="w-full bg-white dark:bg-black py-16 sm:py-24 px-6 sm:px-10 lg:px-20 border-b border-slate-100 dark:border-neutral-900 transition-colors">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           
@@ -373,9 +365,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============================================================
-          5. WHAT SETS US APART (3 Core Pillars with Visual Cards)
-          ============================================================ */}
+      {/* What sets us apart */}
       <section className="w-full bg-slate-50 dark:bg-black py-16 sm:py-24 px-6 sm:px-10 lg:px-20 border-b border-slate-100 dark:border-neutral-900 transition-colors">
         <div className="max-w-6xl mx-auto space-y-12">
           
@@ -480,9 +470,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============================================================
-          MEET OUR TEAM (Stage with Photos & Touch Swipe)
-          ============================================================ */}
+      {/* Team section */}
       <section className="w-full bg-white dark:bg-black py-16 sm:py-24 px-6 sm:px-10 lg:px-20 relative overflow-hidden transition-colors border-b border-slate-100 dark:border-neutral-900">
         <div className="max-w-5xl mx-auto space-y-10">
           
@@ -595,9 +583,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ============================================================
-          CALL TO ACTION: Have more questions about us or other inquiries
-          ============================================================ */}
+      {/* Contact call to action */}
       <section className="w-full bg-white dark:bg-black py-16 sm:py-20 px-6 sm:px-10 lg:px-20 text-center border-t border-slate-100 dark:border-neutral-900 transition-colors">
         <div className="max-w-2xl mx-auto space-y-4">
           <ScrollReveal direction="up" duration={600}>

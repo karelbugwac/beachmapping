@@ -271,7 +271,7 @@ export default function MapPageClient() {
     setLocationError(null);
 
     try {
-      const res = await fetch('/api/route', {
+      const res = await fetch('/api/maps/route', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

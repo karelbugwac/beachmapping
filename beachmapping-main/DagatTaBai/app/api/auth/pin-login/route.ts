@@ -35,9 +35,7 @@ export async function POST(request: Request) {
         result: success ? 'success' : 'failure',
       });
 
-    // =========================================================================
-    // 1. MUNICIPAL ADMIN LOGIN (/admin/login)
-    // =========================================================================
+    // 1. Municipal admin login (/admin/login)
     if (portal === 'admin') {
       // The admin username is fixed in the UI and should align with the stored profile.
       if (normalizedUsername && normalizedUsername !== 'Administrator') {
@@ -290,9 +288,7 @@ export async function POST(request: Request) {
       });
     }
 
-    // =========================================================================
-    // 2. BEACH OWNER & RESORT STAFF LOGIN (/owner/login)
-    // =========================================================================
+    // 2. Beach owner and resort staff login (/owner/login)
     if (portal === 'owner') {
       const ownerEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
       if (!ownerEmail || !/^\S+@\S+\.\S+$/.test(ownerEmail)) {
