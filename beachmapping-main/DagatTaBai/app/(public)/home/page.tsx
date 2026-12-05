@@ -363,8 +363,9 @@ export default function AuthenticatedHomePage() {
           alt="Binongkalan beach shoreline"
           fill
           priority
+          quality={100}
           className="object-cover object-center"
-          sizes="100vw"
+          sizes="(max-width: 767px) 200vw, 100vw"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/65" />
 
@@ -428,7 +429,7 @@ export default function AuthenticatedHomePage() {
       </section>
 
       {/* ═══ MAIN DASHBOARD CONTAINER ═══ */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+      <div className="max-w-6xl mx-auto px-6 sm:px-6 lg:px-8 py-10 space-y-10">
         {/* ═══ 2. WEATHER CARD WITH LAYERED OCEAN WAVES ═══ */}
         <section aria-label="Coastal weather">
           <div
@@ -605,8 +606,9 @@ export default function AuthenticatedHomePage() {
           src="/apply.jpg"
           alt="Binongkalan, Catmon Beach Resort"
           fill
+          quality={100}
           className="object-cover object-center opacity-40"
-          sizes="100vw"
+          sizes="(max-width: 767px) 220vw, 100vw"
         />
         <div className="absolute inset-0 bg-[#144679]/85" />
         <div className="absolute inset-0 hidden dark:block bg-black/55 pointer-events-none" />

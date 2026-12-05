@@ -383,8 +383,9 @@ export default function HomePage() {
           alt="Binongkalan Coastline"
           fill
           priority
+          quality={100}
           className="object-cover object-center"
-          sizes="100vw"
+          sizes="(max-width: 767px) 240vw, 100vw"
         />
         {/* Dark gradient overlay for text readability */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/55" />
@@ -480,6 +481,7 @@ export default function HomePage() {
                     src={beach.heroImage}
                     alt={beach.name}
                     fill
+                    quality={100}
                     className="object-cover"
                     sizes="50vw"
                     loading="lazy"
@@ -503,7 +505,7 @@ export default function HomePage() {
                     </h3>
 
                     {/* Beach Details */}
-                    <div className="mt-5 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)]">
+                    <div className="mt-5 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)] text-justify">
                       <p>
                         {isExpanded ? beach.fullDescription : beach.shortDescription}
                         {beach.hasMoreAbout && (
@@ -555,8 +557,9 @@ export default function HomePage() {
                   src={beach.heroImage}
                   alt={beach.name}
                   fill
+                  quality={100}
                   className="object-cover"
-                  sizes="100vw"
+                  sizes="(max-width: 767px) 180vw, 100vw"
                   loading="lazy"
                 />
               </div>
@@ -572,7 +575,7 @@ export default function HomePage() {
                       {beach.name}
                     </h3>
 
-                    <div className="mt-4 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)]">
+                    <div className="mt-4 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)] text-justify">
                       <p>
                         {isExpanded ? beach.fullDescription : beach.shortDescription}
                         {beach.hasMoreAbout && (
@@ -675,7 +678,7 @@ export default function HomePage() {
               <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] leading-tight">
                 Interactive Coastal Map
               </h3>
-              <p className="text-[length:var(--font-body)] text-[var(--color-text)] leading-[1.6]">
+              <p className="text-[length:var(--font-body)] text-[var(--color-text)] leading-[1.6] text-justify">
                 Explore Binongkalan&apos;s coastline with GPS-mapped beach pins, cottage pricing, road entryways, and instant turn-by-turn directions.
               </p>
               <div className="pt-2">
@@ -699,7 +702,7 @@ export default function HomePage() {
               <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] leading-tight">
                 Tide &amp; Weather Forecast
               </h3>
-              <p className="text-[length:var(--font-body)] text-[var(--color-text)] leading-[1.6]">
+              <p className="text-[length:var(--font-body)] text-[var(--color-text)] leading-[1.6] text-justify">
                 Check real-time weather, wind speed, UV index, and high/low tide curves so you always know the best time to swim.
               </p>
               <div className="pt-2">
@@ -834,7 +837,7 @@ export default function HomePage() {
               <h3 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)] leading-tight">
                 Bai Coastal Assistant
               </h3>
-              <p className="text-[length:var(--font-body)] text-[var(--color-text)] leading-[1.6]">
+              <p className="text-[length:var(--font-body)] text-[var(--color-text)] leading-[1.6] text-justify">
                 Ask questions anytime in Bisaya or English for verified entrance rates, cottage info, travel tips, and beach recommendations.
               </p>
               <div className="pt-2">
@@ -970,8 +973,9 @@ export default function HomePage() {
           src="/apply.jpg"
           alt="Beach Resort Background"
           fill
+          quality={100}
           className="object-cover object-center pointer-events-none"
-          sizes="100vw"
+          sizes="(max-width: 767px) 220vw, 100vw"
         />
         <div className="absolute inset-0 bg-[#144679]/85 pointer-events-none" />
         <div className="absolute inset-0 hidden dark:block bg-black/55 pointer-events-none" />

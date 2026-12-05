@@ -135,18 +135,21 @@
   --skeleton-highlight: #F5F5F2;
 
   /* === RESPONSIVE TYPOGRAPHY SCALE (Mobile <768px) === */
-  --font-h1: 1.75rem;         /* 28px */
-  --font-h2: 1.375rem;        /* 22px */
-  --font-h3: 1.125rem;        /* 18px */
-  --font-wordmark: 1rem;      /* 16px */
-  --font-navbar: var(--font-wordmark);
-  --font-body: 0.9375rem;     /* 15px */
-  --font-button: 0.875rem;    /* 14px */
+  --font-h1: 1.5rem;          /* 24px */
+  --font-h2: 1.25rem;         /* 20px */
+  --font-h3: 1rem;            /* 16px */
+  --font-wordmark: 0.9375rem; /* 15px */
+  --font-navbar: 0.9375rem;   /* 15px */
+  --font-body: 0.875rem;      /* 14px */
+  --font-button: 0.8125rem;   /* 13px */
   --font-btn: var(--font-button);
-  --font-card-body: 0.8125rem;/* 13px */
+  --font-card-body: 0.875rem; /* 14px */
   --font-feedback: 0.75rem;   /* 12px */
+  --font-message: 0.75rem;    /* 12px */
   --font-input: 1rem;         /* 16px on ALL breakpoints */
+  --font-field: 1rem;         /* 16px on ALL breakpoints */
   --font-label: 0.75rem;      /* 12px */
+  --font-field-label: 0.75rem;/* 12px */
   --font-nav-link: 0.875rem;  /* 14px mobile */
 
   --radius-sm: 0.5rem;
@@ -163,12 +166,15 @@
     --font-h2: 1.5rem;          /* 24px */
     --font-h3: 1.125rem;        /* 18px */
     --font-wordmark: 1.0625rem; /* 17px */
+    --font-navbar: var(--font-wordmark);
     --font-body: 1rem;          /* 16px */
     --font-button: 0.875rem;    /* 14px */
     --font-card-body: 0.875rem; /* 14px */
     --font-feedback: 0.8125rem; /* 13px */
+    --font-message: var(--font-feedback);
     --font-input: 1rem;         /* 16px */
     --font-label: 0.8125rem;    /* 13px */
+    --font-field-label: var(--font-label);
     --font-nav-link: 0.9375rem; /* 15px */
   }
 }
@@ -180,6 +186,7 @@
     --font-h2: 1.75rem;         /* 28px */
     --font-h3: 1.1875rem;       /* 19px */
     --font-wordmark: 1.125rem;  /* 18px */
+    --font-navbar: var(--font-wordmark);
     --font-body: 1rem;          /* 16px */
     --font-button: 0.875rem;    /* 14px */
     --font-card-body: 0.875rem; /* 14px */
@@ -526,7 +533,7 @@
   @media (max-width: 767px) {
     .ui-wordmark,
     .navbar-brand {
-      font-size: 1rem;
+      font-size: var(--font-navbar);
     }
   }
 
@@ -539,7 +546,7 @@
 
   @media (max-width: 767px) {
     .nav-link {
-      font-size: 0.875rem;
+      font-size: var(--font-nav-link);
     }
   }
 
@@ -629,7 +636,16 @@
   @media (max-width: 767px) {
     .card,
     .container-box {
-      padding: 1rem;
+      padding-top: 1rem;
+      padding-bottom: 1rem;
+    }
+
+    .container,
+    .section-container,
+    .card,
+    .container-box {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
     }
   }
 
@@ -1080,6 +1096,12 @@ img[loading="lazy"] {
   line-height: 1.4;
   width: 100%;
   transition: border-color 0.2s ease, border-width 0.2s ease;
+}
+
+@media (max-width: 767px) {
+  .auth-page input.field-underline {
+    font-size: var(--font-field);
+  }
 }
 
 .auth-page input.field-underline::placeholder {

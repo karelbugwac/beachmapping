@@ -31,8 +31,9 @@ export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?:
               src={beach.cover_image}
               alt={beach.name}
               fill
-              className="object-cover group-hover:scale-105 transition-transform duration-300"
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              quality={100}
+              className="object-cover md:group-hover:scale-105 transition-transform duration-300"
+              sizes="(max-width: 768px) 120vw, (max-width: 1200px) 50vw, 33vw"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-[var(--color-text-secondary)] text-[length:var(--font-card-body)]">
@@ -59,7 +60,7 @@ export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?:
             </div>
           </div>
 
-          <p className="ui-card-body line-clamp-2">
+          <p className="ui-card-body line-clamp-2 text-justify">
             {beach.description}
           </p>
 

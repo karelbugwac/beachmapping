@@ -48,7 +48,10 @@ export async function POST(request: NextRequest) {
     }
 
     if (accountExists) {
-      const siteUrl = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin;
+      const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+      const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+      const requestOrigin = forwardedHost ? `${forwardedProto}://${forwardedHost}` : request.nextUrl.origin;
+      const siteUrl = requestOrigin || process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
       const redirectTo = new URL('/reset-password', siteUrl).toString();
       const { error } = await adminClient.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw error;

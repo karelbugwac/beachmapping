@@ -31,6 +31,30 @@ export default function ResetPasswordPage() {
     confirm: false,
   });
 
+  // Handle PKCE ?code= or ?token_hash= recovery redirects cleanly
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get('code');
+    const tokenHash = url.searchParams.get('token_hash');
+    const type = url.searchParams.get('type');
+    if (!code && !tokenHash) return;
+
+    const supabase = createClient();
+    const verifyRecovery = async () => {
+      try {
+        if (code) {
+          await supabase.auth.exchangeCodeForSession(code);
+        } else if (tokenHash && type === 'recovery') {
+          await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+        }
+      } catch (err) {
+        console.error('Recovery session exchange failed:', err);
+      }
+    };
+
+    void verifyRecovery();
+  }, []);
+
   // Auto-dismiss floating error banner after 5 seconds
   useEffect(() => {
     if (errorMessage) {

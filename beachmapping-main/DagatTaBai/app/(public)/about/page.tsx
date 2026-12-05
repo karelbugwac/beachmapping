@@ -138,8 +138,9 @@ export default function AboutPage() {
           alt="Binongkalan Coastline Aerial"
           fill
           priority
+          quality={100}
           className="object-cover object-center pointer-events-none opacity-55"
-          sizes="100vw"
+          sizes="(max-width: 767px) 200vw, 100vw"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80" />
 
@@ -177,12 +178,12 @@ export default function AboutPage() {
               </div>
 
               <div className="pl-4 border-l-4 border-[var(--color-border)] py-1">
-                <p className="text-sm sm:text-base font-semibold text-[var(--color-title)] leading-relaxed italic">
+                <p className="text-sm sm:text-base font-semibold text-[var(--color-title)] leading-relaxed italic text-justify">
                   Dagat Ta Bai bridges travelers and resort owners with verified shoreline telemetry, accurate cottage rates, and interactive 360° virtual tours.
                 </p>
               </div>
 
-              <p className="ui-body text-[var(--color-text-secondary)]">
+              <p className="ui-body text-[var(--color-text-secondary)] text-justify">
                 Born out of the desire to make beach travel transparent and hassle-free, our platform maps Barangay Binongkalan’s coastlines with GPS precision. We eliminate misleading social media posts and hidden resort charges by verifying entrance fees, cottage capacities, and live sea tide predictions directly on the ground.
               </p>
             </div>
@@ -195,8 +196,9 @@ export default function AboutPage() {
                   src="/litebay.jpg"
                   alt="LiteBay Resort Shoreline"
                   fill
-                  className="object-cover object-center hover:scale-105 transition-transform duration-700"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  quality={100}
+                  className="object-cover object-center md:hover:scale-105 transition-transform duration-700"
+                  sizes="(max-width: 767px) 160vw, (max-width: 1024px) 100vw, 50vw"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
                 <div className="absolute bottom-5 left-6 right-4 text-white">
@@ -220,8 +222,9 @@ export default function AboutPage() {
           src="/majestique.jpg"
           alt="Majestique View Cliffside"
           fill
+          quality={100}
           className="object-cover object-center pointer-events-none opacity-45"
-          sizes="100vw"
+          sizes="(max-width: 767px) 180vw, 100vw"
         />
         <div className="absolute inset-0 bg-black/65" />
 
@@ -258,8 +261,9 @@ export default function AboutPage() {
                 src="/hinagdan.jpg"
                 alt="Hinagdan Beach Rock Formations"
                 fill
-                className="object-cover object-center hover:scale-105 transition-transform duration-700"
-                sizes="(max-width: 1024px) 100vw, 50vw"
+                quality={100}
+                className="object-cover object-center md:hover:scale-105 transition-transform duration-700"
+                sizes="(max-width: 767px) 160vw, (max-width: 1024px) 100vw, 50vw"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
               <div className="absolute bottom-5 left-5 right-5 text-white flex items-end justify-between">
@@ -287,7 +291,7 @@ export default function AboutPage() {
                 </h2>
               </div>
 
-              <p className="ui-body text-[var(--color-text-secondary)]">
+              <p className="ui-body text-[var(--color-text-secondary)] text-justify">
                 We believe coastal travel should be authentic, transparent, and respectful of local communities. Every resort on our system is physically inspected, photographed, and verified for road accessibility and accurate cottage prices.
               </p>
 
@@ -382,7 +386,7 @@ export default function AboutPage() {
                   <h3 className="ui-card-title uppercase tracking-wide">
                     Trust Over Trends
                   </h3>
-                  <p className="ui-card-body text-[var(--color-text-secondary)]">
+                  <p className="ui-card-body text-[var(--color-text-secondary)] text-justify">
                     We put credibility before popularity. Destinations deserve recognition based on what they genuinely offer, not just how viral they become.
                   </p>
                 </div>
@@ -407,7 +411,7 @@ export default function AboutPage() {
                   <h3 className="ui-card-title uppercase tracking-wide">
                     More Than a Quick Search
                   </h3>
-                  <p className="ui-card-body text-[var(--color-text-secondary)]">
+                  <p className="ui-card-body text-[var(--color-text-secondary)] text-justify">
                     Travel decisions deserve more than scattered posts and random recommendations. We bring meaningful destination information together to help people make informed choices.
                   </p>
                 </div>
@@ -432,7 +436,7 @@ export default function AboutPage() {
                   <h3 className="ui-card-title uppercase tracking-wide">
                     Shared Growth, Shared Value
                   </h3>
-                  <p className="ui-card-body text-[var(--color-text-secondary)]">
+                  <p className="ui-card-body text-[var(--color-text-secondary)] text-justify">
                     We believe tourism should benefit everyone, creating opportunities for local establishments while making coastal destinations more accessible to visitors.
                   </p>
                 </div>

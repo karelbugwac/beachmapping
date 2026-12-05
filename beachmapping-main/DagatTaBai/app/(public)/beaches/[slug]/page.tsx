@@ -260,8 +260,9 @@ export default function BeachProfilePage({
             alt={beach.name}
             fill
             priority
+            quality={100}
             className="object-cover"
-            sizes="100vw"
+            sizes="(max-width: 767px) 180vw, 100vw"
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-[#144679] text-white p-6">
@@ -615,7 +616,7 @@ export default function BeachProfilePage({
 
                       {post.imageurl && (
                         <div className="relative w-full h-72 sm:h-96 bg-black">
-                          <Image src={post.imageurl} alt="Resort update" fill className="object-cover" sizes="800px" />
+                          <Image src={post.imageurl} alt="Resort update" fill quality={100} className="object-cover" sizes="(max-width: 767px) 100vw, 800px" />
                         </div>
                       )}
                     </div>
