@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Sidebar } from './sidebar';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Menu } from 'lucide-react';
 import { ThemeToggle } from '@/components/themetoggle';
+import { confirmAction } from '@/components/ui/confirm-dialog';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -27,6 +28,7 @@ export function AppShell({
   const [pageLoading, setPageLoading] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
+  const router = useRouter();
 
   // Load sidebar collapsed preference
   useEffect(() => {
@@ -74,6 +76,21 @@ export function AppShell({
 
     const destination = new URL(anchor.href, window.location.href);
     if (destination.origin === window.location.origin && destination.pathname !== pathname) {
+      const hasUnsavedChanges = Boolean(document.querySelector('[data-owner-unsaved="true"]'));
+      if (hasUnsavedChanges) {
+        event.preventDefault();
+        void confirmAction({
+          title: 'Discard changes?',
+          message: 'You have unsaved changes. Leave this page and discard them?',
+          confirmLabel: 'Leave page',
+          cancelLabel: 'Stay here',
+        }).then((confirmed) => {
+          if (!confirmed) return;
+          setPageLoading(true);
+          router.push(destination.pathname + destination.search + destination.hash);
+        });
+        return;
+      }
       setPageLoading(true);
     }
   };
@@ -98,6 +115,7 @@ export function AppShell({
   return (
     <div
       onClickCapture={handleNavigationStart}
+      style={{ '--owner-sidebar-w': collapsed ? '80px' : '240px' } as React.CSSProperties}
       className="h-screen h-[100dvh] w-full flex overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200"
     >
       <Sidebar

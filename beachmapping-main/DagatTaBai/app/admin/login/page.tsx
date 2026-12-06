@@ -243,7 +243,7 @@ export default function AdminLoginPage() {
                   onChange={(e) => handleDigitChange(i, e.target.value)}
                   onKeyDown={(e) => handleDigitKeyDown(i, e)}
                   onPaste={handleDigitPaste}
-                  className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-base font-bold font-mono rounded-xl border transition-colors ${
+                  className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-xl sm:text-2xl font-bold font-mono rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 ${
                     digit
                       ? 'border-[var(--field-focus)] bg-[var(--field-bg)] text-[var(--color-title)]'
                       : 'border-[var(--field-border)] bg-[var(--field-bg)] text-[var(--field-text)]'

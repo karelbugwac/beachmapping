@@ -263,6 +263,7 @@ export default function BeachProfilePage({
             priority
             quality={100}
             className="object-cover"
+            style={{ objectPosition: beach.cover_image_position || '50% 50%' }}
             sizes="(max-width: 767px) 180vw, 100vw"
           />
         ) : (

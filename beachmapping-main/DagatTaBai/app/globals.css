@@ -159,6 +159,12 @@
   --shadow-soft: 0 4px 20px -2px rgba(20, 70, 121, 0.08);
 }
 
+@layer components {
+  .owner-form-card [data-dirty="true"]:not([aria-invalid="true"]) {
+    @apply border-brand-sun-500 ring-2 ring-brand-sun-400/30;
+  }
+}
+
 /* Tablet breakpoint (>=768px) */
 @media (min-width: 768px) {
   :root {
@@ -1083,6 +1089,51 @@
   animation-timing-function: ease-in-out;
 }
 
+@keyframes pinShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-pin-shake {
+  animation: pinShake 350ms ease-in-out;
+}
+
+@media (max-width: 767px) {
+  [role="alert"] {
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  p[class*="text-red-"],
+  p[class*="text-rose-"] {
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  div[role="alert"],
+  section[role="alert"] {
+    padding: 0.5rem 0.75rem;
+  }
+}
+
 /* Respect reduced motion across all transitions and animations (R-39) */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1097,6 +1148,10 @@
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .animate-pin-shake {
     animation: none !important;
   }
 }
@@ -1426,4 +1481,33 @@ img[loading="lazy"] {
 .dark .testimonial-date,
 [data-theme='dark'] .testimonial-date {
   color: #8a8a86;
+}
+
+/* Scoped pure white surface for Owner Settings in light mode only */
+html[data-theme='light'] .owner-settings-surface,
+html.light .owner-settings-surface {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --dtb-neutral-50: 255 255 255;
+  --dtb-neutral-100: 241 245 249;
+  --dtb-neutral-200: 226 232 240;
+  --dtb-neutral-300: 203 213 225;
+  background-color: #ffffff;
+}
+
+@media (prefers-color-scheme: light) {
+  html:not(.dark):not([data-theme='dark']) .owner-settings-surface {
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --dtb-neutral-50: 255 255 255;
+    --dtb-neutral-100: 241 245 249;
+    --dtb-neutral-200: 226 232 240;
+    --dtb-neutral-300: 203 213 225;
+    background-color: #ffffff;
+  }
+}
+
+.dark .owner-settings-surface,
+[data-theme='dark'] .owner-settings-surface {
+  background-color: var(--color-bg);
 }

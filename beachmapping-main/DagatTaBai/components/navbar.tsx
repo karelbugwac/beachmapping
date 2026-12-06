@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -17,13 +17,12 @@ import {
   Store,
   ShieldCheck,
   Check,
-  Clock3,
   CircleAlert,
-  ChevronUp,
   ChevronRight,
   ChevronLeft,
   Laptop,
   Smartphone,
+  MonitorSmartphone,
   MapPin,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/themetoggle';
@@ -34,6 +33,16 @@ import { signOutAndClearClientState } from '@/lib/client/logout';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
+
+interface NavbarNotificationItem {
+  id: string;
+  type: 'new_device_login' | 'new_location_login' | 'tour_status' | string;
+  title?: string | null;
+  message?: string | null;
+  createdat: string;
+  readat: string | null;
+  response?: 'confirmed' | 'unrecognized' | null;
+}
 
 // Helper function to get display name from AuthUser
 function getDisplayName(user: AuthUser): string {
@@ -47,10 +56,14 @@ export function Navbar() {
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
   const [notificationHoverOpen, setNotificationHoverOpen] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notificationPinnedOpen, setNotificationPinnedOpen] = useState(false);
+  const [showAllNotifications, setShowAllNotifications] = useState(false);
+  const [notifications, setNotifications] = useState<NavbarNotificationItem[]>([]);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const showDelayedNotifications = useDelayedLoading(loadingNotifications, 300);
   const showDelayedAuth = useDelayedLoading(authLoading, 300);
+  const [busyNotificationId, setBusyNotificationId] = useState<string | null>(null);
+  const notificationContainerRef = useRef<HTMLDivElement | null>(null);
   const [weather, setWeather] = useState<{ temp: number; condition: string; icon: string } | null>(null);
 
   const pathname = usePathname();
@@ -269,14 +282,17 @@ export function Navbar() {
     };
   }, [user, pathname, isDedicatedPortal]);
 
-  const loadNotificationsOnHover = async () => {
-    if (loadingNotifications || notifications.length > 0) return;
+  const isNotificationOpen = notificationHoverOpen || notificationPinnedOpen;
+
+  const loadNotifications = async (force = false) => {
+    if (loadingNotifications || (!force && notifications.length > 0)) return;
     setLoadingNotifications(true);
     try {
       const response = await fetch('/api/notifications', { cache: 'no-store' });
       if (response.ok) {
         const result = await response.json();
         setNotifications(result.notifications || []);
+        setUnreadNotifications(Number(result.unreadCount) || 0);
       }
     } catch (error) {
       console.error('Failed to load notifications:', error);
@@ -284,6 +300,66 @@ export function Navbar() {
       setLoadingNotifications(false);
     }
   };
+
+  const handleNotificationAction = async (
+    notif: NavbarNotificationItem,
+    action: 'read' | 'confirmed' | 'unrecognized'
+  ) => {
+    if (busyNotificationId === notif.id) return;
+    if (action === 'read' && notif.readat) return;
+
+    setBusyNotificationId(notif.id);
+    try {
+      const response = await fetch(`/api/notifications/${notif.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const result = await response.json();
+      if (result.notification) {
+        setNotifications((current) => {
+          const updated = current.map((item) =>
+            item.id === notif.id ? result.notification : item
+          );
+          setUnreadNotifications(updated.filter((item) => !item.readat).length);
+          return updated;
+        });
+        window.dispatchEvent(new Event('dtb_notifications_updated'));
+      }
+    } catch (error) {
+      console.error('Failed to update notification:', error);
+    } finally {
+      setBusyNotificationId(null);
+    }
+  };
+
+  useEffect(() => {
+    if (!isNotificationOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        notificationContainerRef.current &&
+        !notificationContainerRef.current.contains(event.target as Node)
+      ) {
+        setNotificationPinnedOpen(false);
+        setNotificationHoverOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNotificationPinnedOpen(false);
+        setNotificationHoverOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isNotificationOpen]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -434,24 +510,37 @@ export function Navbar() {
 
               {user ? (
                 <div className="flex items-center gap-2 sm:gap-2.5">
-                  {/* Notifications Bell with Hover Modal */}
-                  <div 
+                  {/* Notifications Bell with In-Place Popover */}
+                  <div
+                    ref={notificationContainerRef}
                     className="relative"
-                    onMouseEnter={() => { setNotificationHoverOpen(true); void loadNotificationsOnHover(); }}
+                    onMouseEnter={() => {
+                      setNotificationHoverOpen(true);
+                      void loadNotifications();
+                    }}
                     onMouseLeave={() => setNotificationHoverOpen(false)}
                   >
                     <button
                       type="button"
                       onClick={() => {
-                        if (user) window.location.href = '/notifications';
+                        if (!user) return;
+                        if (notificationPinnedOpen) {
+                          setNotificationPinnedOpen(false);
+                          setNotificationHoverOpen(false);
+                        } else {
+                          setNotificationPinnedOpen(true);
+                          void loadNotifications(true);
+                        }
                       }}
+                      aria-expanded={isNotificationOpen}
+                      aria-haspopup="dialog"
                       aria-label={unreadNotifications ? `Notifications, ${unreadNotifications} unread` : 'Notifications'}
-                      className={`relative min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl p-2 transition-colors ${
+                      className={`relative rounded-full p-2 transition-colors cursor-pointer ${
                         isTransparent
                           ? 'text-white hover:bg-white/15 drop-shadow-sm'
-                          : pathname === '/notifications'
-                            ? 'text-[var(--field-focus)]'
-                            : 'text-[var(--navbar-text)] hover:bg-[var(--color-surface)]'
+                          : isNotificationOpen
+                            ? 'text-[#1F3F74] bg-white dark:bg-neutral-800 dark:text-[#5B9BD5]'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-neutral-800'
                       }`}
                     >
                       <Bell className="h-5 w-5" aria-hidden="true" />
@@ -462,71 +551,31 @@ export function Navbar() {
                       )}
                     </button>
 
-                    {/* Hover Modal */}
-                    {notificationHoverOpen && user && (
-                      <>
-                        {/* Connecting Arrow */}
-                        <div className="absolute -top-1.5 right-4 text-[var(--color-surface)]">
-                          <ChevronUp className="w-4 h-4" aria-hidden="true" />
-                        </div>
-                        <div className="absolute right-0 top-full mt-2 w-80 max-h-96 overflow-y-auto ui-modal shadow-xl z-50 p-3">
-                        <div className="flex items-center justify-between mb-3 pb-2 border-b border-[var(--color-border)]">
-                          <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">Notifications</span>
+                    {/* Notifications Popover */}
+                    {isNotificationOpen && user && (
+                      <div
+                        role="dialog"
+                        aria-label="Notifications"
+                        className="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-xl z-50 p-3"
+                      >
+                        <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-neutral-800">
                           <div className="flex items-center gap-2">
-                            {unreadNotifications > 0 ? (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  try {
-                                    const response = await fetch('/api/notifications', {
-                                      method: 'PATCH',
-                                      headers: { 'Content-Type': 'application/json' },
-                                      body: JSON.stringify({ action: 'read' }),
-                                    });
-                                    if (response.ok) {
-                                      setNotifications((current) => current.map((n) => ({ ...n, readat: new Date().toISOString() })));
-                                      setUnreadNotifications(0);
-                                      window.dispatchEvent(new Event('dtb_notifications_updated'));
-                                    }
-                                  } catch (err) {
-                                    console.error('Failed to mark all as read:', err);
-                                  }
-                                }}
-                                className="text-[length:var(--font-feedback)] font-medium text-[var(--color-title)] hover:underline"
-                              >
-                                Mark all as read
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  try {
-                                    const response = await fetch('/api/notifications', {
-                                      method: 'PATCH',
-                                      headers: { 'Content-Type': 'application/json' },
-                                      body: JSON.stringify({ action: 'unread' }),
-                                    });
-                                    if (response.ok) {
-                                      setNotifications((current) => current.map((n) => ({ ...n, readat: null })));
-                                      setUnreadNotifications(notifications.length);
-                                      window.dispatchEvent(new Event('dtb_notifications_updated'));
-                                    }
-                                  } catch (err) {
-                                    console.error('Failed to mark all as unread:', err);
-                                  }
-                                }}
-                                className="text-[length:var(--font-feedback)] font-medium text-[var(--color-title)] hover:underline"
-                              >
-                                Mark all as unread
-                              </button>
+                            <span className="text-xs font-bold text-slate-900 dark:text-white">Notifications</span>
+                            {unreadNotifications > 0 && (
+                              <span className="rounded-full bg-brand-navy-50 px-2 py-0.5 text-[10px] font-semibold text-brand-navy-500 dark:bg-brand-navy-900/60 dark:text-brand-teal-200">
+                                {unreadNotifications} unread
+                              </span>
                             )}
-                            <Link
-                              href="/notifications"
-                              className="text-[length:var(--font-feedback)] font-medium text-[var(--color-title)] hover:underline"
-                            >
-                              View all
-                            </Link>
                           </div>
+                          {notifications.length > 5 && (
+                            <button
+                              type="button"
+                              onClick={() => setShowAllNotifications((prev) => !prev)}
+                              className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline cursor-pointer"
+                            >
+                              {showAllNotifications ? 'Show less' : `View all (${notifications.length})`}
+                            </button>
+                          )}
                         </div>
                         {loadingNotifications ? (
                           showDelayedNotifications ? (
@@ -545,50 +594,77 @@ export function Navbar() {
                           </div>
                         ) : (
                           <div className="space-y-2">
-                            {notifications.slice(0, 5).map((notif) => (
-                              <Link
-                                key={notif.id}
-                                href="/notifications"
-                                className={`block p-2.5 rounded-xl ui-card-body transition-colors ${
-                                  notif.readat
-                                    ? 'bg-[var(--color-bg)] text-[var(--color-text)] hover:opacity-90'
-                                    : 'bg-[var(--color-bg)] border border-[var(--field-focus)] text-[var(--color-title)]'
-                                }`}
-                              >
-                                <div className="flex items-start gap-2">
-                                  {notif.type === 'new_device_login' && (
-                                    <>
-                                      {(notif.platform === 'Android' || notif.platform === 'iOS') ? (
-                                        <Smartphone className="w-4 h-4 shrink-0 text-[var(--color-title)] mt-0.5" aria-hidden="true" />
-                                      ) : (
-                                        <Laptop className="w-4 h-4 shrink-0 text-[var(--color-title)] mt-0.5" aria-hidden="true" />
-                                      )}
-                                    </>
+                            {(showAllNotifications ? notifications : notifications.slice(0, 5)).map((notif) => {
+                              const isLoginAlert =
+                                notif.type === 'new_device_login' || notif.type === 'new_location_login';
+                              const isBusy = busyNotificationId === notif.id;
+
+                              return (
+                                <article
+                                  key={notif.id}
+                                  className={`p-2.5 rounded-xl text-xs leading-relaxed transition-colors ${
+                                    notif.readat
+                                      ? 'bg-slate-50 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400'
+                                      : 'bg-brand-navy-50 dark:bg-brand-navy-900/50 text-slate-900 dark:text-white hover:bg-brand-navy-100 dark:hover:bg-brand-navy-800'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => void handleNotificationAction(notif, 'read')}
+                                    className="w-full text-left flex items-start gap-2 cursor-pointer disabled:cursor-default"
+                                  >
+                                    {notif.response === 'confirmed' ? (
+                                      <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-300 mt-0.5" />
+                                    ) : notif.response === 'unrecognized' ? (
+                                      <CircleAlert className="w-4 h-4 shrink-0 text-rose-500 dark:text-rose-300 mt-0.5" />
+                                    ) : notif.type === 'new_device_login' ? (
+                                      <MonitorSmartphone className="w-4 h-4 shrink-0 text-brand-navy-500 dark:text-brand-teal-300 mt-0.5" />
+                                    ) : notif.type === 'new_location_login' ? (
+                                      <MapPin className="w-4 h-4 shrink-0 text-brand-teal-500 dark:text-brand-teal-300 mt-0.5" />
+                                    ) : notif.type === 'tour_status' ? (
+                                      <Check className="w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-300 mt-0.5" />
+                                    ) : null}
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center justify-between gap-1.5">
+                                        <p className="font-semibold text-[11px] text-slate-900 dark:text-white truncate">
+                                          {notif.title || 'Notification'}
+                                        </p>
+                                        {!notif.readat && (
+                                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-navy-500 dark:bg-brand-teal-400" />
+                                        )}
+                                      </div>
+                                      <p className="text-[10px] text-slate-600 dark:text-neutral-400 line-clamp-2">
+                                        {notif.message || ''}
+                                      </p>
+                                      <p className="text-[9px] text-slate-400 dark:text-neutral-500 mt-1">
+                                        {new Date(notif.createdat).toLocaleString()}
+                                      </p>
+                                    </div>
+                                  </button>
+                                  {isLoginAlert && !notif.response && (
+                                    <div className="mt-2 pl-6 flex flex-wrap gap-1.5">
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() => void handleNotificationAction(notif, 'confirmed')}
+                                        className="rounded-lg bg-brand-navy-500 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-brand-navy-600 disabled:opacity-50 cursor-pointer"
+                                      >
+                                        This was me
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() => void handleNotificationAction(notif, 'unrecognized')}
+                                        className="rounded-lg border border-rose-200 px-2.5 py-1 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
+                                      >
+                                        This wasn&apos;t me
+                                      </button>
+                                    </div>
                                   )}
-                                  {notif.type === 'new_location_login' && (
-                                    <MapPin className="w-4 h-4 shrink-0 text-[var(--color-title)] mt-0.5" aria-hidden="true" />
-                                  )}
-                                  {notif.type === 'tour_status' && (
-                                    <Check className="w-4 h-4 shrink-0 text-[var(--color-success)] mt-0.5" aria-hidden="true" />
-                                  )}
-                                  <div className="flex-1 min-w-0">
-                                    <p className="font-semibold text-[length:var(--font-card-body)] text-[var(--color-title)]">
-                                      {notif.type === 'tour_status'
-                                        ? notif.title || 'Tour Update'
-                                        : notif.type === 'new_location_login'
-                                          ? 'New sign-in location detected'
-                                          : 'New sign-in detected'}
-                                    </p>
-                                    <p className="text-[length:var(--font-feedback)] text-[var(--color-text)] line-clamp-2">
-                                      {notif.message || ''}
-                                    </p>
-                                    <p className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)] mt-1">
-                                      {new Date(notif.createdat).toLocaleString()}
-                                    </p>
-                                  </div>
-                                </div>
-                              </Link>
-                            ))}
+                                </article>
+                              );
+                            })}
                           </div>
                         )}
                         <div className="mt-3 pt-2.5 border-t border-[var(--color-border)]">
@@ -623,7 +699,6 @@ export function Navbar() {
                           </button>
                         </div>
                       </div>
-                      </>
                     )}
                   </div>
 

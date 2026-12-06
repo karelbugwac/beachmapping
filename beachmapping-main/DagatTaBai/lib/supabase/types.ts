@@ -398,6 +398,7 @@ export type Database = {
           latitude: number | null;
           longitude: number | null;
           coverimageurl: string | null;
+          coverimageposition: string;
           images: { category: string; caption: string; photo_url: string }[] | null;
           virtualtoururl: string | null;
           contactphone: string | null;
@@ -426,6 +427,7 @@ export type Database = {
           latitude: number | null;
           longitude: number | null;
           coverimageurl?: string | null;
+          coverimageposition?: string;
           images?: { category: string; caption: string; photo_url: string }[] | null;
           virtualtoururl?: string | null;
           contactphone?: string | null;
@@ -454,6 +456,7 @@ export type Database = {
           latitude?: number | null;
           longitude?: number | null;
           coverimageurl?: string | null;
+          coverimageposition?: string;
           images?: { category: string; caption: string; photo_url: string }[] | null;
           virtualtoururl?: string | null;
           contactphone?: string | null;

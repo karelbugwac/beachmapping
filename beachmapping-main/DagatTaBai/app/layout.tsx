@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import {
   Inter,
+  Montserrat,
   Poppins,
   Caveat,
 } from 'next/font/google';
@@ -22,6 +23,13 @@ const inter = Inter({
   weight: ['400', '500', '600'],
   subsets: ['latin'],
   variable: '--font-inter',
+  display: 'swap',
+});
+
+const montserrat = Montserrat({
+  weight: ['800'],
+  subsets: ['latin'],
+  variable: '--font-montserrat',
   display: 'swap',
 });
 
@@ -65,7 +73,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${poppins.variable} ${sigCaveat.variable}`}
+      className={`${inter.variable} ${montserrat.variable} ${poppins.variable} ${sigCaveat.variable}`}
       suppressHydrationWarning
     >
       <head>

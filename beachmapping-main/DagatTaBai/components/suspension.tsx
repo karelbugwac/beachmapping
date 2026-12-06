@@ -9,8 +9,27 @@ interface AccountState {
   role: string;
   status: 'active' | 'suspended';
   suspensionreason: string | null;
+  statusreasontype?: string | null;
   suspendedat: string | null;
   suspensionendsat: string | null;
+}
+
+function isPublicPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+
+  return pathname === '/' ||
+    pathname === '/about' ||
+    pathname === '/contact' ||
+    pathname === '/weather' ||
+    pathname === '/beaches' ||
+    pathname.startsWith('/beaches/') ||
+    pathname === '/faq' ||
+    pathname === '/terms' ||
+    pathname === '/privacy' ||
+    pathname.startsWith('/privacy/') ||
+    pathname === '/feedback' ||
+    pathname === '/community-guidelines' ||
+    pathname === '/owner-requirements';
 }
 
 async function fetchAccountState(): Promise<AccountState | null> {
@@ -32,20 +51,7 @@ export function AccountSuspensionGate() {
   const pathname = usePathname();
   const router = useRouter();
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
-  const isPublicRoute =
-    pathname === '/' ||
-    pathname === '/about' ||
-    pathname === '/contact' ||
-    pathname === '/weather' ||
-    pathname === '/beaches' ||
-    pathname.startsWith('/beaches/') ||
-    pathname === '/faq' ||
-    pathname === '/terms' ||
-    pathname === '/privacy' ||
-    pathname.startsWith('/privacy/') ||
-    pathname === '/feedback' ||
-    pathname === '/community-guidelines' ||
-    pathname === '/owner-requirements';
+  const isPublicRoute = isPublicPath(pathname);
   const bypassGate =
     isAdminRoute ||
     pathname === '/suspended' ||
@@ -78,7 +84,7 @@ export function AccountSuspensionGate() {
         setHasLoaded(true);
       })
       .catch(() => {
-        if (active) setLoadError(true);
+        if (active && !isPublicRoute) setLoadError(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -86,14 +92,14 @@ export function AccountSuspensionGate() {
     return () => {
       active = false;
     };
-  }, [bypassGate, pathname]);
+  }, [bypassGate, isPublicRoute, pathname]);
 
   useEffect(() => {
     if (!account || account.status !== 'suspended') return;
     const isOwnerAccount = account.role === 'beach_owner' || account.role === 'beach_manager';
     const params = new URLSearchParams({ error: 'account_disabled' });
     if (account.suspensionreason) params.set('reason', account.suspensionreason);
-    if ((account as any).statusreasontype) params.set('reasontype', (account as any).statusreasontype);
+    if (account.statusreasontype) params.set('reasontype', account.statusreasontype);
     if (account.suspensionendsat) params.set('suspendeduntil', account.suspensionendsat);
     void fetch('/api/auth/logout', { method: 'POST' })
       .catch(() => {})

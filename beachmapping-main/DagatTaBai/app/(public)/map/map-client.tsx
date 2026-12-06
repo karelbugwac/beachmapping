@@ -611,6 +611,7 @@ export default function MapPageClient() {
                     alt={selectedBeach.name}
                     fill
                     className="object-cover"
+                    style={{ objectPosition: selectedBeach.cover_image_position || '50% 50%' }}
                     sizes="430px"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
