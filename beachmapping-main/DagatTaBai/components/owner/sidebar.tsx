@@ -33,8 +33,9 @@ const navItems = [
     icon: LayoutDashboard,
   },
   {
-    label: 'Cottages & Sheds',
-    href: '/owner/beach#cottages',
+    label: 'Manage Info',
+    href: '/owner/beach',
+    summary: 'Update your public resort listing.',
     icon: Building2,
   },
   {
@@ -146,7 +147,7 @@ export function Sidebar({
         role={mobileOpen ? 'dialog' : undefined}
         aria-modal={mobileOpen ? true : undefined}
         className={`fixed lg:static top-0 inset-y-0 left-0 z-50 flex h-screen h-[100dvh] shrink-0 flex-col justify-between ui-sidebar transition-[width,transform] duration-200 overflow-visible ${
-          collapsed && !mobileOpen ? 'w-[76px]' : 'w-[260px]'
+          collapsed && !mobileOpen ? 'w-20' : 'w-[240px]'
         } ${
           mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'
         }`}
@@ -162,9 +163,9 @@ export function Sidebar({
               onToggleCollapse();
             }
           }}
-          className="absolute -right-3.5 top-1/2 z-[60] hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-sm transition-colors hover:border-[var(--field-focus)] lg:flex cursor-pointer"
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="absolute -right-[22px] top-1/2 z-[60] hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[14px] border-[1.5px] border-[#EADFC6] bg-white text-[#124067] shadow-[0_3px_12px_rgba(18,64,103,0.14)] transition-colors hover:bg-[#124067] hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#C98A12] lg:flex cursor-pointer"
+          title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+          aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
           aria-expanded={!collapsed}
           aria-controls="owner-navigation"
         >
@@ -298,8 +299,8 @@ export function Sidebar({
 
           <button
             aria-label={collapsed && !mobileOpen ? 'Log out' : undefined}
-            className={`flex min-h-11 items-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[length:var(--font-button)] font-medium text-[var(--color-danger)] transition-opacity hover:opacity-90 cursor-pointer ${
-              collapsed && !mobileOpen ? 'w-11 mx-auto justify-center' : 'w-full justify-center gap-2 px-3'
+            className={`flex min-h-11 items-center rounded-xl border border-[#E5B8B0] bg-[#FFF4F2] text-sm font-bold text-[#9F2D22] transition-colors hover:bg-[#FCE9E5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C98A12] dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/60 ${
+              collapsed && !mobileOpen ? 'w-12 mx-auto justify-center' : 'w-full justify-center gap-2 px-3'
             }`}
             onClick={() => {
               setLogoutError('');

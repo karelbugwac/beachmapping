@@ -71,6 +71,7 @@ export interface BeachRecord {
   latitude: number | null;
   longitude: number | null;
   cover_image: string | null;
+  cover_image_position?: string;
   profile_image?: string | null;
   images: BeachPhoto[];
   virtualtoururl: string | null;
@@ -282,6 +283,7 @@ export async function getAllBeaches(): Promise<BeachRecord[]> {
           latitude: coordinates?.latitude ?? null,
           longitude: coordinates?.longitude ?? null,
           cover_image: b.coverimageurl || b.cover_image || null,
+          cover_image_position: b.coverimageposition || b.cover_image_position || '50% 50%',
           profile_image: b.profileimageurl || b.profile_image || null,
           images: Array.isArray(b.images) ? b.images : [],
           virtualtoururl: b.virtualtoururl || null,
@@ -466,6 +468,7 @@ export async function getBeachBySlug(slug: string): Promise<BeachRecord | null> 
         latitude: coordinates?.latitude ?? null,
         longitude: coordinates?.longitude ?? null,
         cover_image: b.coverimageurl || b.cover_image || null,
+        cover_image_position: b.coverimageposition || b.cover_image_position || '50% 50%',
         profile_image: b.profileimageurl || b.profile_image || null,
         images: Array.isArray(b.images) ? b.images : [],
         virtualtoururl: b.virtualtoururl || null,

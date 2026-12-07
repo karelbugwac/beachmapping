@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import {
+  Check,
   CheckCircle2,
   AlertCircle,
   Loader2,
@@ -11,20 +12,25 @@ import {
   Plus,
   Upload,
   Camera,
-  Share2,
+  Link2,
+  MapPin,
+  RotateCcw,
+  Save,
   XCircle,
   X,
 } from 'lucide-react';
 import type { BeachRecord, BeachPhoto, FacilityRate } from '@/lib/db/beaches';
 import type { TourHistoryItem, TourRequestData } from '@/lib/services/tourrequests';
 import { LocationPickerModal } from '@/components/map/locationpicker';
+import { MapView } from '@/components/map/map';
 import { VirtualTourModal } from '@/components/vtmodal';
 import { PhotoViewerModal, type CottagePhoto } from '@/components/cottages/cottagephotos';
 import { CottageCard } from '@/components/cottages/cottagecard';
 import { FacilityCard, type FacilityCardPhoto } from '@/components/facilitycard';
 import { FacilityCategorySelect } from '@/components/owner/facilities';
 import { PhotoUploadGrid } from '@/components/owner/photos';
-import { EmptyState, TabBar, StickySaveBar } from '@/components/owner/patterns';
+import { EmptyState, FloatingSaveBar, TabBar } from '@/components/owner/patterns';
+import { FormCardFooter, FormCardStatus } from '@/components/owner/FormCardFooter';
 import { OwnerCatalogCardSkeleton } from '@/components/owner/catalog-card';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 import { type FacilityCategory, getFacilityCategoryLabel } from '@/lib/utils/facility-categories';
@@ -61,6 +67,29 @@ interface CottagePhotoDraft extends CottagePhoto {
   sizeSummary?: string;
   progress: number;
   status: 'uploading' | 'saved' | 'error';
+}
+
+function countChangedFields(current: unknown, original: unknown): number {
+  if (Object.is(current, original)) return 0;
+  if (
+    typeof current !== 'object'
+    || current === null
+    || typeof original !== 'object'
+    || original === null
+    || Array.isArray(current)
+    || Array.isArray(original)
+  ) {
+    return JSON.stringify(current) === JSON.stringify(original) ? 0 : 1;
+  }
+
+  const currentRecord = current as Record<string, unknown>;
+  const originalRecord = original as Record<string, unknown>;
+  const keys = new Set([...Object.keys(currentRecord), ...Object.keys(originalRecord)]);
+  let changed = 0;
+  keys.forEach((key) => {
+    changed += countChangedFields(currentRecord[key], originalRecord[key]);
+  });
+  return changed;
 }
 
 interface FacilityItem {
@@ -157,17 +186,59 @@ function ModalStatusBanner({ status }: { status: ModalStatus | null }) {
 }
 
 const DEFAULT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DEFAULT_COVER_IMAGE_POSITION = '50% 50%';
+
+function parseCoverImagePosition(position: string) {
+  const [horizontalValue = '50%', verticalValue = '50%'] = position.split(' ');
+  const horizontal = Number.parseFloat(horizontalValue);
+  const vertical = Number.parseFloat(verticalValue);
+  return {
+    x: Math.max(0, Math.min(100, Number.isFinite(horizontal) ? horizontal : 50)),
+    y: Math.max(0, Math.min(100, Number.isFinite(vertical) ? vertical : 50)),
+  };
+}
+
+function formatCoverImagePosition(horizontal: number, vertical: number) {
+  return `${horizontal}% ${vertical}%`;
+}
+
 export default function ManageInformationPage() {
+  const coverDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    positionX: number;
+    positionY: number;
+    overflowX: number;
+    overflowY: number;
+  } | null>(null);
+  const coverFrameRef = useRef<HTMLDivElement>(null);
+  const coverPreviewObjectUrlRef = useRef<string | null>(null);
   const [activeTab, setActiveTab] = useState<'basic' | 'cottages' | 'facilities' | 'hours' | 'photos' | 'dos' | 'tour'>('basic');
   const [loading, setLoading] = useState(true);
   const showSkeleton = useDelayedLoading(loading, 300);
   const [saving, setSaving] = useState(false);
-  const [, setBeach] = useState<BeachRecord | null>(null);
+  const [beach, setBeach] = useState<BeachRecord | null>(null);
   const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [showMapPreview, setShowMapPreview] = useState(false);
   const [mainDirty, setMainDirty] = useState(false);
-  const [saveSaved, setSaveSaved] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+  const [coverNaturalSize, setCoverNaturalSize] = useState({ width: 0, height: 0 });
+  const [coverIsDragging, setCoverIsDragging] = useState(false);
+  const [coverUploadError, setCoverUploadError] = useState('');
+  const [coverSaveError, setCoverSaveError] = useState('');
   const mainBaselineRef = useRef('');
+  const saveRequestInFlightRef = useRef(false);
+  const saveErrorDetailRef = useRef('');
+  const justSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
+    };
+  }, []);
 
   // Floating Toast State (Centered, green for success, red for error/delete, 5s duration, NO "x")
   const [toast, setToast] = useState<{ type: 'success' | 'error' | 'delete'; message: string } | null>(null);
@@ -188,6 +259,7 @@ export default function ManageInformationPage() {
     latitude: '',
     longitude: '',
     cover_image: '',
+    cover_image_position: DEFAULT_COVER_IMAGE_POSITION,
     profile_image: '',
     virtualtoururl: '',
     contactphone: '', // 10 numeric digits after +63
@@ -214,6 +286,10 @@ export default function ManageInformationPage() {
     Sat: { isOpen: false, openTime: '', closeTime: '' },
     Sun: { isOpen: false, openTime: '', closeTime: '' },
   });
+  const [mainBaseline, setMainBaseline] = useState<{
+    formData: typeof formData;
+    schedule: typeof schedule;
+  } | null>(null);
 
   // Cottages State
   const [cottages, setCottages] = useState<CottageItem[]>([]);
@@ -321,11 +397,25 @@ export default function ManageInformationPage() {
     return () => URL.revokeObjectURL(galleryPreview);
   }, [galleryPreview]);
 
+  const replaceCoverPreviewUrl = (nextUrl: string | null) => {
+    const previousUrl = coverPreviewObjectUrlRef.current;
+    if (previousUrl && previousUrl !== nextUrl) URL.revokeObjectURL(previousUrl);
+    coverPreviewObjectUrlRef.current = nextUrl;
+    setCoverPreviewUrl(nextUrl);
+  };
+
+  useEffect(() => () => {
+    if (coverPreviewObjectUrlRef.current) URL.revokeObjectURL(coverPreviewObjectUrlRef.current);
+  }, []);
+
   const [showTourPreview, setShowTourPreview] = useState(false);
   const [tourRequest, setTourRequest] = useState<TourRequestData | null>(null);
   const [tourUrl, setTourUrl] = useState('');
   const [tourNote, setTourNote] = useState('');
   const [tourBusy, setTourBusy] = useState(false);
+  const [tourSaveError, setTourSaveError] = useState(false);
+  const [tourValidationAttempted, setTourValidationAttempted] = useState(false);
+  const tourActionInFlightRef = useRef(false);
   const [tourHistory, setTourHistory] = useState<TourHistoryItem[]>([]);
   const [tourHistoryExpanded, setTourHistoryExpanded] = useState(false);
   const [tourHistoryLoading, setTourHistoryLoading] = useState(false);
@@ -402,6 +492,7 @@ export default function ManageInformationPage() {
             latitude: b.latitude != null ? String(b.latitude) : '',
             longitude: b.longitude != null ? String(b.longitude) : '',
             cover_image: b.cover_image || b.coverimageurl || '',
+            cover_image_position: b.cover_image_position || b.coverimageposition || DEFAULT_COVER_IMAGE_POSITION,
             profile_image: b.profile_image || b.profileimageurl || '',
             virtualtoururl: b.virtualtoururl || '',
             contactphone: cleanPhone,
@@ -506,25 +597,60 @@ export default function ManageInformationPage() {
       .catch(() => {});
   });
 
-  useEffect(() => {
-    if (loading) return;
-    const snapshot = JSON.stringify({ formData, schedule, rules, cottages, facilities, resortPosts });
-    if (!mainBaselineRef.current) {
-      mainBaselineRef.current = snapshot;
-      return;
-    }
-    setMainDirty(snapshot !== mainBaselineRef.current);
-  }, [loading, formData, schedule, rules, cottages, facilities, resortPosts]);
+  const currentMainSnapshot = JSON.stringify({ formData, schedule });
+  const effectiveMainBaseline = mainBaseline || { formData, schedule };
+  const basicFieldData = (value: typeof formData) => {
+    return Object.fromEntries(
+      Object.entries(value).filter(([key]) =>
+        !['peakdays', 'peakhours', 'bestvisitingtime', 'cover_image', 'cover_image_position'].includes(key)
+      ),
+    );
+  };
+  const hoursFieldData = (value: typeof formData) => ({
+    peakdays: value.peakdays,
+    peakhours: value.peakhours,
+    bestvisitingtime: value.bestvisitingtime,
+  });
+  const basicChangedFields = countChangedFields(basicFieldData(formData), basicFieldData(effectiveMainBaseline.formData));
+  const hoursChangedFields = countChangedFields(
+    { schedule, details: hoursFieldData(formData) },
+    { schedule: effectiveMainBaseline.schedule, details: hoursFieldData(effectiveMainBaseline.formData) },
+  );
+  const coverChangedFields = countChangedFields(
+    { image: formData.cover_image, position: formData.cover_image_position },
+    { image: effectiveMainBaseline.formData.cover_image, position: effectiveMainBaseline.formData.cover_image_position },
+  );
+  const coverImageSrc = coverPreviewUrl || formData.cover_image;
+  const coverHasUnsavedChanges = coverChangedFields > 0 || Boolean(coverPreviewUrl);
+  const isFormFieldDirty = (field: keyof typeof formData) =>
+    countChangedFields(formData[field], effectiveMainBaseline.formData[field]) > 0;
+  const tourDirty = tourUrl !== (tourRequest?.requestedtoururl || '')
+    || tourNote !== (tourRequest?.requesternote || '');
+  const tourChangedFields = countChangedFields(
+    { tourUrl, tourNote },
+    { tourUrl: tourRequest?.requestedtoururl || '', tourNote: tourRequest?.requesternote || '' },
+  );
+  const hasPendingChanges = mainDirty || tourDirty;
 
   useEffect(() => {
-    if (!mainDirty) return;
+    if (loading) return;
+    if (!mainBaselineRef.current) {
+      mainBaselineRef.current = currentMainSnapshot;
+      setMainBaseline({ formData, schedule });
+      return;
+    }
+    setMainDirty(currentMainSnapshot !== mainBaselineRef.current);
+  }, [loading, currentMainSnapshot, formData, schedule]);
+
+  useEffect(() => {
+    if (!hasPendingChanges) return;
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [mainDirty]);
+  }, [hasPendingChanges]);
 
   const saveCatalogItem = async <T,>(type: 'cottage' | 'facility' | 'post', item: object): Promise<T> => {
     const response = await fetch('/api/owner/beach/catalog', {
@@ -551,11 +677,44 @@ export default function ManageInformationPage() {
     const errs: Record<string, string> = {};
     if (!formData.name.trim()) errs.name = 'Resort establishment name is required.';
     if (!formData.location.trim()) errs.location = 'Resort location address is required.';
-    if (formData.contactemail && !formData.contactemail.includes('@')) {
-      errs.contactemail = 'Valid email address must include "@".';
+    if (formData.contactphone && !/^\d{10}$/.test(formData.contactphone)) {
+      errs.contactphone = 'Enter 10 digits, for example 9123456789.';
     }
+    if (formData.contactemail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.contactemail)) {
+      errs.contactemail = 'That email looks incomplete.';
+    }
+    (['entrance_fee_adults', 'entrance_fee_children', 'entrance_fee_senior'] as const).forEach((field) => {
+      const fee = formData[field].trim();
+      if (fee && (!Number.isFinite(Number(fee)) || Number(fee) < 0)) {
+        errs[field] = 'Enter 0 or more.';
+      }
+    });
     setErrors(errs);
     return Object.keys(errs).length === 0;
+  };
+  const clearValidationError = (field: string) => {
+    setErrors((current) => {
+      if (!(field in current)) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const discardMainChanges = () => {
+    const baseline = effectiveMainBaseline;
+    setFormData(baseline.formData);
+    setSchedule(baseline.schedule);
+    setErrors({});
+    setSaveError('');
+    setMainDirty(false);
+  };
+
+  const discardTourChanges = () => {
+    setTourUrl(tourRequest?.requestedtoururl || '');
+    setTourNote(tourRequest?.requesternote || '');
+    setTourSaveError(false);
+    setTourValidationAttempted(false);
   };
 
   // Convert schedule to save payload
@@ -601,15 +760,29 @@ export default function ManageInformationPage() {
   };
 
   // Save changes handler
-  const handleSave = async (rulesToSave: ResortRuleItem[] = rules): Promise<boolean> => {
+  const handleSave = async (
+    rulesToSave: ResortRuleItem[] = rules,
+    options: { keepCurrentTab?: boolean } = {},
+  ): Promise<boolean> => {
+    saveErrorDetailRef.current = '';
+    if (saveRequestInFlightRef.current) {
+      saveErrorDetailRef.current = 'A save is already in progress.';
+      return false;
+    }
     if (!validateForm()) {
-      setToast({ type: 'error', message: 'Please correct the highlighted errors.' });
+      saveErrorDetailRef.current = 'Please correct the highlighted resort details before saving.';
+      if (activeTab !== 'basic' && !options.keepCurrentTab) setActiveTab('basic');
+      window.setTimeout(() => {
+        const firstInvalid = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+        firstInvalid?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstInvalid?.focus();
+      }, 0);
       return false;
     }
 
+    saveRequestInFlightRef.current = true;
     setSaving(true);
     setSaveError('');
-    setSaveSaved(false);
     try {
       const payload = {
         ...formData,
@@ -629,43 +802,46 @@ export default function ManageInformationPage() {
         throw new Error(data.error || 'Failed to update resort information.');
       }
 
+      const savedFormData = data.beach ? {
+        ...formData,
+        id: data.beach.id || formData.id,
+        latitude: data.beach.latitude == null ? '' : String(data.beach.latitude),
+        longitude: data.beach.longitude == null ? '' : String(data.beach.longitude),
+        entrance_fee_adults: data.beach.entrance_fee_adults == null
+          ? ''
+          : String(data.beach.entrance_fee_adults),
+        entrance_fee_children: data.beach.entrance_fee_children == null
+          ? ''
+          : String(data.beach.entrance_fee_children),
+        entrance_fee_senior: data.beach.entrance_fee_senior == null
+          ? ''
+          : String(data.beach.entrance_fee_senior),
+      } : formData;
       if (data.beach) {
         setBeach(data.beach);
-        setFormData((current) => ({
-          ...current,
-          id: data.beach.id || current.id,
-          latitude: data.beach.latitude == null ? '' : String(data.beach.latitude),
-          longitude: data.beach.longitude == null ? '' : String(data.beach.longitude),
-          entrance_fee_adults: data.beach.entrance_fee_adults == null
-            ? ''
-            : String(data.beach.entrance_fee_adults),
-          entrance_fee_children: data.beach.entrance_fee_children == null
-            ? ''
-            : String(data.beach.entrance_fee_children),
-          entrance_fee_senior: data.beach.entrance_fee_senior == null
-            ? ''
-            : String(data.beach.entrance_fee_senior),
-        }));
+        setFormData(savedFormData);
       }
 
       notifyRealtimeSync('beaches');
-      mainBaselineRef.current = JSON.stringify({ formData, schedule, rules: rulesToSave, cottages, facilities, resortPosts });
+      mainBaselineRef.current = JSON.stringify({ formData: savedFormData, schedule });
+      setMainBaseline({ formData: savedFormData, schedule });
       setMainDirty(false);
-      setSaveSaved(true);
-      window.setTimeout(() => setSaveSaved(false), 2000);
-      setToast({
-        type: data.storage_cleanup_warnings?.length ? 'error' : 'success',
-        message: data.storage_cleanup_warnings?.[0] || 'Changes saved!',
-      });
+      setSaveError(data.storage_cleanup_warnings?.length ? 'save-failed' : '');
+      if (!data.storage_cleanup_warnings?.length) {
+        setJustSaved(true);
+        if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
+        justSavedTimerRef.current = setTimeout(() => {
+          setJustSaved(false);
+        }, 3000);
+        setToast({ type: 'success', message: 'Changes Saved' });
+      }
       return true;
-    } catch (err: unknown) {
-      setSaveError(err instanceof Error ? err.message : 'Unable to save changes.');
-      setToast({
-        type: 'error',
-        message: err instanceof Error ? err.message : 'Unable to save changes.',
-      });
+    } catch (error: unknown) {
+      saveErrorDetailRef.current = error instanceof Error ? error.message : 'The resort settings could not be saved.';
+      setSaveError('save-failed');
       return false;
     } finally {
+      saveRequestInFlightRef.current = false;
       setSaving(false);
     }
   };
@@ -1547,7 +1723,7 @@ export default function ManageInformationPage() {
             : {
                 category: img.category || 'gallery',
                 caption: img.caption || '',
-                photo_url: img.photo_url || (img as any).url || '',
+                photo_url: img.photo_url || ('url' in img && typeof img.url === 'string' ? img.url : ''),
                 createdat: img.createdat,
               }
         ),
@@ -1592,20 +1768,85 @@ export default function ManageInformationPage() {
   };
 
   // Cover Upload Handler
+  const handleCoverPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!coverImageSrc || !coverNaturalSize.width || !coverNaturalSize.height) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const position = parseCoverImagePosition(formData.cover_image_position);
+    const scale = Math.max(bounds.width / coverNaturalSize.width, bounds.height / coverNaturalSize.height);
+    coverDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      positionX: position.x,
+      positionY: position.y,
+      overflowX: Math.max(0, coverNaturalSize.width * scale - bounds.width),
+      overflowY: Math.max(0, coverNaturalSize.height * scale - bounds.height),
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setCoverIsDragging(true);
+  };
+
+  const handleCoverPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = coverDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    const newX = drag.overflowX > 1 ? Math.max(0, Math.min(100, drag.positionX - 100 * dx / drag.overflowX)) : drag.positionX;
+    const newY = drag.overflowY > 1 ? Math.max(0, Math.min(100, drag.positionY - 100 * dy / drag.overflowY)) : drag.positionY;
+    setFormData((previous) => ({ ...previous, cover_image_position: formatCoverImagePosition(newX, newY) }));
+  };
+
+  const handleCoverPointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (coverDragRef.current?.pointerId !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    coverDragRef.current = null;
+    setCoverIsDragging(false);
+  };
+
+  const handleCoverKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const increments: Record<string, [number, number]> = {
+      ArrowLeft: [3, 0],
+      ArrowUp: [0, 3],
+      ArrowRight: [-3, 0],
+      ArrowDown: [0, -3],
+    };
+    const increment = increments[event.key];
+    if (!increment || !coverImageSrc) return;
+    event.preventDefault();
+    const position = parseCoverImagePosition(formData.cover_image_position);
+    const newX = Math.max(0, Math.min(100, position.x + increment[0]));
+    const newY = Math.max(0, Math.min(100, position.y + increment[1]));
+    setFormData((previous) => ({ ...previous, cover_image_position: formatCoverImagePosition(newX, newY) }));
+  };
+
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setCoverUploadError('');
+    setCoverSaveError('');
     setUploadingCover(true);
     try {
+      await validateImageFile(file, 'resort');
+      replaceCoverPreviewUrl(URL.createObjectURL(file));
+      setCoverNaturalSize({ width: 0, height: 0 });
+      setFormData((prev) => ({ ...prev, cover_image_position: DEFAULT_COVER_IMAGE_POSITION }));
       let sizeSummary = '';
       const url = await uploadImageFile(file, (summary) => {
         sizeSummary = summary;
       });
-      setFormData((prev) => ({ ...prev, cover_image: url }));
+      setFormData((prev) => ({
+        ...prev,
+        cover_image: url,
+        cover_image_position: DEFAULT_COVER_IMAGE_POSITION,
+      }));
       setToast({ type: 'success', message: `Upload complete (${sizeSummary}).` });
     } catch (err: unknown) {
-      setToast({ type: 'error', message: err instanceof Error ? err.message : 'Image upload failed.' });
+      const message = err instanceof Error ? err.message : 'Image upload failed.';
+      setCoverUploadError(message);
+      setToast({ type: 'error', message });
     } finally {
       setUploadingCover(false);
       e.target.value = '';
@@ -1682,7 +1923,15 @@ export default function ManageInformationPage() {
   }, [formData.id, loadTourRequest]);
 
   const handleTourAction = async (action: 'save' | 'submit_for_review') => {
+    if (tourActionInFlightRef.current) return;
+    if (action === 'save' && !tourUrl.trim()) {
+      setTourValidationAttempted(true);
+      window.requestAnimationFrame(() => document.getElementById('tour-link')?.focus());
+      return;
+    }
+    tourActionInFlightRef.current = true;
     setTourBusy(true);
+    setTourSaveError(false);
     try {
       const response = await fetch('/api/owner/beach/tour-request', {
         method: 'POST',
@@ -1704,13 +1953,15 @@ export default function ManageInformationPage() {
       setTourRequest(record);
       setTourUrl(record.requestedtoururl);
       setTourNote(record.requesternote || '');
-      setToast({
-        type: 'success',
-        message: action === 'submit_for_review' ? 'Your tour was submitted for review.' : 'Tour details saved.',
-      });
+      setTourValidationAttempted(false);
+      if (action === 'save') {
+        setToast({ type: 'success', message: 'Changes Saved' });
+      }
     } catch (error) {
-      setToast({ type: 'error', message: error instanceof Error ? error.message : 'Could not update your tour.' });
+      console.error('Virtual tour request could not be saved:', error);
+      setTourSaveError(true);
     } finally {
+      tourActionInFlightRef.current = false;
       setTourBusy(false);
     }
   };
@@ -1829,19 +2080,99 @@ export default function ManageInformationPage() {
     approved: 'Your tour is live.',
   };
   const tourUpdatedAt = tourRequest?.updatedat || tourRequest?.statusupdatedat;
+  const handleMainSave = () => {
+    void handleSave();
+  };
+  const handleCoverDiscard = () => {
+    setFormData((previous) => ({
+      ...previous,
+      cover_image: effectiveMainBaseline.formData.cover_image,
+      cover_image_position: effectiveMainBaseline.formData.cover_image_position,
+    }));
+    replaceCoverPreviewUrl(null);
+    setCoverUploadError('');
+    setCoverSaveError('');
+  };
+  const handleCoverSave = async () => {
+    setCoverSaveError('');
+    const saved = await handleSave(rules, { keepCurrentTab: true });
+    if (saved) {
+      replaceCoverPreviewUrl(null);
+    } else {
+      const errorMessage = saveErrorDetailRef.current;
+      setCoverSaveError(/coverimageposition|schema cache/i.test(errorMessage)
+        ? 'The database is missing the cover-position migration. Apply 20261206_cover_image_position.sql, then try again.'
+        : errorMessage || 'Could not save your cover. Please try again.');
+    }
+  };
+  const previewFees = [
+    formData.entrance_fee_adults,
+    formData.entrance_fee_children,
+    formData.entrance_fee_senior,
+  ]
+    .map((fee) => fee.trim())
+    .filter((fee) => fee !== '')
+    .map(Number)
+    .filter((fee) => Number.isFinite(fee) && fee >= 0);
+  const lowestEntranceFee = previewFees.length > 0 ? Math.min(...previewFees) : null;
+  const openDayCount = DEFAULT_DAYS.filter((day) =>
+    schedule[day]?.isOpen && schedule[day]?.openTime && schedule[day]?.closeTime
+  ).length;
+  const todayKey = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()];
+  const todaySchedule = schedule[todayKey];
+  const todayHours = todaySchedule?.isOpen && todaySchedule.openTime && todaySchedule.closeTime
+    ? `${todaySchedule.openTime} – ${todaySchedule.closeTime}`
+    : 'Closed today';
+  const previewCoordinates = getValidBeachCoordinates(formData.latitude, formData.longitude);
+  const previewBeach: BeachRecord | null = beach && previewCoordinates
+    ? {
+        ...beach,
+        name: formData.name,
+        description: formData.description,
+        location: formData.location,
+        latitude: previewCoordinates.latitude,
+        longitude: previewCoordinates.longitude,
+        cover_image: formData.cover_image || null,
+        entrance_fee_adults: formData.entrance_fee_adults || null,
+        entrance_fee_children: formData.entrance_fee_children || null,
+        entrance_fee_senior: formData.entrance_fee_senior || null,
+        openinghours: formatSchedulePayload(),
+      }
+    : null;
+  const previewInputClass = 'min-h-[44px] w-full rounded-[14px] border-[1.5px] border-[#D9D3C7] bg-[#FFFFFF] px-3.5 text-sm text-[#0F3A63] placeholder:text-[#6B6558]/70 focus:border-[#0F3A63] focus-visible:!outline-2 focus-visible:!outline-[#0F3A63] focus-visible:!outline-offset-2 transition-colors';
+  const previewLabelClass = 'block text-sm font-semibold text-[#0F3A63]';
+  const showSavedState = justSaved && basicChangedFields === 0 && !saving && !saveError && Object.keys(errors).length === 0;
+  const headerPillVisible = saving || showSavedState || Object.keys(errors).length > 0 || Boolean(saveError);
+  const headerPillClass = saving
+    ? 'bg-[#F1E7D6] text-[#6B4A00]'
+    : showSavedState
+      ? 'bg-[#E4F5EC] text-[#14653F]'
+      : 'bg-[#FFFFFF] border border-[#C0392B] text-[#C0392B]';
+  const headerPillLabel = saving
+    ? 'Saving changes...'
+    : showSavedState
+      ? 'Changes saved'
+      : Object.keys(errors).length > 0
+        ? 'Check highlighted fields'
+        : 'Changes not saved';
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto pb-20">
+    <div
+      data-owner-dashboard
+      data-owner-unsaved={hasPendingChanges ? 'true' : 'false'}
+      className="-mx-7 -my-6 sm:-m-6 lg:-m-8 min-h-full bg-[#FAF5EE] px-4 py-6 sm:p-6 lg:p-8 font-[family-name:var(--font-inter)] text-[#0F3A63]"
+    >
+      <div className="mx-auto flex min-h-full max-w-6xl flex-col space-y-6 pb-8">
       
       {/* ── Floating Message Banner (Centered, slim, standard production level) ── */}
       {toast && (
         <div
           className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-1.5 sm:px-5 sm:py-2 rounded-full shadow-lg max-w-[90vw] animate-in fade-in slide-in-from-top-3 duration-300 text-white font-semibold text-[length:var(--font-feedback)] tracking-wide text-center pointer-events-none ${
             toast.type === 'delete'
-              ? 'bg-rose-600'
+              ? 'bg-[#C0392B]'
               : toast.type === 'success'
-              ? 'bg-emerald-600'
-              : 'bg-red-600'
+              ? 'bg-[#14653F]'
+              : 'bg-[#C0392B]'
           }`}
         >
           {toast.type === 'success' ? (
@@ -1855,21 +2186,37 @@ export default function ManageInformationPage() {
         </div>
       )}
 
-      {/* ── Header: Manage Information ── */}
-      <div className="pb-4 border-b border-[var(--color-border)]">
-        <h1 className="tracking-tight">
-          Manage Information
-        </h1>
-        <p className="mt-1">
-          Update resort details, cottages, facilities, operating hours, peak days, photos, and virtual tours.
-        </p>
-      </div>
+      {/* ── Header: Manage information ── */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-[#6B6558]">
+            Keep your public beach listing up to date.
+          </p>
+          <h1 className="mt-1 font-[family-name:var(--font-poppins)] text-[28px] sm:text-[32px] font-bold tracking-tight text-[#0F3A63]">
+            Manage information
+          </h1>
+        </div>
+        {headerPillVisible && (
+          <span
+            role={saveError || Object.keys(errors).length > 0 ? 'alert' : 'status'}
+            aria-live="polite"
+            className={`inline-flex min-h-[36px] items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold ${headerPillClass}`}
+          >
+            {saving ? (
+              <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+            ) : showSavedState ? (
+              <Check aria-hidden="true" className="h-3.5 w-3.5" />
+            ) : null}
+            <span>{headerPillLabel}</span>
+          </span>
+        )}
+      </header>
 
       <TabBar
         tabs={[
-          { key: 'basic', label: 'Basic Info' },
-          { key: 'cottages', label: 'Cottages', badge: cottages.length ? String(cottages.length) : undefined },
-          { key: 'facilities', label: 'Facilities', badge: validFacilities.length ? String(validFacilities.length) : undefined },
+          { key: 'basic', label: 'Basic info' },
+          { key: 'cottages', label: 'Cottages', badge: String(cottages.length) },
+          { key: 'facilities', label: 'Facilities', badge: String(validFacilities.length) },
           { key: 'hours', label: 'Schedule' },
           { key: 'photos', label: 'Updates' },
           { key: 'dos', label: "Do's & Don'ts" },
@@ -1877,11 +2224,11 @@ export default function ManageInformationPage() {
         ]}
         active={activeTab}
         onChange={(key) => {
-          if (mainDirty && key !== activeTab) {
+          if (hasPendingChanges && key !== activeTab) {
             void confirmAction({ title: 'Discard changes?', message: 'You have unsaved changes. Discard them before switching tabs?' }).then((confirmed) => {
               if (!confirmed) return;
-              mainBaselineRef.current = '';
-              setMainDirty(false);
+              discardMainChanges();
+              discardTourChanges();
               setActiveTab(key as typeof activeTab);
               if (key === 'tour' && formData.id) void loadTourRequest(formData.id);
             });
@@ -1892,252 +2239,505 @@ export default function ManageInformationPage() {
         }}
       />
 
-      {/* ── TAB 1: BASIC INFORMATION (Frameless, Flat layout) ── */}
+      {/* ── TAB 1: BASIC INFO ── */}
       {activeTab === 'basic' && (
-        <div className="space-y-6">
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
-            {/* Resort Name */}
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className="ui-label">
-                Resort Establishment Name <span className="text-[var(--color-danger)]">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g. Catmon Coral Beach Resort"
-                className={`ui-field ${errors.name ? '!border-[var(--color-danger)]' : ''}`}
+        <section
+          id="owner-panel-basic"
+          role="tabpanel"
+          aria-labelledby="owner-tab-basic"
+          aria-busy={saving}
+          className="flex flex-1 flex-col gap-5"
+        >
+          {/* Live Cover Banner Preview */}
+          <article
+            aria-label="Live public listing cover preview"
+            className="relative flex min-h-[260px] w-full flex-col justify-end overflow-hidden rounded-[28px] border border-[#E8E2D8] bg-[#0F3A63]"
+          >
+            {formData.cover_image ? (
+              <Image
+                src={formData.cover_image}
+                alt={`${formData.name.trim() || 'Resort'} cover photo`}
+                fill
+                unoptimized
+                className="object-cover"
+                style={{ objectPosition: formData.cover_image_position }}
               />
-              {errors.name && (
-                <p role="alert" className="ui-feedback-error rounded-lg px-3 py-1">{errors.name}</p>
-              )}
-            </div>
-
-            {/* Description (Textarea) */}
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className="ui-label">
-                Resort Description &amp; Highlights
-              </label>
-              <textarea
-                rows={4}
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Describe what makes your beach unique, sea condition, sand quality, and guest policies..."
-                className="ui-field leading-relaxed"
-              />
-            </div>
-
-            {/* Official Contact Phone with +63 prefix */}
-            <div className="space-y-1.5">
-              <label className="ui-label">
-                Official Contact Phone
-              </label>
-              <div className="flex items-center w-full bg-[var(--field-bg)] border-[1.5px] border-[var(--field-border)] rounded-xl overflow-hidden focus-within:border-[var(--field-focus)] focus-within:shadow-[var(--field-focus-ring)] transition-colors">
-                <span className="px-4 py-2.5 bg-[var(--color-bg)] text-[var(--color-title)] font-semibold text-[length:var(--font-input)] border-r border-[var(--field-border)] select-none">
-                  +63
-                </span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={10}
-                  value={formData.contactphone}
-                  onChange={(e) => {
-                    let cleaned = e.target.value.replace(/\D/g, '');
-                    if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
-                    cleaned = cleaned.slice(0, 10);
-                    setFormData({ ...formData, contactphone: cleaned });
-                  }}
-                  placeholder="917 123 4567"
-                  className="w-full min-w-0 px-4 py-2.5 !border-0 !shadow-none !bg-transparent placeholder:text-[var(--field-placeholder)] text-[var(--field-text)] focus:outline-none"
-                />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center bg-[#0F3A63]"
+              >
+                <div className="flex flex-col items-center gap-2 text-[#FAF5EE]/40">
+                  <Camera className="h-9 w-9" />
+                  <span className="text-xs font-medium">No cover photo uploaded yet</span>
+                </div>
               </div>
-              <span className="ui-feedback text-[var(--color-text-secondary)] block">Enter 10-digit mobile number (e.g. 9123456789)</span>
-            </div>
-
-            {/* Public Email */}
-            <div className="space-y-1.5">
-              <label className="ui-label">
-                Public Inquiries Email
-              </label>
-              <input
-                type="email"
-                value={formData.contactemail}
-                onChange={(e) => setFormData({ ...formData, contactemail: e.target.value })}
-                placeholder="e.g. info@catmonbeach.ph"
-                className={`ui-field ${errors.contactemail ? '!border-[var(--color-danger)]' : ''}`}
-              />
-              {errors.contactemail && (
-                <p role="alert" className="ui-feedback-error rounded-lg px-3 py-1">{errors.contactemail}</p>
-              )}
-            </div>
-
-            {/* Facebook Page URL */}
-            <div className="space-y-1.5">
-              <label className="ui-label flex items-center gap-1.5">
-                <Share2 className="w-3.5 h-3.5 text-[var(--color-title)]" aria-hidden="true" />
-                <span>Official Facebook Page</span>
-              </label>
-              <input
-                type="url"
-                value={formData.facebookurl}
-                onChange={(e) => setFormData({ ...formData, facebookurl: e.target.value })}
-                placeholder="https://facebook.com/your-resort-page"
-                className="ui-field"
-              />
-            </div>
-
-            {/* Instagram / Social Media Link */}
-            <div className="space-y-1.5">
-              <label className="ui-label flex items-center gap-1.5">
-                <Share2 className="w-3.5 h-3.5 text-[var(--color-title)]" aria-hidden="true" />
-                <span>Instagram / Website Link</span>
-              </label>
-              <input
-                type="url"
-                value={formData.instagramurl}
-                onChange={(e) => setFormData({ ...formData, instagramurl: e.target.value })}
-                placeholder="https://instagram.com/your-resort"
-                className="ui-field"
-              />
-            </div>
-
-            {/* Location Address */}
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className="ui-label">
-                Location Address <span className="text-[var(--color-danger)]">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                placeholder="e.g. Binongkalan, Catmon, Cebu"
-                className={`ui-field ${errors.location ? '!border-[var(--color-danger)]' : ''}`}
-              />
-              <p className="ui-feedback text-[var(--color-text-secondary)]">
-                For better search results, use a location with barangay, municipality, and province separated by commas.
-              </p>
-              {errors.location && (
-                <p role="alert" className="ui-feedback-error rounded-lg px-3 py-1">{errors.location}</p>
-              )}
-            </div>
-
-            {/* General Admission Rates */}
-            <div className="space-y-3 sm:col-span-2 pt-2 border-t border-[var(--color-border)]">
-              <div>
-                <h3 className="ui-card-title">General Admission Rates</h3>
-                <p className="mt-0.5 ui-card-body">
-                  Standard entrance fees displayed to visitors on the map and beach details.
+            )}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#0F3A63] via-[#0F3A63]/75 to-[#0F3A63]/15"
+            />
+            <div className="relative z-10 flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+              <div className="min-w-0 space-y-2.5">
+                <h2 className="font-[family-name:var(--font-poppins)] text-2xl sm:text-[30px] font-bold leading-tight text-white">
+                  {formData.name.trim() || 'Resort name'}
+                </h2>
+                <p className="flex items-center gap-2 text-sm text-white">
+                  <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F5B84A]" />
+                  <span className="truncate">{formData.location.trim() || 'Location not set'}</span>
+                </p>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#FBEBCB] px-3.5 py-1 text-xs font-semibold text-[#3B2A00]">
+                    {lowestEntranceFee === null
+                      ? 'Entrance fee not set'
+                      : lowestEntranceFee === 0
+                        ? 'Free entry'
+                        : `Entrance from ₱${new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(lowestEntranceFee)}`}
+                  </span>
+                  <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#DDF1F1] px-3.5 py-1 text-xs font-semibold text-[#0F4A52]">
+                    {openDayCount === DEFAULT_DAYS.length ? 'Open daily' : todayHours}
+                  </span>
+                </div>
+              </div>
+              <div className="shrink-0 space-y-1 sm:text-right">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">
+                  HOW TOURISTS SEE YOU
+                </p>
+                <p className="text-xs text-white/80">
+                  Updates as you type. Preview only.
                 </p>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <label className="ui-label">
-                    Adult Entrance Fee
-                  </label>
-                  <div className="relative flex items-center">
-                    <span className="absolute left-3.5 text-[length:var(--font-input)] font-semibold text-[var(--color-title)]">₱</span>
-                    <input
-                      type="number"
-                      value={formData.entrance_fee_adults}
-                      onChange={(e) => setFormData({ ...formData, entrance_fee_adults: e.target.value })}
-                      placeholder="50"
-                      className="ui-field !pl-9"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="ui-label">
-                    Children Entrance Fee
-                  </label>
-                  <div className="relative flex items-center">
-                    <span className="absolute left-3.5 text-[length:var(--font-input)] font-semibold text-[var(--color-title)]">₱</span>
-                    <input
-                      type="number"
-                      value={formData.entrance_fee_children}
-                      onChange={(e) => setFormData({ ...formData, entrance_fee_children: e.target.value })}
-                      placeholder="25"
-                      className="ui-field !pl-9"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="ui-label">
-                    Senior Citizen Entrance Fee
-                  </label>
-                  <div className="relative flex items-center">
-                    <span className="absolute left-3.5 text-[length:var(--font-input)] font-semibold text-[var(--color-title)]">₱</span>
-                    <input
-                      type="number"
-                      value={formData.entrance_fee_senior}
-                      onChange={(e) => setFormData({ ...formData, entrance_fee_senior: e.target.value })}
-                      placeholder="25"
-                      className="ui-field !pl-9"
-                    />
-                  </div>
-                </div>
-              </div>
             </div>
+          </article>
 
-            <div className="space-y-3 sm:col-span-2 pt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <h3 className="ui-card-title">Beach Map Coordinates</h3>
-                  <p className="mt-1 ui-card-body">
-                    Set the pin on the map so visitors can find your beach.
-                    {formData.id && hasMapPin && ' Coordinate changes require admin approval.'}
+          {/* Bento Grid of White Tiles */}
+          <fieldset disabled={saving} className="contents">
+            <div className="grid grid-cols-1 gap-4 md:grid-flow-dense md:grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))]">
+              {/* 1. Resort details (wide) */}
+              <section className="rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6 md:col-span-2">
+                <header>
+                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                    Resort details
+                  </h2>
+                  <p className="mt-1 text-sm text-[#6B6558]">
+                    The name and highlights tourists see first.
                   </p>
+                </header>
+
+                <div className="mt-5 space-y-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="basic-resort-name" className={previewLabelClass}>
+                      Resort establishment name <span className="text-[#C0392B]">*</span>
+                    </label>
+                    <input
+                      id="basic-resort-name"
+                      type="text"
+                      required
+                      value={formData.name}
+                      onChange={(e) => {
+                        setFormData((current) => ({ ...current, name: e.target.value }));
+                        clearValidationError('name');
+                      }}
+                      data-dirty={isFormFieldDirty('name')}
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={errors.name ? 'basic-resort-name-error' : undefined}
+                      placeholder="Enter your resort name"
+                      className={`${previewInputClass} ${
+                        errors.name ? 'border-[#C0392B] focus:border-[#C0392B]' : ''
+                      }`}
+                    />
+                    {errors.name && (
+                      <p id="basic-resort-name-error" role="alert" className="text-xs font-medium text-[#C0392B]">
+                        {errors.name}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <label htmlFor="basic-description" className={previewLabelClass}>
+                        Description &amp; highlights
+                      </label>
+                      <span className="text-xs font-medium tabular-nums text-[#6B6558]">
+                        {formData.description.length} characters
+                      </span>
+                    </div>
+                    <textarea
+                      id="basic-description"
+                      rows={4}
+                      value={formData.description}
+                      onChange={(e) => {
+                        const description = e.target.value;
+                        setFormData((current) => ({ ...current, description }));
+                      }}
+                      data-dirty={isFormFieldDirty('description')}
+                      placeholder="Describe what makes your beach unique, sea condition, sand quality, and guest policies..."
+                      className={`${previewInputClass} min-h-[128px] resize-y py-3 leading-6`}
+                    />
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowLocationPicker(true)}
-                  className="btn-secondary shrink-0"
-                >
-                  {!hasMapPin ? 'Set Map Pin' : formData.id ? 'Request Map Pin Change' : 'Choose on Map'}
-                </button>
-              </div>
-              {!hasMapPin && (
-                <p className="ui-feedback text-[var(--color-text-secondary)]">
-                  Your beach will not appear on the map until you set a pin.
-                  {formData.id && ' Your first pin will be sent to an admin for approval.'}
-                </p>
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="beach-latitude" className="ui-label">
-                    Latitude
+              </section>
+
+              {/* 2. Location */}
+              <section className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6">
+                <div>
+                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                    Location
+                  </h2>
+
+                  <div className="mt-4 rounded-[18px] border border-[#E8E2D8] bg-[#FAF5EE] p-4">
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FBEBCB] text-[#3B2A00]"
+                      >
+                        <MapPin className="h-5 w-5 text-[#F5B84A]" fill="#F5B84A" stroke="#3B2A00" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#0F3A63]">
+                          {hasMapPin ? 'Map pin set' : 'Map pin not set'}
+                        </p>
+                        <p className="mt-0.5 truncate font-mono text-xs text-[#6B6558]">
+                          {hasMapPin ? `${formData.latitude}, ${formData.longitude}` : 'Tap below to choose pin'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        aria-expanded={showMapPreview}
+                        onClick={() => setShowMapPreview((visible) => !visible)}
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D9D3C7] bg-[#FFFFFF] px-4 text-xs font-semibold text-[#0F3A63] hover:bg-[#FAF5EE] focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
+                      >
+                        {showMapPreview ? 'Hide map preview' : 'Show map preview'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowLocationPicker(true)}
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#0F3A63] px-4 text-xs font-semibold text-white hover:bg-[#0F3A63]/90 focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
+                      >
+                        <MapPin aria-hidden="true" className="h-3.5 w-3.5" />
+                        <span>{hasMapPin ? 'Request pin change' : 'Set map pin'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {showMapPreview && (
+                    <div className="mt-3 h-48 overflow-hidden rounded-[16px] border border-[#E8E2D8] bg-[#FAF5EE]">
+                      {previewBeach && previewCoordinates ? (
+                        <MapView
+                          beaches={[previewBeach]}
+                          center={[previewCoordinates.latitude, previewCoordinates.longitude]}
+                          zoom={14}
+                          selectedBeachId={formData.id || null}
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center px-5 text-center text-xs text-[#6B6558]">
+                          Set a valid map pin to preview this location.
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="basic-location" className={previewLabelClass}>
+                    Address <span className="text-[#C0392B]">*</span>
                   </label>
                   <input
-                    id="beach-latitude"
+                    id="basic-location"
                     type="text"
-                    value={formData.latitude}
-                    readOnly
-                    placeholder="Not set"
-                    className="ui-field font-mono"
+                    required
+                    value={formData.location}
+                    onChange={(e) => {
+                      setFormData({ ...formData, location: e.target.value });
+                      clearValidationError('location');
+                    }}
+                    data-dirty={isFormFieldDirty('location')}
+                    aria-invalid={Boolean(errors.location)}
+                    aria-describedby={errors.location ? 'basic-location-error' : 'basic-location-hint'}
+                    placeholder="Binongkalan, Catmon, Cebu"
+                    className={`${previewInputClass} ${
+                      errors.location ? 'border-[#C0392B] focus:border-[#C0392B]' : ''
+                    }`}
                   />
+                  {errors.location ? (
+                    <p id="basic-location-error" role="alert" className="text-xs font-medium text-[#C0392B]">
+                      {errors.location}
+                    </p>
+                  ) : (
+                    <p id="basic-location-hint" className="text-xs leading-relaxed text-[#6B6558]">
+                      Barangay, municipality, province. Moving the map pin needs admin approval.
+                    </p>
+                  )}
                 </div>
-                <div className="space-y-1">
-                  <label htmlFor="beach-longitude" className="ui-label">
-                    Longitude
-                  </label>
-                  <input
-                    id="beach-longitude"
-                    type="text"
-                    value={formData.longitude}
-                    readOnly
-                    placeholder="Not set"
-                    className="ui-field font-mono"
-                  />
+              </section>
+
+              {/* 3. Admission rates (wide) */}
+              <section className="rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6 md:col-span-2">
+                <header>
+                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                    Admission rates
+                  </h2>
+                  <p className="mt-1 text-sm text-[#6B6558]">
+                    Entrance fee per person. Enter 0 for free entry.
+                  </p>
+                </header>
+
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {[
+                    {
+                      id: 'basic-fee-adults',
+                      label: 'Adult',
+                      field: 'entrance_fee_adults' as const,
+                    },
+                    {
+                      id: 'basic-fee-children',
+                      label: 'Children',
+                      field: 'entrance_fee_children' as const,
+                    },
+                    {
+                      id: 'basic-fee-senior',
+                      label: 'Senior citizen',
+                      field: 'entrance_fee_senior' as const,
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.id}
+                      className={`rounded-[18px] border bg-[#FAF5EE] p-4 transition-colors focus-within:border-[#0F3A63] focus-within:ring-2 focus-within:ring-[#0F3A63]/20 ${
+                        errors[item.field] ? 'border-[#C0392B]' : 'border-[#E8E2D8]'
+                      }`}
+                    >
+                      <label htmlFor={item.id} className="block text-xs font-semibold text-[#6B6558]">
+                        {item.label}
+                      </label>
+                      <div className="mt-1.5 flex items-baseline gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="font-[family-name:var(--font-poppins)] text-2xl sm:text-[28px] font-bold text-[#0F3A63]"
+                        >
+                          ₱
+                        </span>
+                        <input
+                          id={item.id}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={formData[item.field]}
+                          aria-invalid={Boolean(errors[item.field])}
+                          aria-describedby={errors[item.field] ? `${item.id}-error` : undefined}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFormData((current) => ({ ...current, [item.field]: val }));
+                            clearValidationError(item.field);
+                          }}
+                          data-dirty={isFormFieldDirty(item.field)}
+                          placeholder="0"
+                          className="min-h-[44px] w-full bg-transparent font-[family-name:var(--font-poppins)] text-2xl sm:text-[28px] font-bold text-[#0F3A63] tabular-nums placeholder:text-[#6B6558]/50 focus:!outline-none"
+                        />
+                      </div>
+                      {errors[item.field] && (
+                        <p id={`${item.id}-error`} role="alert" className="mt-1 text-xs font-medium text-[#C0392B]">
+                          {errors[item.field]}
+                        </p>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData((current) => ({
+                        ...current,
+                        entrance_fee_children: current.entrance_fee_adults,
+                        entrance_fee_senior: current.entrance_fee_adults,
+                      }));
+                      setErrors((current) => {
+                        const next = { ...current };
+                        delete next.entrance_fee_children;
+                        delete next.entrance_fee_senior;
+                        return next;
+                      });
+                    }}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D9D3C7] bg-[#FFFFFF] px-4 text-xs font-semibold text-[#0F3A63] hover:bg-[#FAF5EE] focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
+                  >
+                    Same price for everyone
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData((current) => ({
+                        ...current,
+                        entrance_fee_adults: '0',
+                        entrance_fee_children: '0',
+                        entrance_fee_senior: '0',
+                      }));
+                      setErrors((current) => {
+                        const next = { ...current };
+                        delete next.entrance_fee_adults;
+                        delete next.entrance_fee_children;
+                        delete next.entrance_fee_senior;
+                        return next;
+                      });
+                    }}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D9D3C7] bg-[#FFFFFF] px-4 text-xs font-semibold text-[#0F3A63] hover:bg-[#FAF5EE] focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
+                  >
+                    Free entry
+                  </button>
+                </div>
+              </section>
+
+              {/* 4. Online presence [OPTIONAL] */}
+              <section className="rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6">
+                <header className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                    Online presence
+                  </h2>
+                  <span className="inline-flex items-center rounded-full bg-[#F1E7D6] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#6B4A00]">
+                    Optional
+                  </span>
+                </header>
+
+                <div className="mt-4 space-y-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="basic-facebook" className={previewLabelClass}>
+                      Facebook page
+                    </label>
+                    <div className="relative">
+                      <Link2 aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0F3A63]" />
+                      <input
+                        id="basic-facebook"
+                        type="url"
+                        value={formData.facebookurl}
+                        onChange={(e) => setFormData({ ...formData, facebookurl: e.target.value })}
+                        data-dirty={isFormFieldDirty('facebookurl')}
+                        placeholder="https://facebook.com/your-page"
+                        className={`${previewInputClass} pl-10`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="basic-instagram" className={previewLabelClass}>
+                      Instagram or website
+                    </label>
+                    <div className="relative">
+                      <Link2 aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0F3A63]" />
+                      <input
+                        id="basic-instagram"
+                        type="url"
+                        value={formData.instagramurl}
+                        onChange={(e) => setFormData({ ...formData, instagramurl: e.target.value })}
+                        data-dirty={isFormFieldDirty('instagramurl')}
+                        placeholder="https://instagram.com/your-page"
+                        className={`${previewInputClass} pl-10`}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* 5. Contact */}
+              <section className="col-span-full rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6">
+                <header>
+                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                    Contact
+                  </h2>
+                  <p className="mt-1 text-sm text-[#6B6558]">
+                    How tourists can reach you.
+                  </p>
+                </header>
+
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label htmlFor="basic-contactphone" className={previewLabelClass}>
+                      Mobile number
+                    </label>
+                    <div
+                      className={`flex min-h-[44px] w-full items-center overflow-hidden rounded-[14px] border-[1.5px] bg-[#FFFFFF] focus-within:border-[#0F3A63] focus-within:ring-2 focus-within:ring-[#0F3A63]/20 ${
+                        errors.contactphone ? 'border-[#C0392B]' : 'border-[#D9D3C7]'
+                      }`}
+                    >
+                      <span className="flex min-h-[44px] items-center border-r border-[#E8E2D8] bg-[#FAF5EE] px-3.5 text-sm font-semibold text-[#0F3A63]">
+                        +63
+                      </span>
+                      <input
+                        id="basic-contactphone"
+                        type="tel"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={10}
+                        value={formData.contactphone}
+                        onChange={(e) => {
+                          let cleaned = e.target.value.replace(/\D/g, '');
+                          if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
+                          cleaned = cleaned.slice(0, 10);
+                          setFormData((current) => ({ ...current, contactphone: cleaned }));
+                          clearValidationError('contactphone');
+                        }}
+                        data-dirty={isFormFieldDirty('contactphone')}
+                        placeholder="9123456789"
+                        aria-invalid={Boolean(errors.contactphone)}
+                        aria-describedby={errors.contactphone ? 'basic-contactphone-error' : 'basic-contactphone-helper'}
+                        className="min-h-[44px] w-full min-w-0 bg-transparent px-3 text-sm text-[#0F3A63] placeholder:text-[#6B6558]/70 focus:!outline-none"
+                      />
+                    </div>
+                    {errors.contactphone ? (
+                      <p id="basic-contactphone-error" role="alert" className="text-xs font-medium text-[#C0392B]">
+                        {errors.contactphone}
+                      </p>
+                    ) : (
+                      <p id="basic-contactphone-helper" className="text-xs text-[#6B6558]">
+                        10-digit number, no leading 0.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="basic-contactemail" className={previewLabelClass}>
+                      Public email
+                    </label>
+                    <input
+                      id="basic-contactemail"
+                      type="email"
+                      value={formData.contactemail}
+                      onChange={(e) => {
+                        setFormData((current) => ({ ...current, contactemail: e.target.value }));
+                        clearValidationError('contactemail');
+                      }}
+                      data-dirty={isFormFieldDirty('contactemail')}
+                      aria-invalid={Boolean(errors.contactemail)}
+                      aria-describedby={errors.contactemail ? 'basic-contactemail-error' : undefined}
+                      placeholder="name@example.com"
+                      className={`${previewInputClass} ${
+                        errors.contactemail ? 'border-[#C0392B] focus:border-[#C0392B]' : ''
+                      }`}
+                    />
+                    {errors.contactemail && (
+                      <p id="basic-contactemail-error" role="alert" className="text-xs font-medium text-[#C0392B]">
+                        {errors.contactemail}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </section>
             </div>
-          </div>
-        </div>
+          </fieldset>
+
+          <FloatingSaveBar
+            dirty={basicChangedFields > 0}
+            saving={saving}
+            saved={showSavedState}
+            error={saveError}
+            validationErrorCount={Object.keys(errors).length}
+            changedFieldCount={basicChangedFields}
+            onDiscard={discardMainChanges}
+            onSave={handleMainSave}
+          />
+        </section>
       )}
 
       {/* ── TAB 2: COTTAGES & TABLES (Built-in Peso ₱ sign, PNG/JPG upload only) ── */}
@@ -2322,9 +2922,18 @@ export default function ManageInformationPage() {
         </div>
       )}
 
-      {/* ── TAB 4: OPERATING HOURS & PEAK VISITING TIMES (Frameless, NO card container) ── */}
+      {/* ── TAB 4: OPERATING HOURS & PEAK VISITING TIMES ── */}
       {activeTab === 'hours' && (
-        <div className="space-y-8">
+        <section aria-busy={saving} className="owner-form-card overflow-clip rounded-2xl border border-brand-sand-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+          <div className="flex items-center justify-between gap-3 border-b border-brand-sand-200 px-4 py-4 sm:px-5 dark:border-neutral-700">
+            <div>
+              <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300">Operating Schedule</h2>
+              <p className="mt-1 text-xs text-slate-600 dark:text-neutral-300">Set daily hours and recommended visiting times.</p>
+            </div>
+            <FormCardStatus state={saving ? 'saving' : Object.keys(errors).length ? 'validation' : saveError ? 'error' : hoursChangedFields ? 'dirty' : 'clean'} />
+          </div>
+          <fieldset disabled={saving} className="contents">
+          <div className="space-y-8 p-4 sm:p-5">
           {/* Peak Days & Visiting Hours Section */}
           <div className="space-y-4 pb-8 border-b border-[var(--color-border)]">
             <div>
@@ -2345,6 +2954,7 @@ export default function ManageInformationPage() {
                   type="text"
                   value={formData.peakdays}
                   onChange={(e) => setFormData({ ...formData, peakdays: e.target.value })}
+                  data-dirty={isFormFieldDirty('peakdays')}
                   placeholder="e.g. Saturdays, Sundays & Holidays"
                   className="ui-field"
                 />
@@ -2358,6 +2968,7 @@ export default function ManageInformationPage() {
                   type="text"
                   value={formData.peakhours}
                   onChange={(e) => setFormData({ ...formData, peakhours: e.target.value })}
+                  data-dirty={isFormFieldDirty('peakhours')}
                   placeholder="e.g. 10:00 AM – 3:00 PM"
                   className="ui-field"
                 />
@@ -2371,6 +2982,7 @@ export default function ManageInformationPage() {
                   type="text"
                   value={formData.bestvisitingtime}
                   onChange={(e) => setFormData({ ...formData, bestvisitingtime: e.target.value })}
+                  data-dirty={isFormFieldDirty('bestvisitingtime')}
                   placeholder="e.g. Morning low tide"
                   className="ui-field"
                 />
@@ -2405,6 +3017,7 @@ export default function ManageInformationPage() {
                 return (
                   <div
                     key={day}
+                    data-dirty={countChangedFields(current, effectiveMainBaseline.schedule[day]) > 0}
                     className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3">
@@ -2418,6 +3031,7 @@ export default function ManageInformationPage() {
                               [day]: { ...current, isOpen: e.target.checked },
                             });
                           }}
+                          data-dirty={countChangedFields(current.isOpen, effectiveMainBaseline.schedule[day]?.isOpen) > 0}
                           className="sr-only peer"
                         />
                         <div className="w-9 h-5 bg-[var(--color-border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--field-focus)]" />
@@ -2447,6 +3061,7 @@ export default function ManageInformationPage() {
                               [day]: { ...current, openTime: e.target.value },
                             });
                           }}
+                          data-dirty={countChangedFields(current.openTime, effectiveMainBaseline.schedule[day]?.openTime) > 0}
                           placeholder="08:00 AM"
                           className="ui-field !w-32 text-center"
                         />
@@ -2460,6 +3075,7 @@ export default function ManageInformationPage() {
                               [day]: { ...current, closeTime: e.target.value },
                             });
                           }}
+                          data-dirty={countChangedFields(current.closeTime, effectiveMainBaseline.schedule[day]?.closeTime) > 0}
                           placeholder="06:00 PM"
                           className="ui-field !w-32 text-center"
                         />
@@ -2475,6 +3091,17 @@ export default function ManageInformationPage() {
             </div>
           </div>
         </div>
+          </fieldset>
+          <FormCardFooter
+            dirty={hoursChangedFields > 0}
+            saving={saving}
+            hasError={Boolean(saveError)}
+            validationErrorCount={Object.keys(errors).length}
+            changedFieldCount={hoursChangedFields}
+            onDiscard={discardMainChanges}
+            onSave={handleMainSave}
+          />
+        </section>
       )}
 
       {/* ── TAB 5: PHOTOS, UPDATES & FB-STYLE FEED ── */}
@@ -2489,8 +3116,20 @@ export default function ManageInformationPage() {
               <button
                 key={sub.key}
                 type="button"
-                onClick={() => setPhotoSubTab(sub.key as any)}
-                className={`min-h-11 px-4 py-2 rounded-xl border text-[length:var(--font-button)] font-medium transition-colors cursor-pointer ${
+                onClick={() => {
+                  const nextSubTab = sub.key as 'branding' | 'posts';
+                  if (hasPendingChanges && nextSubTab !== photoSubTab) {
+                    void confirmAction({ title: 'Discard changes?', message: 'You have unsaved changes. Discard them before switching tabs?' }).then((confirmed) => {
+                      if (!confirmed) return;
+                      discardMainChanges();
+                      discardTourChanges();
+                      setPhotoSubTab(nextSubTab);
+                    });
+                    return;
+                  }
+                  setPhotoSubTab(nextSubTab);
+                }}
+                className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   photoSubTab === sub.key
                     ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] font-semibold'
                     : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--field-focus)]'
@@ -2503,39 +3142,144 @@ export default function ManageInformationPage() {
 
           {/* 1. Profile Picture & Cover Photo */}
           {photoSubTab === 'branding' && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <div className="flex justify-end">
-                  <label className="btn-primary cursor-pointer">
-                    {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Upload className="w-4 h-4" aria-hidden="true" />}
-                    <span>{formData.cover_image ? 'Change Cover' : 'Upload Cover'}</span>
-                    <input
-                      type="file"
-                      accept="image/png, image/jpeg, image/jpg, image/webp"
-                      onChange={handleCoverUpload}
-                      disabled={uploadingCover}
-                      className="hidden"
-                    />
-                  </label>
+            <section
+              aria-busy={saving || uploadingCover}
+              className="mx-auto w-full max-w-[1120px] overflow-hidden rounded-[24px] border border-[#E8E0CE] bg-white font-[family-name:var(--font-inter)] text-[#124067] shadow-[0_8px_28px_rgba(18,64,103,0.07)]"
+            >
+              <header className="flex flex-col gap-4 border-b border-[#EFE8D6] px-5 py-5 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between min-[640px]:px-7 min-[640px]:py-6">
+                <div className="min-w-0">
+                  <h2 className="font-[family-name:var(--font-montserrat)] text-[22px] font-extrabold leading-tight text-[#124067]">Cover photo</h2>
+                  <p className="mt-1.5 text-sm leading-5 text-[#6A6350]">Upload your resort cover, then drag the photo to choose how it fits.</p>
+                </div>
+                <label className={`inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[#FBC256] px-5 text-sm font-bold tracking-[0.03em] text-[#2A1D00] transition hover:bg-[#F6B83F] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[#C98A12] ${uploadingCover ? 'pointer-events-none opacity-60' : ''}`}>
+                  {uploadingCover ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
+                  <span>{uploadingCover ? 'UPLOADING…' : 'CHANGE COVER'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCoverUpload}
+                    disabled={uploadingCover || saving}
+                    className="sr-only"
+                  />
+                </label>
+              </header>
+
+              <div className="grid grid-cols-1 gap-7 p-5 min-[900px]:grid-cols-[minmax(0,1fr)_300px] min-[900px]:p-7">
+                <div className="min-w-0 space-y-3">
+                  <div
+                    ref={coverFrameRef}
+                    role="group"
+                    tabIndex={0}
+                    aria-label="Cover photo. Drag the photo or use the arrow keys to reposition it."
+                    onKeyDown={handleCoverKeyDown}
+                    onPointerDown={handleCoverPointerDown}
+                    onPointerMove={handleCoverPointerMove}
+                    onPointerUp={handleCoverPointerEnd}
+                    onPointerCancel={handleCoverPointerEnd}
+                    onLostPointerCapture={() => {
+                      coverDragRef.current = null;
+                      setCoverIsDragging(false);
+                    }}
+                    className={`relative aspect-[5/2] select-none touch-none overflow-hidden rounded-[18px] bg-[#E8E0CE] outline-none ${coverImageSrc ? (coverIsDragging ? 'cursor-grabbing' : 'cursor-grab') : ''} focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#C98A12] focus-visible:outline-offset-2`}
+                  >
+                    {coverImageSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={coverImageSrc}
+                        alt=""
+                        draggable="false"
+                        onLoad={(event) => setCoverNaturalSize({
+                          width: event.currentTarget.naturalWidth,
+                          height: event.currentTarget.naturalHeight,
+                        })}
+                        className="pointer-events-none block h-full w-full object-cover"
+                        style={{ objectPosition: formData.cover_image_position }}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-sm font-medium text-[#6A6350]">
+                        <Camera className="h-8 w-8" aria-hidden="true" />
+                        <span>No cover photo selected</span>
+                      </div>
+                    )}
+                    {coverImageSrc && !coverIsDragging && (
+                      <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#124067] shadow-sm">
+                        Drag the photo to reposition it
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormData((previous) => ({
+                      ...previous,
+                      cover_image_position: DEFAULT_COVER_IMAGE_POSITION,
+                    }))}
+                    disabled={!coverImageSrc || saving || uploadingCover || formData.cover_image_position === DEFAULT_COVER_IMAGE_POSITION}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D7CDB5] bg-white px-4 text-sm font-semibold text-[#124067] transition hover:bg-[#FBF8F0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    <span>Reset position</span>
+                  </button>
                 </div>
 
-                <div className="relative w-full h-56 rounded-2xl overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border)]">
-                  {formData.cover_image ? (
-                    <Image
-                      src={formData.cover_image}
-                      alt="Resort Cover Banner"
-                      fill
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-[var(--color-text-secondary)] gap-2">
-                      <Camera className="w-8 h-8" aria-hidden="true" />
-                      <span className="ui-card-body">No cover image uploaded yet</span>
+                <aside className="min-w-0 space-y-4">
+                  <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[#6A6350]">HOW IT WILL LOOK</h3>
+                  <div className="space-y-1.5">
+                    <div className="relative aspect-[3/1] overflow-hidden rounded-[14px] border border-[#E8E0CE] bg-[#E8E0CE]">
+                      {coverImageSrc && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={coverImageSrc} alt="" draggable="false" className="block h-full w-full object-cover" style={{ objectPosition: formData.cover_image_position }} />
+                      )}
                     </div>
-                  )}
-                </div>
+                    <p className="text-[13px] leading-5 text-[#6A6350]">Resort page banner</p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-[14px] border border-[#E8E0CE] bg-[#E8E0CE]">
+                      {coverImageSrc && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={coverImageSrc} alt="" draggable="false" className="block h-full w-full object-cover" style={{ objectPosition: formData.cover_image_position }} />
+                      )}
+                    </div>
+                    <p className="text-[13px] leading-5 text-[#6A6350]">Listing card on the map</p>
+                  </div>
+                  <p className="text-xs leading-5 text-[#6A6350]">Each place crops the photo a little differently. Check both before you save.</p>
+                </aside>
+
+                {(coverUploadError || coverSaveError) && (
+                  <p role="alert" className="min-[900px]:col-span-2 rounded-lg border border-[#F2C6C2] bg-[#FFF2F0] px-3.5 py-3 text-sm font-medium text-[#8D2018]">
+                    {coverUploadError || coverSaveError}
+                  </p>
+                )}
               </div>
-            </div>
+
+              <footer className="flex flex-col gap-3 border-t border-[#EFE8D6] bg-[#FBF8F0] px-4 py-4 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between min-[640px]:px-7">
+                <div className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+                  <span className={`h-2.5 w-2.5 rounded-full ${coverHasUnsavedChanges ? 'bg-[#D29319]' : 'bg-[#24845B]'}`} aria-hidden="true" />
+                  <span className={coverHasUnsavedChanges ? 'text-[#8A5A00]' : 'text-[#17603F]'}>
+                    {coverHasUnsavedChanges ? 'Unsaved changes' : 'Cover saved'}
+                  </span>
+                </div>
+                <div className="flex flex-col-reverse gap-2 min-[480px]:flex-row min-[480px]:justify-end">
+                  <button
+                    type="button"
+                    onClick={handleCoverDiscard}
+                    disabled={!coverHasUnsavedChanges || saving || uploadingCover}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#CFC5AF] bg-white px-5 text-sm font-semibold text-[#124067] transition hover:bg-[#F5F0E5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
+                  >
+                    Discard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCoverSave()}
+                    disabled={!coverHasUnsavedChanges || saving || uploadingCover || Boolean(coverUploadError)}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#124067] px-5 text-sm font-bold text-white transition hover:bg-[#0D3455] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
+                  >
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+                    <span>{saving ? 'Saving…' : 'Save Changes'}</span>
+                  </button>
+                </div>
+              </footer>
+            </section>
           )}
 
           {/* 2. Resort Feed & Post Updates */}
@@ -2881,13 +3625,17 @@ export default function ManageInformationPage() {
 
       {/* ── TAB 6: 360° VIRTUAL TOUR ── */}
       {activeTab === 'tour' && (
-        <div className="space-y-6">
-          <div className="flex flex-col gap-5">
+        <section aria-busy={tourBusy} className="owner-form-card space-y-5 overflow-clip rounded-2xl border border-brand-sand-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+          <fieldset disabled={tourBusy} className="contents">
+          <div className="flex flex-col gap-5 p-4 sm:p-5">
             <div>
-              <h2 className="ui-card-title">
-                360° Virtual Tour
-              </h2>
-              <p className="ui-card-body mt-0.5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+                  360° Virtual Tour
+                </h2>
+                <FormCardStatus state={tourBusy ? 'saving' : tourValidationAttempted ? 'validation' : tourSaveError ? 'error' : tourDirty ? 'dirty' : 'clean'} />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
                 Track your tour from preparation through admin review and publication.
               </p>
             </div>
@@ -2966,10 +3714,18 @@ export default function ManageInformationPage() {
                   id="tour-link"
                   type="url"
                   value={tourUrl}
-                  onChange={(event) => setTourUrl(event.target.value)}
+                  onChange={(event) => {
+                    setTourUrl(event.target.value);
+                    setTourSaveError(false);
+                    setTourValidationAttempted(false);
+                  }}
                   disabled={tourBusy}
+                  data-dirty={tourUrl !== (tourRequest?.requestedtoururl || '')}
+                  aria-invalid={tourValidationAttempted && !tourUrl.trim()}
                   placeholder="https://..."
-                  className="ui-field"
+                  className={`w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:bg-neutral-950 dark:text-white ${
+                    tourValidationAttempted && !tourUrl.trim() ? 'border-red-600' : 'border-slate-300 dark:border-neutral-700'
+                  }`}
                 />
                 <label htmlFor="tour-note" className="ui-label">
                   Note for the review team (optional)
@@ -2978,9 +3734,13 @@ export default function ManageInformationPage() {
                   id="tour-note"
                   rows={2}
                   value={tourNote}
-                  onChange={(event) => setTourNote(event.target.value)}
+                  onChange={(event) => {
+                    setTourNote(event.target.value);
+                    setTourSaveError(false);
+                  }}
                   disabled={tourBusy}
-                  className="ui-field"
+                  data-dirty={tourNote !== (tourRequest?.requesternote || '')}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
                 />
                 {!tourUrl.trim() && (
                   <p className="ui-feedback text-[var(--color-text-secondary)]">
@@ -2993,14 +3753,6 @@ export default function ManageInformationPage() {
             <div className="flex flex-wrap gap-2">
               {currentTourStatus === 'in_progress' && (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => void handleTourAction('save')}
-                    disabled={tourBusy || !tourUrl.trim()}
-                    className="btn-secondary"
-                  >
-                    {tourBusy ? 'Saving...' : 'Save tour details'}
-                  </button>
                   <button
                     type="button"
                     onClick={() => void handleTourAction('submit_for_review')}
@@ -3039,6 +3791,7 @@ export default function ManageInformationPage() {
               </div>
             )}
             </div>
+          </fieldset>
 
             {tourRequest && (
               <section className="border-t border-slate-200 pt-4 dark:border-neutral-800">
@@ -3074,32 +3827,19 @@ export default function ManageInformationPage() {
                 )}
               </section>
             )}
-          </div>
+          {currentTourStatus === 'in_progress' && (
+            <FormCardFooter
+              dirty={tourDirty}
+              saving={tourBusy}
+              hasError={tourSaveError}
+              validationErrorCount={tourValidationAttempted && !tourUrl.trim() ? 1 : 0}
+              changedFieldCount={tourChangedFields}
+              onDiscard={discardTourChanges}
+              onSave={() => void handleTourAction('save')}
+            />
+          )}
+        </section>
       )}
-
-      <StickySaveBar
-        visible={activeTab !== 'tour' && mainDirty}
-        saving={saving}
-        saved={saveSaved}
-        error={saveError}
-        invalid={Object.keys(errors).length > 0}
-        onDiscard={() => {
-          if (!confirmAction) return;
-          void confirmAction({ title: 'Discard your changes?', message: 'Your unsaved changes will be removed.' }).then((confirmed) => {
-            if (!confirmed) return;
-            window.location.reload();
-          });
-        }}
-        onSave={() => {
-          if (!validateForm()) {
-            const firstInvalid = document.querySelector('[aria-invalid="true"]') as HTMLElement | null;
-            firstInvalid?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            firstInvalid?.focus();
-            return;
-          }
-          void handleSave();
-        }}
-      />
 
       {viewingCottagePhotos && (
         <PhotoViewerModal
@@ -4033,6 +4773,7 @@ export default function ManageInformationPage() {
         }}
       />
 
+      </div>
     </div>
   );
 }

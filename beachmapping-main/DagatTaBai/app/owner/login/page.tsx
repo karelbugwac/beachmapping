@@ -1,20 +1,19 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Mail,
   Loader2,
-  Eye,
-  EyeOff,
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { clearToasts } from '@/components/ui/feedback-toasts';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
+import { PinInput, PinVisibilityToggle } from '@/components/auth/pin-input';
 
 export default function OwnerLoginPage() {
   const router = useRouter();
@@ -29,13 +28,12 @@ export default function OwnerLoginPage() {
   const [pinDigits, setPinDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [showPin, setShowPin] = useState(false);
   const [pinError, setPinError] = useState('');
+  const [pinErrorShakeKey, setPinErrorShakeKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [suspensionInfo, setSuspensionInfo] = useState<{ reason: string | null; reasontype: string | null; suspendeduntil: string | null } | null>(null);
 
   // Floating toast message state (Centered, solid green/red, white text, 5s duration, NO "x")
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   // Auto-dismiss floating toast after 5 seconds
   useEffect(() => {
@@ -53,13 +51,14 @@ export default function OwnerLoginPage() {
     const err = params.get('error');
     if (err === 'account_disabled' || err === 'account_suspended') {
       clearToasts();
-      setToast(null);
       void createClient().auth.signOut().catch(() => {});
-      setSuspensionInfo({
-        reason: params.get('reason') || null,
-        reasontype: params.get('reasontype') || null,
-        suspendeduntil: params.get('suspendeduntil') || null,
-      });
+      window.setTimeout(() => {
+        setSuspensionInfo({
+          reason: params.get('reason') || null,
+          reasontype: params.get('reasontype') || null,
+          suspendeduntil: params.get('suspendeduntil') || null,
+        });
+      }, 0);
       window.history.replaceState({}, '', '/owner/login');
       return;
     }
@@ -77,15 +76,6 @@ export default function OwnerLoginPage() {
       })
       .catch(() => {});
   }, []);
-
-  // Focus on first pin input when moving to step 2
-  useEffect(() => {
-    if (step === 2) {
-      setTimeout(() => {
-        inputRefs.current[0]?.focus();
-      }, 100);
-    }
-  }, [step]);
 
   // Email validation helper
   const validateEmail = (val: string): boolean => {
@@ -116,63 +106,8 @@ export default function OwnerLoginPage() {
     setStep(2);
     setPinDigits(['', '', '', '', '', '']);
     setPinError('');
-  };
-
-  const handleDigitChange = (index: number, value: string) => {
-    const cleaned = value.replace(/\D/g, '');
-
-    if (!cleaned) {
-      const next = [...pinDigits];
-      next[index] = '';
-      setPinDigits(next);
-      return;
-    }
-
-    if (cleaned.length > 1) {
-      const chars = cleaned.slice(0, 6).split('');
-      const next = [...pinDigits];
-      chars.forEach((c, i) => {
-        next[i] = c;
-      });
-      setPinDigits(next);
-      const nextFocus = Math.min(chars.length, 5);
-      inputRefs.current[nextFocus]?.focus();
-      return;
-    }
-
-    const next = [...pinDigits];
-    next[index] = cleaned[0];
-    setPinDigits(next);
-
-    if (cleaned[0] && index < 5) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleDigitKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace') {
-      if (!pinDigits[index] && index > 0) {
-        inputRefs.current[index - 1]?.focus();
-      }
-    } else if (e.key === 'ArrowLeft' && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && index < 5) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleDigitPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    if (!pasted) return;
-
-    const next = [...pinDigits];
-    pasted.split('').forEach((c, i) => {
-      next[i] = c;
-    });
-    setPinDigits(next);
-    const nextFocus = Math.min(pasted.length, 5);
-    inputRefs.current[nextFocus]?.focus();
+    setPinErrorShakeKey(0);
+    setSuspensionInfo(null);
   };
 
   const pin = pinDigits.join('');
@@ -182,8 +117,10 @@ export default function OwnerLoginPage() {
     setPinError('');
 
     if (pin.length !== 6) {
-      setPinError('Please enter all 6 digits of your security PIN.');
-      setToast({ type: 'error', message: 'Please enter all 6 digits of your security PIN.' });
+      const message = 'Please enter all 6 digits of your security PIN.';
+      setPinError(message);
+      setPinErrorShakeKey((previous) => previous + 1);
+      setToast({ type: 'error', message });
       return;
     }
 
@@ -252,6 +189,7 @@ export default function OwnerLoginPage() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Login failed. Please try again.';
       setPinError(msg);
+      setPinErrorShakeKey((previous) => previous + 1);
       setToast({ type: 'error', message: msg });
     } finally {
       setLoading(false);
@@ -365,45 +303,25 @@ export default function OwnerLoginPage() {
           {step === 2 && (
             <form onSubmit={handleLogin} className="space-y-6" noValidate>
               <div className="space-y-3">
-                <div className="flex justify-center items-center gap-2 sm:gap-2.5">
-                  {pinDigits.map((digit, i) => (
-                    <input
-                      key={i}
-                      ref={(el) => {
-                        inputRefs.current[i] = el;
-                      }}
-                      type={showPin ? 'text' : 'password'}
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={1}
-                      required
-                      aria-label={`PIN digit ${i + 1}`}
-                      value={digit}
-                      onChange={(e) => handleDigitChange(i, e.target.value)}
-                      onKeyDown={(e) => handleDigitKeyDown(i, e)}
-                      onPaste={handleDigitPaste}
-                      className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-[length:var(--font-input)] font-bold font-mono rounded-xl border transition-colors ${
-                        digit
-                          ? 'border-[var(--field-focus)] bg-[var(--field-bg)] text-[var(--color-title)]'
-                          : 'border-[var(--field-border)] bg-[var(--field-bg)] text-[var(--field-text)]'
-                      }`}
-                    />
-                  ))}
-                </div>
+                <PinInput
+                  digits={pinDigits}
+                  onDigitsChange={setPinDigits}
+                  showPin={showPin}
+                  autoFocus
+                  error={Boolean(pinError)}
+                  errorShakeKey={pinErrorShakeKey}
+                  ariaDescribedBy={pinError ? 'owner-pin-error' : undefined}
+                />
 
                 <div className="flex justify-center pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowPin(!showPin)}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-[length:var(--font-button)] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors cursor-pointer"
-                  >
-                    {showPin ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
-                    <span>{showPin ? 'Hide PIN' : 'Show PIN'}</span>
-                  </button>
+                  <PinVisibilityToggle
+                    showPin={showPin}
+                    onToggle={() => setShowPin((previous) => !previous)}
+                  />
                 </div>
 
                 {pinError && (
-                  <p role="alert" className="ui-feedback text-[var(--color-danger)] text-center">
+                  <p id="owner-pin-error" role="alert" className="ui-feedback text-[var(--color-danger)] text-center">
                     {pinError}
                   </p>
                 )}
@@ -444,6 +362,8 @@ export default function OwnerLoginPage() {
                 setStep(1);
                 setPinDigits(['', '', '', '', '', '']);
                 setPinError('');
+                setPinErrorShakeKey(0);
+                setSuspensionInfo(null);
               }}
               className="min-h-11 px-3 text-[length:var(--font-button)] font-medium text-[var(--color-title)] hover:underline cursor-pointer"
             >

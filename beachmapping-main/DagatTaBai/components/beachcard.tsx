@@ -20,7 +20,7 @@ function parseOpeningHoursForCard(openingHours: string | Record<string, string>)
   return 'Not set';
 }
 
-export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?: string; name: string; location: string; description: string; cover_image?: string | null; averagerating: number; activities?: string[]; amenities?: string[]; openinghours: string | Record<string, string> } }) {
+export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?: string; name: string; location: string; description: string; cover_image?: string | null; cover_image_position?: string; averagerating: number; activities?: string[]; amenities?: string[]; openinghours: string | Record<string, string> } }) {
   return (
     <div className="ui-card shadow-2xs hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col justify-between group">
       <div>
@@ -33,6 +33,7 @@ export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?:
               fill
               quality={100}
               className="object-cover md:group-hover:scale-105 transition-transform duration-300"
+              style={{ objectPosition: beach.cover_image_position || '50% 50%' }}
               sizes="(max-width: 768px) 120vw, (max-width: 1200px) 50vw, 33vw"
             />
           ) : (

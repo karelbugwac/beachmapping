@@ -5,6 +5,16 @@ import { invalidateBeachesCache } from '@/lib/db/beaches';
 import { IMAGE_UPLOAD_CONFIG } from '@/lib/utils/image-upload-config';
 
 const noStoreHeaders = { 'Cache-Control': 'no-store, max-age=0' };
+const DEFAULT_COVER_IMAGE_POSITION = '50% 50%';
+
+function parseCoverImagePosition(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{1,3}(?:\.\d+)?)%\s+(\d{1,3}(?:\.\d+)?)%$/.exec(value.trim());
+  if (!match) return null;
+  const x = Number(match[1]);
+  const y = Number(match[2]);
+  return Number.isFinite(x) && Number.isFinite(y) && x <= 100 && y <= 100 ? `${x}% ${y}%` : null;
+}
 
 function toOwnerBeach(row: any) {
   const feeParts = typeof row.entrancefee === 'string' ? row.entrancefee.split('|') : [];
@@ -14,6 +24,7 @@ function toOwnerBeach(row: any) {
   return {
     ...row,
     cover_image: row.coverimageurl || null,
+    cover_image_position: row.coverimageposition || DEFAULT_COVER_IMAGE_POSITION,
     profile_image: row.profileimageurl || null,
     images: Array.isArray(row.images) ? row.images : [],
     openinghours: (() => {
@@ -284,6 +295,8 @@ export async function POST(request: Request) {
         { status: 400, headers: noStoreHeaders }
       );
     }
+    const hasCoverPosition = Object.hasOwn(body, 'cover_image_position') || Object.hasOwn(body, 'coverimageposition');
+    const coverImagePosition = parseCoverImagePosition(body.cover_image_position ?? body.coverimageposition);
     const formatFeeString = (adult: number | null, child: number | null, senior: number | null) => {
       if (adult == null && child == null && senior == null) return null;
       return `${adult ?? ''}|${child ?? ''}|${senior ?? ''}`;
@@ -298,7 +311,7 @@ export async function POST(request: Request) {
     if (typeof body.id === 'string' && body.id) {
       // Find existing beach to preserve slug, ownerid, coordinates, and virtualtoururl if needed
       const { data: existing, error: existingError } = await (adminSupabase.from('beaches') as any)
-        .select('slug, ownerid, virtualtoururl, latitude, longitude, location, openinghours, images, coverimageurl, profileimageurl')
+        .select('slug, ownerid, virtualtoururl, latitude, longitude, location, openinghours, images, coverimageurl, coverimageposition, profileimageurl')
         .eq('id', body.id)
         .maybeSingle();
       if (existingError) throw existingError;
@@ -358,6 +371,9 @@ export async function POST(request: Request) {
         latitude,
         longitude,
         coverimageurl: body.cover_image || body.coverimageurl || null,
+        coverimageposition: hasCoverPosition
+          ? coverImagePosition || DEFAULT_COVER_IMAGE_POSITION
+          : existing.coverimageposition || DEFAULT_COVER_IMAGE_POSITION,
         profileimageurl: body.profile_image || body.profileimageurl || null,
         // Beach owners cannot directly edit 360 virtual tours; only admins can modify directly
         virtualtoururl: auth.role === 'admin' ? (body.virtualtoururl || null) : (existing?.virtualtoururl || null),
@@ -407,6 +423,7 @@ export async function POST(request: Request) {
         latitude: hasValidCoordinatePair ? parsedLatitude : null,
         longitude: hasValidCoordinatePair ? parsedLongitude : null,
         coverimageurl: body.cover_image || body.coverimageurl || null,
+        coverimageposition: coverImagePosition || DEFAULT_COVER_IMAGE_POSITION,
         profileimageurl: body.profile_image || body.profileimageurl || null,
         // New beaches created by owners start without a verified virtual tour until admin approves one
         virtualtoururl: auth.role === 'admin' ? (body.virtualtoururl || null) : null,
@@ -486,8 +503,23 @@ export async function POST(request: Request) {
       { headers: noStoreHeaders }
     );
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to save owner beach.';
-    console.error('Owner beach POST error:', message);
+    const databaseError = error && typeof error === 'object'
+      ? error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown }
+      : null;
+    const rawMessage = error instanceof Error
+      ? error.message
+      : typeof databaseError?.message === 'string'
+        ? databaseError.message
+        : 'Failed to save owner beach.';
+    const message = /coverimageposition/i.test(`${rawMessage} ${String(databaseError?.details || '')}`)
+      ? 'The database is missing the cover-photo position column. Apply supabase/migrations/20261206_cover_image_position.sql and try again.'
+      : rawMessage;
+    console.error('Owner beach POST error:', {
+      message: rawMessage,
+      code: databaseError?.code,
+      details: databaseError?.details,
+      hint: databaseError?.hint,
+    });
     return NextResponse.json({ error: message }, { status: 500, headers: noStoreHeaders });
   }
 }

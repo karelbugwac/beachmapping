@@ -1,7 +1,7 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
-import { Copy } from 'lucide-react';
+import { useId, useMemo } from 'react';
+import { ChartNoAxesColumnIncreasing } from 'lucide-react';
 
 export interface VisitsBarPoint {
   date: string;
@@ -13,7 +13,6 @@ export interface VisitsBarPoint {
 interface VisitsBarChartProps {
   title: string;
   data: VisitsBarPoint[] | null;
-  pageUrl?: string;
 }
 
 const LEFT = 44;
@@ -62,9 +61,8 @@ function formattedDate(date: string, weekday: 'short' | 'long') {
   }).format(new Date(`${date}T12:00:00.000Z`));
 }
 
-export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
+export function VisitsBarChart({ title, data }: VisitsBarChartProps) {
   const titleId = useId();
-  const [copyStatus, setCopyStatus] = useState('');
   const days = useMemo(() => (data ? fillMissingDays(data) : []), [data]);
   const total = days.reduce((sum, day) => sum + day.value, 0);
   const average = total / 7;
@@ -80,47 +78,35 @@ export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
     ? Array.from({ length: 3 }, (_, index) => Math.ceil((maxValue * (index + 1)) / 3))
     : [];
 
-  const handleCopyLink = async () => {
-    if (!pageUrl) return;
-
-    try {
-      await navigator.clipboard.writeText(pageUrl);
-      setCopyStatus('Page link copied.');
-    } catch (error) {
-      console.error('Unable to copy the owner page link:', error);
-      setCopyStatus('Unable to copy the page link. Please copy it from your browser.');
-    }
-  };
-
   return (
     <section aria-labelledby={titleId} className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2
-            className="ui-card-title"
+            className="font-heading text-lg font-bold text-[#12355B]"
             id={titleId}
           >
             {title}
           </h2>
-          <p className="mt-1 ui-card-body">
+          <p className="mt-1 text-sm text-[#4A5F78]">
             Resort page views over the last 7 days.
           </p>
         </div>
         {data === null ? (
           <span
             aria-hidden="true"
-            className="skeleton h-8 w-40 !rounded-full"
+            className="h-8 w-40 animate-pulse rounded-full bg-[#F5F6F7]"
           />
         ) : (
-          <div className="flex flex-wrap gap-2 text-[length:var(--font-feedback)]">
-            <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 font-medium text-[var(--color-title)]">
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="rounded-full border border-[#E6E8EB] bg-[#F5F6F7] px-3 py-1.5 font-medium text-[#12355B]">
               {formatVisits(total)}
             </span>
-            <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 font-medium text-[var(--color-title)]">
+            <span className="rounded-full border border-[#E6E8EB] bg-[#F5F6F7] px-3 py-1.5 font-medium text-[#12355B]">
               {average.toFixed(1)} / day
             </span>
             {peakDay && (
-              <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 font-medium text-[var(--color-title)]">
+              <span className="rounded-full border border-[#E6E8EB] bg-[#F5F6F7] px-3 py-1.5 font-medium text-[#12355B]">
                 Peak: {new Intl.DateTimeFormat('en-US', {
                   month: 'short',
                   day: 'numeric',
@@ -136,26 +122,19 @@ export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
         <div
           aria-busy="true"
           aria-label="Loading visitor activity"
-          className="skeleton w-full !rounded-xl"
+          className="w-full animate-pulse rounded-xl bg-[#F5F6F7]"
           style={{ aspectRatio: '700 / 280' }}
         />
       ) : total === 0 ? (
-        <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--color-border)] px-5 py-7 text-center">
-          <p className="ui-card-body font-medium text-[var(--color-title)]">
-            No visitors yet this week. Share your page link to get started.
+        <div className="flex min-h-52 flex-col items-center justify-center rounded-xl bg-[#F5F6F7] px-5 py-7 text-center">
+          <span className="grid h-12 w-12 place-items-center rounded-full border border-[#E6E8EB] bg-white text-[#12355B]">
+            <ChartNoAxesColumnIncreasing aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <p className="mt-4 text-sm font-semibold text-[#12355B]">
+            Your weekly views will appear here
           </p>
-          {pageUrl && (
-            <button
-              type="button"
-              onClick={() => void handleCopyLink()}
-              className="mt-4 btn-secondary"
-            >
-              <Copy aria-hidden="true" className="h-4 w-4" />
-              Copy page link
-            </button>
-          )}
-          <p aria-live="polite" className="mt-2 ui-feedback text-[var(--color-text-secondary)]">
-            {copyStatus}
+          <p className="mt-1 max-w-sm text-sm leading-6 text-[#4A5F78]">
+            Once visitors open your resort page, you can track daily activity here.
           </p>
         </div>
       ) : (
@@ -172,7 +151,7 @@ export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
                 return (
                   <g key={tick}>
                     <line
-                      stroke="var(--color-border)"
+                      stroke="#E6E8EB"
                       strokeDasharray="4 5"
                       strokeWidth="1"
                       x1={LEFT}
@@ -181,7 +160,7 @@ export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
                       y2={y}
                     />
                     <text
-                      fill="var(--color-text-secondary)"
+                      fill="#4A5F78"
                       className="text-[11px]"
                       textAnchor="end"
                       x={LEFT - 8}
@@ -197,7 +176,7 @@ export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
               })}
 
               <line
-                stroke="var(--color-border)"
+                stroke="#E6E8EB"
                 strokeWidth="1"
                 x1={LEFT}
                 x2={RIGHT}
@@ -216,7 +195,7 @@ export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
                 return (
                   <g key={day.date}>
                     <text
-                      fill="var(--color-title)"
+                      fill="#12355B"
                       className="text-[12px] font-semibold"
                       textAnchor="middle"
                       x={center}
@@ -226,8 +205,7 @@ export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
                     </text>
                     <rect
                       aria-label={`${formattedDate(day.date, 'long')}: ${formatVisits(day.value)}`}
-                      fill="var(--color-brand-navy)"
-                      opacity={isPeak ? 1 : 0.72}
+                      fill="#12355B"
                       height={Math.max(height, 2)}
                       rx="7"
                       role="img"
@@ -235,18 +213,8 @@ export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
                       x={center - barWidth / 2}
                       y={BASELINE - Math.max(height, 2)}
                     />
-                    {isPeak && (
-                      <rect
-                        fill="var(--color-peach)"
-                        height={Math.min(8, height)}
-                        rx="4"
-                        width={barWidth}
-                        x={center - barWidth / 2}
-                        y={top}
-                      />
-                    )}
                     <text
-                      fill={isPeak ? 'var(--color-title)' : 'var(--color-text-secondary)'}
+                      fill={isPeak ? '#12355B' : '#4A5F78'}
                       className={`text-[12px] ${isPeak ? 'font-bold' : ''}`}
                       textAnchor="middle"
                       x={center}
@@ -255,7 +223,7 @@ export function VisitsBarChart({ title, data, pageUrl }: VisitsBarChartProps) {
                       {day.label}
                     </text>
                     <text
-                      fill={isPeak ? 'var(--color-title)' : 'var(--color-text-secondary)'}
+                      fill={isPeak ? '#12355B' : '#4A5F78'}
                       className={`text-[11px] ${isPeak ? 'font-bold' : ''}`}
                       textAnchor="middle"
                       x={center}

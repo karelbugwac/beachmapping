@@ -109,9 +109,7 @@ export function HeroMapSection({
     const checkSession = async () => {
       try {
         const response = await fetch('/api/auth/session', { cache: 'no-store' });
-        if (!response.ok) {
-          throw new Error(`Session check failed with status ${response.status}`);
-        }
+        if (!response.ok) return;
 
         const data: { user?: { role?: string } | null } = await response.json();
         if (!isMounted) return;
@@ -125,7 +123,7 @@ export function HeroMapSection({
               : 'visitor'
         );
       } catch (error) {
-        console.error('Unable to check the hero session:', error);
+        console.warn('Unable to check the hero session; keeping the default role.', error);
       }
     };
 
