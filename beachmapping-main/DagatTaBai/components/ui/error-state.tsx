@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { ERROR_SVG_BY_IMAGE } from '@/components/ui/error-illustrations';
 
 export interface ErrorStateProps {
@@ -8,15 +9,19 @@ export interface ErrorStateProps {
   message: string;
   hint?: string;
   image: string;
+  actionLabel?: string;
+  actionHref?: string;
 }
 
-export const ERROR_PAGES = {
+export const ERROR_PAGES: Record<'404' | '403' | '500' | '503', ErrorStateProps> = {
   '404': {
     code: '404',
     label: 'Error 404 · Not found',
     title: 'This page drifted out to sea',
     message: "We couldn't find the page you're looking for.",
     image: '/404.svg',
+    actionLabel: 'Back Home',
+    actionHref: '/',
   },
   '403': {
     code: '403',
@@ -30,7 +35,7 @@ export const ERROR_PAGES = {
     label: 'Error 500 · Server error',
     title: 'Our server sank for a moment',
     message: 'Something went wrong on our side, not yours.',
-    hint: 'If it keeps happening, wait a few minutes and reload.',
+    hint: 'Please wait a short while and refresh the page to try again.',
     image: '/500.svg',
   },
   '503': {
@@ -40,7 +45,7 @@ export const ERROR_PAGES = {
     message: "We're down for maintenance or riding out heavy traffic. Please check back shortly.",
     image: '/503.svg',
   },
-} as const satisfies Record<'404' | '403' | '500' | '503', ErrorStateProps>;
+};
 
 export function ErrorState({
   code,
@@ -49,6 +54,8 @@ export function ErrorState({
   message,
   hint,
   image,
+  actionLabel,
+  actionHref,
 }: ErrorStateProps) {
   const normalizedImage = image.startsWith('/') ? image : `/${image}`;
   const inlineSvg =
@@ -58,7 +65,7 @@ export function ErrorState({
     <section
       aria-labelledby="error-state-title"
       data-error-code={code}
-      className="min-h-[calc(100dvh-var(--navbar-height,4.0625rem))] w-full flex flex-col items-center justify-center bg-[var(--color-bg)] px-4 py-12 text-center transition-colors duration-200"
+      className="min-h-dvh w-full flex flex-col items-center justify-center bg-[var(--color-bg)] px-4 py-12 text-center transition-colors duration-200"
     >
       <div className="w-full max-w-[480px] mx-auto mb-6 [&_svg]:w-full [&_svg]:h-auto [&_svg]:block">
         {inlineSvg ? (
@@ -92,6 +99,14 @@ export function ErrorState({
         <p className="text-[length:var(--font-message)] leading-relaxed text-[var(--color-text-secondary)] max-w-[46ch] mx-auto mt-2.5">
           {hint}
         </p>
+      )}
+
+      {actionLabel && actionHref && (
+        <div className="mt-6">
+          <Link href={actionHref} className="btn-primary rounded-full">
+            {actionLabel}
+          </Link>
+        </div>
       )}
     </section>
   );

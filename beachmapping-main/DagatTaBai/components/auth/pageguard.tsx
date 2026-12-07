@@ -2,13 +2,37 @@
 
 import { useEffect } from 'react';
 
+const KNOWN_OWNER_ROUTES = new Set([
+  '/owner/account',
+  '/owner/beach',
+  '/owner/dashboard',
+  '/owner/links',
+  '/owner/reset-pin',
+  '/owner/reviews',
+]);
+
+function isKnownAdminRoute(pathname: string): boolean {
+  return (
+    pathname === '/admin' ||
+    pathname === '/admin/account' ||
+    pathname === '/admin/applications' ||
+    pathname.startsWith('/admin/applications/') ||
+    pathname === '/admin/audit-logs' ||
+    pathname === '/admin/beaches' ||
+    pathname === '/admin/dashboard' ||
+    pathname === '/admin/reviews' ||
+    pathname === '/admin/users'
+  );
+}
+
 function getProtectedPortal(pathname: string): 'admin' | 'owner' | 'user' | null {
-  if (pathname === '/admin/login' || pathname === '/owner/login') return null;
-  if (pathname === '/admin' || pathname.startsWith('/admin/')) return 'admin';
-  if (pathname === '/owner' || pathname.startsWith('/owner/')) return 'owner';
-  if (pathname === '/profile' || pathname.startsWith('/profile/')) return 'user';
-  if (pathname === '/apply/status' || pathname.startsWith('/apply/status/')) return 'user';
-  if (pathname === '/notifications' || pathname.startsWith('/notifications/')) return 'user';
+  const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  if (normalized === '/admin/login' || normalized === '/owner/login') return null;
+  if (isKnownAdminRoute(normalized)) return 'admin';
+  if (KNOWN_OWNER_ROUTES.has(normalized)) return 'owner';
+  if (normalized === '/profile' || normalized.startsWith('/profile/')) return 'user';
+  if (normalized === '/apply/status' || normalized.startsWith('/apply/status/')) return 'user';
+  if (normalized === '/notifications' || normalized.startsWith('/notifications/')) return 'user';
   return null;
 }
 

@@ -11,7 +11,11 @@ export function CookieConsent() {
   const isDedicatedPortal =
     pathname?.startsWith('/admin') ||
     pathname?.startsWith('/owner') ||
-    pathname?.startsWith('/staff');
+    pathname?.startsWith('/staff') ||
+    pathname === '/403' ||
+    pathname === '/500' ||
+    pathname === '/503' ||
+    pathname === '/unauthorized';
 
   const [mounted, setMounted] = useState(false);
   const [showBanner, setShowBanner] = useState(false);
@@ -78,18 +82,19 @@ export function CookieConsent() {
       {/* Full-Width Bottom Cookie Banner: Light Mode White, Dark Mode Navy Blue */}
       <aside
         ref={bannerRef}
+        data-site-chrome="true"
         aria-label="Cookie and Privacy Consent"
         className={`fixed bottom-0 inset-x-0 w-full z-[9999] pointer-events-auto transform transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
           showBanner && !isExiting ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
         }`}
       >
         <div className="w-full bg-[var(--color-surface)] text-[var(--color-text)] border-t border-[var(--color-border)] shadow-[0_-12px_40px_rgba(0,0,0,0.12)]">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 py-5 sm:py-7 lg:py-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-10 py-4 sm:py-6 lg:py-7 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 sm:gap-6 lg:gap-8">
             
             {/* Left: Legal & Transparency Text */}
-            <div className="flex-1 ui-card-body max-w-4xl space-y-1.5">
-              <p className="ui-card-body">
-                This site uses essential cookies to keep you signed in and remember your theme mode, plus anonymous page telemetry to count daily beach visits for Binongkalan, Catmon resort operators. In compliance with the Philippine Data Privacy Act (RA 10173), we do not sell your personal data or track you across third-party websites. To manage what is stored, click on &ldquo;Cookies Settings&rdquo;. By clicking &ldquo;Accept All Cookies&rdquo;, you agree to our{' '}
+            <div className="flex-1 max-w-4xl">
+              <p className="text-justify text-[length:var(--font-feedback)] sm:text-[length:var(--font-card-body)] leading-relaxed text-[var(--color-text)]">
+                This site uses essential cookies to keep you signed in and remember your theme mode, plus count daily beach visits for resort operators. In compliance with the Philippine Data Privacy Act (RA 10173), we do not sell your personal data or track you across third-party websites. To manage what is stored, click on &ldquo;Cookies Settings&rdquo;. By clicking &ldquo;Accept All Cookies&rdquo;, you agree to our{' '}
                 <Link
                   href="/privacy"
                   className="text-[var(--color-title)] underline font-semibold hover:opacity-80 transition-opacity"
@@ -108,30 +113,32 @@ export function CookieConsent() {
             </div>
 
             {/* Right: Actions Row */}
-            <div className="w-full lg:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0 pt-2 lg:pt-0">
-              <button
-                type="button"
-                onClick={() => setShowSettingsModal(true)}
-                className="min-h-11 px-2 text-[var(--color-text)] hover:text-[var(--color-title)] font-medium underline underline-offset-4 transition-colors text-[length:var(--font-button)] cursor-pointer"
-              >
-                Cookies Settings
-              </button>
-
-              <button
-                type="button"
-                onClick={() => dismissWithAction('declined')}
-                className="btn-secondary"
-              >
-                Decline
-              </button>
-
+            <div className="w-full lg:w-auto flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3.5 shrink-0">
               <button
                 type="button"
                 onClick={() => dismissWithAction('accepted')}
-                className="btn-primary shrink-0"
+                className="btn-primary w-full sm:w-auto sm:order-3 shrink-0 whitespace-nowrap"
               >
                 Accept All Cookies
               </button>
+
+              <div className="grid grid-cols-2 gap-2.5 w-full sm:contents">
+                <button
+                  type="button"
+                  onClick={() => setShowSettingsModal(true)}
+                  className="min-h-10 sm:min-h-11 px-3 rounded-md border border-[var(--color-border)] sm:border-transparent text-[var(--color-text)] hover:text-[var(--color-title)] font-medium sm:underline underline-offset-4 transition-colors text-[length:var(--font-button)] text-center sm:order-1 whitespace-nowrap cursor-pointer"
+                >
+                  Cookies Settings
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => dismissWithAction('declined')}
+                  className="btn-secondary w-full sm:w-auto sm:order-2 whitespace-nowrap"
+                >
+                  Decline
+                </button>
+              </div>
             </div>
 
           </div>
@@ -151,7 +158,7 @@ export function CookieConsent() {
               Cookie &amp; Privacy Preferences
             </h3>
             
-            <p className="ui-modal-body">
+            <p className="ui-modal-body text-justify">
               Dagat Ta Bai operates under Republic Act No. 10173 (Philippine Data Privacy Act). We only store what is strictly necessary to run this platform and measure aggregate beach interest:
             </p>
 
@@ -161,7 +168,7 @@ export function CookieConsent() {
                   <span className="font-semibold text-[length:var(--font-card-body)] block text-[var(--color-title)]">
                     Login &amp; Site Settings
                   </span>
-                  <span className="ui-card-body block">
+                  <span className="ui-card-body block text-justify">
                     Keeps you signed in securely and saves your chosen dark or light theme. Required for the website to function.
                   </span>
                 </div>
@@ -175,7 +182,7 @@ export function CookieConsent() {
                   <span className="font-semibold text-[length:var(--font-card-body)] block text-[var(--color-title)]">
                     Beach &amp; Page Visit Counts
                   </span>
-                  <span className="ui-card-body block">
+                  <span className="ui-card-body block text-justify">
                     Counts total visits to beaches and pages so Binongkalan, Catmon resort owners know which destinations are popular. No personal identity is saved, and we never track you across other websites.
                   </span>
                 </div>
@@ -185,18 +192,18 @@ export function CookieConsent() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-4 border-t border-[var(--color-border)]">
               <button
                 type="button"
                 onClick={() => dismissWithAction('essential_only')}
-                className="btn-secondary"
+                className="btn-secondary w-full sm:w-auto"
               >
                 Save Essential Only
               </button>
               <button
                 type="button"
                 onClick={() => dismissWithAction('accepted')}
-                className="btn-primary"
+                className="btn-primary w-full sm:w-auto"
               >
                 Accept All
               </button>

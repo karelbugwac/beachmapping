@@ -1427,3 +1427,7 @@ img[loading="lazy"] {
 [data-theme='dark'] .testimonial-date {
   color: #8a8a86;
 }
+
+body:has([data-error-code]) [data-site-chrome='true'] {
+  display: none !important;
+}

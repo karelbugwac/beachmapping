@@ -219,7 +219,11 @@ export function AiChatWidget() {
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === '/forgot-password' ||
-    pathname === '/reset-password';
+    pathname === '/reset-password' ||
+    pathname === '/403' ||
+    pathname === '/500' ||
+    pathname === '/503' ||
+    pathname === '/unauthorized';
   const isMap = pathname === '/map' || pathname?.startsWith('/map');
 
   const [isOpen, setIsOpen] = useState(false);
@@ -649,6 +653,7 @@ export function AiChatWidget() {
   return (
     <div
       ref={widgetRef}
+      data-site-chrome="true"
       style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
       className="fixed z-[60] bottom-3 right-3 sm:bottom-5 sm:right-5"
     >

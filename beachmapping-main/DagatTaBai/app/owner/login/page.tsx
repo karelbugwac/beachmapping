@@ -47,7 +47,7 @@ export default function OwnerLoginPage() {
     }
   }, [toast]);
 
-  // Check URL params if redirected because account is disabled
+  // Check URL params if redirected because account is disabled, or enforce portal role if already signed in
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const err = params.get('error');
@@ -61,7 +61,21 @@ export default function OwnerLoginPage() {
         suspendeduntil: params.get('suspendeduntil') || null,
       });
       window.history.replaceState({}, '', '/owner/login');
+      return;
     }
+
+    fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data?.user) return;
+        const role = data.user.role;
+        if (role === 'beach_owner' || role === 'beach_manager') {
+          window.location.replace('/owner/dashboard');
+          return;
+        }
+        window.location.replace('/unauthorized');
+      })
+      .catch(() => {});
   }, []);
 
   // Focus on first pin input when moving to step 2

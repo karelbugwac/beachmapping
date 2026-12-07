@@ -3,15 +3,38 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isSuspensionActive } from '@/lib/utils/account-status';
 import { createAdminClient } from '@/lib/supabase/server';
 
+const KNOWN_OWNER_ROUTES = new Set([
+  '/owner/account',
+  '/owner/beach',
+  '/owner/dashboard',
+  '/owner/links',
+  '/owner/reset-pin',
+  '/owner/reviews',
+]);
+
+function isKnownAdminRoute(pathname: string): boolean {
+  return (
+    pathname === '/admin' ||
+    pathname === '/admin/account' ||
+    pathname === '/admin/applications' ||
+    pathname.startsWith('/admin/applications/') ||
+    pathname === '/admin/audit-logs' ||
+    pathname === '/admin/beaches' ||
+    pathname === '/admin/dashboard' ||
+    pathname === '/admin/reviews' ||
+    pathname === '/admin/users'
+  );
+}
+
 export async function proxy(request: NextRequest) {
-  const pathname = request.nextUrl.pathname;
+  const rawPathname = request.nextUrl.pathname;
+  const pathname = rawPathname.length > 1 && rawPathname.endsWith('/')
+    ? rawPathname.slice(0, -1)
+    : rawPathname;
   const isAdminLogin = pathname === '/admin/login';
   const isOwnerLogin = pathname === '/owner/login';
-  
-  if (isAdminLogin || isOwnerLogin) return NextResponse.next();
-
-  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
-  const isOwnerRoute = pathname === '/owner' || pathname.startsWith('/owner/');
+  const isAdminRoute = isKnownAdminRoute(pathname);
+  const isOwnerRoute = KNOWN_OWNER_ROUTES.has(pathname);
   const isProfileRoute = pathname === '/profile' || pathname.startsWith('/profile/');
   const isApplicationStatusRoute = pathname === '/apply/status' || pathname.startsWith('/apply/status/');
   const isNotificationsPage = pathname === '/notifications' || pathname.startsWith('/notifications/');
@@ -45,6 +68,8 @@ export async function proxy(request: NextRequest) {
     '/api/auth/callback/google',
   ]);
   const checkSuspension = !isAdminRoute &&
+    !isAdminLogin &&
+    !isOwnerLogin &&
     !isSuspendedPage &&
     pathname !== '/login' &&
     pathname !== '/register' &&
@@ -52,8 +77,9 @@ export async function proxy(request: NextRequest) {
     !isAdminApplicationsRequest &&
     !suspensionExemptApiRoutes.has(pathname);
   
-  if (!isAdminRoute && !isOwnerRoute && !isProfileRoute && !isApplicationStatusRoute &&
-    !isNotificationsPage && !checkSuspension && !isProtectedApiRoute) {
+  if (!isAdminRoute && !isOwnerRoute && !isAdminLogin && !isOwnerLogin &&
+    !isProfileRoute && !isApplicationStatusRoute && !isNotificationsPage &&
+    !checkSuspension && !isProtectedApiRoute) {
     return NextResponse.next();
   }
 
@@ -101,6 +127,9 @@ export async function proxy(request: NextRequest) {
     return res;
   };
   if (error || !data.user) {
+    if (isAdminLogin || isOwnerLogin) {
+      return clearAuthCookies(NextResponse.next());
+    }
     if (isProtectedApiRoute) {
       return clearAuthCookies(setPrivateHeaders(NextResponse.json({ error: 'Authentication required.' }, { status: 401 })));
     }
@@ -131,8 +160,8 @@ export async function proxy(request: NextRequest) {
     suspensionendsat?: string | null;
   } | null = null;
   let adminAuthUser: { app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> } | null = null;
-  if (checkSuspension || isOwnerRoute || isAdminRoute || isOwnerApiRoute ||
-    isApplicationStatusRoute || isNotificationsPage) {
+  if (checkSuspension || isOwnerRoute || isAdminRoute || isOwnerLogin || isAdminLogin ||
+    isOwnerApiRoute || isApplicationStatusRoute || isNotificationsPage) {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const queryClient = serviceRoleKey
       ? createServerClient(
@@ -244,6 +273,30 @@ export async function proxy(request: NextRequest) {
   }
 
   const isOwnerProfile = profileStatus?.role === 'beach_owner' || profileStatus?.role === 'beach_manager';
+
+  if (isAdminLogin) {
+    const isAllowedEmail = Boolean(
+      data.user.email &&
+      ['official.dagattabai@gmail.com', 'admin@dagattabai.ph'].includes(data.user.email.toLowerCase())
+    );
+    const isMetaAdmin =
+      metadata.role === 'admin' ||
+      data.user.app_metadata?.role === 'admin' ||
+      isAllowedEmail;
+    if (profileStatus?.role !== 'admin' && !isMetaAdmin) {
+      return setPrivateHeaders(NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 }));
+    }
+    return setPrivateHeaders(NextResponse.redirect(new URL('/admin/dashboard', request.url)));
+  }
+
+  if (isOwnerLogin) {
+    if (!isOwnerProfile) {
+      return setPrivateHeaders(NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 }));
+    }
+    const targetPath = profileStatus?.pinresetrequired ? '/owner/reset-pin' : '/owner/dashboard';
+    return setPrivateHeaders(NextResponse.redirect(new URL(targetPath, request.url)));
+  }
+
   if (isOwnerProfile && profileStatus?.pinresetrequired) {
     if (isApiRoute && pathname !== '/api/owner/reset-pin') {
       return NextResponse.json({ error: 'Please create a new PIN to continue.' }, {

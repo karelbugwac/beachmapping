@@ -62,7 +62,11 @@ export function Navbar() {
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === '/forgot-password' ||
-    pathname === '/reset-password';
+    pathname === '/reset-password' ||
+    pathname === '/403' ||
+    pathname === '/500' ||
+    pathname === '/503' ||
+    pathname === '/unauthorized';
 
   const hasTransparentHero = pathname === '/';
   const isHomePage = pathname === '/home';
@@ -324,6 +328,7 @@ export function Navbar() {
   return (
     <>
       <header
+        data-site-chrome="true"
         className={`${
           hasTransparentHero ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
         } z-40 transition-colors duration-200 ${
@@ -729,6 +734,7 @@ export function Navbar() {
 
           {/* Drawer Panel: Same background as page, separated by soft shadow */}
           <aside
+            data-site-chrome="true"
             className="fixed inset-y-0 right-0 z-[10001] w-full max-w-xs sm:max-w-sm ui-sidebar flex flex-col justify-between overflow-y-auto transition-colors duration-200"
             role="dialog"
             aria-modal="true"

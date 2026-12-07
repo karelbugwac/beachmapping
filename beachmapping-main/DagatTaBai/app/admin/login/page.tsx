@@ -7,7 +7,6 @@ import { Eye, EyeOff } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
-import { signOutAndClearClientState } from '@/lib/client/logout';
 
 export default function AdminLoginPage() {
   const username = 'Administrator';
@@ -20,7 +19,7 @@ export default function AdminLoginPage() {
   useEffect(() => {
     // Check existing session when visiting login page:
     // If already an admin, redirect straight to the dashboard;
-    // otherwise clear any non-admin session.
+    // otherwise deny access via /unauthorized.
     const checkOrClearSession = async () => {
       try {
         const supabase = createClient();
@@ -38,10 +37,10 @@ export default function AdminLoginPage() {
             window.location.replace(redirect);
             return;
           }
-          await signOutAndClearClientState(user.id);
+          window.location.replace('/unauthorized');
         }
       } catch (error) {
-        console.error('Error checking/clearing session on admin login:', error);
+        console.error('Error checking session on admin login:', error);
       }
     };
 
