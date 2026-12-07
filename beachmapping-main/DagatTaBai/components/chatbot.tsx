@@ -262,6 +262,7 @@ export function AiChatWidget() {
   const widgetRef = useRef<HTMLDivElement>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const historyLoadedRef = useRef(false);
   const msgSeqRef = useRef(0);
 
@@ -405,15 +406,22 @@ export function AiChatWidget() {
     void loadConversationHistory(null);
   }, [isPortal, isMap, isOpen, loadConversationHistory]);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const scrollToBottom = (instant = false) => {
+    messagesEndRef.current?.scrollIntoView({ behavior: instant ? 'auto' : 'smooth' });
   };
 
   useEffect(() => {
     if (isOpen && !historyOpen) {
-      scrollToBottom();
+      scrollToBottom(loading);
     }
   }, [messages, isOpen, loading, historyOpen]);
+
+  // Keep input focused for smooth back-and-forth conversation
+  useEffect(() => {
+    if (isOpen && signedIn && !historyOpen && !loading && !confirmAction) {
+      inputRef.current?.focus();
+    }
+  }, [isOpen, signedIn, historyOpen, loading, confirmAction]);
 
   // Support opening chat from anywhere via custom event
   useEffect(() => {
@@ -514,7 +522,7 @@ export function AiChatWidget() {
 
     const recentHistory = messages
       .filter((m) => m.text.trim().length > 0)
-      .slice(-8)
+      .slice(-12)
       .map((m) => ({ role: m.sender, text: m.text }));
 
     msgSeqRef.current += 1;
@@ -1100,11 +1108,12 @@ export function AiChatWidget() {
                 >
                   <div className="relative flex flex-1 items-center">
                     <input
+                      ref={inputRef}
                       type="text"
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       disabled={loading}
-                      placeholder={loading ? 'Bai is replying...' : 'Ask Bai anything...'}
+                      placeholder={loading ? 'Bai is replying...' : 'Chat with Bai about beaches & commute...'}
                       aria-label="Message Bai"
                       className="ui-field !pr-11"
                     />
