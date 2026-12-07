@@ -37,6 +37,13 @@ interface ConversationSummary {
   updatedat: string;
 }
 
+interface QuotaInfo {
+  limitHour: number;
+  remainingHour: number;
+  limitDay: number;
+  remainingDay: number;
+}
+
 type ConfirmAction =
   | { type: 'end_chat' }
   | { type: 'delete_all' }
@@ -178,7 +185,7 @@ function convertMarkdownTablesToBullets(text: string): string {
 
 function renderFormattedText(text: string, isUser = false) {
   const cleaned = convertMarkdownTablesToBullets(text)
-    .replace(/^#{1,6}\s+(.+)$/gm, '**$1**')
+    .replace(/^#{1,6}\s+(.+)$/gm, (_m, heading: string) => `**${heading.replace(/\*\*/g, '').trim()}**`)
     .replace(/^[ \t]*[-*][ \t]+/gm, '• ')
     .replace(/`([^`]+)`/g, '$1');
   const parts = cleaned.split(/(\*\*[^*]+\*\*)/g);
@@ -241,6 +248,7 @@ export function AiChatWidget() {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const [quotaInfo, setQuotaInfo] = useState<QuotaInfo | null>(null);
 
   // Draggable position offset (x, y relative to bottom-right anchor, i.e., translate / offset from bottom-right)
   const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -379,6 +387,18 @@ export function AiChatWidget() {
       setSignedIn(Boolean(data.signedIn));
       setConversations(Array.isArray(data.conversations) ? data.conversations : []);
       setActiveConversationId(data.activeConversationId || null);
+      if (
+        data.rateLimit &&
+        typeof data.rateLimit.remainingHour === 'number' &&
+        typeof data.rateLimit.remainingDay === 'number'
+      ) {
+        setQuotaInfo({
+          limitHour: Number(data.rateLimit.limitHour || 30),
+          remainingHour: data.rateLimit.remainingHour,
+          limitDay: Number(data.rateLimit.limitDay || 60),
+          remainingDay: data.rateLimit.remainingDay,
+        });
+      }
       if (Array.isArray(data.messages)) {
         setMessages(
           data.messages.map((message: { id: string; role: 'user' | 'assistant'; content: string; createdat: string }) => ({
@@ -569,6 +589,23 @@ export function AiChatWidget() {
         setActiveConversationId(serverConvId);
       }
 
+      const remHourHeader = res.headers.get('X-RateLimit-Remaining-Hour');
+      const remDayHeader = res.headers.get('X-RateLimit-Remaining-Day');
+      const limHourHeader = res.headers.get('X-RateLimit-Limit-Hour');
+      const limDayHeader = res.headers.get('X-RateLimit-Limit-Day');
+      if (remHourHeader !== null && remDayHeader !== null) {
+        const remainingHour = Number(remHourHeader);
+        const remainingDay = Number(remDayHeader);
+        if (Number.isFinite(remainingHour) && Number.isFinite(remainingDay)) {
+          setQuotaInfo({
+            limitHour: Number(limHourHeader) || 30,
+            remainingHour,
+            limitDay: Number(limDayHeader) || 60,
+            remainingDay,
+          });
+        }
+      }
+
       if (res.status === 429) {
         const rateLimitMsg =
           (await res.text()) ||
@@ -600,6 +637,17 @@ export function AiChatWidget() {
           setMessages((prev) =>
             prev.map((msg) =>
               msg.id === assistantMsgId ? { ...msg, text: nextText } : msg
+            )
+          );
+        }
+
+        const trailing = decoder.decode();
+        if (trailing) {
+          chunks.push(trailing);
+          const finalText = chunks.join('');
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantMsgId ? { ...msg, text: finalText } : msg
             )
           );
         }
@@ -1099,6 +1147,26 @@ export function AiChatWidget() {
                 <div ref={messagesEndRef} />
                 </div>
               </div>
+
+              {/* Subtle Low-Quota Notice */}
+              {signedIn &&
+                quotaInfo &&
+                (quotaInfo.remainingHour <= 5 || quotaInfo.remainingDay <= 10) && (
+                  <div
+                    role="status"
+                    className={`shrink-0 border-t border-[var(--color-border)] px-3.5 py-1.5 text-[11px] font-medium ${
+                      quotaInfo.remainingHour === 0 || quotaInfo.remainingDay === 0
+                        ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
+                        : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
+                    }`}
+                  >
+                    {quotaInfo.remainingDay === 0
+                      ? `Daily limit reached (${quotaInfo.limitDay} messages / 24h)`
+                      : quotaInfo.remainingHour === 0
+                        ? `Hourly limit reached (${quotaInfo.limitHour} messages / hour)`
+                        : `${quotaInfo.remainingHour} left this hour · ${quotaInfo.remainingDay} left today`}
+                  </div>
+                )}
 
               {/* Message Composer */}
               {signedIn && (

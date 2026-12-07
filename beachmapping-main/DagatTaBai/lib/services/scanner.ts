@@ -3,6 +3,7 @@ import { getAllBeaches, type BeachRecord } from '@/lib/db/beaches';
 import { getOpeningStatus, formatOpeningHoursGroups } from '@/lib/utils/opening-status';
 import { fetchLiveWeather, type WeatherData } from '@/lib/services/weather';
 import { fetchOpenWatersTides, type OpenWatersTidesResult } from '@/lib/services/tides';
+import { calculateCurrentTide, type TideExtreme } from '@/lib/services/tideinterpolation';
 import { haversineDistanceKm } from '@/lib/utils/distance';
 import { getValidBeachCoordinates } from '@/lib/utils/beach-coordinates';
 import {
@@ -10,6 +11,10 @@ import {
   detectBeachesInText,
   type BeachKey,
 } from '@/lib/services/baiknowledge';
+
+// Exact Barangay Binongkalan coordinates matching /weather, /api/weather, and /api/tides
+export const BINONGKALAN_LATITUDE = 10.6865;
+export const BINONGKALAN_LONGITUDE = 124.0152;
 
 export interface ScannedCottage {
   beachid: string;
@@ -63,12 +68,13 @@ export interface SystemScanSnapshot {
 
 const SCAN_FRESH_TTL_MS = 2 * 60 * 1000; // 2-minute fresh cache
 const SCAN_STALE_TTL_MS = 15 * 60 * 1000; // 15-minute stale-while-revalidate window
-const LIVE_WEATHER_TIDE_TIMEOUT_MS = 750; // Fast timeout so chat never stalls on external APIs
+const LIVE_WEATHER_TIDE_TIMEOUT_MS = 900; // Fast background snapshot timeout so normal chat never stalls
+const ON_DEMAND_WEATHER_TIDE_TIMEOUT_MS = 3500; // Wait slightly longer only when user explicitly asks weather/tides
 
 const globalForScanner = globalThis as unknown as {
   __dagatSystemScanCache?: { data: SystemScanSnapshot; freshUntil: number; staleUntil: number };
   __dagatSystemScanInFlight?: Promise<SystemScanSnapshot> | null;
-  __dagatFormattedScanPromptCache?: { scannedAt: number; text: string };
+  __dagatFormattedBeachesPromptCache?: { scannedAt: number; text: string };
 };
 
 function mapBeachNameToKey(name: string): BeachKey | null {
@@ -107,6 +113,68 @@ function formatTideTimeManila(isoTime: string): string {
   } catch {
     return isoTime;
   }
+}
+
+function getManilaDateKey(date: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const y = parts.find((p) => p.type === 'year')?.value || '2026';
+  const m = parts.find((p) => p.type === 'month')?.value || '01';
+  const d = parts.find((p) => p.type === 'day')?.value || '01';
+  return `${y}-${m}-${d}`;
+}
+
+function formatManilaReadableDate(dateKey: string): string {
+  const d = new Date(`${dateKey}T12:00:00+08:00`);
+  if (!Number.isFinite(d.getTime())) return dateKey;
+  return d.toLocaleDateString('en-US', {
+    timeZone: 'Asia/Manila',
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function formatWeatherClockTime(value: string | null): string | null {
+  if (!value) return null;
+  const parsed = /(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+    ? new Date(value)
+    : new Date(`${value}:00+08:00`);
+  if (!Number.isFinite(parsed.getTime())) return null;
+  return parsed.toLocaleTimeString('en-US', {
+    timeZone: 'Asia/Manila',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
+function getWindCompassDirection(degrees: number): string {
+  const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  const index = Math.round(degrees / 22.5) % 16;
+  return directions[index] || 'N';
+}
+
+function getAirQualityLabel(usAqi: number): string {
+  if (usAqi <= 50) return 'Good';
+  if (usAqi <= 100) return 'Moderate';
+  if (usAqi <= 150) return 'Unhealthy for sensitive groups';
+  if (usAqi <= 200) return 'Unhealthy';
+  if (usAqi <= 300) return 'Very unhealthy';
+  return 'Hazardous';
+}
+
+function hasCurrentOrUpcomingTides(extremes: TideExtreme[], now: Date): boolean {
+  const todayKey = getManilaDateKey(now);
+  return extremes.some((e) => {
+    const d = new Date(e.time);
+    return Number.isFinite(d.getTime()) && getManilaDateKey(d) >= todayKey;
+  });
 }
 
 type ScannerUntypedClient = {
@@ -170,11 +238,11 @@ async function fetchLiveSystemSnapshotFresh(): Promise<SystemScanSnapshot> {
   ] = await Promise.allSettled([
     getAllBeaches(),
     Promise.race([
-      fetchLiveWeather(10.7286, 124.0152),
+      fetchLiveWeather(BINONGKALAN_LATITUDE, BINONGKALAN_LONGITUDE),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), LIVE_WEATHER_TIDE_TIMEOUT_MS)),
     ]),
     Promise.race([
-      fetchOpenWatersTides(10.6341, 124.0279),
+      fetchOpenWatersTides(BINONGKALAN_LATITUDE, BINONGKALAN_LONGITUDE),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), LIVE_WEATHER_TIDE_TIMEOUT_MS)),
     ]),
     admin
@@ -217,9 +285,18 @@ async function fetchLiveSystemSnapshotFresh(): Promise<SystemScanSnapshot> {
       : Promise.resolve({ data: null }),
   ]);
 
+  const prevCached = globalForScanner.__dagatSystemScanCache;
+  const prevCacheRecent = prevCached && prevCached.staleUntil > now ? prevCached.data : null;
+
   const beaches = beachesResult.status === 'fulfilled' ? beachesResult.value : [];
-  const weather = weatherResult.status === 'fulfilled' ? weatherResult.value : null;
-  let tides = tidesResult.status === 'fulfilled' ? tidesResult.value : null;
+  const weather =
+    (weatherResult.status === 'fulfilled' ? weatherResult.value : null) ??
+    prevCacheRecent?.weather ??
+    null;
+  let tides =
+    (tidesResult.status === 'fulfilled' ? tidesResult.value : null) ??
+    prevCacheRecent?.tides ??
+    null;
 
   const cottagesRows: RawCottageRow[] =
     cRes.status === 'fulfilled' && Array.isArray(cRes.value?.data) ? cRes.value.data : [];
@@ -232,14 +309,16 @@ async function fetchLiveSystemSnapshotFresh(): Promise<SystemScanSnapshot> {
   const platformReviewsCount =
     prRes.status === 'fulfilled' && typeof prRes.value?.count === 'number' ? prRes.value.count : 0;
 
-  if (!tides && snapRes.status === 'fulfilled' && Array.isArray(snapRes.value?.data?.tideextremes)) {
-    tides = {
-      extremes: snapRes.value.data.tideextremes,
-      copyright: 'Database Tide Snapshot',
-    };
-  }
-
   const nowDate = new Date();
+  if (!tides && snapRes.status === 'fulfilled' && Array.isArray(snapRes.value?.data?.tideextremes)) {
+    const snapExtremes = snapRes.value.data.tideextremes as TideExtreme[];
+    if (hasCurrentOrUpcomingTides(snapExtremes, nowDate)) {
+      tides = {
+        extremes: snapExtremes,
+        copyright: 'Dagat Ta Bai Tide Snapshot',
+      };
+    }
+  }
   const enrichedBeaches: EnrichedSystemBeach[] = beaches.map((beach) => {
     const openStatusNow = getOpeningStatus(beach.openinghours, nowDate);
     const groups = formatOpeningHoursGroups(beach.openinghours);
@@ -352,45 +431,213 @@ export async function scanLiveSystemSnapshot(): Promise<SystemScanSnapshot> {
 }
 
 /**
- * Formats the live System & Database records into a clean context string so Gemini AI can formulate a clear, easy-to-understand answer.
+ * Ensures live weather or tide data is loaded when the user explicitly asks about weather or tides,
+ * without adding latency to normal non-weather/non-tide conversations.
+ */
+export async function ensureLiveWeatherAndTides(
+  snapshot: SystemScanSnapshot,
+  opts: { needWeather: boolean; needTide: boolean }
+): Promise<SystemScanSnapshot> {
+  const fetchWeatherNeeded = opts.needWeather && !snapshot.weather;
+  const fetchTidesNeeded = opts.needTide && !snapshot.tides;
+
+  if (!fetchWeatherNeeded && !fetchTidesNeeded) {
+    return snapshot;
+  }
+
+  const [weatherRes, tidesRes] = await Promise.allSettled([
+    fetchWeatherNeeded
+      ? Promise.race([
+          fetchLiveWeather(BINONGKALAN_LATITUDE, BINONGKALAN_LONGITUDE),
+          new Promise<null>((resolve) =>
+            setTimeout(() => resolve(null), ON_DEMAND_WEATHER_TIDE_TIMEOUT_MS)
+          ),
+        ])
+      : Promise.resolve(snapshot.weather),
+    fetchTidesNeeded
+      ? Promise.race([
+          fetchOpenWatersTides(BINONGKALAN_LATITUDE, BINONGKALAN_LONGITUDE),
+          new Promise<null>((resolve) =>
+            setTimeout(() => resolve(null), ON_DEMAND_WEATHER_TIDE_TIMEOUT_MS)
+          ),
+        ])
+      : Promise.resolve(snapshot.tides),
+  ]);
+
+  const updatedWeather =
+    weatherRes.status === 'fulfilled' && weatherRes.value ? weatherRes.value : snapshot.weather;
+  const updatedTides =
+    tidesRes.status === 'fulfilled' && tidesRes.value ? tidesRes.value : snapshot.tides;
+
+  if (updatedWeather === snapshot.weather && updatedTides === snapshot.tides) {
+    return snapshot;
+  }
+
+  const nextSnapshot: SystemScanSnapshot = {
+    ...snapshot,
+    weather: updatedWeather,
+    tides: updatedTides,
+  };
+
+  if (globalForScanner.__dagatSystemScanCache) {
+    globalForScanner.__dagatSystemScanCache = {
+      ...globalForScanner.__dagatSystemScanCache,
+      data: nextSnapshot,
+    };
+  }
+
+  return nextSnapshot;
+}
+
+function formatLiveDateWeatherAndTidesBlock(snapshot: SystemScanSnapshot): string {
+  const now = new Date();
+  const todayKey = getManilaDateKey(now);
+  const readableNow = now.toLocaleString('en-US', {
+    timeZone: 'Asia/Manila',
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+  const lines: string[] = [
+    'LIVE DAGAT TA BAI SYSTEM INFORMATION:',
+    `• Current Date & Time (Philippines / Asia/Manila): ${readableNow} (${todayKey})`,
+  ];
+
+  // Weather & exact 4-day forecast (matching /weather page)
+  if (snapshot.weather) {
+    const w = snapshot.weather;
+    const windDir = getWindCompassDirection(w.windDirection);
+    const wave = typeof w.waveHeight === 'number' ? `, Wave Height: ${w.waveHeight.toFixed(1)} m` : '';
+    const swell = typeof w.swellHeight === 'number' ? `, Swell Height: ${w.swellHeight.toFixed(1)} m` : '';
+    const uv = typeof w.uvIndex === 'number' ? `, UV Index: ${w.uvIndex.toFixed(1)}` : '';
+    const heat = w.heatIndex
+      ? `, Feels Like / Heat Index: ${w.heatIndex.heatIndexCelsius}°C (${w.heatIndex.category})`
+      : '';
+    const aqi = w.airQuality
+      ? `, Air Quality: AQI ${w.airQuality.usAqi} (${getAirQualityLabel(w.airQuality.usAqi)})`
+      : '';
+    const sunrise = formatWeatherClockTime(w.sunrise);
+    const sunset = formatWeatherClockTime(w.sunset);
+    const sunTimes = sunrise && sunset ? `, Sunrise: ${sunrise}, Sunset: ${sunset}` : '';
+
+    lines.push(
+      `• Current Live Weather Today (${formatManilaReadableDate(todayKey)}, ${todayKey}) in Barangay Binongkalan, Catmon: ${w.temperature.toFixed(1)}°C (${w.conditionLabel})${heat}, Humidity: ${w.relativeHumidity}%, Wind: ${Math.round(w.windSpeed)} km/h ${windDir}${wave}${swell}${uv}${aqi}${sunTimes}`
+    );
+
+    const fourDayForecast = (w.dailyForecast || []).slice(0, 4);
+    if (fourDayForecast.length > 0) {
+      lines.push(
+        `• System 4-Day Upcoming Forecast (ONLY these ${fourDayForecast.length} days after today are available in the system):`
+      );
+      for (const d of fourDayForecast) {
+        const uvText = d.uvIndexMax != null ? `, Max UV: ${d.uvIndexMax.toFixed(0)}` : '';
+        lines.push(
+          `  - ${formatManilaReadableDate(d.date)} (${d.date}): ${d.conditionLabel}, Low ${Math.round(d.low)}°C to High ${Math.round(d.high)}°C, Rain chance: ${d.precipitationProbability ?? 0}%${uvText}`
+        );
+      }
+      const firstForecast = fourDayForecast[0].date;
+      const lastForecast = fourDayForecast[fourDayForecast.length - 1].date;
+      lines.push(
+        `• Weather Forecast Coverage Limit: ONLY today (${todayKey}) and the 4-day forecast (${firstForecast} to ${lastForecast}) exist in the system. NO weather forecast data exists in the system beyond ${formatManilaReadableDate(lastForecast)} (${lastForecast}).`
+      );
+    } else {
+      lines.push(
+        `• Weather Forecast Coverage Limit: ONLY today's current weather (${todayKey}) is currently available; the 4-day upcoming forecast is temporarily unavailable.`
+      );
+    }
+  } else {
+    lines.push(
+      '• Current Live Weather & 4-Day Forecast: Temporarily unavailable from the weather service right now (do NOT invent or guess weather values).'
+    );
+  }
+
+  // Live Tide Status & Schedule (matching TideCard on /weather page)
+  if (snapshot.tides && snapshot.tides.extremes.length > 0) {
+    const sorted = [...snapshot.tides.extremes].sort(
+      (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime()
+    );
+    const currentTide = calculateCurrentTide(sorted, now);
+    const nextTide = sorted.find((e) => new Date(e.time).getTime() > now.getTime());
+
+    if (currentTide) {
+      const trendLabel =
+        currentTide.status === 'Rising'
+          ? 'Rising Tide (Gataob)'
+          : currentTide.status === 'Falling'
+            ? 'Falling Tide (Gahunas)'
+            : currentTide.status === 'High Tide Peak'
+              ? 'High Tide Peak (Taob)'
+              : 'Low Tide Slack (Hunas)';
+      const nextPart = nextTide
+        ? ` | Next: ${nextTide.type === 'high' ? 'High Tide (Taob)' : 'Low Tide (Hunas)'} at ${formatTideTimeManila(nextTide.time)} (${nextTide.height.toFixed(1)} m)`
+        : '';
+      lines.push(
+        `• Current Live Tide Status Right Now (Barangay Binongkalan, Catmon): ${trendLabel}, Estimated Tide Height: ${currentTide.currentHeight.toFixed(1)} m${nextPart}`
+      );
+    }
+
+    // Group available tide extremes by Asia/Manila date
+    const byDate = new Map<string, TideExtreme[]>();
+    for (const extreme of sorted) {
+      const d = new Date(extreme.time);
+      if (!Number.isFinite(d.getTime())) continue;
+      const dateKey = getManilaDateKey(d);
+      const list = byDate.get(dateKey) ?? [];
+      list.push(extreme);
+      byDate.set(dateKey, list);
+    }
+
+    const coveredDates = Array.from(byDate.keys()).sort();
+    if (coveredDates.length > 0) {
+      lines.push('• System Tide Schedule (ONLY these dates are available in the system):');
+      for (const dateKey of coveredDates) {
+        const dayExtremes = byDate.get(dateKey) || [];
+        const items = dayExtremes
+          .map(
+            (t) =>
+              `${t.type === 'high' ? 'High Tide' : 'Low Tide'} at ${formatTideTimeManila(t.time)} (${t.height.toFixed(1)} m)`
+          )
+          .join(', ');
+        lines.push(`  - ${formatManilaReadableDate(dateKey)} (${dateKey}): ${items}`);
+      }
+      const firstTideDate = coveredDates[0];
+      const lastTideDate = coveredDates[coveredDates.length - 1];
+      lines.push(
+        `• Tide Coverage Limit: ONLY the tide schedule from ${formatManilaReadableDate(firstTideDate)} (${firstTideDate}) to ${formatManilaReadableDate(lastTideDate)} (${lastTideDate}) exists in the system. NO tide data exists in the system beyond ${formatManilaReadableDate(lastTideDate)} (${lastTideDate}).`
+      );
+    }
+  } else {
+    lines.push(
+      '• Live Tide Status & Schedule: Temporarily unavailable from the tide service right now (do NOT invent or guess tide status or times).'
+    );
+  }
+
+  return lines.join('\n');
+}
+
+/**
+ * Formats the live System & Beach information into a clean context string so Gemini AI can formulate a clear, easy-to-understand answer.
  */
 export function formatSystemScanForAiPrompt(
   snapshot: SystemScanSnapshot,
   userLocation?: { lat: number; lng: number } | null
 ): string {
+  const liveHeader = formatLiveDateWeatherAndTidesBlock(snapshot);
+
   if (
     !userLocation &&
-    globalForScanner.__dagatFormattedScanPromptCache &&
-    globalForScanner.__dagatFormattedScanPromptCache.scannedAt === snapshot.scannedAt
+    globalForScanner.__dagatFormattedBeachesPromptCache &&
+    globalForScanner.__dagatFormattedBeachesPromptCache.scannedAt === snapshot.scannedAt
   ) {
-    return globalForScanner.__dagatFormattedScanPromptCache.text;
+    return `${liveHeader}\n${globalForScanner.__dagatFormattedBeachesPromptCache.text}`;
   }
 
-  const lines: string[] = ['LIVE SYSTEM & DATABASE RECORDS:'];
-
-  if (snapshot.weather) {
-    const w = snapshot.weather;
-    const wave = typeof w.waveHeight === 'number' ? `, Wave Height: ${w.waveHeight} m` : '';
-    const uv = typeof w.uvIndex === 'number' ? `, UV Index: ${w.uvIndex}` : '';
-    const heat = w.heatIndex ? `, Heat Index: ${w.heatIndex.heatIndexCelsius}°C (${w.heatIndex.category})` : '';
-    lines.push(
-      `• System Weather Status (Catmon): ${Math.round(w.temperature)}°C (${w.conditionLabel}), Humidity: ${w.relativeHumidity}%, Wind: ${Math.round(w.windSpeed)} km/h${wave}${uv}${heat}`
-    );
-    if (w.dailyForecast?.length) {
-      const forecastText = w.dailyForecast
-        .map((d) => `${d.date}: ${d.conditionLabel} (${Math.round(d.low)}°C–${Math.round(d.high)}°C, Rain chance: ${d.precipitationProbability ?? 0}%)`)
-        .join(' | ');
-      lines.push(`• System 5-Day Forecast: ${forecastText}`);
-    }
-  }
-
-  if (snapshot.tides && snapshot.tides.extremes.length > 0) {
-    const upcomingTides = snapshot.tides.extremes
-      .slice(0, 6)
-      .map((t) => `${t.type === 'high' ? 'High Tide' : 'Low Tide'} at ${formatTideTimeManila(t.time)} (${t.height.toFixed(2)}m)`)
-      .join(' | ');
-    lines.push(`• System Tide Schedule (Catmon): ${upcomingTides}`);
-  }
+  const lines: string[] = [];
 
   for (const item of snapshot.beaches) {
     const b = item.record;
@@ -403,12 +650,12 @@ export function formatSystemScanForAiPrompt(
       ? `${item.openStatusNow.label}${item.openStatusNow.detail ? ` (${item.openStatusNow.detail})` : ''}`
       : 'See hours';
 
-    lines.push(`\n[DATABASE BEACH RECORD: ${b.name}] (Slug: /beaches/${b.slug}${dist})`);
+    lines.push(`\n[BEACH PROFILE: ${b.name}] (Slug: /beaches/${b.slug}${dist})`);
     lines.push(`  - Real-Time Status Right Now: ${statusText}`);
     lines.push(`  - Operating Hours: ${item.formattedHours}`);
     if (b.description) lines.push(`  - Description: ${b.description}`);
-    if (b.entrancefee) lines.push(`  - Entrance Fee (DB): ${b.entrancefee}`);
-    if (b.cottagefee) lines.push(`  - Cottage Fee Summary (DB): ${b.cottagefee}`);
+    if (b.entrancefee) lines.push(`  - Entrance Fee: ${b.entrancefee}`);
+    if (b.cottagefee) lines.push(`  - Cottage Fee Summary: ${b.cottagefee}`);
     if (b.averagerating > 0 || item.reviewCount > 0) {
       lines.push(`  - Rating & Reviews: ${b.averagerating.toFixed(1)} / 5.0 stars (${item.reviewCount} reviews)`);
     }
@@ -459,22 +706,22 @@ export function formatSystemScanForAiPrompt(
   lines.push('  - Direct Contact (No Middleman): Visitors view verified rates, 360° virtual tours, live weather/tides, and GPS routes, then call/text resort caretakers directly.');
   lines.push('  - [Beaches Directory](/beaches): Shows verified entrance fees, cottage & room rates, operating hours, real-time Open/Closed status, amenities, activities, photos, 360° virtual tours, visitor reviews & star ratings, peak hours, beach rules, and resort contact numbers/Facebook.');
   lines.push('  - [Interactive Map](/map): Features GPS-verified beach pins along Barangay Binongkalan, Catmon, plus a route planner for Car, Motorcycle, Commute, and Walking with distance and estimated travel time.');
-  lines.push('  - [Weather & Live Tides](/weather): Displays live Catmon temperature, wind speed, wave height, UV index, PAGASA heat index, 5-day weather forecast, and astronomical High Tide (taob) / Low Tide (hunas) schedules.');
+  lines.push('  - [Weather & Live Tides](/weather): Displays live Binongkalan temperature, heat index, wind speed, humidity, UV index, air quality, wave height, 4-day weather forecast, sunrise/sunset, moon phase, beach activity feasibility, coastal reminders, and live High Tide (taob) / Low Tide (hunas) status and schedule.');
   lines.push('  - User Accounts & Reviews ([Login](/login), [Register](/register), [Profile](/profile)): Visitors can sign up or log in (with email or Google) to save AI chat history, post star ratings and reviews on beaches, and manage their profile.');
   lines.push('  - [Beach Owner Registration](/apply) & [Owner Requirements](/owner-requirements): Resort owners/caretakers in Binongkalan can apply by submitting personal & resort details, a valid LGU Catmon Mayor/Business Permit, Proof of Ownership or Notarized Lease Contract, and live selfie KYC verification (reviewed in 1–3 business days). Approved owners get an Owner Portal to manage their beach info, cottages, facilities, posts, and reviews.');
   lines.push('  - Help, Contact & Feedback ([FAQ](/faq), [Contact](/contact), [Feedback](/feedback)): Visitors can read FAQs, report inaccurate rates or closed roads via the Contact page (or email dagattabai@gmail.com), or submit platform feedback.');
   lines.push('  - Policies ([Community Guidelines](/community-guidelines), [Privacy Policy](/privacy), [Terms of Service](/terms)): Covers review community guidelines, data privacy & data deletion requests, and terms of service.');
   lines.push('  - [Development Team](/about): Built by the Dagat Ta Bai team: Karel C. Bugwac, Ana Marie Q. Calo, Charisse V. Garbo, Patrick James D. Leswe, Julie Mae G. Matugas, Kimberly Claire M. Parot, Jessica C. Raganas, Jamaica Sulla, and Nathaniel James P. Tiro.');
-  lines.push(`  - Total Platform Reviews in DB: ${snapshot.platformReviewsCount}`);
+  lines.push(`  - Total Platform Reviews: ${snapshot.platformReviewsCount}`);
 
-  const formatted = lines.join('\n');
+  const beachesAndPages = lines.join('\n');
   if (!userLocation) {
-    globalForScanner.__dagatFormattedScanPromptCache = {
+    globalForScanner.__dagatFormattedBeachesPromptCache = {
       scannedAt: snapshot.scannedAt,
-      text: formatted,
+      text: beachesAndPages,
     };
   }
-  return formatted;
+  return `${liveHeader}\n${beachesAndPages}`;
 }
 
 /**
@@ -533,13 +780,64 @@ export function scanSystemForDirectAnswer(
     }
   }
 
-  // 2. LIVE TIDE SCHEDULE
-  if (
-    /\b(taob|hunas|tide|tides|high\s*tide|low\s*tide|water\s*level)\b/i.test(lower) &&
-    snapshot.tides &&
-    snapshot.tides.extremes.length > 0
-  ) {
-    const tideLines = snapshot.tides.extremes.slice(0, 4).map((t) => {
+  // 2. LIVE TIDE STATUS & SCHEDULE
+  if (/\b(taob|hunas|gataob|gahunas|tide|tides|high\s*tide|low\s*tide|water\s*level)\b/i.test(lower)) {
+    const isTl = lang === 'tl';
+    const asksBeyondTideWindow =
+      /\b(next\s+week|next\s+month|next\s+year|sunod\s+(semana|buwan)|susunod\s+na\s+(linggo|buwan)|in\s+([3-9]|[1-9]\d+)\s+days|([3-9]|[1-9]\d+)\s+days\s+(from\s+now|forecast)|lapas|lampas)\b/i.test(
+        lower
+      );
+
+    if (!snapshot.tides || snapshot.tides.extremes.length === 0) {
+      if (isCeb) {
+        return `Pasensya na, dili pa ma-load karon ang live tide status sa system. Pwede nimo i-check balik ang [Weather & Tides](/weather) page taod-taod para sa pinakabag-ong taob ug hunas schedule.`;
+      }
+      if (isTl) {
+        return `Pasensya na, hindi pa ma-load ngayon ang live tide status sa system. Maaari mong i-check ulit ang [Weather & Tides](/weather) page maya-maya para sa pinakabagong high tide at low tide schedule.`;
+      }
+      return `Sorry, live tide readings are temporarily unavailable in the system right now. Please check the [Weather & Tides](/weather) page again shortly for the latest schedule.`;
+    }
+
+    const now = new Date();
+    const sorted = [...snapshot.tides.extremes].sort(
+      (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime()
+    );
+    const coveredDates = Array.from(
+      new Set(
+        sorted
+          .map((e) => new Date(e.time))
+          .filter((d) => Number.isFinite(d.getTime()))
+          .map((d) => getManilaDateKey(d))
+      )
+    ).sort();
+    const lastCoveredLabel = coveredDates.length
+      ? formatManilaReadableDate(coveredDates[coveredDates.length - 1])
+      : 'today';
+
+    if (asksBeyondTideWindow) {
+      if (isCeb) {
+        return `Pasensya na, kutob ra sa **${lastCoveredLabel}** ang available nga tide schedule sa Dagat Ta Bai system karon, mao nga wala pay tide status para sa mas layo nga petsa. Balik lang sa [Weather & Tides](/weather) kung hapit na imong adlaw sa pag-adto!`;
+      }
+      if (isTl) {
+        return `Pasensya na, hanggang **${lastCoveredLabel}** lang ang available na tide schedule sa Dagat Ta Bai system ngayon, kaya wala pang tide status para sa mas malayong petsa. Balik ka lang sa [Weather & Tides](/weather) kapag malapit na ang trip mo!`;
+      }
+      return `Sorry, the Dagat Ta Bai system currently only has tide schedules up to **${lastCoveredLabel}**, so tide status beyond that date isn't available yet. Please check [Weather & Tides](/weather) again closer to your trip date!`;
+    }
+
+    const currentTide = calculateCurrentTide(sorted, now);
+    const nextTide = sorted.find((e) => new Date(e.time).getTime() > now.getTime());
+    const statusLine = currentTide
+      ? isCeb
+        ? `• **Kahimtang Karon:** **${currentTide.status === 'Rising' ? 'Gataob (Rising Tide)' : currentTide.status === 'Falling' ? 'Gahunas (Falling Tide)' : currentTide.status}** (~${currentTide.currentHeight.toFixed(1)} m)${nextTide ? ` — Sunod: **${nextTide.type === 'high' ? 'Taob (High Tide)' : 'Hunas (Low Tide)'}** sa **${formatTideTimeManila(nextTide.time)}** (${nextTide.height.toFixed(1)} m)` : ''}`
+        : isTl
+          ? `• **Status Ngayon:** **${currentTide.status === 'Rising' ? 'Rising Tide (Papataas / Taob)' : currentTide.status === 'Falling' ? 'Falling Tide (Papababa / Hunas)' : currentTide.status}** (~${currentTide.currentHeight.toFixed(1)} m)${nextTide ? ` — Susunod: **${nextTide.type === 'high' ? 'High Tide' : 'Low Tide'}** ng **${formatTideTimeManila(nextTide.time)}** (${nextTide.height.toFixed(1)} m)` : ''}`
+          : `• **Right Now:** **${currentTide.status === 'Rising' ? 'Rising Tide' : currentTide.status === 'Falling' ? 'Falling Tide' : currentTide.status}** (~${currentTide.currentHeight.toFixed(1)} m)${nextTide ? ` — Next: **${nextTide.type === 'high' ? 'High Tide' : 'Low Tide'}** at **${formatTideTimeManila(nextTide.time)}** (${nextTide.height.toFixed(1)} m)` : ''}`
+      : '';
+
+    const todayKey = getManilaDateKey(now);
+    const todayExtremes = sorted.filter((t) => getManilaDateKey(new Date(t.time)) === todayKey);
+    const displayExtremes = todayExtremes.length > 0 ? todayExtremes : sorted.slice(0, 4);
+    const tideLines = displayExtremes.map((t) => {
       const label =
         t.type === 'high'
           ? isCeb
@@ -548,11 +846,17 @@ export function scanSystemForDirectAnswer(
           : isCeb
           ? '**Hunas (Low Tide)**'
           : '**Low Tide**';
-      return `• ${label}: **${formatTideTimeManila(t.time)}** (${t.height.toFixed(2)} m)`;
+      return `• ${label}: **${formatTideTimeManila(t.time)}** (${t.height.toFixed(1)} m)`;
     });
-    return isCeb
-      ? `Mao kini ang schedule sa **taob ug hunas** karon sa **Barangay Binongkalan, Catmon**:\n\n${tideLines.join('\n')}\n\n💡 **Timan-i:** Ang **Lite Bay Resort** ug **Majestique View Resort** dili mohunas ug pamaayo bisan low tide, samtang ang **Rañola Beach** ug **Hinagdan Beach** klaro ang paghunas.`
-      : `Here is today's **high tide and low tide schedule** in **Barangay Binongkalan, Catmon**:\n\n${tideLines.join('\n')}\n\n💡 **Note:** **Lite Bay Resort** and **Majestique View Resort** stay relatively deep even during low tide, whereas **Rañola Beach** and **Hinagdan Beach** have noticeably exposed shorelines at low tide.`;
+
+    const body = statusLine ? `${statusLine}\n${tideLines.join('\n')}` : tideLines.join('\n');
+    if (isCeb) {
+      return `Mao ni ang **live tide status ug schedule** sa **Barangay Binongkalan, Catmon** karon:\n\n${body}\n\n💡 **Timan-i:** Ang **Lite Bay Resort** ug **Majestique View Resort** dili mohunas ug pamaayo bisan low tide, samtang ang **Rañola Beach** ug **Hinagdan Beach** klaro ang paghunas. Pwede sad nimo i-check ang [Weather & Tides](/weather).`;
+    }
+    if (isTl) {
+      return `Ito ang **live tide status at schedule** sa **Barangay Binongkalan, Catmon** ngayon:\n\n${body}\n\n💡 **Paalala:** Malalim pa rin sa **Lite Bay Resort** at **Majestique View Resort** kahit low tide, habang malinaw ang pagbaba ng tubig sa **Rañola Beach** at **Hinagdan Beach**. Maaari mo ring tingnan ang [Weather & Tides](/weather).`;
+    }
+    return `Here is the **live tide status and schedule** in **Barangay Binongkalan, Catmon**:\n\n${body}\n\n💡 **Note:** **Lite Bay Resort** and **Majestique View Resort** stay relatively deep even during low tide, whereas **Rañola Beach** and **Hinagdan Beach** have noticeably exposed shorelines at low tide. You can also view [Weather & Tides](/weather).`;
   }
 
   // 3. RATINGS & VISITOR REVIEWS
@@ -577,8 +881,8 @@ export function scanSystemForDirectAnswer(
         return `• **${b.record.name}:** ${ratingStr}${sampleReview}`;
       });
       return isCeb
-        ? `Mao ni ang **live ratings ug reviews** gikan sa database:\n\n${lines.join('\n')}\n\nPwede ka mobasa ug mo-post og review diretso sa beach page!`
-        : `Here are the **live ratings and visitor reviews** from our database:\n\n${lines.join('\n')}\n\nYou can also read and post reviews directly on each beach's page!`;
+        ? `Mao ni ang **live ratings ug reviews** sa Dagat Ta Bai:\n\n${lines.join('\n')}\n\nPwede ka mobasa ug mo-post og review diretso sa beach page!`
+        : `Here are the **live ratings and visitor reviews** on Dagat Ta Bai:\n\n${lines.join('\n')}\n\nYou can also read and post reviews directly on each beach's page!`;
     }
   }
 
@@ -588,8 +892,8 @@ export function scanSystemForDirectAnswer(
     if (withTour.length > 0) {
       const names = withTour.map((b) => `**${b.record.name}**`).join(', ');
       return isCeb
-        ? `Oo! Sa atong sistema ug database, naay **360° Interactive Virtual Tour** nga makita para sa: ${names}. Pwede nimo kini ablihan sa ilang beach profile page o sa Interactive Map aron makita ang palibot sa beach sa dili pa ka moadto!`
-        : `Yes! In our system and database, **360° Interactive Virtual Tours** are available for: ${names}. You can view the 360° tour directly on each beach's profile page or through the Interactive Map to explore the resort before visiting!`;
+        ? `Oo! Diri sa Dagat Ta Bai, naay **360° Interactive Virtual Tour** para sa: ${names}. Pwede nimo ni ablihan sa ilang beach profile page o sa [Interactive Map](/map) aron makita ang palibot sa beach sa dili pa ka moadto!`
+        : `Yes! On Dagat Ta Bai, **360° Interactive Virtual Tours** are available for: ${names}. You can view the 360° tour directly on each beach's profile page or through the [Interactive Map](/map) to explore the resort before visiting!`;
     }
   }
 
@@ -627,8 +931,8 @@ export function scanSystemForDirectAnswer(
       .filter(Boolean);
     if (lines.length > 0) {
       return isCeb
-        ? `Mao kini ang **beach rules ug guidelines** sa atong database:\n\n${lines.join('\n')}`
-        : `Here are the **beach rules and guidelines** in our database:\n\n${lines.join('\n')}`;
+        ? `Mao ni ang **beach rules ug guidelines** sa mga beach sa Dagat Ta Bai:\n\n${lines.join('\n')}`
+        : `Here are the **beach rules and guidelines** listed on Dagat Ta Bai:\n\n${lines.join('\n')}`;
     }
   }
 
@@ -644,32 +948,63 @@ export function scanSystemForDirectAnswer(
     }
   }
 
-  // 8. LIVE WEATHER & 5-DAY FORECAST
+  // 8. LIVE WEATHER & 4-DAY FORECAST
   if (
-    /\b(weather\s+now|current\s+weather|weather\s+today|weather|temperature|forecast|rain\s+today|wind\s+speed|uv\s+index|heat\s+index|panahon\s+karon|panahon|ulan\s+ba\s+karon|init\s+ba\s+karon)\b/i.test(
+    /\b(weather\s+now|current\s+weather|weather\s+today|weather|temperature|forecast|rain\s+today|rain|wind\s+speed|uv\s+index|heat\s+index|panahon\s+karon|panahon|ulan|uwan|init\s+ba)\b/i.test(
       lower
-    ) &&
-    snapshot.weather
+    )
   ) {
+    const isTl = lang === 'tl';
+    if (!snapshot.weather) {
+      if (isCeb) {
+        return `Pasensya na, dili pa ma-load karon ang live weather sa system. Pwede nimo i-check balik ang [Weather & Tides](/weather) page taod-taod.`;
+      }
+      if (isTl) {
+        return `Pasensya na, hindi pa ma-load ngayon ang live weather sa system. Maaari mong i-check ulit ang [Weather & Tides](/weather) page maya-maya.`;
+      }
+      return `Sorry, live weather data is temporarily unavailable in the system right now. Please check the [Weather & Tides](/weather) page again shortly.`;
+    }
+
     const w = snapshot.weather;
-    const wave = typeof w.waveHeight === 'number' ? `\n• **Wave Height:** **${w.waveHeight} m**` : '';
-    const uv = typeof w.uvIndex === 'number' ? `\n• **UV Index:** **${w.uvIndex}**` : '';
+    const fourDays = (w.dailyForecast || []).slice(0, 4);
+    const lastForecastLabel = fourDays.length
+      ? formatManilaReadableDate(fourDays[fourDays.length - 1].date)
+      : 'today';
+    const asksBeyondFourDays =
+      /\b(next\s+week|next\s+month|next\s+year|sunod\s+(semana|buwan)|susunod\s+na\s+(linggo|buwan)|in\s+([5-9]|[1-9]\d+)\s+days|([5-9]|[1-9]\d+)\s*[-]?\s*days?\s*(forecast|from\s+now|later)?|lapas\s+(sa\s+)?4|lampas\s+(sa\s+)?4)\b/i.test(
+        lower
+      );
+
+    if (asksBeyondFourDays) {
+      if (isCeb) {
+        return `Pasensya na, ang weather forecast sa Dagat Ta Bai system kay **today ug 4-day forecast** ra (kutob **${lastForecastLabel}**), mao nga wala pay forecast para sa lapas ana nga petsa. Pwede ka mobalik sa [Weather & Tides](/weather) kung hapit na imong plano nga adlaw!`;
+      }
+      if (isTl) {
+        return `Pasensya na, ang weather forecast sa Dagat Ta Bai system ay **ngayon at 4-day forecast** lang (hanggang **${lastForecastLabel}**), kaya wala pang forecast para sa lampas doon. Balik ka lang sa [Weather & Tides](/weather) kapag malapit na ang petsa ng punta mo!`;
+      }
+      return `Sorry, the Dagat Ta Bai system currently only provides today's weather plus a **4-day forecast** (up to **${lastForecastLabel}**), so forecasts beyond those 4 days aren't available yet. Please check [Weather & Tides](/weather) again closer to your planned date!`;
+    }
+
+    const wave = typeof w.waveHeight === 'number' ? `\n• **Wave Height:** **${w.waveHeight.toFixed(1)} m**` : '';
+    const uv = typeof w.uvIndex === 'number' ? `\n• **UV Index:** **${w.uvIndex.toFixed(1)}**` : '';
     const heat = w.heatIndex ? `\n• **Heat Index:** **${w.heatIndex.heatIndexCelsius}°C (${w.heatIndex.category})**` : '';
     const forecastLines =
-      w.dailyForecast && w.dailyForecast.length > 0
-        ? `\n\n**Upcoming Forecast:**\n` +
-          w.dailyForecast
-            .slice(0, 3)
+      fourDays.length > 0
+        ? `\n\n**4-Day Forecast:**\n` +
+          fourDays
             .map(
               (d) =>
-                `• **${d.date}:** ${d.conditionLabel} (${Math.round(d.low)}°C–${Math.round(d.high)}°C, Rain chance: ${d.precipitationProbability ?? 0}%)`
+                `• **${formatManilaReadableDate(d.date)}:** ${d.conditionLabel} (${Math.round(d.low)}°C–${Math.round(d.high)}°C, Rain chance: ${d.precipitationProbability ?? 0}%)`
             )
             .join('\n')
         : '';
     if (isCeb) {
-      return `Mao kini ang **Live Weather Status sa Barangay Binongkalan, Catmon** karon:\n• **Temperatura:** **${Math.round(w.temperature)}°C (${w.conditionLabel})**\n• **Hangin (Wind Speed):** **${Math.round(w.windSpeed)} km/h**\n• **Humidity:** **${w.relativeHumidity}%**${wave}${uv}${heat}${forecastLines}`;
+      return `Mao ni ang **Live Weather Status sa Barangay Binongkalan, Catmon** karon:\n• **Temperatura:** **${w.temperature.toFixed(1)}°C (${w.conditionLabel})**\n• **Hangin (Wind Speed):** **${Math.round(w.windSpeed)} km/h ${getWindCompassDirection(w.windDirection)}**\n• **Humidity:** **${w.relativeHumidity}%**${wave}${uv}${heat}${forecastLines}\n\nPwede sad nimo i-check ang full details sa [Weather & Tides](/weather).`;
     }
-    return `Here is the **Live Weather Status in Barangay Binongkalan, Catmon** right now:\n• **Temperature:** **${Math.round(w.temperature)}°C (${w.conditionLabel})**\n• **Wind Speed:** **${Math.round(w.windSpeed)} km/h**\n• **Humidity:** **${w.relativeHumidity}%**${wave}${uv}${heat}${forecastLines}`;
+    if (isTl) {
+      return `Ito ang **Live Weather Status sa Barangay Binongkalan, Catmon** ngayon:\n• **Temperatura:** **${w.temperature.toFixed(1)}°C (${w.conditionLabel})**\n• **Hangin (Wind Speed):** **${Math.round(w.windSpeed)} km/h ${getWindCompassDirection(w.windDirection)}**\n• **Humidity:** **${w.relativeHumidity}%**${wave}${uv}${heat}${forecastLines}\n\nMaaari mo ring tingnan ang kumpletong detalye sa [Weather & Tides](/weather).`;
+    }
+    return `Here is the **Live Weather Status in Barangay Binongkalan, Catmon** right now:\n• **Temperature:** **${w.temperature.toFixed(1)}°C (${w.conditionLabel})**\n• **Wind Speed:** **${Math.round(w.windSpeed)} km/h ${getWindCompassDirection(w.windDirection)}**\n• **Humidity:** **${w.relativeHumidity}%**${wave}${uv}${heat}${forecastLines}\n\nYou can also view the full details on [Weather & Tides](/weather).`;
   }
 
   // 9. SYSTEM WEBSITE PAGES, FEATURES, ACCOUNT, MAP, CONTACT, TEAM & OWNER APPLICATION
@@ -710,8 +1045,8 @@ export function scanSystemForDirectAnswer(
         : `You can create an account on the [Register page](/register) or sign in on the [Login page](/login) using your email or Google. Signing in lets you save your **AI chat history** and post **star ratings and reviews** for the beaches!`;
     }
     return isCeb
-      ? `Ang **Dagat Ta Bai** usa ka libre nga website para sa pagsuroy sa **4 ka verified beaches sa Barangay Binongkalan, Catmon, Cebu**. Mao kini ang mga feature sa sistema:\n• **[Beaches Directory](/beaches):** Presyo sa entrance, cottages, kwarto, oras sa pag-abli, 360° virtual tours, ug reviews.\n• **[Interactive Map](/map):** GPS beach pins ug route planner (car, motor, commute, o walking).\n• **[Weather & Tides](/weather):** Live weather, 5-day forecast, ug schedule sa taob/hunas.\n• **[Beach Owner Application](/apply):** Pagparehistro sa mga tag-iya og beach resort.\n• **Bai AI Guide:** Chat assistant para sa beaches, commute, ug sistema.`
-      : `**Dagat Ta Bai** is a 100% free coastal beach mapping and travel guide website for **Barangay Binongkalan, Catmon, Cebu**. Here is what you can do on the system:\n• **[Beaches Directory](/beaches):** Browse verified entrance fees, cottage & room rates, real-time open/closed status, 360° virtual tours, and visitor reviews.\n• **[Interactive Map](/map):** View GPS-verified beach pins and plan routes by car, motorcycle, commute, or walking.\n• **[Weather & Tides](/weather):** Check live weather, wave height, 5-day forecasts, and high/low tide schedules.\n• **User Accounts ([Login](/login) & [Register](/register)):** Sign in to save AI chat history and post beach reviews.\n• **[Beach Owner Application](/apply):** Resort owners can apply to list and manage their beach.`;
+      ? `Ang **Dagat Ta Bai** usa ka libre nga website para sa pagsuroy sa **4 ka verified beaches sa Barangay Binongkalan, Catmon, Cebu**. Mao ni ang mga feature sa system:\n• **[Beaches Directory](/beaches):** Presyo sa entrance, cottages, kwarto, oras sa pag-abli, 360° virtual tours, ug reviews.\n• **[Interactive Map](/map):** GPS beach pins ug route planner (car, motor, commute, o walking).\n• **[Weather & Tides](/weather):** Live weather, 4-day forecast, ug live status/schedule sa taob ug hunas.\n• **[Beach Owner Application](/apply):** Pagparehistro sa mga tag-iya og beach resort.\n• **Bai AI Guide:** Chat assistant para sa beaches, weather, tides, commute, ug website.`
+      : `**Dagat Ta Bai** is a 100% free coastal beach mapping and travel guide website for **Barangay Binongkalan, Catmon, Cebu**. Here is what you can do on the system:\n• **[Beaches Directory](/beaches):** Browse verified entrance fees, cottage & room rates, real-time open/closed status, 360° virtual tours, and visitor reviews.\n• **[Interactive Map](/map):** View GPS-verified beach pins and plan routes by car, motorcycle, commute, or walking.\n• **[Weather & Tides](/weather):** Check live weather, wave height, 4-day forecast, and live high/low tide status and schedules.\n• **User Accounts ([Login](/login) & [Register](/register)):** Sign in to save AI chat history and post beach reviews.\n• **[Beach Owner Application](/apply):** Resort owners can apply to list and manage their beach.`;
   }
 
   // 10. DYNAMIC FULL-TEXT MATCH ACROSS DATABASE DESCRIPTIONS, COTTAGES, FACILITIES & AMENITIES

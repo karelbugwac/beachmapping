@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentSession } from '@/lib/db/auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { checkRateLimit, rateLimitExceededResponse } from '@/lib/utils/rate-limit';
+import {
+  ASSISTANT_RATE_LIMITS,
+  evaluateAssistantRateLimit,
+} from '@/lib/utils/assistant-rate-limit';
 
 type UntypedTableClient = {
   from: (table: string) => ReturnType<ReturnType<typeof createAdminClient>['from']>;
@@ -38,16 +42,44 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const requestedConversationId = searchParams.get('conversationId');
 
-    const { data: convData, error: convError } = await untypedFrom(adminClient, 'chatconversations')
-      .select('id, title, createdat, updatedat')
-      .eq('userid', user.id)
-      .order('updatedat', { ascending: false })
-      .limit(50);
+    const dayAgoIso = new Date(Date.now() - ASSISTANT_RATE_LIMITS.dailyWindowMs).toISOString();
+
+    const [{ data: convData, error: convError }, usageResult] = await Promise.all([
+      untypedFrom(adminClient, 'chatconversations')
+        .select('id, title, createdat, updatedat')
+        .eq('userid', user.id)
+        .order('updatedat', { ascending: false })
+        .limit(50),
+      untypedFrom(adminClient, 'chatmessages')
+        .select('createdat')
+        .eq('userid', user.id)
+        .eq('role', 'user')
+        .gte('createdat', dayAgoIso)
+        .order('createdat', { ascending: true })
+        .limit(ASSISTANT_RATE_LIMITS.dailyMax + 10),
+    ]);
+
+    const persistedTimestampsMs = Array.isArray(usageResult?.data)
+      ? usageResult.data
+          .map((row: { createdat?: unknown }) =>
+            typeof row?.createdat === 'string' ? Date.parse(row.createdat) : NaN
+          )
+          .filter((ts: number) => Number.isFinite(ts))
+      : [];
+    const quotaStatus = evaluateAssistantRateLimit(`user:${user.id}`, persistedTimestampsMs);
+    const rateLimitInfo = {
+      limitHour: ASSISTANT_RATE_LIMITS.hourlyMax,
+      remainingHour: quotaStatus.remainingHour,
+      limitDay: ASSISTANT_RATE_LIMITS.dailyMax,
+      remainingDay: quotaStatus.remainingDay,
+      resetHourSeconds: quotaStatus.resetHourSeconds,
+      resetDaySeconds: quotaStatus.resetDaySeconds,
+    };
 
     if (convError) {
       console.warn('[AssistantHistory] Conversations query notice:', convError);
       return NextResponse.json(
-        { signedIn: true, conversations: [], activeConversationId: null, messages: [] },
+        { signedIn: true, conversations: [], activeConversationId: null, messages: [], rateLimit: rateLimitInfo },
         { headers: { 'Cache-Control': 'no-store' } }
       );
     }
@@ -59,7 +91,7 @@ export async function GET(req: NextRequest) {
 
     if (!targetConversationId) {
       return NextResponse.json(
-        { signedIn: true, conversations, activeConversationId: null, messages: [] },
+        { signedIn: true, conversations, activeConversationId: null, messages: [], rateLimit: rateLimitInfo },
         { headers: { 'Cache-Control': 'no-store' } }
       );
     }
@@ -83,7 +115,7 @@ export async function GET(req: NextRequest) {
     if (msgError) {
       console.warn('[AssistantHistory] Messages query notice:', msgError);
       return NextResponse.json(
-        { signedIn: true, conversations, activeConversationId: targetConversationId, messages: [] },
+        { signedIn: true, conversations, activeConversationId: targetConversationId, messages: [], rateLimit: rateLimitInfo },
         { headers: { 'Cache-Control': 'no-store' } }
       );
     }
@@ -94,6 +126,7 @@ export async function GET(req: NextRequest) {
         conversations,
         activeConversationId: targetConversationId,
         messages: msgData || [],
+        rateLimit: rateLimitInfo,
       },
       { headers: { 'Cache-Control': 'no-store' } }
     );

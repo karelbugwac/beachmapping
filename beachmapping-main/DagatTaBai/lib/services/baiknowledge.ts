@@ -162,7 +162,7 @@ DETAILED BEACH PROFILES:
 - Sinkhole: Wala (Walay sinkhole).
 - Dali molawm: Dili ra dali molawm.
 - Pets: Pwede magdala og pets.
-- Parking: Not listed in database.
+- Parking: Not currently listed.
 `.trim();
 
 export interface QuickPromptQuestion {
@@ -380,24 +380,78 @@ const BEACH_DATA: Record<BeachKey, StructuredBeachData> = {
     petsEn: 'Yes, **pets are allowed** at **Hinagdan Beach**! Please supervise your pets and help keep the beach clean.',
     tideCeb: 'Para sa kahimtang sa taob o hunas sa **Hinagdan Beach**, palihug **i-refer ang Live Tide Status sa Weather section** diri sa among website. Klaro sab kaayo ang paghunas sa Hinagdan.',
     tideEn: 'To check if it is high tide or low tide at **Hinagdan Beach**, please **refer to the Live Tide Status in the Weather section** on our website. Hinagdan has a noticeably exposed shoreline during low tide.',
-    parkingCeb: 'Pasensya na, **kini nga impormasyon kay wala sa among beripikadong database** (wala pa ma-lista ang bayad sa parking sa **Hinagdan Beach**).',
-    parkingEn: 'Sorry, **this information is not available** in our verified database (the parking fee for **Hinagdan Beach** is not listed).',
-    restroomCeb: 'Pasensya na, **kini nga impormasyon kay wala sa among beripikadong database** (wala pa ma-lista ang bayad sa CR sa **Hinagdan Beach**, apan naa silay shower ug kaligoan).',
-    restroomEn: 'Sorry, **this information is not available** in our verified database (the restroom fee for **Hinagdan Beach** is not listed, though shower facilities are available).',
+    parkingCeb: 'Pasensya na, **wala pa ni nga detalye sa among available nga info** (wala pa ma-lista ang bayad sa parking sa **Hinagdan Beach**).',
+    parkingEn: 'Sorry, **this information is not currently listed** on Dagat Ta Bai (the parking fee for **Hinagdan Beach** is not listed yet).',
+    restroomCeb: 'Pasensya na, **wala pa ni nga detalye sa among available nga info** (wala pa ma-lista ang bayad sa CR sa **Hinagdan Beach**, pero naa silay shower ug kaligoan).',
+    restroomEn: 'Sorry, **this information is not currently listed** on Dagat Ta Bai (the restroom fee for **Hinagdan Beach** is not listed yet, though shower facilities are available).',
   },
 };
+
+const UNSUPPORTED_SCRIPT_REGEX =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Thai}\p{Script=Devanagari}\p{Script=Hebrew}\p{Script=Greek}\p{Script=Bengali}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Gujarati}\p{Script=Gurmukhi}\p{Script=Khmer}\p{Script=Lao}\p{Script=Myanmar}\p{Script=Georgian}\p{Script=Armenian}]/u;
+
+const VIETNAMESE_UNIQUE_DIACRITIC_REGEX =
+  /[đơưăảãạằẳẵắặầẩẫấậẻẽẹềểễếệỉĩịỏõọồổỗốộờởỡớợủũụừửữứựỳỷỹýỵ]/i;
+
+const UNAMBIGUOUS_OTHER_LANGUAGE_REGEX =
+  /[¿¡]|\b(bonjour|bonsoir|merci(\s+beaucoup)?|s['’]il\s+vous\s+pla[iî]t|comment\s+(ça\s+va|allez-vous)|quel\s+temps|parlez-vous|guten\s+(tag|morgen|abend)|danke(\s+sch[öo]n)?|wie\s+geht|wie\s+ist\s+das\s+wetter|sprechen\s+sie|buongiorno|buonasera|grazie(\s+mille)?|come\s+stai|che\s+tempo\s+fa|buenos\s+d[ií]as|buenas\s+(tardes|noches)|c[oó]mo\s+est[aá]s|d[oó]nde\s+est[aá]|cu[aá]nto\s+cuesta|muchas\s+gracias|hablas\s+espa[ñn]ol|por\s+favor|bom\s+dia|boa\s+(tarde|noite)|obrigad[oa]|tudo\s+bem|selamat\s+(pagi|siang|sore|malam)|terima\s+kasih|apa\s+kabar|bagaimana\s+cuaca|xin\s+ch[aà]o|c[aả]m\s+[oơ]n|naimbag\s+nga\s+(bigat|malem|rabii|aldaw)|agyamanak|maupay\s+nga\s+(aga|kulop|gab-i))\b|^(hola|ciao|hallo|ol[áa]|salut|servus|aloha|sawadee|namaste|konnichiwa|arigato|arigatou|annyeong|annyeonghaseyo|kamsahamnida|ni\s*hao|xie\s*xie|privet|spasibo|shukran|marhaba)([!.,?\s]*)$/i;
+
+export function hasUnsupportedScript(q: string): boolean {
+  return UNSUPPORTED_SCRIPT_REGEX.test(q);
+}
+
+export function isUnsupportedLanguageInput(q: string): boolean {
+  const trimmed = q.trim();
+  if (!trimmed) return false;
+  if (hasUnsupportedScript(trimmed)) return true;
+  if (VIETNAMESE_UNIQUE_DIACRITIC_REGEX.test(trimmed)) return true;
+  if (UNAMBIGUOUS_OTHER_LANGUAGE_REGEX.test(trimmed.toLowerCase())) return true;
+  return false;
+}
+
+export function getUnsupportedLanguageReply(
+  conversationHistory: { role: 'user' | 'assistant'; text: string }[] = []
+): string {
+  for (let i = conversationHistory.length - 1; i >= 0; i--) {
+    if (conversationHistory[i].role === 'user') {
+      const prevText = conversationHistory[i].text;
+      if (!isUnsupportedLanguageInput(prevText)) {
+        const prevLang = detectLanguage(prevText);
+        if (prevLang === 'ceb') {
+          return 'Pasensya na, pero **Bisaya, Tagalog, ug English** ra ang akong masabtan ug masulti. Pangutana lang gamit ang bisan asa anang tulo ka pinulongan!';
+        }
+        if (prevLang === 'tl') {
+          return 'Pasensya na, pero **Bisaya, Tagalog, at English** lang ang naiintindihan at nasasabi ko. Magtanong ka lang gamit ang alinman sa tatlong wikang iyan!';
+        }
+      }
+      break;
+    }
+  }
+  return 'Sorry, I can only understand and speak **Bisaya, Tagalog, and English**. Please feel free to message me in any of those three languages!';
+}
 
 export function detectLanguage(q: string): 'ceb' | 'tl' | 'en' {
   const lower = ` ${q.toLowerCase()} `;
   if (
-    /\b(tagpila|pila|pilay|unsa|unsay|unsang|asa|asay|hain|abli|sirado|sabado|dominggo|walay|wala|bayad|kwarto|sakyanan|taob|hunas|unsaon|giunsa|padulong|paingon|gikan|naay|naa|pwede|maayong|mayng|kumusta|musta|pinakabarato|barato|pinakaduol|duol|kaligoan|ligoan|makabangag|kinsa|kinsay|ngano|nganong|kanus-a|ila|ilang|imong|imo|nimo|pangalan|pangan|didto|diri|dinhi|diha|ari|ara|kini|kana|kani|ni|ani|byahe|biyahe|sakay|naog|manaog|atang|oras|kung|tinda|tindahan|merkado|maligo|kaligo|langoy|ambak|lukso|suroy|adto|balas|ba|mga|dili|di|ayaw|batoon|bato-on|bato|sugba|sugbaanan|sugba-anan|ihaw|luwas|bantay|karne|hagdanan|hagdan|molawm|lawm|lawom|pamaayo|iro|ayam|binuhi|kuting|ganahan|gusto|mahilig|nako|namo|nato|ko|ka|mi|mo|sila|siya|gyud|jud|ra|man|sab|sad|pud|pod|kaayo|gamay|dako|daghan|layo|nindot|maayo|lisod|sayon|dali|dugay|hinay|limpyo|bata|tiguwang|barkada|pamilya|uyab|amigo|amiga|ug|og|nga|kay|tungod|busa|mao|apan|bisan|maski|tanan|tanang|salamat|palihug|palihog|pasensya|tabang|tabangi|ingna|hatagi|irekomendar|lipay|nalipay|kapoy|gikapoy|laay|gilaay|init|uwan|ulan|gabii|buntag|hapon|udto|ugma|karon|puhon)\b/.test(
+    /\b(tagpila|pila|pilay|unsa|unsay|unsang|asa|asay|hain|abli|sirado|sabado|dominggo|walay|wala|bayad|kwarto|sakyanan|taob|hunas|gataob|gahunas|unsaon|giunsa|padulong|paingon|gikan|naay|naa|pwede|maayong|mayng|kumusta|musta|pinakabarato|barato|pinakaduol|duol|kaligoan|ligoan|makabangag|kinsa|kinsay|ngano|nganong|kanus-a|ila|ilang|imong|imo|nimo|pangalan|pangan|didto|diri|dinhi|diha|ari|ara|kini|kana|kani|ani|byahe|biyahe|sakay|naog|manaog|atang|oras|kung|tinda|tindahan|merkado|maligo|kaligo|langoy|ambak|lukso|suroy|adto|balas|ba|mga|dili|di|ayaw|batoon|bato-on|bato|sugba|sugbaanan|sugba-anan|ihaw|luwas|bantay|karne|hagdanan|hagdan|molawm|lawm|lawom|pamaayo|iro|ayam|binuhi|kuting|ganahan|gusto|mahilig|nako|namo|nato|ko|ka|sila|siya|gyud|jud|ra|man|sab|sad|pud|pod|kaayo|gamay|dako|daghan|layo|nindot|maayo|lisod|sayon|dali|dugay|hinay|limpyo|bata|tiguwang|barkada|pamilya|uyab|amigo|amiga|ug|og|nga|kay|tungod|busa|mao|apan|bisan|maski|tanan|tanang|salamat|palihug|palihog|pasensya|tabang|tabangi|ingna|hatagi|irekomendar|lipay|nalipay|kapoy|gikapoy|laay|gilaay|init|uwan|ulan|gabii|buntag|hapon|udto|ugma|karon|puhon|lapas|sunod)\b/.test(
       lower
     )
   ) {
+    // Check if stronger Tagalog markers outweigh shared Filipino words (like salamat, pwede, ulan, init, pero)
+    if (
+      /\b(magkano|saan|nasaan|paano|anong|anu-ano|ano\s+ang|kamusta|bukas\s+ba|sarado\s+ba|mula\s+sa|papunta|papuntang|pinakamura|pinakamalapit|bakit|kailan|sino|doon|dito|diyan|meron|mayroon|hindi|opo|salamat\s+po|maraming\s+salamat|magandang\s+(umaga|hapon|gabi|araw)|gusto\s+ko|pwede\s+ba|pwede\s+bang|masaya|pagod|malungkot|talaga|kasi|naman|yung|malalim|mabato|ligtas|bukas|ngayon|mamaya|susunod)\b/.test(
+        lower
+      ) &&
+      !/\b(unsa|unsay|asa|asay|tagpila|pila|dili|walay|naa|naay|ug|nga|kay|gyud|jud|karon|ugma|taob|hunas|molawm|batoon|sugbaanan|gikan|padulong|unsaon|nindot|kaayo|ganahan|nako|namo|nimo)\b/.test(
+        lower
+      )
+    ) {
+      return 'tl';
+    }
     return 'ceb';
   }
   if (
-    /\b(magkano|saan|paano|anong|anu-ano|bukas|sarado|bayad|kwarto|sasakyan|mula|papuntang|pinakamura|mura|pinakamalapit|malapit|bakit|kailan|sino|nila|doon|biyahe|sakay|ilang|meron|tindahan|ligtas|bato|mabato|ihaw|karne|malalim|aso|pusa|gusto\s+ko|pwede\s+ba|masaya|pagod|malungkot)\b/.test(
+    /\b(magkano|saan|nasaan|paano|anong|anu-ano|ano\s+ang|kamusta|bukas|sarado|bayad|kwarto|sasakyan|mula|papunta|papuntang|pinakamura|mura|pinakamalapit|malapit|bakit|kailan|sino|nila|doon|dito|diyan|biyahe|sakay|ilang|meron|mayroon|tindahan|ligtas|bato|mabato|ihaw|karne|malalim|aso|pusa|gusto\s+ko|pwede\s+ba|pwede\s+bang|masaya|pagod|malungkot|hindi|po|opo|magandang\s+(umaga|hapon|gabi|araw)|maraming\s+salamat|ngayon|mamaya|talaga|kasi|naman|yung)\b/.test(
       lower
     )
   ) {
@@ -1136,6 +1190,9 @@ export function isRandomOrGibberishInput(userQuery: string): boolean {
   const trimmed = userQuery.trim();
   if (!trimmed) return true;
 
+  // Allow non-Latin script inputs to be handled by unsupported-language detection instead of gibberish
+  if (hasUnsupportedScript(trimmed)) return false;
+
   // Allow simple option picks like "1", "2", "3", "4" or messages containing emojis
   if (/^[1-4]$/.test(trimmed)) return false;
   if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(trimmed)) return false;
@@ -1288,12 +1345,12 @@ export function getBaiApologyFallback(userQuery: string, userName?: string | nul
 
   if (isAskingUnverifiedTopic(lower)) {
     if (lang === 'ceb') {
-      return `Nice na nga question${nameSuffix}! 😊 Pero sorry ha, wala pa sa among verified info kana nga detalye. Ang ma-share ra nako kay verified info about sa **4 ka beach sa Barangay Binongkalan, Catmon** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**) ug unsaon pag-commute padulong didto. Gusto ka ihatag nako ilang contact number para maka-ask ka diretso nila?`;
+      return `Nice na nga question${nameSuffix}! 😊 Pero sorry ha, wala pa sa among available nga info diri sa Dagat Ta Bai kana nga detalye. Ang ma-share ra nako kay info about sa **4 ka beach sa Barangay Binongkalan, Catmon** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**) ug unsaon pag-commute padulong didto. Gusto ka ihatag nako ilang contact number para maka-ask ka diretso nila?`;
     }
     if (lang === 'tl') {
-      return `Magandang tanong iyan${nameSuffix}! 😊 Pero pasensya na, wala pa sa aming verified records ang detalyeng iyan. Ang masasagot ko lang ay ang mga beripikadong detalye tungkol sa **4 na beach sa Barangay Binongkalan, Catmon** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, at **Hinagdan Beach**) at paano mag-commute papunta roon. Gusto mo bang ibigay ko ang contact number ng resort para makapagtanong ka nang direkta?`;
+      return `Magandang tanong iyan${nameSuffix}! 😊 Pero pasensya na, wala pa sa available na info sa Dagat Ta Bai ang detalyeng iyan. Ang masasagot ko lang ay ang mga detalye tungkol sa **4 na beach sa Barangay Binongkalan, Catmon** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, at **Hinagdan Beach**) at paano mag-commute papunta roon. Gusto mo bang ibigay ko ang contact number ng resort para makapagtanong ka nang direkta?`;
     }
-    return `Good question${nameSuffix}! 😊 I don't have that detail in our verified records right now. As **Bai**, I only share verified info about the **4 beaches in Barangay Binongkalan, Catmon, Cebu** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, and **Hinagdan Beach**) and how to commute there. Want me to share their contact numbers so you can ask the resort directly?`;
+    return `Good question${nameSuffix}! 😊 That detail isn't currently listed on Dagat Ta Bai. As **Bai**, I only share available info about the **4 beaches in Barangay Binongkalan, Catmon, Cebu** (**Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, and **Hinagdan Beach**) and how to commute there. Want me to share their contact numbers so you can ask the resort directly?`;
   }
 
   if (lang === 'ceb') {
@@ -1526,9 +1583,14 @@ export function matchBaiInstantAnswer(
   const firstName = userName ? userName.trim().split(/\s+/)[0] : '';
   const nameSuffix = firstName ? `, **${firstName}**` : '';
 
+  // 0. Unsupported language check (only Bisaya, Tagalog, and English are supported)
+  if (isUnsupportedLanguageInput(q)) {
+    return getUnsupportedLanguageReply(conversationHistory);
+  }
+
   // 1. Greetings, Casual Check-ins, Thanks, Farewells, Name & Help
   if (
-    /^(hi+|hello+|hey+|good\s*(morning|afternoon|evening|day)|greetings|yo+|sup+|hola|hi\s+bai|hello\s+bai|hey\s+bai|hi\s+bro|hello\s+bro|hey\s+bro|yo\s+bro|sup\s+bro)$/i.test(
+    /^(hi+|hello+|hey+|good\s*(morning|afternoon|evening|day)|greetings|yo+|sup+|hi\s+bai|hello\s+bai|hey\s+bai|hi\s+bro|hello\s+bro|hey\s+bro|yo\s+bro|sup\s+bro)$/i.test(
       cleanWords
     )
   ) {
@@ -1712,8 +1774,8 @@ export function matchBaiInstantAnswer(
     )
   ) {
     return isCeb
-      ? `Ako si **Bai, local guide** para sa **Barangay Binongkalan, Catmon, Cebu**! Makatubag ko sa imong mga pangutana (sa Bisaya o English) bahin sa **Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**—sama sa pinakaduol nga beach, batoon ba, sugbaanan, safety, lifeguard, tindahan, shower, commute, senior citizen accessibility, sinkhole, dali molawm, pets, taob/hunas, entrance fee, cottage, ug kwarto.`
-      : `I'm **Bai, local guide** for **Barangay Binongkalan, Catmon, Cebu**! I can answer questions in **Bisaya or English** about **Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, and **Hinagdan Beach**—including nearest beach, rocky/batoon shoreline, grilling areas (sugbaanan), safety, lifeguards, stores/food, showers, commute, senior citizen accessibility, sinkholes, water depth, pets, tides, entrance fees, cottages, and rooms.`;
+      ? `Ako si **Bai, local guide** para sa **Barangay Binongkalan, Catmon, Cebu**! Makatubag ko sa imong mga pangutana (sa **Bisaya, Tagalog, ug English**) bahin sa **Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, ug **Hinagdan Beach**—sama sa pinakaduol nga beach, batoon ba, sugbaanan, safety, lifeguard, tindahan, shower, commute, senior citizen accessibility, sinkhole, dali molawm, pets, weather ug taob/hunas, entrance fee, cottage, ug kwarto.`
+      : `I'm **Bai, local guide** for **Barangay Binongkalan, Catmon, Cebu**! I can answer questions in **Bisaya, Tagalog, and English** about **Rañola Beach**, **Lite Bay Resort**, **Majestique View Resort**, and **Hinagdan Beach**—including nearest beach, rocky/sandy shoreline, grilling areas, safety, lifeguards, stores/food, showers, commute, senior citizen accessibility, sinkholes, water depth, pets, weather and tides, entrance fees, cottages, and rooms.`;
   }
 
   // 1B. Fast check for random letters / keyboard mash / gibberish
@@ -1968,17 +2030,17 @@ export function matchBaiInstantAnswer(
   // 6Q. PARKING (Broad)
   if (topics.asksParking) {
     if (isCeb) {
-      return `Mao kini ang **parking fee** sa mga beach sa Barangay Binongkalan:\n• **Rañola Beach:** ₱50 (Sakyanan/Car) | ₱20 (Motor)\n• **Lite Bay Resort:** **LIBRE** (Walay bayad)\n• **Majestique View Resort:** **LIBRE** (Walay bayad)\n• **Hinagdan Beach:** Wala pa ma-lista sa among database (this information is not available)`;
+      return `Mao kini ang **parking fee** sa mga beach sa Barangay Binongkalan:\n• **Rañola Beach:** ₱50 (Sakyanan/Car) | ₱20 (Motor)\n• **Lite Bay Resort:** **LIBRE** (Walay bayad)\n• **Majestique View Resort:** **LIBRE** (Walay bayad)\n• **Hinagdan Beach:** Wala pa ma-lista sa among available nga info`;
     }
-    return `Here are the **parking fees** for the beaches in Barangay Binongkalan:\n• **Rañola Beach:** ₱50 (Car) | ₱20 (Motorcycle)\n• **Lite Bay Resort:** **FREE** (No parking fee)\n• **Majestique View Resort:** **FREE** (No parking fee)\n• **Hinagdan Beach:** Not listed in our verified database (this information is not available)`;
+    return `Here are the **parking fees** for the beaches in Barangay Binongkalan:\n• **Rañola Beach:** ₱50 (Car) | ₱20 (Motorcycle)\n• **Lite Bay Resort:** **FREE** (No parking fee)\n• **Majestique View Resort:** **FREE** (No parking fee)\n• **Hinagdan Beach:** Not currently listed on Dagat Ta Bai`;
   }
 
   // 6R. RESTROOM / CR (Broad)
   if (topics.asksRestroom) {
     if (isCeb) {
-      return `Mao kini ang detalye sa **CR / Restroom ug Shower** sa mga beach sa Barangay Binongkalan:\n• **Rañola Beach:** ₱5 (ihi) | ₱10 (kaligo/shower)\n• **Lite Bay Resort:** **LIBRE** (Walay bayad ang CR ug shower)\n• **Majestique View Resort:** ₱10 (himasa/shower)\n• **Hinagdan Beach:** Naay shower ug kaligoan (wala ma-lista ang specific CR fee sa database)`;
+      return `Mao kini ang detalye sa **CR / Restroom ug Shower** sa mga beach sa Barangay Binongkalan:\n• **Rañola Beach:** ₱5 (ihi) | ₱10 (kaligo/shower)\n• **Lite Bay Resort:** **LIBRE** (Walay bayad ang CR ug shower)\n• **Majestique View Resort:** ₱10 (himasa/shower)\n• **Hinagdan Beach:** Naay shower ug kaligoan (wala pa ma-lista ang specific CR fee sa among available nga info)`;
     }
-    return `Here is the **restroom (CR) and shower** information for the beaches in Barangay Binongkalan:\n• **Rañola Beach:** ₱5 (restroom) | ₱10 (shower)\n• **Lite Bay Resort:** **FREE** (No restroom or shower fee)\n• **Majestique View Resort:** ₱10 (rinse/shower)\n• **Hinagdan Beach:** Has showers and restrooms (specific restroom fee is not listed in our database)`;
+    return `Here is the **restroom (CR) and shower** information for the beaches in Barangay Binongkalan:\n• **Rañola Beach:** ₱5 (restroom) | ₱10 (shower)\n• **Lite Bay Resort:** **FREE** (No restroom or shower fee)\n• **Majestique View Resort:** ₱10 (rinse/shower)\n• **Hinagdan Beach:** Has showers and restrooms (specific restroom fee is not currently listed on Dagat Ta Bai)`;
   }
 
   // 6S. ACTIVITIES & RENTALS (Broad)
