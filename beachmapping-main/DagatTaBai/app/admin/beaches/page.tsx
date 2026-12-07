@@ -4,13 +4,14 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import {
   Compass,
-  Eye,
   Sparkles,
   Loader2,
   MapPin,
   Palmtree,
   Star,
   X,
+  EyeOff,
+  LogOut,
   Upload,
   Search,
   RefreshCw,
@@ -25,11 +26,11 @@ import type { BeachRecord } from '@/lib/db/beaches';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { prepareImageForUpload } from '@/lib/utils/image-compression';
 import { formatImageSize } from '@/lib/utils/image-upload-config';
-import { CoastalEmptyState } from '@/components/ui/coastal-empty-state';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { VirtualTourModal, extractTourEmbedUrl } from '@/components/vtmodal';
 import { LocationPickerModal } from '@/components/map/locationpicker';
 import { filterAdminSearchInput, SAFE_TEXT_MESSAGES } from '@/lib/validation/safe-text';
+import { SUSPENSION_REASON_TYPES } from '@/lib/validation/admin-messages';
 import type { TourRequestWithBeach } from '@/lib/services/tourrequests';
 import type { CoordinateRequestWithBeach } from '@/lib/services/coordinates';
 import { notifyRealtimeSync, useRealtimeSync } from '@/lib/realtime-sync';
@@ -87,6 +88,31 @@ function StarRating({ rating }: { rating: number }) {
   );
 }
 
+function BeachCoverImage({ src, name }: { src?: string | null; name: string }) {
+  const [failed, setFailed] = useState(!src);
+
+  return (
+    <div className="relative h-[104px] w-full shrink-0 overflow-hidden bg-[var(--color-bg)]">
+      {(!src || failed) && (
+        <div className="absolute inset-0 flex items-center justify-center text-[var(--color-text-secondary)]">
+          <Palmtree className="h-8 w-8" aria-hidden="true" />
+        </div>
+      )}
+      {src && !failed && (
+        <Image
+          src={src}
+          alt={name}
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          loading="lazy"
+          className="object-cover"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function AdminBeachesPage() {
   const [beaches, setBeaches] = useState<BeachRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,7 +129,7 @@ export default function AdminBeachesPage() {
   // Filter & Search state
   const [searchQuery, setSearchQuery] = useState('');
   const [searchError, setSearchError] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'active' | 'requests' | 'flagged' | 'suspended'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'active' | 'flagged' | 'suspended'>('all');
 
   // Modals state
   const [previewTourUrl, setPreviewTourUrl] = useState<string | null>(null);
@@ -132,6 +158,13 @@ export default function AdminBeachesPage() {
   const [suspendBeachReasonType, setSuspendBeachReasonType] = useState('Violation of community guidelines');
   const [suspendBeachReason, setSuspendBeachReason] = useState('');
   const [isSuspendingBeach, setIsSuspendingBeach] = useState(false);
+  const [suspendReasonError, setSuspendReasonError] = useState(false);
+  const [suspendApiError, setSuspendApiError] = useState('');
+  const [suspendSuccess, setSuspendSuccess] = useState(false);
+  const suspendDialogRef = useRef<HTMLDivElement>(null);
+  const suspendReasonRef = useRef<HTMLTextAreaElement>(null);
+  const suspendTriggerRef = useRef<HTMLElement | null>(null);
+  const suspendRequestInFlightRef = useRef(false);
 
   // Beach Details & Management Modal State
   const [editingBeach, setEditingBeach] = useState<BeachRecord | null>(null);
@@ -226,6 +259,40 @@ export default function AdminBeachesPage() {
   };
 
   useEffect(() => {
+    if (!suspendingBeach) return;
+
+    const dialog = suspendDialogRef.current;
+    dialog?.querySelector<HTMLElement>('button:not(:disabled), textarea:not(:disabled)')?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (!suspendRequestInFlightRef.current) setSuspendingBeach(null);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), textarea:not(:disabled)'
+      ));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      requestAnimationFrame(() => suspendTriggerRef.current?.focus());
+    };
+  }, [suspendingBeach]);
+
+  useEffect(() => {
     void refreshAll();
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -246,13 +313,14 @@ export default function AdminBeachesPage() {
   useEffect(() => {
     if (!openBeachMenuId) return;
     const handlePointerDown = (event: MouseEvent) => {
+      if (suspendingBeach) return;
       const target = event.target as HTMLElement | null;
       if (!target?.closest('[data-beach-menu]')) {
         setOpenBeachMenuId(null);
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenBeachMenuId(null);
+      if (event.key === 'Escape' && !suspendingBeach) setOpenBeachMenuId(null);
     };
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
@@ -260,7 +328,7 @@ export default function AdminBeachesPage() {
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [openBeachMenuId]);
+  }, [openBeachMenuId, suspendingBeach]);
 
   useRealtimeSync(() => {
     void refreshAll();
@@ -356,23 +424,31 @@ export default function AdminBeachesPage() {
         filterMode === 'all'
           ? true
           : filterMode === 'active'
-          ? beach.status === 'active'
-          : filterMode === 'requests'
-          ? Boolean(getBeachTourRequest(beach) || getBeachCoordRequest(beach))
-          : filterMode === 'flagged'
-          ? getBeachReports(beach).length > 0
-          : beach.status !== 'active';
+            ? beach.status === 'active'
+            : filterMode === 'flagged'
+              ? getBeachReports(beach).length > 0
+              : beach.status !== 'active';
       return matchesSearch && matchesFilter;
     });
-  }, [beaches, searchQuery, filterMode, reports, pendingTourRequests, pendingCoordRequests]);
+  }, [beaches, searchQuery, filterMode, reports]);
 
   const toggleBeachStatus = async (beach: BeachRecord, customReason?: string, customReasonType?: string) => {
     const status = beach.status === 'active' ? 'suspended' : 'active';
     if (status === 'suspended' && customReason === undefined) {
+      suspendTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setSuspendingBeach(beach);
       setSuspendBeachReasonType('Violation of community guidelines');
       setSuspendBeachReason('');
+      setSuspendReasonError(false);
+      setSuspendApiError('');
+      setSuspendSuccess(false);
       return;
+    }
+    const isModalSuspension = status === 'suspended' && customReason !== undefined;
+    if (isModalSuspension && suspendRequestInFlightRef.current) return;
+    if (isModalSuspension) {
+      suspendRequestInFlightRef.current = true;
+      setSuspendApiError('');
     }
     try {
       setIsSuspendingBeach(true);
@@ -395,18 +471,28 @@ export default function AdminBeachesPage() {
         setEditingBeach((prev) => (prev ? { ...prev, status: data.beach.status } : null));
         setEditForm((prev) => ({ ...prev, status: data.beach.status }));
       }
-      setSuspendingBeach(null);
-      setSuspendBeachReason('');
+      if (isModalSuspension) {
+        setSuspendSuccess(true);
+      } else {
+        setSuspendingBeach(null);
+        setSuspendBeachReason('');
+      }
       if (status === 'active') {
         showToast(`"${beach.name}" and owner account activated.`, 'success');
-      } else {
+      } else if (!isModalSuspension) {
         showToast(`"${beach.name}" and owner account suspended.`, 'error');
       }
       notifyRealtimeSync('all');
     } catch (error: unknown) {
-      showToast(error instanceof Error ? error.message : 'Failed to update beach status.', 'error');
+      const message = error instanceof Error ? error.message : 'Failed to update beach status.';
+      if (isModalSuspension) {
+        setSuspendApiError(`${message} Please try again.`);
+      } else {
+        showToast(message, 'error');
+      }
     } finally {
       setIsSuspendingBeach(false);
+      if (isModalSuspension) suspendRequestInFlightRef.current = false;
     }
   };
 
@@ -767,83 +853,98 @@ export default function AdminBeachesPage() {
     [editingBeach, pendingCoordRequests]
   );
 
+  const closeSuspendModal = () => {
+    if (suspendRequestInFlightRef.current) return;
+    setSuspendingBeach(null);
+    setSuspendBeachReason('');
+    setSuspendReasonError(false);
+    setSuspendApiError('');
+    setSuspendSuccess(false);
+  };
+
+  const submitSuspendBeach = () => {
+    if (!suspendingBeach || suspendRequestInFlightRef.current) return;
+    if (!suspendBeachReason.trim()) {
+      setSuspendReasonError(true);
+      suspendReasonRef.current?.focus();
+      return;
+    }
+    setSuspendReasonError(false);
+    void toggleBeachStatus(suspendingBeach, suspendBeachReason.trim(), suspendBeachReasonType);
+  };
+
+  useEffect(() => {
+    if (suspendSuccess) {
+      suspendDialogRef.current?.querySelector<HTMLElement>('[data-suspend-done]')?.focus();
+    }
+  }, [suspendSuccess]);
+
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
-            Manage Beaches
-          </h1>
-          <p className="mt-1 text-[length:var(--font-body)] text-[var(--color-text)]">
-            Registered beaches, 360° tours, map pins, and visitor reviews.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void refreshAll()}
-          className="btn-secondary gap-2 self-start sm:self-auto"
-        >
-          <RefreshCw className="h-4 w-4" />
-          Refresh
-        </button>
+    <div className="mx-auto max-w-7xl space-y-5">
+    {/* Header */}
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 className="text-[22px] font-medium leading-tight text-[var(--color-title)]">
+          Manage beaches
+        </h1>
+        <p className="mt-1 text-sm font-normal text-[var(--color-text-secondary)]">
+          Beaches, 360° tours, map pins, and reviews
+        </p>
       </div>
 
-      {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <button
-          type="button"
-          onClick={() => setFilterMode('all')}
-          className={`ui-card text-left transition-all cursor-pointer ${
-            filterMode === 'all'
-              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
-              : 'hover:border-[var(--field-focus)]'
-          }`}
-        >
-          <p className="ui-label text-[var(--color-text-secondary)]">Total Beaches</p>
-          <p className="mt-1 text-2xl font-bold text-[var(--color-title)]">{stats.total}</p>
-        </button>
+      <button
+        type="button"
+        onClick={() => void refreshAll()}
+        aria-label="Refresh"
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center self-start rounded-[10px] border border-[var(--color-title)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] sm:self-auto"
+      >
+        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
 
+    {/* Filter chips */}
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {([
+        { mode: 'all', label: 'Total beaches', count: stats.total, countClass: 'text-[var(--color-title)]' },
+        { mode: 'active', label: 'Active', count: stats.active, countClass: 'text-[var(--color-success)]' },
+        { mode: 'flagged', label: 'Flagged reviews', count: stats.flagged, countClass: 'text-[var(--color-title)]' },
+        { mode: 'suspended', label: 'Suspended', count: stats.suspended, countClass: 'text-[var(--color-danger)]' },
+      ] as const).map(({ mode, label, count, countClass }) => (
         <button
+          key={mode}
           type="button"
-          onClick={() => setFilterMode(filterMode === 'active' ? 'all' : 'active')}
-          className={`ui-card text-left transition-all cursor-pointer ${
-            filterMode === 'active'
-              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
-              : 'hover:border-[var(--field-focus)]'
+          aria-pressed={filterMode === mode}
+          onClick={() => setFilterMode(mode)}
+          className={`min-w-0 rounded-xl border bg-[var(--color-surface)] px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
+            filterMode === mode
+              ? 'border-[var(--color-title)] ring-1 ring-[var(--color-title)]'
+              : 'border-[var(--color-border)] hover:border-[var(--color-title)]'
           }`}
         >
-          <p className="ui-label text-[var(--color-text-secondary)]">Active</p>
-          <p className="mt-1 text-2xl font-bold text-[var(--color-success)]">{stats.active}</p>
+          <span className="block truncate text-xs font-normal text-[var(--color-text-secondary)]">{label}</span>
+          <span className={`mt-0.5 block text-[22px] font-medium leading-7 tabular-nums ${countClass}`}>{count}</span>
         </button>
+      ))}
+    </div>
 
-        <button
-          type="button"
-          onClick={() => setFilterMode(filterMode === 'flagged' ? 'all' : 'flagged')}
-          className={`ui-card text-left transition-all cursor-pointer ${
-            filterMode === 'flagged'
-              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
-              : 'hover:border-[var(--field-focus)]'
-          }`}
-        >
-          <p className="ui-label text-[var(--color-text-secondary)]">Flagged Reviews</p>
-          <p className="mt-1 text-2xl font-bold text-[var(--color-title)]">{stats.flagged}</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setFilterMode(filterMode === 'suspended' ? 'all' : 'suspended')}
-          className={`ui-card text-left transition-all cursor-pointer ${
-            filterMode === 'suspended'
-              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
-              : 'hover:border-[var(--field-focus)]'
-          }`}
-        >
-          <p className="ui-label text-[var(--color-text-secondary)]">Suspended</p>
-          <p className="mt-1 text-2xl font-bold text-[var(--color-danger)]">{stats.suspended}</p>
-        </button>
-      </div>
+    {/* Search */}
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--field-focus)]" aria-hidden="true" />
+      <input
+        type="search"
+        value={searchQuery}
+        maxLength={60}
+        onChange={(e) => {
+          const filtered = filterAdminSearchInput(e.target.value);
+          setSearchQuery(filtered.value);
+          setSearchError(filtered.rejected ? SAFE_TEXT_MESSAGES.invalid : '');
+        }}
+        placeholder="Search beach or location"
+        aria-label="Search beach or location"
+        className="ui-field h-11 min-h-11 w-full !rounded-xl !pl-10"
+      />
+      {searchError && <p role="alert" className="mt-1 px-2 ui-feedback-error">{searchError}</p>}
+    </div>
 
       {/* Pending Requests Banners */}
       {(tourRequests.length > 0 || pendingCoordRequests.length > 0) && (
@@ -988,65 +1089,14 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* Search & Filter Controls */}
-      <div className="ui-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-          <input
-            type="text"
-            value={searchQuery}
-            maxLength={60}
-            onChange={(e) => {
-              const filtered = filterAdminSearchInput(e.target.value);
-              setSearchQuery(filtered.value);
-              setSearchError(filtered.rejected ? SAFE_TEXT_MESSAGES.invalid : '');
-            }}
-            placeholder="Search beach or location..."
-            className="ui-field !pl-10"
-          />
-          {searchError && <p role="alert" className="mt-1 px-2 ui-feedback-error">{searchError}</p>}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <select
-            value={filterMode}
-            onChange={(e) => setFilterMode(e.target.value as any)}
-            aria-label="Filter beaches"
-            className="ui-field w-auto"
-          >
-            <option value="all">All Beaches</option>
-            <option value="active">Active</option>
-            <option value="requests">
-              Pending Requests ({pendingTourRequests.length + pendingCoordRequests.length})
-            </option>
-            <option value="flagged">Flagged Reviews</option>
-            <option value="suspended">Suspended</option>
-          </select>
-
-          {(searchQuery || filterMode !== 'all') && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSearchError('');
-                setFilterMode('all');
-              }}
-              className="btn-secondary"
-            >
-              Reset
-            </button>
-          )}
-        </div>
-      </div>
-
       {/* Beaches Grid */}
       {loading ? (
         showSkeleton ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true" aria-label="Loading beaches">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3" aria-busy="true" aria-label="Loading beaches">
             {[0, 1, 2, 3, 4, 5].map((idx) => (
-              <div key={idx} className="ui-card overflow-hidden">
-                <div className="skeleton h-44 w-full !rounded-none" />
-                <div className="container-box space-y-3">
+              <div key={idx} className="overflow-hidden rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)]">
+                <div className="skeleton h-[104px] w-full !rounded-none" />
+                <div className="space-y-3 p-3">
                   <div className="skeleton h-5 w-2/3" />
                   <div className="skeleton h-4 w-full" />
                   <div className="skeleton h-10 w-full !rounded-xl" />
@@ -1056,71 +1106,63 @@ export default function AdminBeachesPage() {
           </div>
         ) : null
       ) : filteredBeaches.length === 0 ? (
-        <div className="p-8 ui-card">
-          <CoastalEmptyState
-            title="No beaches found"
-            description="Try changing your search or filters to find a beach listing."
-          />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-12 text-center">
+          <p className="text-sm font-normal text-[var(--color-text-secondary)]">No beaches found.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setSearchError('');
+              setFilterMode('all');
+            }}
+            className="min-h-10 rounded-lg px-3 text-sm font-medium text-[var(--color-title)] underline underline-offset-2 hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+          >
+            Clear filters
+          </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
           {filteredBeaches.map((beach) => {
             const hasTour = Boolean(beach.virtualtoururl);
             const isActive = beach.status === 'active';
             const coverImg = beach.cover_image || (beach as any).coverimageurl;
             const beachReviews = getBeachReviews(beach);
-            const beachReports = getBeachReports(beach);
+            const averageRating = Number(beach.averagerating);
+            const hasRating = Number.isFinite(averageRating) && averageRating > 0;
             const beachTourReq = getBeachTourRequest(beach);
             const beachCoordReq = getBeachCoordRequest(beach);
             const hasPendingRequests = Boolean(beachTourReq || beachCoordReq);
-            const latestReviews = beachReviews.slice(0, 2);
 
             return (
               <div
                 key={beach.id}
-                className={`ui-surface transition-all flex flex-col justify-between ${
+                className={`flex h-full min-w-0 flex-col overflow-hidden rounded-[14px] border bg-[var(--color-surface)] transition-colors ${
                   hasPendingRequests
-                    ? '!border-[var(--field-focus)] ring-1 ring-[var(--field-focus)]/30'
-                    : 'hover:border-[var(--field-focus)]'
+                    ? 'border-[var(--field-focus)]'
+                    : 'border-[var(--color-border)] hover:border-[var(--field-focus)]'
                 }`}
               >
-                <div>
+                <div className="flex min-h-0 flex-1 flex-col">
                   {/* Cover Image */}
-                  <div className="relative h-40 w-full rounded-t-2xl bg-[var(--color-bg)] overflow-hidden">
-                    {coverImg ? (
-                      <Image
-                        src={coverImg}
-                        alt={beach.name}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[var(--color-text-secondary)]">
-                        <Palmtree className="w-10 h-10" />
-                      </div>
-                    )}
+                  <div className="relative">
+                    <BeachCoverImage key={`${beach.id}-${coverImg || 'no-image'}`} src={coverImg} name={beach.name} />
 
                     {/* Top Badges */}
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                    <div className="pointer-events-none absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider shadow-xs ${
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
                           isActive
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-rose-700 text-white'
+                            ? 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                            : 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
                         }`}
                       >
                         {isActive ? 'Active' : 'Suspended'}
                       </span>
 
                       <div className="flex items-center gap-1.5">
-                        {hasPendingRequests && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-gold)] text-[#144679] shadow-xs">
-                            <span>Request Pending</span>
-                          </span>
-                        )}
                         {hasTour && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-navy)] text-white shadow-xs">
-                            <Sparkles className="w-3 h-3 text-[var(--color-gold)]" />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-navy)] px-2.5 py-1 text-[11px] font-medium text-white">
+                            <Sparkles className="h-3 w-3" aria-hidden="true" />
                             <span>360°</span>
                           </span>
                         )}
@@ -1129,21 +1171,29 @@ export default function AdminBeachesPage() {
                   </div>
 
                   {/* Card Details */}
-                  <div className="p-4 space-y-3">
+                  <div className="flex flex-1 flex-col gap-3 p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="ui-card-title truncate">
+                        <h3 className="truncate text-[15px] font-medium text-[var(--color-title)]" title={beach.name}>
                           {beach.name}
                         </h3>
-                        <div className="flex items-center gap-1 ui-card-body mt-0.5">
-                          <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-secondary)]" />
-                          <span className="truncate">{beach.location || 'Barangay Binongkalan'}</span>
+                        <div className="mt-1 flex min-w-0 items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />
+                          <span className="truncate text-xs font-normal text-[var(--color-text-secondary)]" title={beach.location || 'Barangay Binongkalan'}>
+                            {beach.location || 'Barangay Binongkalan'}
+                          </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] text-xs font-semibold shrink-0">
-                        <Star className="w-3.5 h-3.5 fill-[var(--color-gold)] text-[var(--color-gold)]" />
-                        <span>{beach.averagerating ? Number(beach.averagerating).toFixed(1) : 'New'}</span>
+                      <div className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-xs font-medium text-[var(--color-title)]" aria-label={hasRating ? `Rating ${averageRating.toFixed(1)}` : 'New, no ratings'}>
+                        {hasRating ? (
+                          <>
+                            <Star className="h-3.5 w-3.5 fill-[var(--color-gold)] text-[var(--color-gold)]" aria-hidden="true" />
+                            <span>{averageRating.toFixed(1)}</span>
+                          </>
+                        ) : (
+                          <span>New</span>
+                        )}
                       </div>
                     </div>
 
@@ -1259,91 +1309,56 @@ export default function AdminBeachesPage() {
                       </div>
                     )}
 
-                    {/* Per-Beach Reviews Section on Card */}
-                    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 ui-label text-[var(--color-title)]">
-                          <MessageSquare className="w-3.5 h-3.5" />
-                          Reviews ({beachReviews.length})
-                        </span>
-                        {beachReports.length > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-danger)]">
-                            <AlertTriangle className="w-3 h-3" />
-                            {beachReports.length} Flagged
-                          </span>
-                        )}
-                      </div>
-
-                      {latestReviews.length === 0 ? (
-                        <p className="ui-feedback text-[var(--color-text-secondary)]">
-                          No reviews yet.
-                        </p>
-                      ) : (
-                        <div className="space-y-1.5">
-                          {latestReviews.map((rev) => (
-                            <div
-                              key={rev.id}
-                              className="rounded-lg bg-[var(--color-surface)] px-2.5 py-1.5 border border-[var(--color-border)]"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="ui-label text-[var(--color-title)] truncate">
-                                  {rev.user_name}
-                                </span>
-                                <StarRating rating={rev.rating} />
-                              </div>
-                              <p className="mt-0.5 ui-card-body text-xs line-clamp-1">
-                                {rev.comment || 'No comment provided.'}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
                   </div>
                 </div>
 
                 {/* Clean Card Footer */}
-                <div className="px-4 py-3 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(beach, 'reviews')}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 ui-label text-[var(--color-text)] hover:bg-[var(--color-bg)] transition cursor-pointer"
-                  >
-                    <MessageSquare className="h-4 w-4 text-[var(--color-title)]" />
-                    <span>Reviews ({beachReviews.length})</span>
-                  </button>
+                <div className="mt-auto flex items-center gap-2 border-t border-[var(--color-border)] px-3 py-2.5">
+                  <span className="min-w-0 flex-1 truncate text-xs font-normal text-[var(--color-text-secondary)]">
+                    {beachReviews.length} {beachReviews.length === 1 ? 'review' : 'reviews'}
+                  </span>
 
-                  <div className="relative flex items-center gap-2" data-beach-menu>
+                  <div className="relative flex shrink-0 items-center gap-2" data-beach-menu>
                     <button
                       type="button"
                       onClick={() => openEditModal(beach, 'basic')}
-                      className="btn-secondary min-h-11 gap-1.5"
+                      className="inline-flex h-10 min-w-16 items-center justify-center rounded-[10px] bg-[var(--color-navy)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--color-brand-navy-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
                     >
-                      <Eye className="h-4 w-4" />
                       <span>View</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setOpenBeachMenuId(openBeachMenuId === beach.id ? null : beach.id)}
-                      aria-label={`More options for ${beach.name}`}
+                      aria-label="More actions"
                       aria-expanded={openBeachMenuId === beach.id}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--field-focus)] transition cursor-pointer"
+                      aria-haspopup="true"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:border-[var(--field-focus)] hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
                     >
-                      <MoreHorizontal className="h-4 w-4" />
+                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                     </button>
 
                     {openBeachMenuId === beach.id && (
-                      <div className="absolute right-0 bottom-full mb-2 z-30 w-44 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-xl">
+                      <div className="absolute bottom-full right-0 z-30 mb-2 w-44 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-soft)]">
                         <button
                           type="button"
                           onClick={() => {
                             setOpenBeachMenuId(null);
+                            openEditModal(beach, 'reviews');
+                          }}
+                          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)]"
+                        >
+                          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                          <span>Manage reviews</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
                             void toggleBeachStatus(beach);
                           }}
-                          className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition cursor-pointer ${
+                          className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] ${
                             isActive
-                              ? 'text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                              ? 'text-[var(--color-title)] hover:bg-[var(--color-bg)]'
                               : 'text-[var(--color-success)] hover:bg-[var(--color-success-bg)]'
                           }`}
                         >
@@ -1358,7 +1373,7 @@ export default function AdminBeachesPage() {
                             setOpenBeachMenuId(null);
                             void handleDeleteBeach(beach);
                           }}
-                          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] disabled:opacity-50 transition cursor-pointer"
+                          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] disabled:opacity-50"
                         >
                           <Trash2 className="h-4 w-4" />
                           <span>Delete</span>
@@ -2217,69 +2232,193 @@ export default function AdminBeachesPage() {
 
       {/* Suspend Beach & Owner Account Modal */}
       {suspendingBeach && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="ui-modal w-full max-w-md space-y-4">
-            <div>
-              <h3 className="ui-modal-title">
-                Suspend &ldquo;{suspendingBeach.name}&rdquo;
-              </h3>
-              <p className="mt-1 ui-modal-body">
-                This beach will be hidden from the user side, and the beach owner will be signed out and shown this reason when trying to access their account.
-              </p>
-            </div>
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[var(--color-title)]/50 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+          <div
+            ref={suspendDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="suspend-beach-title"
+            className="flex max-h-[92dvh] w-full max-w-[520px] flex-col overflow-hidden rounded-t-2xl bg-[var(--color-surface)] text-[var(--color-text)] shadow-[var(--shadow-soft)] sm:rounded-2xl"
+          >
+            {!suspendSuccess ? (
+              <>
+                <header className="flex shrink-0 items-start gap-3 border-b border-[var(--color-border)] px-5 py-4">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
+                    <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <h2 id="suspend-beach-title" className="truncate text-[17px] font-medium text-[var(--color-title)]" title={`Suspend ${suspendingBeach.name}`}>
+                      Suspend {suspendingBeach.name}
+                    </h2>
+                    <p className="mt-0.5 text-sm font-normal text-[var(--color-text-secondary)]">
+                      This affects the beach and its owner.
+                    </p>
+                  </div>
+                </header>
 
-            <div className="space-y-3">
-              <label className="ui-label">
-                Category
-                <select
-                  value={suspendBeachReasonType}
-                  onChange={(e) => setSuspendBeachReasonType(e.target.value)}
-                  className="mt-1.5 ui-field"
-                >
-                  <option value="Violation of community guidelines">Violation of community guidelines</option>
-                  <option value="Fake or misleading information">Fake or misleading information</option>
-                  <option value="Spam or abuse">Spam or abuse</option>
-                  <option value="Suspected fraud">Suspected fraud</option>
-                  <option value="Owner request">Owner request</option>
-                  <option value="Other">Other</option>
-                </select>
-              </label>
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-4">
+                  <section aria-label="Suspension impact" className="space-y-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
+                    <p className="flex items-center gap-2 text-[13px] font-normal text-[var(--color-text)]">
+                      <EyeOff className="h-4 w-4 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />
+                      Hidden from the user side
+                    </p>
+                    <p className="flex items-center gap-2 text-[13px] font-normal text-[var(--color-text)]">
+                      <LogOut className="h-4 w-4 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />
+                      Owner is signed out right away
+                    </p>
+                    <p className="flex items-center gap-2 text-[13px] font-normal text-[var(--color-text)]">
+                      <MessageSquare className="h-4 w-4 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />
+                      Owner sees your reason when they try to log in
+                    </p>
+                  </section>
 
-              <label className="ui-label">
-                Reason (shown to the beach owner) *
-                <textarea
-                  rows={3}
-                  required
-                  value={suspendBeachReason}
-                  onChange={(e) => setSuspendBeachReason(e.target.value)}
-                  placeholder="Explain why this beach and owner account are being suspended..."
-                  className="mt-1.5 ui-field"
-                />
-              </label>
-            </div>
+                  <fieldset className="space-y-2">
+                    <legend className="mb-2 text-sm font-medium text-[var(--color-title)]">Category</legend>
+                    <div className="space-y-2">
+                      {SUSPENSION_REASON_TYPES.map((category) => {
+                        const selected = suspendBeachReasonType === category;
+                        return (
+                          <button
+                            key={category}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setSuspendBeachReasonType(category)}
+                            className={`flex min-h-11 w-full items-center gap-3 rounded-[10px] border px-3 text-left text-sm font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
+                              selected
+                                ? 'border-[var(--color-title)] bg-brand-navy-50 text-[var(--color-title)]'
+                                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-bg)]'
+                            }`}
+                          >
+                            <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${selected ? 'border-[var(--color-title)]' : 'border-[var(--color-text-secondary)]'}`}>
+                              {selected && <span className="h-2 w-2 rounded-full bg-[var(--color-title)]" />}
+                            </span>
+                            {category}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                disabled={isSuspendingBeach}
-                onClick={() => {
-                  setSuspendingBeach(null);
-                  setSuspendBeachReason('');
-                }}
-                className="btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isSuspendingBeach || !suspendBeachReason.trim()}
-                onClick={() => void toggleBeachStatus(suspendingBeach, suspendBeachReason.trim(), suspendBeachReasonType)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-rose-700 px-4 py-2.5 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
-              >
-                {isSuspendingBeach && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Suspend Beach &amp; Owner</span>
-              </button>
-            </div>
+                  <section>
+                    <div className="flex items-baseline gap-1">
+                      <label htmlFor="suspend-beach-reason" className="text-sm font-medium text-[var(--color-title)]">
+                        Reason for the owner
+                      </label>
+                      <span className="text-sm font-medium text-[var(--color-danger)]" aria-hidden="true">*</span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {[
+                        {
+                          label: 'Guideline violation',
+                          category: SUSPENSION_REASON_TYPES[0],
+                          reason: 'The listing does not comply with our community guidelines.',
+                        },
+                        {
+                          label: 'Misleading information',
+                          category: SUSPENSION_REASON_TYPES[1],
+                          reason: 'The beach listing contains inaccurate or misleading information.',
+                        },
+                        {
+                          label: 'Spam or abuse',
+                          category: SUSPENSION_REASON_TYPES[2],
+                          reason: 'The account has engaged in spam or abusive activity.',
+                        },
+                      ].map((template) => (
+                        <button
+                          key={template.label}
+                          type="button"
+                          onClick={() => {
+                            setSuspendBeachReasonType(template.category);
+                            setSuspendBeachReason(template.reason);
+                            setSuspendReasonError(false);
+                            setSuspendApiError('');
+                          }}
+                          className="min-h-11 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs font-normal text-[var(--color-title)] transition-colors hover:border-[var(--field-focus)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+                        >
+                          {template.label}
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      id="suspend-beach-reason"
+                      ref={suspendReasonRef}
+                      rows={4}
+                      maxLength={500}
+                      value={suspendBeachReason}
+                      aria-invalid={suspendReasonError}
+                      aria-describedby="suspend-reason-help suspend-reason-count"
+                      onChange={(event) => {
+                        setSuspendBeachReason(event.target.value);
+                        setSuspendReasonError(false);
+                        setSuspendApiError('');
+                      }}
+                      placeholder="Explain why this beach and owner account are being suspended"
+                      className={`mt-2 min-h-28 w-full resize-y rounded-[10px] border bg-[var(--field-bg)] px-3 py-2.5 text-sm font-normal text-[var(--field-text)] placeholder:text-[var(--field-placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--field-focus)] ${
+                        suspendReasonError ? 'border-[var(--color-danger)]' : 'border-[var(--field-border)]'
+                      }`}
+                    />
+                    <div className="mt-1 flex min-h-5 items-start justify-between gap-3">
+                      <p id="suspend-reason-help" role={suspendReasonError ? 'alert' : undefined} className={`text-xs font-normal ${suspendReasonError ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-secondary)]'}`}>
+                        {suspendReasonError ? 'Enter a reason. The owner will see it.' : ''}
+                      </p>
+                      <span id="suspend-reason-count" className="shrink-0 text-xs font-normal tabular-nums text-[var(--color-text-secondary)]">
+                        {suspendBeachReason.length} / 500
+                      </span>
+                    </div>
+                  </section>
+
+                  {suspendApiError && (
+                    <p role="alert" className="rounded-[10px] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-2.5 text-sm font-normal text-[var(--color-danger)]">
+                      {suspendApiError}
+                    </p>
+                  )}
+                </div>
+
+                <footer className="flex shrink-0 gap-2 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
+                  <button
+                    type="button"
+                    onClick={closeSuspendModal}
+                    disabled={isSuspendingBeach}
+                    className="inline-flex h-12 shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-title)] bg-[var(--color-surface)] px-5 text-sm font-medium text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={submitSuspendBeach}
+                    aria-busy={isSuspendingBeach}
+                    className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-[10px] bg-[var(--color-danger)] px-4 text-sm font-medium text-[var(--color-surface)] transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+                  >
+                    {isSuspendingBeach && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    <span>{isSuspendingBeach ? 'Suspending...' : 'Suspend beach and owner'}</span>
+                  </button>
+                </footer>
+              </>
+            ) : (
+              <>
+                <div className="flex min-h-64 flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+                  <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-success-bg)] text-[var(--color-success)]">
+                    <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+                  </span>
+                  <h2 id="suspend-beach-title" className="mt-4 text-lg font-medium text-[var(--color-title)]">
+                    {suspendingBeach.name} suspended
+                  </h2>
+                  <p className="mt-1 text-sm font-normal text-[var(--color-text-secondary)]">
+                    The owner has been signed out.
+                  </p>
+                </div>
+                <footer className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
+                  <button
+                    type="button"
+                    data-suspend-done
+                    onClick={closeSuspendModal}
+                    className="inline-flex h-12 w-full items-center justify-center rounded-[10px] bg-[var(--color-title)] px-4 text-sm font-medium text-[var(--color-surface)] transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+                  >
+                    Done
+                  </button>
+                </footer>
+              </>
+            )}
           </div>
         </div>
       )}
