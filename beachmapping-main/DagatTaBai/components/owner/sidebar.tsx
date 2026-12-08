@@ -233,7 +233,7 @@ export function Sidebar({
                   aria-label={collapsed && !mobileOpen ? item.label : undefined}
                   aria-describedby={collapsed && !mobileOpen ? 'owner-sidebar-tooltip' : undefined}
                   className={`group relative flex min-h-12 items-center rounded-xl text-[length:var(--font-nav-link)] transition-colors ${
-                    collapsed && !mobileOpen ? 'justify-center px-2 py-3' : 'justify-between px-4 py-3'
+                    collapsed && !mobileOpen ? 'justify-center px-3 py-3' : 'justify-between px-4 py-3'
                   } ${
                     active
                       ? 'bg-[var(--color-surface)] text-[var(--color-title)] font-semibold border-l-[3px] border-[var(--field-focus)] shadow-2xs'
