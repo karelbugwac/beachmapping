@@ -34,6 +34,7 @@ import {
   SlipperCoralVectorIcon,
 } from '@/components/coastal-tip-icons';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
+import { ApplicationStatusTracker } from '@/components/owner/application-status-tracker';
 
 interface TideApiResponse {
   extremes?: TideExtreme[];
@@ -49,9 +50,11 @@ interface TideApiResponse {
 }
 
 interface ApplicationStatus {
-  status: 'pending' | 'approved' | 'rejected' | 'none';
+  status: 'pending' | 'under_review' | 'for_approval' | 'approved' | 'rejected' | 'none';
   submittedAt?: string;
   applicationId?: string;
+  statusUpdatedAt?: string;
+  rejectionReason?: string;
 }
 
 function formatFirstName(fullname?: string | null, email?: string | null): string {
@@ -263,6 +266,8 @@ export default function AuthenticatedHomePage() {
             status: aData.application.status || 'none',
             submittedAt: aData.application.createdat,
             applicationId: aData.application.id,
+            statusUpdatedAt: aData.application.statusupdatedat,
+            rejectionReason: aData.application.rejectionreason,
           });
         }
       }
@@ -666,16 +671,38 @@ export default function AuthenticatedHomePage() {
             <span className="inline-block text-[length:var(--font-label)] font-semibold uppercase tracking-[0.22em] text-white/85">
               Partner With Dagat Ta Bai
             </span>
-            <h2 className="text-[length:var(--font-h2)] font-bold text-white leading-tight">
-              Own a Beach or Resort in Binongkalan?
-            </h2>
-            <p className="text-[length:var(--font-body)] text-white/90 leading-[1.6] max-w-xl mx-auto">
-              Showcase your cottages, entrance fees, and 360° virtual tours so more travelers can discover your destination.
-            </p>
+            {applicationStatus.status === 'none' ? (
+              <>
+                <h2 className="text-[length:var(--font-h2)] font-bold text-white leading-tight">
+                  Own a Beach or Resort in Binongkalan?
+                </h2>
+                <p className="text-[length:var(--font-body)] text-white/90 leading-[1.6] max-w-xl mx-auto">
+                  Showcase your cottages, entrance fees, and 360° virtual tours so more travelers can discover your destination.
+                </p>
+              </>
+            ) : applicationStatus.status === 'approved' ? (
+              <>
+                <h2 className="text-[length:var(--font-h2)] font-bold text-white leading-tight">
+                  Manage Your Resort
+                </h2>
+                <p className="text-[length:var(--font-body)] text-white/90 leading-[1.6] max-w-xl mx-auto">
+                  Your application has been approved. Access your beach owner dashboard to manage your resort.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="text-[length:var(--font-h2)] font-bold text-white leading-tight">
+                  Your Beach Owner Application
+                </h2>
+                <p className="text-[length:var(--font-body)] text-white/90 leading-[1.6] max-w-xl mx-auto">
+                  Track the progress of your application below.
+                </p>
+              </>
+            )}
           </div>
 
-          <div>
-            {applicationStatus.status === 'none' ? (
+          {applicationStatus.status === 'none' ? (
+            <div>
               <Link
                 href="/apply"
                 className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
@@ -683,21 +710,38 @@ export default function AuthenticatedHomePage() {
                 <span>Apply as Beach Owner</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-            ) : (
+            </div>
+          ) : applicationStatus.status === 'approved' ? (
+            <div>
               <Link
-                href="/apply/status"
-                className="inline-flex items-center gap-2.5 px-5 py-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 transition-colors"
+                href="/owner/login"
+                className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
               >
-                {applicationStatus.status === 'pending' && <Clock className="w-4 h-4 text-amber-400" />}
-                {applicationStatus.status === 'approved' && <CheckCircle className="w-4 h-4 text-green-400" />}
-                {applicationStatus.status === 'rejected' && <XCircle className="w-4 h-4 text-red-400" />}
-                <span className="text-[length:var(--font-button)] font-semibold capitalize">
-                  Application {applicationStatus.status}
-                </span>
+                <span>Manage Your Resort</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="w-full max-w-2xl">
+              <ApplicationStatusTracker
+                status={applicationStatus.status}
+                submittedAt={applicationStatus.submittedAt}
+                statusUpdatedAt={applicationStatus.statusUpdatedAt}
+                rejectionReason={applicationStatus.rejectionReason}
+              />
+              {applicationStatus.status === 'rejected' && (
+                <div className="mt-4">
+                  <Link
+                    href="/apply"
+                    className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
+                  >
+                    <span>Apply Again</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
     </div>

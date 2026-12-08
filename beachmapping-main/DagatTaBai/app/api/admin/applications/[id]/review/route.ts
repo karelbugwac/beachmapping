@@ -31,7 +31,7 @@ export async function POST(
     }
     const body = await request.json();
     const action = body?.action;
-    if (!['start_review', 'request_changes', 'approve', 'reject', 'resend_pin'].includes(action)) {
+    if (!['start_review', 'move_to_approval', 'request_changes', 'approve', 'reject', 'resend_pin'].includes(action)) {
       return NextResponse.json({ error: 'Choose a valid application action.' }, { status: 400, headers: noStoreHeaders() });
     }
 
@@ -74,10 +74,11 @@ export async function POST(
 
     const transition = {
       start_review: { to: 'under_review', requiresNote: false },
+      move_to_approval: { to: 'for_approval', requiresNote: false },
       request_changes: { to: 'needs_changes', requiresNote: true },
       approve: { to: 'approved', requiresNote: false },
       reject: { to: 'rejected', requiresNote: true },
-    }[action as 'start_review' | 'request_changes' | 'approve' | 'reject'];
+    }[action as 'start_review' | 'move_to_approval' | 'request_changes' | 'approve' | 'reject'];
     const noteInput = body.note ?? body.rejectionreason ?? '';
     let note: string | null = null;
     if (transition.requiresNote) {
@@ -107,11 +108,12 @@ export async function POST(
     const now = new Date().toISOString();
     if (action === 'approve') {
       // Claim the reviewed version before provisioning so parallel admin actions become stale.
+      // Only allow approval from for_approval status
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: claimed, error: claimError } = await (adminSupabase.from('ownerapplications') as any)
         .update({ statusupdatedat: now, reviewedby: auth.user.id, updatedat: now })
         .eq('id', id)
-        .eq('status', 'under_review')
+        .eq('status', 'for_approval')
         .eq('statusupdatedat', body.expected_status_updated_at)
         .select('id')
         .maybeSingle();
