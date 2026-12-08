@@ -21,7 +21,6 @@ import { createClient } from '@/lib/supabase/client';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { signOutAndClearClientState } from '@/lib/client/logout';
 import { useRealtimeSync } from '@/lib/realtime-sync';
-import { ShorelineMarker } from '@/components/ui/coastal-icons';
 import { ThemeToggle } from '@/components/themetoggle';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
@@ -298,7 +297,7 @@ export default function AdminLayout({
     {
       label: 'Manage Beaches',
       href: '/admin/beaches',
-      icon: ShorelineMarker,
+      icon: Palmtree,
       count: pendingTourCount + pendingCoordCount + pendingBeachDeletionCount,
     },
     {

@@ -46,18 +46,9 @@ export function PageRestorationGuard() {
   useEffect(() => {
     let active = true;
     let validationSequence = 0;
-    const hidePrivatePage = () => {
-      document.documentElement.dataset.privatePageHidden = 'true';
-      document.documentElement.style.visibility = 'hidden';
-    };
-    const revealPrivatePage = () => {
-      delete document.documentElement.dataset.privatePageHidden;
-      document.documentElement.style.removeProperty('visibility');
-    };
 
     const validatePortal = (portal: 'admin' | 'owner' | 'user') => {
       const currentSequence = ++validationSequence;
-      hidePrivatePage();
       void fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' })
         .then(async (response) => {
           if (!response.ok) throw new Error('Session verification failed.');
@@ -93,7 +84,6 @@ export function PageRestorationGuard() {
             window.location.replace('/unauthorized');
             return;
           }
-          if (active && currentSequence === validationSequence) revealPrivatePage();
         })
         .catch(() => {
           if (active && currentSequence === validationSequence) {
@@ -102,18 +92,10 @@ export function PageRestorationGuard() {
         });
     };
 
-    const handlePageHide = () => {
-      if (getProtectedPortal(window.location.pathname)) hidePrivatePage();
-    };
-
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       const portal = getProtectedPortal(window.location.pathname);
-      if (!portal) {
-        if (document.documentElement.dataset.privatePageHidden === 'true') revealPrivatePage();
-        return;
-      }
-      validatePortal(portal);
+      if (portal) validatePortal(portal);
     };
 
     const handleVisibilityChange = () => {
@@ -122,15 +104,12 @@ export function PageRestorationGuard() {
       if (portal) validatePortal(portal);
     };
 
-    window.addEventListener('pagehide', handlePageHide);
     window.addEventListener('pageshow', handlePageShow);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       active = false;
-      window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('pageshow', handlePageShow);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (document.documentElement.dataset.privatePageHidden === 'true') revealPrivatePage();
     };
   }, []);
 

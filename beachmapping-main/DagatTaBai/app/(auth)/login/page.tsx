@@ -502,14 +502,13 @@ function UserLoginForm() {
         </form>
 
         {suspendedAccount && (
-          <div role="alert" className="mt-4 rounded-2xl ui-feedback-error p-4">
+          <div role="alert" className="ui-feedback-error mt-3 space-y-1">
             <p className="font-semibold">Your account has been disabled.</p>
-            {suspendedAccount.reasontype && <p className="mt-1 font-medium">Category: {suspendedAccount.reasontype}</p>}
-            {suspendedAccount.reason && <p className="mt-1 whitespace-pre-wrap">Reason: {suspendedAccount.reason}</p>}
-            <p className="mt-1">
+            {suspendedAccount.reason && <p className="whitespace-pre-wrap">Reason: {suspendedAccount.reason}</p>}
+            <p>
               This restriction is in effect {suspendedAccount.suspendeduntil ? `until ${new Date(suspendedAccount.suspendeduntil).toLocaleDateString()}` : 'until further notice'}.
             </p>
-            <Link href="/contact" className="mt-2 inline-block font-semibold underline">Contact us</Link>
+            <Link href="/contact" className="inline-block font-semibold underline">Contact us</Link>
           </div>
         )}
 
