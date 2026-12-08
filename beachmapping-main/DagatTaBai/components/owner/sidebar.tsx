@@ -146,7 +146,7 @@ export function Sidebar({
         aria-label="Owner navigation"
         role={mobileOpen ? 'dialog' : undefined}
         aria-modal={mobileOpen ? true : undefined}
-        className={`fixed lg:static top-0 inset-y-0 left-0 z-50 flex h-screen h-[100dvh] shrink-0 flex-col justify-between ui-sidebar transition-[width,transform] duration-200 overflow-visible ${
+        className={`fixed lg:static top-0 inset-y-0 left-0 z-50 flex h-screen supports-[height:100dvh]:h-dvh shrink-0 flex-col ui-sidebar transition-[width,transform] duration-200 overflow-visible ${
           collapsed && !mobileOpen ? 'w-20' : 'w-[240px]'
         } ${
           mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'
@@ -285,33 +285,33 @@ export function Sidebar({
               );
             })}
           </nav>
-        </div>
 
-        {/* Footer: Theme toggle + Log out */}
-        <div className="p-4 border-t border-[var(--navbar-border)] space-y-3">
-          {(!collapsed || mobileOpen) ? (
-            <ThemeToggle variant="drawer" />
-          ) : (
-            <div className="flex justify-center">
-              <ThemeToggle />
-            </div>
-          )}
+          {/* Footer: Theme toggle + Log out (inside scroll area so it stays reachable on small screens) */}
+          <div className="mt-auto p-4 border-t border-[var(--navbar-border)] space-y-3">
+            {(!collapsed || mobileOpen) ? (
+              <ThemeToggle variant="drawer" />
+            ) : (
+              <div className="flex justify-center">
+                <ThemeToggle />
+              </div>
+            )}
 
-          <button
-            aria-label={collapsed && !mobileOpen ? 'Log out' : undefined}
-            className={`flex min-h-11 items-center rounded-xl border border-[#E5B8B0] bg-[#FFF4F2] text-sm font-bold text-[#9F2D22] transition-colors hover:bg-[#FCE9E5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C98A12] dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/60 ${
-              collapsed && !mobileOpen ? 'w-12 mx-auto justify-center' : 'w-full justify-center gap-2 px-3'
-            }`}
-            onClick={() => {
-              setLogoutError('');
-              setConfirmLogout(true);
-            }}
-            title={collapsed && !mobileOpen ? 'Log out' : undefined}
-            type="button"
-          >
-            <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {(!collapsed || mobileOpen) && <span>Log out</span>}
-          </button>
+            <button
+              aria-label={collapsed && !mobileOpen ? 'Log out' : undefined}
+              className={`flex min-h-11 items-center rounded-xl border border-[#E5B8B0] bg-[#FFF4F2] text-sm font-bold text-[#9F2D22] transition-colors hover:bg-[#FCE9E5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C98A12] dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/60 ${
+                collapsed && !mobileOpen ? 'w-12 mx-auto justify-center' : 'w-full justify-center gap-2 px-3'
+              }`}
+              onClick={() => {
+                setLogoutError('');
+                setConfirmLogout(true);
+              }}
+              title={collapsed && !mobileOpen ? 'Log out' : undefined}
+              type="button"
+            >
+              <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {(!collapsed || mobileOpen) && <span>Log out</span>}
+            </button>
+          </div>
         </div>
       </aside>
 

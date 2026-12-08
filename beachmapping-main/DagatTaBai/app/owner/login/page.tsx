@@ -379,10 +379,6 @@ export default function OwnerLoginPage() {
         </div>
       </main>
 
-      <div className="text-center ui-card-body text-[var(--color-text-secondary)] pt-6">
-        <p className="ui-card-body">© 2026 Dagat Ta Bai. All rights reserved.</p>
-      </div>
-
     </div>
   );
 }
