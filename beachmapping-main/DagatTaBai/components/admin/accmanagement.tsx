@@ -26,6 +26,7 @@ import type { AccountStatus } from '@/lib/utils/account-status';
 import { ADMIN_MESSAGES, SUSPENSION_REASON_TYPES } from '@/lib/validation/admin-messages';
 import { validateSuspensionEndDate } from '@/lib/validation/suspension-date';
 import { notifyRealtimeSync, useRealtimeSync } from '@/lib/realtime-sync';
+import { CategoryFilterDropdown } from '@/components/admin/application-status-dropdowns';
 
 type AccountRole = string;
 type AccountListRole = 'users' | 'beach_owner' | 'deletion_requests' | 'deleted';
@@ -864,6 +865,22 @@ export function AdminAccountManagement() {
     { value: 'under_review', label: 'Under review' },
     { value: 'suspended', label: 'Disabled' },
   ];
+
+  const categoryOptions: Array<{ value: AccountListRole; label: string; count: number; dotClass: string }> = [
+    { value: 'users', label: 'Users', count: result?.roleCounts?.users ?? 0, dotClass: 'bg-[var(--color-info)]' },
+    { value: 'beach_owner', label: 'Beach owners', count: result?.roleCounts?.beach_owner ?? 0, dotClass: 'bg-[var(--color-brand-teal)]' },
+    { value: 'deletion_requests', label: 'Deletion requests', count: result?.roleCounts?.deletion_requests ?? 0, dotClass: 'bg-[var(--color-warning)]' },
+    { value: 'deleted', label: 'Deleted accounts', count: result?.roleCounts?.deleted ?? 0, dotClass: 'bg-[var(--color-danger)]' },
+  ];
+
+  const selectCategory = (role: AccountListRole) => {
+    if (roleTab === role) return;
+    setRoleTab(role);
+    setStatusFilter('all');
+    setPage(1);
+    setOpenMenuId(null);
+    setDetails(null);
+  };
   const weekDates = weekStart
     ? Array.from({ length: 7 }, (_, index) => dateInputValue(addLocalDays(dateFromInput(weekStart), index)))
     : [];
@@ -899,47 +916,6 @@ export function AdminAccountManagement() {
         </button>
       </div>
 
-      <div className="inline-flex flex-wrap w-fit max-w-full gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1" role="tablist" aria-label="Account category">
-        {([
-          { role: 'users', label: 'Users' },
-          { role: 'beach_owner', label: 'Beach owners' },
-          { role: 'deletion_requests', label: 'Deletion requests' },
-          { role: 'deleted', label: 'Deleted accounts' },
-        ] as const).map((tab) => {
-          const count = result?.roleCounts?.[tab.role];
-          const badgeClass =
-            tab.role === 'deletion_requests' && typeof count === 'number' && count > 0
-              ? 'ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-              : tab.role === 'deleted' && typeof count === 'number' && count > 0
-                ? 'ml-1.5 rounded-full bg-rose-100 px-1.5 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                : 'ml-1.5 font-normal text-[var(--color-text-secondary)]';
-          return (
-            <button
-              key={tab.role}
-              type="button"
-              role="tab"
-              aria-selected={roleTab === tab.role}
-              onClick={() => {
-                if (roleTab === tab.role) return;
-                setRoleTab(tab.role);
-                setStatusFilter('all');
-                setPage(1);
-                setOpenMenuId(null);
-                setDetails(null);
-              }}
-              className={`min-h-10 rounded-lg border px-3.5 py-2 text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
-                roleTab === tab.role
-                  ? 'border-[var(--color-title)] bg-[var(--color-surface)] font-medium text-[var(--color-title)]'
-                  : 'border-transparent bg-transparent font-normal text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
-              }`}
-            >
-              {tab.label}
-              <span className={badgeClass}>{count ?? '...'}</span>
-            </button>
-          );
-        })}
-      </div>
-
       <div className="overflow-hidden rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="space-y-3 border-b border-[var(--color-border)] p-3 sm:p-4">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -973,6 +949,12 @@ export function AdminAccountManagement() {
               />
               {searchError && <p className="absolute left-2 top-full z-10 mt-1 rounded bg-[var(--color-surface)] px-2 ui-feedback-error" role="alert">{searchError}</p>}
             </div>
+            <CategoryFilterDropdown
+              value={roleTab}
+              label="Category"
+              options={categoryOptions}
+              onChange={(value) => selectCategory(value as AccountListRole)}
+            />
             {(roleTab === 'users' || roleTab === 'beach_owner') && (
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by account status">
                 {statusOptions.map((option) => (

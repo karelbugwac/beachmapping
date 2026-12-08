@@ -7,6 +7,8 @@ import {
   Calendar,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Eye,
   FileText,
@@ -32,6 +34,8 @@ type DecisionStatus = 'approved' | 'rejected';
 type StatusFilterValue = 'all' | ApplicationStatus;
 type DocumentReviewStatus = 'unreviewed' | 'verified' | 'flagged';
 type InlineFeedbackTone = 'amber' | 'green' | 'red';
+
+const APPLICATIONS_PER_PAGE = 10;
 
 interface ApplicationDocumentItem {
   id: string;
@@ -374,7 +378,7 @@ export default function OwnerApplicationsWorkspace() {
   const [search, setSearch] = useState('');
   const [searchError, setSearchError] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('all');
-  const [showAll, setShowAll] = useState(false);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [statusBusyId, setStatusBusyId] = useState<string | null>(null);
   const [decision, setDecision] = useState<{ application: OwnerApplication; status: DecisionStatus } | null>(null);
@@ -444,17 +448,23 @@ export default function OwnerApplicationsWorkspace() {
     );
   }, [applications, search, statusFilter]);
 
-  const displayedApplications = showAll ? filtered : filtered.slice(0, 5);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / APPLICATIONS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const displayedApplications = filtered.slice(
+    (safePage - 1) * APPLICATIONS_PER_PAGE,
+    safePage * APPLICATIONS_PER_PAGE
+  );
 
   const handleSearch = (value: string) => {
     const safeValue = filterAdminSearchInput(value);
     setSearch(safeValue.value);
     setSearchError(safeValue.rejected ? SAFE_TEXT_MESSAGES.invalid : '');
+    setPage(1);
   };
 
   const handleFilterChange = (value: StatusFilterValue) => {
     setStatusFilter(value);
-    setShowAll(false);
+    setPage(1);
     const url = new URL(window.location.href);
     if (value === 'all') {
       url.searchParams.delete('status');
@@ -517,7 +527,6 @@ export default function OwnerApplicationsWorkspace() {
     setDecisionBusy(false);
     if (succeeded) {
       setDecision(null);
-      setShowAll(false);
     }
   };
 
@@ -704,12 +713,29 @@ export default function OwnerApplicationsWorkspace() {
           )}
           {!loading && filtered.length > 0 && (
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-3">
-              <p className="text-sm text-[var(--color-text-secondary)]">Showing {displayedApplications.length} of {filtered.length}</p>
-              {filtered.length > 5 && (
-                <button type="button" onClick={() => setShowAll((value) => !value)} className="btn-secondary min-h-11">
-                  {showAll ? 'Show fewer' : `Show all ${filtered.length}`}
+              <span className="text-xs font-normal text-[var(--color-text-secondary)]">
+                {displayedApplications.length} of {filtered.length} applications · Page {safePage} of {totalPages}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage(safePage - 1)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:opacity-40"
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
-              )}
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage(safePage + 1)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:opacity-40"
+                  aria-label="Next page"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </footer>
           )}
         </div>

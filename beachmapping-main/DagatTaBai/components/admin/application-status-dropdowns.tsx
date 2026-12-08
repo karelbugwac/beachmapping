@@ -131,6 +131,92 @@ export function StatusFilterDropdown({
   );
 }
 
+export function CategoryFilterDropdown({
+  value,
+  label = 'Category',
+  options,
+  onChange,
+  className = '',
+}: {
+  value: string;
+  label?: string;
+  options: Array<{ value: string; label: string; count: number; dotClass?: string }>;
+  onChange: (value: string) => void;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const containerRef = useDismissable(open, close);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const selectedLabel = options.find((option) => option.value === value)?.label ?? value;
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (!open) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const items = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+      if (!items.length) return;
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      const next = event.key === 'ArrowDown'
+        ? (index + 1) % items.length
+        : (index - 1 + items.length) % items.length;
+      items[next]?.focus();
+    }
+  };
+
+  return (
+    <div ref={containerRef} className={`relative w-full sm:w-auto ${className}`} onKeyDown={handleKeyDown}>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="ui-field flex min-h-11 w-full items-center justify-between gap-2 !rounded-full px-4 text-left text-[length:var(--font-body)] sm:w-52"
+      >
+        <span className="truncate">{label}: {selectedLabel}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--color-text-secondary)] transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div
+          ref={listRef}
+          role="listbox"
+          aria-label={`Filter by ${label.toLowerCase()}`}
+          className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-soft)] sm:left-auto sm:right-0 sm:w-64"
+        >
+          {options.map((option) => {
+            const selected = value === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onChange(option.value);
+                  close();
+                }}
+                className={`flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-[length:var(--font-body)] transition-colors hover:bg-[var(--color-bg)] focus-visible:bg-[var(--color-bg)] focus-visible:outline-none ${
+                  selected ? 'font-medium text-[var(--color-title)]' : 'text-[var(--color-text)]'
+                }`}
+              >
+                <span
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${option.dotClass ?? 'border border-[var(--color-border)] bg-[var(--color-surface)]'}`}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                <span className="shrink-0 tabular-nums text-[var(--color-text-secondary)]">({option.count})</span>
+                {selected && <Check className="h-4 w-4 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function StatusBadgeDropdown({
   status,
   busy = false,
