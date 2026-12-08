@@ -41,3 +41,45 @@ export async function sendAdminCreatedOwnerAccessEmail(
     text: `Hello ${name},\n\nAn administrator created a Beach Owner account for you. Your temporary PIN is ${pin}. Sign in at ${loginUrl} and create a new PIN when prompted.`,
   });
 }
+
+export async function trySendAccountLifecycleEmail(options: {
+  to: string;
+  name: string;
+  subject: string;
+  heading: string;
+  bodyLines: string[];
+}): Promise<boolean> {
+  const mailUser = process.env.MAIL_USERNAME;
+  const mailPass = process.env.MAIL_PASSWORD;
+  if (!mailUser || !mailPass || !options.to) {
+    return false;
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: process.env.MAIL_HOST || 'smtp.gmail.com',
+      port: Number(process.env.MAIL_PORT) || 587,
+      secure: false,
+      auth: { user: mailUser, pass: mailPass },
+    });
+
+    const htmlParagraphs = options.bodyLines
+      .map((line) => `<p>${escapeHtml(line)}</p>`)
+      .join('\n');
+
+    await transporter.sendMail({
+      from: `"${process.env.MAIL_FROM_NAME || 'Dagat Ta Bai'}" <${process.env.MAIL_FROM_ADDRESS || mailUser}>`,
+      to: options.to,
+      subject: options.subject,
+      html: `<p>Hello ${escapeHtml(options.name)},</p>
+        <h3>${escapeHtml(options.heading)}</h3>
+        ${htmlParagraphs}
+        <p>— Dagat Ta Bai Administration</p>`,
+      text: `Hello ${options.name},\n\n${options.heading}\n\n${options.bodyLines.join('\n\n')}\n\n— Dagat Ta Bai Administration`,
+    });
+    return true;
+  } catch (err) {
+    console.warn('Non-fatal account lifecycle email error:', err);
+    return false;
+  }
+}

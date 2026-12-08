@@ -629,6 +629,8 @@ export function Navbar() {
                                       <MapPin className="w-4 h-4 shrink-0 text-brand-teal-500 dark:text-brand-teal-300 mt-0.5" />
                                     ) : notif.type === 'tour_status' ? (
                                       <Check className="w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-300 mt-0.5" />
+                                    ) : notif.type === 'account_status' || notif.type === 'accountstatus' || notif.type === 'pin_reset' ? (
+                                      <CircleAlert className="w-4 h-4 shrink-0 text-amber-500 dark:text-amber-300 mt-0.5" />
                                     ) : null}
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center justify-between gap-1.5">

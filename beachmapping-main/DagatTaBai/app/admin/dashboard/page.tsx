@@ -185,7 +185,7 @@ export default function AdminDashboardPage() {
       >
         <Link
           href="/admin/applications"
-          className="ui-card group flex min-h-52 flex-col justify-between transition-colors hover:bg-[var(--color-bg)] sm:p-6"
+          className="ui-card group flex min-h-52 flex-col justify-between p-5 transition-colors hover:bg-[var(--color-bg)] sm:p-6"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -250,7 +250,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      <section className="border-t border-[var(--color-border)] pt-6">
+      <section>
         {visitorStatus === 'ready' && visitorPoints ? (
           <AnalyticsBarChart title="Visitors, last 7 days" points={visitorPoints} />
         ) : visitorStatus === 'loading' ? (

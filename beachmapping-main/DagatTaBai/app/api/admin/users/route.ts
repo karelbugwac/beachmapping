@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeRoles } from '@/lib/supabase/authorization';
 import { resolveEffectiveAccountStatus } from '@/lib/server/accountstatus';
+import { isAccountSoftDeleted } from '@/lib/utils/account-deletion';
 import { validateAdminMutationRequest } from '@/lib/server/adminrequest';
 
 export async function GET(request: NextRequest) {
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
         perPage: 1000,
       });
       if (authUsersError) throw authUsersError;
-      const total = authUsersData?.users?.length || 0;
+      const total = (authUsersData?.users || []).filter((u: any) => !isAccountSoftDeleted(null, u)).length;
       return NextResponse.json(
         { users: [], stats: { total }, currentAdminId: auth.user.id },
         { headers: { 'Cache-Control': 'no-store, max-age=0' } }
@@ -100,7 +101,9 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    const users = (authUsersData?.users || []).map((u: any) => {
+    const users = (authUsersData?.users || [])
+      .filter((u: any) => !isAccountSoftDeleted(profileMap.get(u.id), u))
+      .map((u: any) => {
       const profile = profileMap.get(u.id);
       const metadata = u.user_metadata || {};
       const userReviews = reviewsByUser.get(u.id) || [];

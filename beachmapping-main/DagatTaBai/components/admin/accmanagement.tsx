@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  Ban,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -12,17 +14,20 @@ import {
   Mail,
   MoreHorizontal,
   Plus,
+  RotateCcw,
   Search,
   Shield,
+  Trash2,
   X,
 } from 'lucide-react';
 import { SAFE_TEXT_MESSAGES, validateAdminSearch, validateSafeText } from '@/lib/validation/safe-text';
 import type { AccountStatus } from '@/lib/utils/account-status';
 import { ADMIN_MESSAGES, SUSPENSION_REASON_TYPES } from '@/lib/validation/admin-messages';
 import { validateSuspensionEndDate } from '@/lib/validation/suspension-date';
+import { notifyRealtimeSync, useRealtimeSync } from '@/lib/realtime-sync';
 
 type AccountRole = string;
-type AccountListRole = 'users' | 'beach_owner';
+type AccountListRole = 'users' | 'beach_owner' | 'deletion_requests' | 'deleted';
 type StatusFilter = 'all' | AccountStatus;
 
 interface AccountRow {
@@ -40,6 +45,18 @@ interface AccountRow {
   pinresetrequired: boolean;
   joined: string;
   beach_names: string[];
+  deletedat: string | null;
+  purgeafter: string | null;
+  deletedby: string | null;
+  deleted_by_name: string | null;
+  deletereason: string | null;
+  deletesource: 'admin' | 'user_request' | null;
+  days_until_purge: number | null;
+  deletionrequeststatus: 'pending' | null;
+  deletionrequestedat: string | null;
+  deletionscheduledfor: string | null;
+  deletionrequestreason: string | null;
+  days_until_scheduled_deletion: number | null;
 }
 
 interface AccountListResponse {
@@ -204,7 +221,7 @@ export function DialogFrame({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`ui-modal max-h-[90dvh] min-w-0 w-full max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto ${
+        className={`ui-modal max-h-[90dvh] min-w-0 w-full max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto p-5 sm:p-6 shadow-2xl ${
           bottomSheet
             ? 'max-w-[440px] rounded-t-3xl sm:rounded-2xl'
             : 'max-w-md rounded-2xl'
@@ -272,6 +289,13 @@ export function AdminAccountManagement() {
   const [createAccountRole, setCreateAccountRole] = useState<'user' | 'beach_owner'>('user');
   const [createAccountError, setCreateAccountError] = useState('');
   const [createAccountSuccess, setCreateAccountSuccess] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<AccountRow | null>(null);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteReasonError, setDeleteReasonError] = useState('');
+  const [restoreTarget, setRestoreTarget] = useState<AccountRow | null>(null);
+  const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<AccountRow | null>(null);
+  const [permanentDeleteConfirm, setPermanentDeleteConfirm] = useState('');
+  const [cancelRequestTarget, setCancelRequestTarget] = useState<AccountRow | null>(null);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const reasonTypeRef = useRef<HTMLSelectElement>(null);
   const discardDialogRef = useRef<HTMLDivElement>(null);
@@ -305,6 +329,10 @@ export function AdminAccountManagement() {
       discardDialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
     }
   }, [showDiscardConfirmation]);
+
+  useRealtimeSync(() => {
+    setReloadToken((current) => current + 1);
+  }, { debounceMs: 500 });
 
   useEffect(() => {
     if (!searchValidation.ok) {
@@ -599,8 +627,150 @@ export function AdminAccountManagement() {
       setCreateAccountName('');
       setCreateAccountEmail('');
       setReloadToken((current) => current + 1);
+      notifyRealtimeSync('users');
     } catch (error) {
       setCreateAccountError(error instanceof Error ? error.message : 'The account could not be created.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openSoftDeleteModal = (account: AccountRow) => {
+    setOpenMenuId(null);
+    setDeleteTarget(account);
+    setDeleteReason(account.deletionrequestreason || '');
+    setDeleteReasonError('');
+    setModalError('');
+    setModalSuccess('');
+  };
+
+  const submitSoftDelete = async () => {
+    if (!deleteTarget) return;
+    const validation = validateSafeText(deleteReason, {
+      min: 0,
+      max: 500,
+      maxLines: 5,
+      tooLongMessage: ADMIN_MESSAGES.reasonTooLong,
+      tooManyLinesMessage: ADMIN_MESSAGES.reasonTooManyLines,
+    });
+    if (!validation.ok) {
+      setDeleteReasonError(validation.error);
+      return;
+    }
+    setSubmitting(true);
+    setModalError('');
+    setModalSuccess('');
+    try {
+      const response = await fetch('/api/admin/users/manage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'soft_delete',
+          id: deleteTarget.id,
+          reason: validation.value,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ADMIN_MESSAGES.serverError);
+      const isOwner = ['beach_owner', 'beach_manager'].includes(deleteTarget.role);
+      if (details?.account.id === deleteTarget.id) setDetails(null);
+      setDeleteTarget(null);
+      setDeleteReason('');
+      setNotice(data.message || 'Account deleted and stored for 30 days in Deleted Accounts.');
+      setReloadToken((current) => current + 1);
+      notifyRealtimeSync('users');
+      if (isOwner) notifyRealtimeSync('beaches');
+    } catch (error) {
+      setModalError(error instanceof Error ? error.message : ADMIN_MESSAGES.serverError);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submitRestoreAccount = async () => {
+    if (!restoreTarget) return;
+    setSubmitting(true);
+    setModalError('');
+    setModalSuccess('');
+    try {
+      const response = await fetch('/api/admin/users/manage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'restore',
+          id: restoreTarget.id,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ADMIN_MESSAGES.serverError);
+      const isOwner = ['beach_owner', 'beach_manager'].includes(restoreTarget.role);
+      if (details?.account.id === restoreTarget.id) setDetails(null);
+      setRestoreTarget(null);
+      setNotice(data.message || 'Account restored and set to active.');
+      setReloadToken((current) => current + 1);
+      notifyRealtimeSync('users');
+      if (isOwner) notifyRealtimeSync('beaches');
+    } catch (error) {
+      setModalError(error instanceof Error ? error.message : ADMIN_MESSAGES.serverError);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submitPermanentDelete = async () => {
+    if (!permanentDeleteTarget || permanentDeleteConfirm.trim().toUpperCase() !== 'DELETE') return;
+    setSubmitting(true);
+    setModalError('');
+    setModalSuccess('');
+    try {
+      const response = await fetch('/api/admin/users/manage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'permanent_delete',
+          id: permanentDeleteTarget.id,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ADMIN_MESSAGES.serverError);
+      const isOwner = ['beach_owner', 'beach_manager'].includes(permanentDeleteTarget.role);
+      if (details?.account.id === permanentDeleteTarget.id) setDetails(null);
+      setPermanentDeleteTarget(null);
+      setPermanentDeleteConfirm('');
+      setNotice(data.message || 'Account permanently deleted.');
+      setReloadToken((current) => current + 1);
+      notifyRealtimeSync('users');
+      if (isOwner) notifyRealtimeSync('beaches');
+    } catch (error) {
+      setModalError(error instanceof Error ? error.message : ADMIN_MESSAGES.serverError);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submitCancelDeletionRequest = async () => {
+    if (!cancelRequestTarget) return;
+    setSubmitting(true);
+    setModalError('');
+    setModalSuccess('');
+    try {
+      const response = await fetch('/api/admin/users/manage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'cancel_deletion_request',
+          id: cancelRequestTarget.id,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ADMIN_MESSAGES.serverError);
+      if (details?.account.id === cancelRequestTarget.id) setDetails(null);
+      setCancelRequestTarget(null);
+      setNotice(data.message || 'Deletion request cancelled and user notified.');
+      setReloadToken((current) => current + 1);
+      notifyRealtimeSync('users');
+    } catch (error) {
+      setModalError(error instanceof Error ? error.message : ADMIN_MESSAGES.serverError);
     } finally {
       setSubmitting(false);
     }
@@ -647,120 +817,234 @@ export function AdminAccountManagement() {
         </button>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex w-fit rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="tablist" aria-label="Account role">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="inline-flex flex-wrap w-fit max-w-full gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="tablist" aria-label="Account category">
           {([
             { role: 'users', label: 'Users' },
             { role: 'beach_owner', label: 'Beach Owners' },
-          ] as const).map((tab) => (
-            <button
-              key={tab.role}
-              type="button"
-              role="tab"
-              aria-selected={roleTab === tab.role}
-              onClick={() => {
-                if (roleTab === tab.role) return;
-                setRoleTab(tab.role);
-                setStatusFilter('all');
-                setPage(1);
-                setOpenMenuId(null);
-                setDetails(null);
-              }}
-              className={`min-h-10 rounded-lg px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
-                roleTab === tab.role
-                  ? 'bg-[var(--color-bg)] text-[var(--color-title)] border border-[var(--field-focus)]'
-                  : 'border border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
-              }`}
-            >
-              {tab.label}
-              <span className="ml-2 text-xs opacity-75">{result?.roleCounts?.[tab.role] ?? '...'}</span>
-            </button>
-          ))}
+            { role: 'deletion_requests', label: 'Deletion Requests' },
+            { role: 'deleted', label: 'Deleted Accounts' },
+          ] as const).map((tab) => {
+            const count = result?.roleCounts?.[tab.role];
+            const highlightBadge =
+              tab.role === 'deletion_requests' && typeof count === 'number' && count > 0
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-1.5 py-0.5 rounded-full'
+                : tab.role === 'deleted' && typeof count === 'number' && count > 0
+                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 px-1.5 py-0.5 rounded-full'
+                  : 'opacity-75';
+            return (
+              <button
+                key={tab.role}
+                type="button"
+                role="tab"
+                aria-selected={roleTab === tab.role}
+                onClick={() => {
+                  if (roleTab === tab.role) return;
+                  setRoleTab(tab.role);
+                  setStatusFilter('all');
+                  setPage(1);
+                  setOpenMenuId(null);
+                  setDetails(null);
+                }}
+                className={`min-h-10 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${
+                  roleTab === tab.role
+                    ? 'bg-[var(--color-bg)] text-[var(--color-title)] border border-[var(--field-focus)]'
+                    : 'border border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
+                }`}
+              >
+                {tab.label}
+                <span className={`ml-2 text-xs ${highlightBadge}`}>{count ?? '...'}</span>
+              </button>
+            );
+          })}
         </div>
         <span className="ui-feedback text-[var(--color-text-secondary)]">
-          {roleTab === 'users' ? 'Users and other non-owner roles' : 'Beach owners'} · {result?.counts?.all ?? '...'} matching
+          {roleTab === 'users'
+            ? 'Users and other non-owner roles'
+            : roleTab === 'beach_owner'
+              ? 'Beach owners'
+              : roleTab === 'deletion_requests'
+                ? '7-day user deletion requests'
+                : '30-day recovery archive'} · {result?.counts?.all ?? '...'} matching
         </span>
       </div>
 
       <div className="ui-surface overflow-hidden">
         <div className="space-y-4 border-b border-[var(--color-border)] p-4">
-          <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-            <input
-              type="search"
-              value={search}
-              maxLength={60}
-              onChange={(event) => updateSearch(event.target.value)}
-              placeholder={roleTab === 'users' ? 'Search users by name or email...' : 'Search owners by name, email or beach...'}
-              aria-label={roleTab === 'users' ? 'Search users' : 'Search beach owners'}
-              aria-invalid={Boolean(searchError)}
-              className="ui-field !pl-10"
-            />
-            {searchError && <p className="mt-1 ui-feedback-error" role="alert">{searchError}</p>}
+          <div className="max-w-md">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" />
+              <input
+                type="search"
+                value={search}
+                maxLength={60}
+                onChange={(event) => updateSearch(event.target.value)}
+                placeholder={
+                  roleTab === 'users'
+                    ? 'Search users by name or email...'
+                    : roleTab === 'beach_owner'
+                      ? 'Search owners by name, email or beach...'
+                      : roleTab === 'deletion_requests'
+                        ? 'Search deletion requests by name, email or beach...'
+                        : 'Search deleted accounts by name, email or beach...'
+                }
+                aria-label={
+                  roleTab === 'users'
+                    ? 'Search users'
+                    : roleTab === 'beach_owner'
+                      ? 'Search beach owners'
+                      : roleTab === 'deletion_requests'
+                        ? 'Search deletion requests'
+                        : 'Search deleted accounts'
+                }
+                aria-invalid={Boolean(searchError)}
+                className="ui-field !pl-10"
+              />
+            </div>
+            {searchError && <p className="mt-1.5 rounded-lg px-3 py-1.5 ui-feedback-error" role="alert">{searchError}</p>}
           </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by account status">
-            {statusOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(option.value);
-                  setPage(1);
-                }}
-                className={`min-h-10 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  statusFilter === option.value
-                    ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)]'
-                    : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
-                }`}
-              >
-                {option.label} <span className="ml-1 opacity-75">{result?.counts?.[option.value] ?? '...'}</span>
-              </button>
-            ))}
-          </div>
+          {roleTab === 'users' || roleTab === 'beach_owner' ? (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by account status">
+              {statusOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(option.value);
+                    setPage(1);
+                  }}
+                  className={`min-h-10 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    statusFilter === option.value
+                      ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)]'
+                      : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
+                  }`}
+                >
+                  {option.label} <span className="ml-1 opacity-75">{result?.counts?.[option.value] ?? '...'}</span>
+                </button>
+              ))}
+            </div>
+          ) : roleTab === 'deletion_requests' ? (
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+              <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>
+                User account deletion requests are processed over <strong>7 days</strong> and the user is notified while on process. You can process a deletion early (moves to the 30-day Deleted Accounts archive) or cancel the request.
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
+              <Trash2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>
+                Deleted user and beach owner accounts are stored here for <strong>30 days</strong> before automatic permanent removal. Restoring a beach owner also restores their linked beach listing.
+              </p>
+            </div>
+          )}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
+        <div className={`overflow-x-auto ${openMenuId ? 'min-h-[340px]' : ''}`}>
+          <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="border-b border-[var(--color-border)] bg-[var(--color-bg)] text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
               <tr>
-                <th className="px-5 py-3.5">Account</th>
-                <th className="px-5 py-3.5">Role</th>
-                {roleTab === 'beach_owner' && <th className="px-5 py-3.5">Beach</th>}
-                <th className="px-5 py-3.5">Joined</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th className="px-4 py-3.5 sm:px-5">Account</th>
+                <th className="px-4 py-3.5 sm:px-5">
+                  {roleTab === 'deletion_requests' || roleTab === 'deleted' ? 'Role & Beach' : 'Role'}
+                </th>
+                {roleTab === 'beach_owner' && <th className="px-4 py-3.5 sm:px-5">Beach</th>}
+                <th className="px-4 py-3.5 sm:px-5">
+                  {roleTab === 'deletion_requests'
+                    ? '7-Day Schedule'
+                    : roleTab === 'deleted'
+                      ? '30-Day Retention'
+                      : 'Joined'}
+                </th>
+                <th className="px-4 py-3.5 sm:px-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border)] text-[var(--color-text)]">
               {loading ? (
                 Array.from({ length: 4 }, (_, idx) => (
                   <tr key={idx}>
-                    <td className="px-5 py-4"><div className="skeleton h-4 w-36" /></td>
-                    <td className="px-5 py-4"><div className="skeleton h-4 w-20" /></td>
-                    {roleTab === 'beach_owner' && <td className="px-5 py-4"><div className="skeleton h-4 w-28" /></td>}
-                    <td className="px-5 py-4"><div className="skeleton h-4 w-24" /></td>
-                    <td className="px-5 py-4 text-right"><div className="skeleton ml-auto h-9 w-16" /></td>
+                    <td className="px-4 py-4 sm:px-5"><div className="skeleton h-4 w-36" /></td>
+                    <td className="px-4 py-4 sm:px-5"><div className="skeleton h-4 w-20" /></td>
+                    {roleTab === 'beach_owner' && <td className="px-4 py-4 sm:px-5"><div className="skeleton h-4 w-28" /></td>}
+                    <td className="px-4 py-4 sm:px-5"><div className="skeleton h-4 w-24" /></td>
+                    <td className="px-4 py-4 sm:px-5 text-right"><div className="skeleton ml-auto h-9 w-16" /></td>
                   </tr>
                 ))
               ) : loadError ? (
                 <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-[var(--color-danger)]">{loadError}</td></tr>
               ) : !result?.accounts.length ? (
-                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-[var(--color-text-secondary)]">No accounts found.</td></tr>
-              ) : result.accounts.map((account) => {
+                <tr>
+                  <td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-[var(--color-text-secondary)]">
+                    {roleTab === 'deletion_requests'
+                      ? 'No pending user deletion requests.'
+                      : roleTab === 'deleted'
+                        ? 'No deleted accounts in the 30-day recovery archive.'
+                        : 'No accounts found.'}
+                  </td>
+                </tr>
+              ) : result.accounts.map((account, rowIndex) => {
                 const disabled = account.id === result.currentAdminId;
                 const isAdmin = account.role === 'admin';
                 const canManageStatus = !disabled && !isAdmin && ['user', 'beach_owner', 'beach_manager'].includes(account.role);
+                const openMenuUpward = result.accounts.length >= 3 && rowIndex >= result.accounts.length - 2;
                 const endPreview = account.accountstatus === 'suspended'
                   ? account.suspendeduntil ? `Until ${formatDate(account.suspendeduntil)}` : 'Until further notice'
                   : '';
+                const isDeletedTab = roleTab === 'deleted';
+                const isDeletionRequestTab = roleTab === 'deletion_requests';
+
                 return (
-                  <tr key={account.id} className="align-top hover:bg-[var(--color-bg)]/60">
-                    <td className="px-5 py-4">
+                  <tr key={account.id} className="align-top hover:bg-[var(--color-bg)]">
+                    <td className="px-4 py-4 sm:px-5">
                       <div className="ui-card-title text-sm">{account.name}</div>
                       <div className="mt-0.5 ui-card-body text-xs">{account.email}</div>
-                      <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 ui-feedback ${statusStyle(account.accountstatus)}`}>
-                        {statusLabels[account.accountstatus]}
-                      </span>
-                      {account.accountstatus === 'suspended' && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {isDeletedTab ? (
+                          <>
+                            <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-1 ui-feedback text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                              Deleted
+                            </span>
+                            <span className="inline-flex rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-text-secondary)]">
+                              {account.deletesource === 'user_request' ? 'User request' : 'Admin deleted'}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className={`inline-flex rounded-full px-2.5 py-1 ui-feedback ${statusStyle(account.accountstatus)}`}>
+                              {statusLabels[account.accountstatus]}
+                            </span>
+                            {account.deletionrequeststatus === 'pending' && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 ui-feedback text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                <Clock className="h-3 w-3" aria-hidden="true" />
+                                Deletion on process · {account.days_until_scheduled_deletion ?? 7}d left
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+
+                      {isDeletedTab && (
+                        <div className="mt-1.5 max-w-sm ui-feedback text-[var(--color-text-secondary)]">
+                          {account.deletereason && (
+                            <p className="truncate text-[var(--color-text)]" title={account.deletereason}>
+                              {account.deletereason}
+                            </p>
+                          )}
+                          <p>
+                            Deleted by {account.deleted_by_name || 'Administrator'} on {formatDate(account.deletedat)}
+                          </p>
+                        </div>
+                      )}
+
+                      {isDeletionRequestTab && account.deletionrequestreason && (
+                        <div className="mt-1.5 max-w-sm ui-feedback text-[var(--color-text-secondary)]">
+                          <p className="truncate text-[var(--color-text)]" title={account.deletionrequestreason}>
+                            Reason: {account.deletionrequestreason}
+                          </p>
+                        </div>
+                      )}
+
+                      {!isDeletedTab && account.accountstatus === 'suspended' && (
                         <div className="mt-1 max-w-xs ui-feedback text-[var(--color-danger)]">
                           <p className="truncate" title={account.statusreason || ''}>{account.statusreason || 'No reason provided'}</p>
                           <p className="text-[var(--color-text-secondary)]">
@@ -768,51 +1052,177 @@ export function AdminAccountManagement() {
                           </p>
                         </div>
                       )}
-                      {account.accountstatus === 'under_review' && account.statusreason && (
+                      {!isDeletedTab && account.accountstatus === 'under_review' && account.statusreason && (
                         <div className="mt-1 max-w-xs truncate ui-feedback text-[var(--color-title)]" title={account.statusreason}>
                           Internal note: {account.statusreason}
                         </div>
                       )}
                     </td>
-                    <td className="px-5 py-4">
+
+                    <td className="px-4 py-4 sm:px-5">
                       <span className="inline-flex rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-title)]">
                         {formatRole(account.role)}
                       </span>
+                      {(isDeletionRequestTab || isDeletedTab) && account.beach_names.length > 0 && (
+                        <p className="mt-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
+                          Beach: <span className="text-[var(--color-title)]">{account.beach_names.join(', ')}</span>
+                        </p>
+                      )}
                     </td>
+
                     {roleTab === 'beach_owner' && (
-                      <td className="px-5 py-4 font-medium">
+                      <td className="px-4 py-4 sm:px-5 font-medium">
                         {account.beach_names.join(', ') || 'No beach linked'}
                       </td>
                     )}
-                    <td className="whitespace-nowrap px-5 py-4 ui-card-body">{formatDate(account.joined)}</td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="relative inline-block text-left">
-                        <button
-                          type="button"
-                          ref={(element) => {
-                            if (element) actionButtonRefs.current.set(account.id, element);
-                            else actionButtonRefs.current.delete(account.id);
-                          }}
-                          aria-label={`Actions for ${account.name}`}
-                          aria-expanded={openMenuId === account.id}
-                          onClick={() => setOpenMenuId(openMenuId === account.id ? null : account.id)}
-                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </button>
-                        {openMenuId === account.id && (
-                          <div className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-xl">
-                            <ActionItem icon={<Eye />} label="View" onClick={() => void openDetails(account)} />
-                                      {disabled && <p className="px-2.5 py-2 text-left ui-feedback text-[var(--color-text-secondary)]">You cannot change your own account status.</p>}
-                                      {canManageStatus && account.accountstatus === 'active' && <ActionItem icon={<Clock />} label="Set under review" onClick={() => openStatus(account, 'under_review')} />}
-                            {canManageStatus && ['active', 'under_review'].includes(account.accountstatus) && <ActionItem icon={<Shield />} label="Disable" onClick={() => openStatus(account, 'suspended')} />}
-                            {canManageStatus && account.accountstatus === 'suspended' && <ActionItem icon={<Shield />} label="Edit reason" onClick={() => openStatus(account, 'suspended')} />}
-                            {canManageStatus && ['under_review', 'suspended'].includes(account.accountstatus) && <ActionItem icon={<Shield />} label="Enable" onClick={() => openStatus(account, 'active')} />}
-                            {!disabled && account.role === 'user' && <ActionItem icon={<Mail />} label="Reset password" onClick={() => { setOpenMenuId(null); setResetAction('reset_password'); setResetAccount(account); setModalError(''); setModalSuccess(''); }} />}
-                            {!disabled && account.role === 'beach_owner' && <ActionItem icon={<Shield />} label="Reset PIN" onClick={() => { setOpenMenuId(null); setResetAction('reset_pin'); setResetAccount(account); setModalError(''); setModalSuccess(''); }} />}
+
+                    <td className="whitespace-nowrap px-4 py-4 sm:px-5 ui-card-body">
+                      {isDeletionRequestTab ? (
+                        <div className="space-y-1 text-xs">
+                          <div className="font-semibold text-amber-700 dark:text-amber-300">
+                            {account.days_until_scheduled_deletion ?? 0} {(account.days_until_scheduled_deletion ?? 0) === 1 ? 'day' : 'days'} remaining
                           </div>
-                        )}
-                      </div>
+                          <div className="text-[var(--color-text-secondary)]">
+                            Requested: {formatDate(account.deletionrequestedat)}
+                          </div>
+                          <div className="text-[var(--color-text-secondary)]">
+                            Scheduled: {formatDate(account.deletionscheduledfor)}
+                          </div>
+                        </div>
+                      ) : isDeletedTab ? (
+                        <div className="space-y-1 text-xs">
+                          <div className="font-semibold text-rose-700 dark:text-rose-300">
+                            {account.days_until_purge ?? 0} {(account.days_until_purge ?? 0) === 1 ? 'day' : 'days'} left to restore
+                          </div>
+                          <div className="text-[var(--color-text-secondary)]">
+                            Purges on {formatDate(account.purgeafter)}
+                          </div>
+                        </div>
+                      ) : (
+                        formatDate(account.joined)
+                      )}
+                    </td>
+
+                    <td className="px-4 py-4 sm:px-5 text-right">
+                      {isDeletedTab ? (
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRestoreTarget(account);
+                              setModalError('');
+                              setModalSuccess('');
+                            }}
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-brand-teal-600/30 bg-brand-teal-50 px-3 py-1.5 text-xs font-semibold text-brand-teal-700 hover:bg-brand-teal-100 dark:bg-brand-teal-950/50 dark:text-brand-teal-300 dark:hover:bg-brand-teal-900/50 cursor-pointer"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            Restore
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPermanentDeleteTarget(account);
+                              setPermanentDeleteConfirm('');
+                              setModalError('');
+                              setModalSuccess('');
+                            }}
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Purge
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void openDetails(account)}
+                            aria-label={`View details for ${account.name}`}
+                            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
+                          >
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : isDeletionRequestTab ? (
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openSoftDeleteModal(account)}
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Delete now
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCancelRequestTarget(account);
+                              setModalError('');
+                              setModalSuccess('');
+                            }}
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
+                          >
+                            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void openDetails(account)}
+                            aria-label={`View details for ${account.name}`}
+                            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
+                          >
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="relative inline-block text-left">
+                          <button
+                            type="button"
+                            ref={(element) => {
+                              if (element) actionButtonRefs.current.set(account.id, element);
+                              else actionButtonRefs.current.delete(account.id);
+                            }}
+                            aria-label={`Actions for ${account.name}`}
+                            aria-expanded={openMenuId === account.id}
+                            onClick={() => setOpenMenuId(openMenuId === account.id ? null : account.id)}
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </button>
+                          {openMenuId === account.id && (
+                            <div className={`absolute right-0 z-30 w-52 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-xl ${openMenuUpward ? 'bottom-full mb-1' : 'mt-1'}`}>
+                              <ActionItem icon={<Eye />} label="View" onClick={() => void openDetails(account)} />
+                              {disabled && <p className="px-2.5 py-2 text-left ui-feedback text-[var(--color-text-secondary)]">You cannot change your own account status.</p>}
+                              {canManageStatus && account.accountstatus === 'active' && <ActionItem icon={<Clock />} label="Set under review" onClick={() => openStatus(account, 'under_review')} />}
+                              {canManageStatus && ['active', 'under_review'].includes(account.accountstatus) && <ActionItem icon={<Shield />} label="Disable" onClick={() => openStatus(account, 'suspended')} />}
+                              {canManageStatus && account.accountstatus === 'suspended' && <ActionItem icon={<Shield />} label="Edit reason" onClick={() => openStatus(account, 'suspended')} />}
+                              {canManageStatus && ['under_review', 'suspended'].includes(account.accountstatus) && <ActionItem icon={<Shield />} label="Enable" onClick={() => openStatus(account, 'active')} />}
+                              {!disabled && account.role === 'user' && <ActionItem icon={<Mail />} label="Reset password" onClick={() => { setOpenMenuId(null); setResetAction('reset_password'); setResetAccount(account); setModalError(''); setModalSuccess(''); }} />}
+                              {!disabled && account.role === 'beach_owner' && <ActionItem icon={<Shield />} label="Reset PIN" onClick={() => { setOpenMenuId(null); setResetAction('reset_pin'); setResetAccount(account); setModalError(''); setModalSuccess(''); }} />}
+                              {canManageStatus && account.deletionrequeststatus === 'pending' && (
+                                <ActionItem
+                                  icon={<Ban />}
+                                  label="Cancel deletion request"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    setCancelRequestTarget(account);
+                                    setModalError('');
+                                    setModalSuccess('');
+                                  }}
+                                />
+                              )}
+                              {canManageStatus && (
+                                <>
+                                  <div className="my-1 border-t border-[var(--color-border)]" />
+                                  <ActionItem
+                                    icon={<Trash2 />}
+                                    label="Delete account"
+                                    danger
+                                    onClick={() => openSoftDeleteModal(account)}
+                                  />
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
@@ -879,7 +1289,7 @@ export function AdminAccountManagement() {
                       className={`min-h-11 rounded-lg px-1 text-xs font-semibold transition-colors cursor-pointer ${
                         suspendDuration === option.value
                           ? 'border border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-xs'
-                          : 'border border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]/70'
+                          : 'border border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]'
                       }`}
                     >
                       {option.label}
@@ -920,7 +1330,7 @@ export function AdminAccountManagement() {
                         onClick={() => selectSuspensionDate(dateValue)}
                         className={`flex min-h-[54px] min-w-0 flex-col items-center justify-center rounded-xl px-0.5 text-xs font-semibold border cursor-pointer ${
                           selected
-                            ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/25'
+                            ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] ring-2 ring-brand-teal-600/25 dark:ring-brand-teal-400/25'
                             : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:bg-[var(--color-surface)]'
                         }`}
                       >
@@ -975,7 +1385,7 @@ export function AdminAccountManagement() {
                               setCalendarOpen(false);
                             }}
                             className={`min-h-10 rounded-lg text-xs font-semibold border disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer ${
-                              selected ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/25' : date.getMonth() === calendarMonth.getMonth() ? 'border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface)]' : 'border-transparent text-[var(--color-text-secondary)]'
+                              selected ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-brand-teal-600/25 dark:ring-brand-teal-400/25' : date.getMonth() === calendarMonth.getMonth() ? 'border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface)]' : 'border-transparent text-[var(--color-text-secondary)]'
                             }`}
                           >
                             {date.getDate()}
@@ -985,7 +1395,7 @@ export function AdminAccountManagement() {
                     </div>
                   </div>
                 )}
-                {suspendDateError && <p role="alert" className="mt-1 ui-feedback-error">{suspendDateError}</p>}
+                {suspendDateError && <p role="alert" className="mt-1.5 rounded-lg px-3 py-2 ui-feedback-error">{suspendDateError}</p>}
               </section>
 
               <label className="ui-label">
@@ -1008,7 +1418,7 @@ export function AdminAccountManagement() {
                   <option value="">Choose a reason type</option>
                   {SUSPENSION_REASON_TYPES.map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
-                {reasonTypeError && <span id="suspension-reason-type-error" role="alert" className="mt-1 block ui-feedback-error">{reasonTypeError}</span>}
+                {reasonTypeError && <span id="suspension-reason-type-error" role="alert" className="mt-1.5 block rounded-lg px-3 py-2 ui-feedback-error">{reasonTypeError}</span>}
               </label>
               <label className="ui-label">
                 Reason (shown to the user) <span className="text-[var(--color-danger)]">*</span>
@@ -1069,12 +1479,12 @@ export function AdminAccountManagement() {
             <label className="mt-4 ui-label">
               {targetStatus === 'under_review' ? 'Optional internal note' : 'Optional note'}
               <textarea value={internalNote} maxLength={500} onChange={(event) => setInternalNote(event.target.value)} className="mt-1.5 ui-field min-h-20" />
-              {internalNote && !validateSafeText(internalNote, { max: 500 }).ok && <span className="mt-1 block ui-feedback-error">{SAFE_TEXT_MESSAGES.invalid}</span>}
+              {internalNote && !validateSafeText(internalNote, { max: 500 }).ok && <span className="mt-1.5 block rounded-lg px-3 py-2 ui-feedback-error">{SAFE_TEXT_MESSAGES.invalid}</span>}
               <span className="mt-1 block text-right ui-feedback text-[var(--color-text-secondary)]">{internalNote.length}/500</span>
             </label>
           )}
-          {modalError && <p role="alert" className="mt-3 ui-feedback-error">{modalError}</p>}
-          {modalSuccess && <p role="status" className="mt-3 ui-feedback-success">{modalSuccess}</p>}
+          {modalError && <p role="alert" className="mt-3 rounded-lg px-3 py-2 ui-feedback-error">{modalError}</p>}
+          {modalSuccess && <p role="status" className="mt-3 rounded-lg px-3 py-2 ui-feedback-success">{modalSuccess}</p>}
           <div className={`mt-5 ${targetStatus === 'suspended' ? 'space-y-2' : 'flex justify-end gap-2'}`}>
             {targetStatus === 'suspended' && (
               <button
@@ -1116,7 +1526,7 @@ export function AdminAccountManagement() {
                 role="alertdialog"
                 aria-modal="true"
                 aria-labelledby="discard-status-title"
-                className="ui-modal w-full max-w-sm"
+                className="ui-modal w-full max-w-sm p-5 sm:p-6 shadow-2xl"
                 onKeyDown={(event) => {
                   if (event.key !== 'Tab') return;
                   event.stopPropagation();
@@ -1156,12 +1566,38 @@ export function AdminAccountManagement() {
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-title)]">{formatRole(details.account.role)}</span>
-                <span className={`rounded-full px-2.5 py-1 ui-feedback ${statusStyle(details.account.accountstatus)}`}>{statusLabels[details.account.accountstatus]}</span>
+                {details.account.deletedat ? (
+                  <span className="rounded-full bg-rose-50 px-2.5 py-1 ui-feedback text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                    Deleted · {details.account.days_until_purge ?? 0}d left to restore
+                  </span>
+                ) : (
+                  <span className={`rounded-full px-2.5 py-1 ui-feedback ${statusStyle(details.account.accountstatus)}`}>{statusLabels[details.account.accountstatus]}</span>
+                )}
+                {details.account.deletionrequeststatus === 'pending' && !details.account.deletedat && (
+                  <span className="rounded-full bg-amber-100 px-2.5 py-1 ui-feedback text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                    Deletion on process · {details.account.days_until_scheduled_deletion ?? 7}d left
+                  </span>
+                )}
               </div>
+              {details.account.deletedat && (
+                <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200 space-y-1">
+                  <p className="font-semibold">30-Day Deleted Account Retention</p>
+                  <p>Deleted on {formatDate(details.account.deletedat)} · Permanent purge on {formatDate(details.account.purgeafter)}</p>
+                  {details.account.deletereason && <p>Reason: {details.account.deletereason}</p>}
+                </div>
+              )}
+              {details.account.deletionrequeststatus === 'pending' && !details.account.deletedat && (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200 space-y-1">
+                  <p className="font-semibold">7-Day User Deletion Request On Process</p>
+                  <p>Requested on {formatDate(details.account.deletionrequestedat)} · Scheduled for {formatDate(details.account.deletionscheduledfor)}</p>
+                  {details.account.deletionrequestreason && <p>User reason: {details.account.deletionrequestreason}</p>}
+                </div>
+              )}
               <dl className="mt-4 space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 ui-card-body">
+                {details.account.beach_names?.length > 0 && <div><dt className="ui-label text-[var(--color-text-secondary)]">Linked beach</dt><dd className="mt-1 text-[var(--color-title)]">{details.account.beach_names.join(', ')}</dd></div>}
                 {details.account.statusreasontype && <div><dt className="ui-label text-[var(--color-text-secondary)]">Reason type</dt><dd className="mt-1 text-[var(--color-title)]">{details.account.statusreasontype}</dd></div>}
                 <div><dt className="ui-label text-[var(--color-text-secondary)]">Reason</dt><dd className="mt-1 whitespace-pre-wrap text-[var(--color-title)]">{details.account.statusreason || 'No reason recorded.'}</dd></div>
-                {details.account.accountstatus === 'suspended' && <div><dt className="ui-label text-[var(--color-text-secondary)]">Disabled until</dt><dd className="mt-1 text-[var(--color-title)]">{formatDate(details.account.suspendeduntil)}</dd></div>}
+                {details.account.accountstatus === 'suspended' && !details.account.deletedat && <div><dt className="ui-label text-[var(--color-text-secondary)]">Disabled until</dt><dd className="mt-1 text-[var(--color-title)]">{formatDate(details.account.suspendeduntil)}</dd></div>}
                 <div><dt className="ui-label text-[var(--color-text-secondary)]">Changed by</dt><dd className="mt-1 text-[var(--color-title)]">{details.changedby?.fullname || details.changedby?.email || 'System'}</dd></div>
                 <div><dt className="ui-label text-[var(--color-text-secondary)]">Changed at</dt><dd className="mt-1 text-[var(--color-title)]">{formatDate(details.account.statuschangedat)}</dd></div>
               </dl>
@@ -1190,8 +1626,8 @@ export function AdminAccountManagement() {
               ? 'The account holder will receive a reset link by email.'
               : 'The owner will need to create a new PIN the next time they sign in.'}
           </p>
-          {modalError && <p role="alert" className="mt-3 ui-feedback-error">{modalError}</p>}
-          {modalSuccess && <p role="status" className="mt-3 ui-feedback-success">{modalSuccess}</p>}
+          {modalError && <p role="alert" className="mt-3 rounded-lg px-3 py-2 ui-feedback-error">{modalError}</p>}
+          {modalSuccess && <p role="status" className="mt-3 rounded-lg px-3 py-2 ui-feedback-success">{modalSuccess}</p>}
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" disabled={submitting} onClick={() => { setResetAccount(null); setModalSuccess(''); }} className="btn-secondary">{modalSuccess ? 'Close' : 'Cancel'}</button>
             <button type="button" disabled={submitting || Boolean(modalSuccess)} onClick={() => void confirmReset()} className="btn-primary gap-2 disabled:opacity-50">
@@ -1200,6 +1636,250 @@ export function AdminAccountManagement() {
           </div>
         </DialogFrame>
       )}
+      {deleteTarget && (
+        <DialogFrame
+          onClose={() => {
+            if (!submitting) {
+              setDeleteTarget(null);
+              setDeleteReason('');
+              setDeleteReasonError('');
+              setModalError('');
+            }
+          }}
+          labelledBy="soft-delete-title"
+          lockBodyScroll
+          closeOnBackdrop
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+              <Trash2 className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 id="soft-delete-title" className="ui-modal-title">
+                {deleteTarget.deletionrequeststatus === 'pending'
+                  ? `Process deletion for ${deleteTarget.name}?`
+                  : `Delete ${deleteTarget.name}?`}
+              </h2>
+              <p className="mt-1 ui-card-body text-xs">{deleteTarget.email}</p>
+            </div>
+          </div>
+          <p className="mt-3 ui-modal-body">
+            This account will be deactivated immediately and stored in <strong>Deleted Accounts</strong> for <strong>30 days</strong>. You can restore it anytime within those 30 days before permanent removal.
+          </p>
+          {['beach_owner', 'beach_manager'].includes(deleteTarget.role) && (
+            <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+              Their linked beach listing{deleteTarget.beach_names.length > 0 ? ` (${deleteTarget.beach_names.join(', ')})` : ''} will be hidden from public pages and the map while deleted, and restored automatically if you restore the account.
+            </p>
+          )}
+          <label className="mt-4 block ui-label">
+            Reason (optional)
+            <textarea
+              value={deleteReason}
+              maxLength={500}
+              rows={3}
+              placeholder="Add an optional note or reason for deleting this account..."
+              onChange={(event) => {
+                setDeleteReason(event.target.value);
+                setDeleteReasonError('');
+              }}
+              className="mt-1.5 ui-field min-h-[76px] resize-y font-normal"
+            />
+            <span className="mt-1 flex justify-between ui-feedback text-[var(--color-text-secondary)]">
+              <span className="text-[var(--color-danger)]">{deleteReasonError}</span>
+              <span>{deleteReason.length} / 500</span>
+            </span>
+          </label>
+          {modalError && <p role="alert" className="mt-3 rounded-lg px-3 py-2 ui-feedback-error">{modalError}</p>}
+          <div className="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setDeleteTarget(null);
+                setDeleteReason('');
+                setDeleteReasonError('');
+                setModalError('');
+              }}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void submitSoftDelete()}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
+            >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              Delete (30-day archive)
+            </button>
+          </div>
+        </DialogFrame>
+      )}
+
+      {restoreTarget && (
+        <DialogFrame
+          onClose={() => {
+            if (!submitting) {
+              setRestoreTarget(null);
+              setModalError('');
+            }
+          }}
+          labelledBy="restore-account-title"
+          lockBodyScroll
+          closeOnBackdrop
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-teal-50 text-brand-teal-700 dark:bg-brand-teal-950/60 dark:text-brand-teal-300">
+              <RotateCcw className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 id="restore-account-title" className="ui-modal-title">Restore {restoreTarget.name}?</h2>
+              <p className="mt-1 ui-card-body text-xs">{restoreTarget.email}</p>
+            </div>
+          </div>
+          <p className="mt-3 ui-modal-body">
+            This will restore the account back to <strong>Active</strong> so the user can sign in again and receive a restoration notification.
+            {['beach_owner', 'beach_manager'].includes(restoreTarget.role)
+              ? ' Their linked beach listing will also be restored.'
+              : ''}
+          </p>
+          {modalError && <p role="alert" className="mt-3 rounded-lg px-3 py-2 ui-feedback-error">{modalError}</p>}
+          <div className="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setRestoreTarget(null);
+                setModalError('');
+              }}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void submitRestoreAccount()}
+              className="btn-primary gap-2 disabled:opacity-50"
+            >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              Restore account
+            </button>
+          </div>
+        </DialogFrame>
+      )}
+
+      {permanentDeleteTarget && (
+        <DialogFrame
+          onClose={() => {
+            if (!submitting) {
+              setPermanentDeleteTarget(null);
+              setPermanentDeleteConfirm('');
+              setModalError('');
+            }
+          }}
+          labelledBy="permanent-delete-title"
+          lockBodyScroll
+          closeOnBackdrop
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 id="permanent-delete-title" className="ui-modal-title">Permanently delete {permanentDeleteTarget.name}?</h2>
+              <p className="mt-1 ui-card-body text-xs">{permanentDeleteTarget.email}</p>
+            </div>
+          </div>
+          <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+            This action is <strong>permanent and cannot be undone</strong>. The account, login credentials, reviews, notifications
+            {['beach_owner', 'beach_manager'].includes(permanentDeleteTarget.role)
+              ? ', and linked beach listing data'
+              : ''}{' '}
+            will be permanently erased.
+          </p>
+          <label className="mt-4 block ui-label">
+            Type <span className="font-mono font-bold text-rose-700 dark:text-rose-300">DELETE</span> to confirm
+            <input
+              type="text"
+              value={permanentDeleteConfirm}
+              onChange={(event) => setPermanentDeleteConfirm(event.target.value)}
+              placeholder="DELETE"
+              className="mt-1.5 ui-field font-mono font-normal"
+            />
+          </label>
+          {modalError && <p role="alert" className="mt-3 rounded-lg px-3 py-2 ui-feedback-error">{modalError}</p>}
+          <div className="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setPermanentDeleteTarget(null);
+                setPermanentDeleteConfirm('');
+                setModalError('');
+              }}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={submitting || permanentDeleteConfirm.trim().toUpperCase() !== 'DELETE'}
+              onClick={() => void submitPermanentDelete()}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
+            >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              Delete permanently
+            </button>
+          </div>
+        </DialogFrame>
+      )}
+
+      {cancelRequestTarget && (
+        <DialogFrame
+          onClose={() => {
+            if (!submitting) {
+              setCancelRequestTarget(null);
+              setModalError('');
+            }
+          }}
+          labelledBy="cancel-request-title"
+          lockBodyScroll
+          closeOnBackdrop
+        >
+          <h2 id="cancel-request-title" className="ui-modal-title">
+            Cancel deletion request for {cancelRequestTarget.name}?
+          </h2>
+          <p className="mt-2 ui-modal-body">
+            This will cancel their pending 7-day account deletion request, keep their account active, and send them a notification.
+          </p>
+          {modalError && <p role="alert" className="mt-3 rounded-lg px-3 py-2 ui-feedback-error">{modalError}</p>}
+          <div className="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setCancelRequestTarget(null);
+                setModalError('');
+              }}
+              className="btn-secondary"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void submitCancelDeletionRequest()}
+              className="btn-primary gap-2 disabled:opacity-50"
+            >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              Cancel deletion request
+            </button>
+          </div>
+        </DialogFrame>
+      )}
+
       {createAccountOpen && (
         <DialogFrame
           onClose={() => {
@@ -1255,8 +1935,8 @@ export function AdminAccountManagement() {
                 <option value="beach_owner">Beach Owner</option>
               </select>
             </label>
-            {createAccountError && <p role="alert" className="ui-feedback-error">{createAccountError}</p>}
-            {createAccountSuccess && <p role="status" className="ui-feedback-success">{createAccountSuccess}</p>}
+            {createAccountError && <p role="alert" className="rounded-lg px-3 py-2 ui-feedback-error">{createAccountError}</p>}
+            {createAccountSuccess && <p role="status" className="rounded-lg px-3 py-2 ui-feedback-success">{createAccountSuccess}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
@@ -1286,11 +1966,30 @@ export function AdminAccountManagement() {
   );
 }
 
-function ActionItem({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+function ActionItem({
+  icon,
+  label,
+  onClick,
+  danger = false,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+}) {
   return (
-    <button type="button" onClick={onClick} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-bg)] cursor-pointer">
-      {React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: 'h-3.5 w-3.5' })}
-      {label}<ChevronDown className="ml-auto h-3 w-3 -rotate-90" />
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium cursor-pointer ${
+        danger
+          ? 'text-[var(--color-danger)] hover:bg-rose-50 dark:hover:bg-rose-950/40'
+          : 'text-[var(--color-text)] hover:bg-[var(--color-bg)]'
+      }`}
+    >
+      {React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: 'h-3.5 w-3.5 shrink-0' })}
+      <span className="truncate">{label}</span>
+      <ChevronDown className="ml-auto h-3 w-3 shrink-0 -rotate-90" />
     </button>
   );
 }

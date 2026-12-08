@@ -22,6 +22,7 @@ import {
   Trash,
   X,
   AlertCircle,
+  Clock,
   FileText,
   Shield,
   MessageCircle,
@@ -37,6 +38,14 @@ import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 import { validateImageFile } from '@/lib/utils/image-validation';
 import { filterFullNameInput, validateFullName } from '@/lib/validation/fullName';
 import { notifyRealtimeSync, useRealtimeSync } from '@/lib/realtime-sync';
+
+interface DeletionRequestState {
+  status: 'pending';
+  requestedAt: string;
+  scheduledFor: string | null;
+  daysRemaining: number | null;
+  reason: string | null;
+}
 
 interface ProfileData {
   id: string;
@@ -135,6 +144,79 @@ export default function ProfilePage() {
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
 
+  // Account Deletion Request State (7-day processing window)
+  const [deletionRequest, setDeletionRequest] = useState<DeletionRequestState | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
+  const [submittingDeletion, setSubmittingDeletion] = useState(false);
+  const [cancellingDeletion, setCancellingDeletion] = useState(false);
+
+  const handleSubmitDeletionRequest = async () => {
+    if (!deleteAcknowledged || submittingDeletion) return;
+    setSubmittingDeletion(true);
+    try {
+      const response = await fetch('/api/profile/deletion-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: deleteReason.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || 'Could not submit your account deletion request.');
+      }
+      setDeletionRequest(result.deletionRequest || null);
+      setDeleteModalOpen(false);
+      setDeleteReason('');
+      setDeleteAcknowledged(false);
+      window.dispatchEvent(new Event('dtb_notifications_updated'));
+      notifyRealtimeSync('users');
+      showToast(
+        result.message || 'Your account deletion request is now on process for 7 days.',
+        'success'
+      );
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error ? error.message : 'Could not submit your account deletion request.',
+        'error'
+      );
+    } finally {
+      setSubmittingDeletion(false);
+    }
+  };
+
+  const handleCancelDeletionRequest = async () => {
+    if (cancellingDeletion) return;
+    const confirmed = await confirmAction({
+      title: 'Cancel account deletion request',
+      message: 'Your account will remain active and the pending 7-day deletion request will be removed.',
+      confirmLabel: 'Keep my account',
+    });
+    if (!confirmed) return;
+
+    setCancellingDeletion(true);
+    try {
+      const response = await fetch('/api/profile/deletion-request', {
+        method: 'DELETE',
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || 'Could not cancel your account deletion request.');
+      }
+      setDeletionRequest(null);
+      window.dispatchEvent(new Event('dtb_notifications_updated'));
+      notifyRealtimeSync('users');
+      showToast(result.message || 'Account deletion request cancelled.', 'success');
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error ? error.message : 'Could not cancel your account deletion request.',
+        'error'
+      );
+    } finally {
+      setCancellingDeletion(false);
+    }
+  };
+
   // Fetch session user.
   useEffect(() => {
     let isMounted = true;
@@ -159,6 +241,7 @@ export default function ProfilePage() {
           setName(profileUser.name);
           setEmail(profileUser.email);
           setUserLocation(profileUser.location || '');
+          setDeletionRequest(data.user.deletionRequest || null);
           return;
         }
 
@@ -237,6 +320,40 @@ export default function ProfilePage() {
       isMounted = false;
     };
   }, [router]);
+
+  const syncDeletionRequestStatus = React.useCallback(async () => {
+    try {
+      const response = await fetch('/api/profile/deletion-request', { cache: 'no-store' });
+      if (!response.ok) return;
+      const data = await response.json();
+      setDeletionRequest(data?.deletionRequest || null);
+    } catch {
+      // Non-blocking background sync
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    fetch('/api/profile/deletion-request', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && Object.prototype.hasOwnProperty.call(data, 'deletionRequest')) {
+          setDeletionRequest(data.deletionRequest || null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  useRealtimeSync(
+    () => {
+      void syncDeletionRequestStatus();
+    },
+    { enabled: Boolean(user?.id), debounceMs: 500 }
+  );
 
   useEffect(() => {
     if (
@@ -666,6 +783,39 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        {deletionRequest && (
+          <div
+            role="status"
+            className="mx-auto max-w-full sm:max-w-2xl rounded-2xl border border-amber-300/80 bg-amber-50/90 dark:border-amber-700/60 dark:bg-amber-950/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              <Clock className="h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300 mt-0.5" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">
+                  Account deletion request is on process
+                </p>
+                <p className="mt-0.5 text-xs text-amber-900/85 dark:text-amber-200/90">
+                  {deletionRequest.daysRemaining !== null
+                    ? `${deletionRequest.daysRemaining} ${deletionRequest.daysRemaining === 1 ? 'day' : 'days'} remaining`
+                    : '7-day processing period'}
+                  {deletionRequest.scheduledFor
+                    ? ` · Scheduled for ${new Date(deletionRequest.scheduledFor).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
+                    : ''}
+                  . You can cancel anytime before then.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={cancellingDeletion}
+              onClick={() => void handleCancelDeletionRequest()}
+              className="btn-secondary shrink-0 !min-h-10 text-xs disabled:opacity-50"
+            >
+              {cancellingDeletion ? 'Cancelling...' : 'Cancel Request'}
+            </button>
+          </div>
+        )}
+
         {activeCategory ? (
           <div className="mx-auto max-w-full sm:max-w-2xl flex items-center gap-3 pt-2 pb-3 border-b border-[var(--color-border)]">
             <button
@@ -878,15 +1028,74 @@ export default function ProfilePage() {
                     Danger Zone
                   </h3>
                   <p className="mt-0.5 ui-card-body text-[var(--color-text-secondary)]">
-                    Permanently delete your Dagat Ta Bai account and associated preferences.
+                    Request deletion of your Dagat Ta Bai account. Requests are processed over 7 days so you can cancel if you change your mind.
                   </p>
                 </div>
-                <Link
-                  href="/contact?subject=Account%20Deletion%20Request"
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-rose-700 hover:bg-rose-800 px-5 py-2.5 text-[length:var(--font-button)] font-medium text-white shadow-2xs transition-colors sm:w-auto"
-                >
-                  Request Account Deletion
-                </Link>
+
+                {deletionRequest ? (
+                  <div className="rounded-2xl border border-amber-300/80 bg-amber-50/80 dark:border-amber-700/60 dark:bg-amber-950/30 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-white/80 dark:bg-neutral-900/60 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-200">
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        On Process (7-day window)
+                      </span>
+                      {deletionRequest.daysRemaining !== null && (
+                        <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+                          {deletionRequest.daysRemaining} {deletionRequest.daysRemaining === 1 ? 'day' : 'days'} left
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-amber-950/90 dark:text-amber-100/90 leading-relaxed">
+                      Your deletion request was submitted on{' '}
+                      <strong>
+                        {new Date(deletionRequest.requestedAt).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </strong>
+                      {deletionRequest.scheduledFor && (
+                        <>
+                          {' '}and is scheduled for{' '}
+                          <strong>
+                            {new Date(deletionRequest.scheduledFor).toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })}
+                          </strong>
+                        </>
+                      )}
+                      . Your request is visible in Admin User Management while being processed.
+                    </p>
+                    {deletionRequest.reason && (
+                      <p className="text-xs text-amber-900/80 dark:text-amber-200/80">
+                        Reason: {deletionRequest.reason}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      disabled={cancellingDeletion}
+                      onClick={() => void handleCancelDeletionRequest()}
+                      className="btn-secondary rounded-full w-full sm:w-auto gap-2 disabled:opacity-50"
+                    >
+                      {cancellingDeletion && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>{cancellingDeletion ? 'Cancelling...' : 'Cancel Deletion Request'}</span>
+                    </button>
+                  </div>
+                ) : user.role !== 'admin' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteReason('');
+                      setDeleteAcknowledged(false);
+                      setDeleteModalOpen(true);
+                    }}
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-rose-700 hover:bg-rose-800 px-5 py-2.5 text-[length:var(--font-button)] font-medium text-white shadow-2xs transition-colors sm:w-auto cursor-pointer"
+                  >
+                    Request Account Deletion
+                  </button>
+                ) : null}
               </section>
             </div>
           )}
@@ -1347,6 +1556,94 @@ export default function ProfilePage() {
                   Done
                 </button>
               )}
+            </footer>
+          </section>
+        </div>
+      )}
+
+      {deleteModalOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !submittingDeletion) {
+              setDeleteModalOpen(false);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="request-delete-account-title"
+            className="ui-modal w-full max-w-md space-y-4 p-5 sm:p-6 shadow-2xl"
+          >
+            <header className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="request-delete-account-title" className="ui-modal-title text-rose-700 dark:text-rose-400">
+                  Request Account Deletion
+                </h2>
+                <p className="mt-1 ui-modal-body">
+                  Your request will be processed for <strong>7 days</strong> and logged in Admin User Management. You&apos;ll receive a notification confirming it is on process, and you can cancel anytime within those 7 days.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close deletion request dialog"
+                disabled={submittingDeletion}
+                onClick={() => setDeleteModalOpen(false)}
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg)] disabled:opacity-50 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </header>
+
+            <div className="space-y-1.5">
+              <label htmlFor="profile-delete-reason" className="ui-label">
+                Reason (optional)
+              </label>
+              <textarea
+                id="profile-delete-reason"
+                rows={3}
+                maxLength={300}
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                placeholder="Let us know why you want to delete your account..."
+                className="ui-field resize-y"
+              />
+              <p className="text-right ui-feedback text-[var(--color-text-secondary)]">
+                {deleteReason.length}/300
+              </p>
+            </div>
+
+            <label className="flex items-start gap-2.5 cursor-pointer ui-card-body select-none">
+              <input
+                type="checkbox"
+                checked={deleteAcknowledged}
+                onChange={(e) => setDeleteAcknowledged(e.target.checked)}
+                className="mt-1 rounded accent-rose-700"
+              />
+              <span>
+                I understand that my account deletion request will be processed for 7 days and then deactivated into a 30-day recovery period before permanent deletion.
+              </span>
+            </label>
+
+            <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border)] pt-4">
+              <button
+                type="button"
+                disabled={submittingDeletion}
+                onClick={() => setDeleteModalOpen(false)}
+                className="btn-secondary rounded-full"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!deleteAcknowledged || submittingDeletion}
+                onClick={() => void handleSubmitDeletionRequest()}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-rose-700 hover:bg-rose-800 px-5 py-2.5 text-[length:var(--font-button)] font-medium text-white disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {submittingDeletion && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>{submittingDeletion ? 'Submitting...' : 'Submit Deletion Request'}</span>
+              </button>
             </footer>
           </section>
         </div>

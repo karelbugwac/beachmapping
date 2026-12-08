@@ -576,21 +576,21 @@ export default function AdminApplicationsPage() {
       </div>
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <button
           type="button"
           onClick={() => setStatusFilter('all')}
-          className={`ui-card text-left transition-all cursor-pointer ${
+          className={`ui-card p-4 sm:p-5 text-left transition-all cursor-pointer ${
             statusFilter === 'all'
-              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              ? '!border-[var(--field-focus)] ring-2 ring-brand-teal-600/20 dark:ring-brand-teal-400/25'
               : 'hover:border-[var(--field-focus)]'
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="ui-label text-[var(--color-text-secondary)]">
               Total
             </span>
-            <FileText className="w-4 h-4 text-[var(--color-title)]" strokeWidth={2} />
+            <FileText className="w-4 h-4 shrink-0 text-[var(--color-title)]" strokeWidth={2} />
           </div>
           <div className="mt-3 text-3xl font-bold text-[var(--color-title)] leading-none tabular-nums">
             {loading ? '...' : stats.total}
@@ -600,17 +600,17 @@ export default function AdminApplicationsPage() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}
-          className={`ui-card text-left transition-all cursor-pointer ${
+          className={`ui-card p-4 sm:p-5 text-left transition-all cursor-pointer ${
             statusFilter === 'pending'
-              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              ? '!border-[var(--field-focus)] ring-2 ring-brand-teal-600/20 dark:ring-brand-teal-400/25'
               : 'hover:border-[var(--field-focus)]'
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="ui-label text-[var(--color-text-secondary)]">
               Pending
             </span>
-            <Clock className="w-4 h-4 text-[var(--color-title)]" strokeWidth={2} />
+            <Clock className="w-4 h-4 shrink-0 text-[var(--color-title)]" strokeWidth={2} />
           </div>
           <div className="mt-3 text-3xl font-bold text-[var(--color-title)] leading-none tabular-nums">
             {loading ? '...' : stats.pending}
@@ -620,17 +620,17 @@ export default function AdminApplicationsPage() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'approved' ? 'all' : 'approved')}
-          className={`ui-card text-left transition-all cursor-pointer ${
+          className={`ui-card p-4 sm:p-5 text-left transition-all cursor-pointer ${
             statusFilter === 'approved'
-              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              ? '!border-[var(--field-focus)] ring-2 ring-brand-teal-600/20 dark:ring-brand-teal-400/25'
               : 'hover:border-[var(--field-focus)]'
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="ui-label text-[var(--color-text-secondary)]">
               Approved
             </span>
-            <CheckCircle2 className="w-4 h-4 text-[var(--color-success)]" strokeWidth={2} />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--color-success)]" strokeWidth={2} />
           </div>
           <div className="mt-3 text-3xl font-bold text-[var(--color-success)] leading-none tabular-nums">
             {loading ? '...' : stats.approved}
@@ -640,17 +640,17 @@ export default function AdminApplicationsPage() {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'rejected' ? 'all' : 'rejected')}
-          className={`ui-card text-left transition-all cursor-pointer ${
+          className={`ui-card p-4 sm:p-5 text-left transition-all cursor-pointer ${
             statusFilter === 'rejected'
-              ? '!border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20'
+              ? '!border-[var(--field-focus)] ring-2 ring-brand-teal-600/20 dark:ring-brand-teal-400/25'
               : 'hover:border-[var(--field-focus)]'
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="ui-label text-[var(--color-text-secondary)]">
               Rejected
             </span>
-            <XCircle className="w-4 h-4 text-[var(--color-danger)]" strokeWidth={2} />
+            <XCircle className="w-4 h-4 shrink-0 text-[var(--color-danger)]" strokeWidth={2} />
           </div>
           <div className="mt-3 text-3xl font-bold text-[var(--color-danger)] leading-none tabular-nums">
             {loading ? '...' : stats.rejected}
@@ -659,23 +659,25 @@ export default function AdminApplicationsPage() {
       </div>
 
       {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" aria-hidden="true" />
-          <input
-            type="text"
-            placeholder="Search applicant or beach..."
-            value={searchQuery}
-            maxLength={60}
-            onChange={(e) => {
-              const filtered = filterAdminSearchInput(e.target.value);
-              setSearchQuery(filtered.value);
-              setSearchError(filtered.rejected ? SAFE_TEXT_MESSAGES.invalid : '');
-            }}
-            aria-label="Search owner applications"
-            className="ui-field !pl-10 rounded-full"
-          />
-          {searchError && <p role="alert" className="mt-1 px-4 ui-feedback-error">{searchError}</p>}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-3">
+        <div className="flex-1 min-w-0">
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" aria-hidden="true" />
+            <input
+              type="text"
+              placeholder="Search applicant or beach..."
+              value={searchQuery}
+              maxLength={60}
+              onChange={(e) => {
+                const filtered = filterAdminSearchInput(e.target.value);
+                setSearchQuery(filtered.value);
+                setSearchError(filtered.rejected ? SAFE_TEXT_MESSAGES.invalid : '');
+              }}
+              aria-label="Search owner applications"
+              className="ui-field !pl-10 rounded-full"
+            />
+          </div>
+          {searchError && <p role="alert" className="mt-1.5 rounded-xl px-3.5 py-2 ui-feedback-error">{searchError}</p>}
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -762,28 +764,28 @@ export default function AdminApplicationsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)] text-[var(--color-text-secondary)] uppercase tracking-wider font-semibold text-xs">
                 <tr>
-                  <th scope="col" className="py-4 px-5">Applicant</th>
-                  <th scope="col" className="py-4 px-5 whitespace-nowrap">Beach</th>
-                  <th scope="col" className="py-4 px-5 text-center whitespace-nowrap">Status</th>
-                  <th scope="col" className="py-4 px-5 text-center whitespace-nowrap">Date</th>
-                  <th scope="col" className="py-4 px-5 text-right whitespace-nowrap">Actions</th>
+                  <th scope="col" className="py-3.5 px-4 sm:py-4 sm:px-5">Applicant</th>
+                  <th scope="col" className="py-3.5 px-4 sm:py-4 sm:px-5 whitespace-nowrap">Beach</th>
+                  <th scope="col" className="py-3.5 px-4 sm:py-4 sm:px-5 text-center whitespace-nowrap">Status</th>
+                  <th scope="col" className="py-3.5 px-4 sm:py-4 sm:px-5 text-center whitespace-nowrap">Date</th>
+                  <th scope="col" className="py-3.5 px-4 sm:py-4 sm:px-5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border)] text-[var(--color-text)]">
                 {filteredApplications.map((app) => (
                   <tr
                     key={app.id}
-                    className="hover:bg-[var(--color-bg)]/60 transition-colors"
+                    className="hover:bg-[var(--color-bg)] transition-colors"
                   >
-                    <td className="py-4 px-5">
+                    <td className="py-3.5 px-4 sm:py-4 sm:px-5">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center font-semibold text-xs uppercase flex-shrink-0">
                           {app.applicantfullname ? app.applicantfullname.charAt(0) : 'A'}
                         </div>
-                        <div className="min-w-0 max-w-[240px]">
+                        <div className="min-w-0 max-w-[220px]">
                           <span className="ui-card-title text-sm block truncate">
                             {app.applicantfullname}
                           </span>
@@ -808,8 +810,8 @@ export default function AdminApplicationsPage() {
                       </div>
                     </td>
 
-                    <td className="py-4 px-5">
-                      <div className="min-w-0 max-w-[220px]">
+                    <td className="py-3.5 px-4 sm:py-4 sm:px-5">
+                      <div className="min-w-0 max-w-[200px]">
                         <span className="ui-card-title text-sm block truncate">
                           {app.beachname}
                         </span>
@@ -819,7 +821,7 @@ export default function AdminApplicationsPage() {
                       </div>
                     </td>
 
-                    <td className="py-4 px-5 text-center whitespace-nowrap">
+                    <td className="py-3.5 px-4 sm:py-4 sm:px-5 text-center whitespace-nowrap">
                       <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ui-feedback border capitalize ${
                           app.status === 'approved'
@@ -842,7 +844,7 @@ export default function AdminApplicationsPage() {
                       </span>
                     </td>
 
-                    <td className="py-4 px-5 text-center whitespace-nowrap ui-card-body tabular-nums">
+                    <td className="py-3.5 px-4 sm:py-4 sm:px-5 text-center whitespace-nowrap ui-card-body tabular-nums">
                       {new Date(app.createdat).toLocaleDateString(undefined, {
                         year: 'numeric',
                         month: 'short',
@@ -850,7 +852,7 @@ export default function AdminApplicationsPage() {
                       })}
                     </td>
 
-                    <td className="py-4 px-5 text-right whitespace-nowrap">
+                    <td className="py-3.5 px-4 sm:py-4 sm:px-5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={(event) => void handleOpenView(app, event.currentTarget)}
@@ -996,7 +998,7 @@ export default function AdminApplicationsPage() {
               <section aria-labelledby="application-history-title" className="space-y-3">
                 <h4 id="application-history-title" className="ui-card-title text-sm">What happened so far</h4>
                 {historyLoading && <p className="ui-card-body" role="status">Loading history…</p>}
-                {historyError && <p className="ui-feedback-error" role="alert">{historyError}</p>}
+                {historyError && <p className="rounded-lg px-3 py-2 ui-feedback-error" role="alert">{historyError}</p>}
                 {!historyLoading && !historyError && applicationHistory?.length === 0 && (
                   <p className="ui-card-body">No application history yet.</p>
                 )}
@@ -1055,7 +1057,7 @@ export default function AdminApplicationsPage() {
                     placeholder="Optional notes or rejection reason..."
                     className="ui-field rounded-2xl"
                   />
-                  {notesError && <p role="alert" className="ui-feedback-error">{notesError}</p>}
+                  {notesError && <p role="alert" className="rounded-lg px-3 py-2 ui-feedback-error">{notesError}</p>}
                   <p className="text-right ui-feedback text-[var(--color-text-secondary)]">{adminNotes.length}/500</p>
                 </div>
               )}

@@ -698,7 +698,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       <div
         role="group"
         aria-label="Filter users by account group"
-        className="ui-surface overflow-hidden grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--color-border)]"
+        className="ui-surface overflow-hidden grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--color-border)]"
       >
         <button
           type="button"
@@ -707,7 +707,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
           className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-sm transition-colors hover:bg-[var(--color-bg)] cursor-pointer ${
             statusFilter === 'active'
               ? 'border-l-2 border-l-[var(--field-focus)] bg-[var(--color-bg)] font-semibold text-[var(--color-title)]'
-              : 'text-[var(--color-text-secondary)]'
+              : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
           }`}
         >
           <span>Active</span>
@@ -721,7 +721,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
           className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-sm transition-colors hover:bg-[var(--color-bg)] cursor-pointer ${
             roleFilter === 'beach_owner'
               ? 'border-l-2 border-l-[var(--field-focus)] bg-[var(--color-bg)] font-semibold text-[var(--color-title)]'
-              : 'text-[var(--color-text-secondary)]'
+              : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
           }`}
         >
           <span>Beach owners</span>
@@ -735,7 +735,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
           className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-sm transition-colors hover:bg-[var(--color-bg)] cursor-pointer ${
             statusFilter === 'deactivated'
               ? 'border-l-2 border-l-[var(--field-focus)] bg-[var(--color-bg)] font-semibold text-[var(--color-title)]'
-              : 'text-[var(--color-text-secondary)]'
+              : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
           }`}
         >
           <span>Deactivated</span>
@@ -749,7 +749,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
           className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-sm transition-colors hover:bg-[var(--color-bg)] cursor-pointer ${
             statusFilter === 'suspended'
               ? 'border-l-2 border-l-[var(--field-focus)] bg-[var(--color-bg)] font-semibold text-[var(--color-title)]'
-              : 'text-[var(--color-text-secondary)]'
+              : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
           }`}
         >
           <span>Suspended</span>
@@ -825,13 +825,13 @@ export function UserModerationHub(_props: UserModerationHubProps) {
 
         {/* User Table */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px] table-fixed border-collapse text-left text-sm">
+          <table className="w-full min-w-[740px] table-fixed border-collapse text-left text-sm">
             <colgroup>
-              <col className="w-[36%]" />
-              <col className="w-[18%]" />
-              <col className="w-[18%]" />
-              <col className="w-[18%]" />
-              <col className="w-[10%]" />
+              <col className="w-[35%]" />
+              <col className="w-[16%]" />
+              <col className="w-[16%]" />
+              <col className="w-[17%]" />
+              <col className="w-[16%]" />
             </colgroup>
             <thead>
               <tr className="bg-[var(--color-bg)] border-b border-[var(--color-border)] text-[var(--color-text-secondary)] uppercase tracking-wider font-semibold text-xs">
@@ -870,7 +870,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   return (
                     <tr
                       key={u.id}
-                      className="hover:bg-[var(--color-bg)]/60 transition-colors"
+                      className="hover:bg-[var(--color-bg)] transition-colors"
                     >
                       {/* User */}
                       <td className="py-3.5 px-5">
@@ -958,7 +958,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       {/* User details modal */}
       {selectedUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8">
+          <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8 shadow-2xl">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
@@ -1197,7 +1197,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       {/* Edit user modal */}
       {editingUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8">
+          <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8 shadow-2xl">
             <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-center justify-between">
               <h3 className="ui-modal-title">
                 Edit User
@@ -1248,7 +1248,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   <p
                     id="admin-edit-full-name-error"
                     role="alert"
-                    className="flex items-center gap-1 ui-feedback-error"
+                    className="flex items-center gap-1.5 rounded-lg px-3 py-2 ui-feedback-error"
                   >
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     {editNameError}
@@ -1332,7 +1332,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="suspension-dialog-title"
-            className="ui-modal max-h-[90vh] w-full max-w-md overflow-y-auto"
+            className="ui-modal max-h-[90vh] w-full max-w-md overflow-y-auto p-5 sm:p-6 shadow-2xl"
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 event.preventDefault();
@@ -1452,7 +1452,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                 </p>
               )}
             </div>
-            {statusModalSuccess && <p role="status" className="mt-3 ui-feedback-success">{statusModalSuccess}</p>}
+            {statusModalSuccess && <p role="status" className="mt-3 rounded-lg px-3 py-2 ui-feedback-success">{statusModalSuccess}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" disabled={submitting} onClick={closeStatusModal} className="btn-secondary">
                 Cancel
@@ -1473,7 +1473,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
 
       {statusModalUser && targetStatus !== 'suspended' && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8">
+          <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8 shadow-2xl">
             <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-center justify-between">
               <div>
                 <h3 className="ui-modal-title">
@@ -1571,8 +1571,8 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                   />
                 </label>
               )}
-              {statusModalError && <p role="alert" className="ui-feedback-error">{statusModalError}</p>}
-              {statusModalSuccess && <p role="status" className="ui-feedback-success">{statusModalSuccess}</p>}
+              {statusModalError && <p role="alert" className="rounded-lg px-3 py-2 ui-feedback-error">{statusModalError}</p>}
+              {statusModalSuccess && <p role="status" className="rounded-lg px-3 py-2 ui-feedback-success">{statusModalSuccess}</p>}
               <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--color-border)]">
                 <button
                   type="button"
@@ -1606,17 +1606,17 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       {/* Delete account modal */}
       {deleteModalUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="ui-modal max-w-md w-full space-y-4 my-8">
+          <div className="ui-modal max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-8">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 text-[var(--color-danger)]">
                 <div className="w-10 h-10 rounded-xl bg-[var(--color-danger-bg)] flex items-center justify-center shrink-0">
                   <Trash2 className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="ui-modal-title">
                     Delete Account
                   </h3>
-                  <p className="ui-feedback-error">
+                  <p className="mt-0.5 text-xs font-medium text-[var(--color-danger)] break-all">
                     {deleteModalUser.name} ({deleteModalUser.email})
                   </p>
                 </div>
@@ -1687,7 +1687,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
       {/* Reset PIN modal */}
       {resetPinUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="ui-modal max-w-md w-full space-y-4">
+          <div className="ui-modal max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] flex items-center justify-center text-[var(--color-title)]">

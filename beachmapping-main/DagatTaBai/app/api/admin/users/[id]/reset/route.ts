@@ -10,6 +10,7 @@ import {
 } from '@/lib/server/adminrequest';
 import { isAllowedAdminResetTarget } from '@/lib/server/resetpolicy';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
+import { isAccountSoftDeleted } from '@/lib/utils/account-deletion';
 
 async function checkRateLimit(
   adminClient: ReturnType<typeof createAdminClient>,
@@ -105,14 +106,26 @@ export async function POST(
     }
 
     // Retrieve the target account.
-    const { data: target, error: targetError } =
-      await (auth.adminClient.from('profiles') as any)
+    const [{ data: target, error: targetError }, { data: preCheckAuthData }] = await Promise.all([
+      (auth.adminClient.from('profiles') as any)
         .select('id, email, fullname, role, pinresetrequired')
         .eq('id', id)
-        .maybeSingle();
+        .maybeSingle(),
+      auth.adminClient.auth.admin.getUserById(id),
+    ]);
 
     if (targetError) {
       throw targetError;
+    }
+
+    if (isAccountSoftDeleted(target, preCheckAuthData?.user)) {
+      return NextResponse.json(
+        { error: 'Restore this account before resetting its credentials.' },
+        {
+          status: 409,
+          headers: noStoreHeaders(),
+        }
+      );
     }
 
     // Prevent resetting administrator accounts or the current admin.

@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 interface NotificationRow {
   id: string;
-  type: 'new_device_login' | 'new_location_login' | 'tour_status';
+  type: 'new_device_login' | 'new_location_login' | 'tour_status' | 'account_status' | 'accountstatus' | 'pin_reset';
   createdat: string;
   readat: string | null;
   response: 'confirmed' | 'unrecognized' | null;
