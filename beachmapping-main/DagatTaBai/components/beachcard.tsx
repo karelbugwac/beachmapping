@@ -31,7 +31,7 @@ export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?:
               src={beach.cover_image}
               alt={beach.name}
               fill
-              quality={100}
+              quality={85}
               className="object-cover md:group-hover:scale-105 transition-transform duration-300"
               style={{ objectPosition: beach.cover_image_position || '50% 50%' }}
               sizes="(max-width: 768px) 120vw, (max-width: 1200px) 50vw, 33vw"

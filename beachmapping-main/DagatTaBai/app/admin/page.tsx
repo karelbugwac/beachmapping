@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
 
 export default function AdminRedirect() {
   const router = useRouter();
@@ -10,25 +9,17 @@ export default function AdminRedirect() {
   useEffect(() => {
     const checkAndRedirect = async () => {
       try {
-        const supabase = createClient();
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) {
-          const role = (session.user.user_metadata?.role as string) || (session.user.app_metadata?.role as string);
-          if (role === 'admin') {
-            router.replace('/admin/dashboard');
-            return;
-          }
-          const { data: profile } = await (supabase.from('profiles') as any)
-            .select('role')
-            .eq('id', session.user.id)
-            .maybeSingle();
-          if (profile?.role === 'admin') {
-            router.replace('/admin/dashboard');
-            return;
-          }
+        const response = await fetch('/api/auth/session', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        const { user } = response.ok ? await response.json() : {};
+        if (user?.role === 'admin') {
+          router.replace('/admin/dashboard');
+          return;
         }
-      } catch {
-        // Fallback to login page
+      } catch (error) {
+        console.error('Could not verify administrator session:', error);
       }
       router.replace('/admin/login');
     };

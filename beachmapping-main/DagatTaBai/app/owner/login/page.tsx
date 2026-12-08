@@ -65,16 +65,19 @@ export default function OwnerLoginPage() {
 
     fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
+      .then(async (data) => {
         if (!data?.user) return;
         const role = data.user.role;
-        if (role === 'beach_owner' || role === 'beach_manager') {
+        if (role === 'admin' || role === 'beach_owner' || role === 'beach_manager') {
           window.location.replace('/owner/dashboard');
           return;
         }
+        await createClient().auth.signOut();
         window.location.replace('/unauthorized');
       })
-      .catch(() => {});
+      .catch((error) => {
+        console.error('Error checking session on owner login:', error);
+      });
   }, []);
 
   // Email validation helper
@@ -152,25 +155,28 @@ export default function OwnerLoginPage() {
       }
 
       const supabase = createClient();
-      const { data: existingSession } = await supabase.auth.getSession();
-      if (!existingSession.session) {
-        if (data.accessToken && data.refreshToken) {
-          const { error: setSessionError } = await supabase.auth.setSession({
-            access_token: data.accessToken,
-            refresh_token: data.refreshToken,
-          });
-          if (setSessionError) {
-            console.warn('Client owner setSession warning:', setSessionError.message);
-          }
-        } else if (data.tokenHash) {
-          const { error: otpError } = await supabase.auth.verifyOtp({
-            token_hash: data.tokenHash,
-            type: 'magiclink',
-          });
-          if (otpError) {
-            console.warn('Client owner verifyOtp warning:', otpError.message);
-          }
-        }
+      if (data.accessToken && data.refreshToken) {
+        const { error: setSessionError } = await supabase.auth.setSession({
+          access_token: data.accessToken,
+          refresh_token: data.refreshToken,
+        });
+        if (setSessionError) throw setSessionError;
+      } else {
+        throw new Error('The owner session could not be established.');
+      }
+
+      const sessionResponse = await fetch('/api/auth/session', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      const sessionData = sessionResponse.ok ? await sessionResponse.json() : null;
+      if (
+        sessionData?.user?.role !== 'admin' &&
+        sessionData?.user?.role !== 'beach_owner' &&
+        sessionData?.user?.role !== 'beach_manager'
+      ) {
+        await supabase.auth.signOut();
+        throw new Error('This account is not authorized for the owner portal.');
       }
 
       // Success floating toast (Center aligned, green background, white text, 5s duration, NO "x")
@@ -372,10 +378,6 @@ export default function OwnerLoginPage() {
           )}
         </div>
       </main>
-
-      <div className="text-center ui-card-body text-[var(--color-text-secondary)] pt-6">
-        <p className="ui-card-body">© 2026 Dagat Ta Bai. All rights reserved.</p>
-      </div>
 
     </div>
   );

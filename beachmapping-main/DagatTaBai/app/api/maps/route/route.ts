@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { calculateRoadRoute } from '@/lib/db/route';
 import { checkRateLimit, rateLimitExceededResponse } from '@/lib/utils/rate-limit';
 
+// This nested route handler serves POST /api/maps/route.
 export async function POST(request: NextRequest) {
   const rateLimit = checkRateLimit(request, {
     keyPrefix: 'api-map-route',

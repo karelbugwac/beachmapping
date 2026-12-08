@@ -3,7 +3,7 @@ import { authorizeRoles } from '@/lib/supabase/authorization';
 
 export async function POST(request: Request) {
   try {
-    const auth = await authorizeRoles(['beach_owner', 'beach_manager']);
+    const auth = await authorizeRoles(['beach_owner', 'beach_manager', 'admin']);
     if (!auth.authorized) return NextResponse.json({ error: auth.message }, { status: auth.status });
     const { reviewId, reason } = await request.json();
     const cleanReason = typeof reason === 'string' ? reason.trim() : '';

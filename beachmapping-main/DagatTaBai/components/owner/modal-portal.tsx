@@ -12,5 +12,5 @@ export function OwnerModalPortal({ children }: { children: ReactNode }) {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  return portalRoot ? createPortal(children, portalRoot) : null;
+  return portalRoot ? createPortal(<div className="owner-portal contents">{children}</div>, portalRoot) : null;
 }

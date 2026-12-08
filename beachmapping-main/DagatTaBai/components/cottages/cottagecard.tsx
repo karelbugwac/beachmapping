@@ -54,115 +54,77 @@ export function CottageCard({
 
   const imageFailed = Boolean(imageUrl && failedImageUrl === imageUrl);
   const canView = Boolean(onView);
+  const shouldSkipOptimization = Boolean(
+    imageUrl && (imageUrl.startsWith('data:') || imageUrl.startsWith('blob:'))
+  );
 
-  const viewButtonClasses = 'group flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:focus-visible:ring-brand-teal-400';
+  const viewButtonClasses = 'group flex min-w-0 w-full flex-1 flex-col sm:flex-row sm:items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer';
   const details = (
     <>
-      <div className="flex min-w-0 items-start justify-between gap-1.5 sm:gap-2">
-        <h3 className="min-w-0 truncate text-[length:var(--font-h3)] font-bold text-slate-900 dark:text-white">{name}</h3>
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-1.5 sm:gap-2">
+        <h3 className="min-w-0 flex-1 break-words ui-card-title">{name}</h3>
         {price && (
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[length:var(--font-label)] font-bold text-brand-navy-500 dark:bg-neutral-800 dark:text-brand-teal-300">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] px-2.5 py-0.5 text-[length:var(--font-label)] font-semibold text-[var(--color-title)]">
             ₱{price}{priceSuffix ? ` ${priceSuffix}` : ''}
           </span>
         )}
       </div>
       {capacity && (
-        <p className="mt-0.5 truncate text-[length:var(--font-label)] font-medium text-brand-navy-500 dark:text-brand-navy-300">
+        <p className="mt-1 break-words text-[length:var(--font-label)] font-medium text-[var(--field-focus)]">
           Capacity: {capacity}
         </p>
       )}
       {description && (
-        <p className="mt-0.5 line-clamp-2 text-justify text-[length:var(--font-feedback)] leading-snug text-slate-500 dark:text-neutral-400">
+        <p className="mt-1 line-clamp-2 break-words text-[length:var(--font-feedback)] leading-snug text-[var(--color-text-secondary)]">
           {description}
         </p>
       )}
     </>
   );
 
+  const mediaBox = (
+    <span className="relative block h-44 w-full sm:h-auto sm:aspect-[4/3] sm:w-32 shrink-0 overflow-hidden rounded-xl bg-[var(--color-bg)]">
+      {imageUrl && !imageFailed ? (
+        <Image
+          src={imageUrl}
+          alt={name}
+          fill
+          unoptimized={shouldSkipOptimization}
+          loading="lazy"
+          quality={75}
+          sizes="(max-width: 639px) 100vw, 128px"
+          className="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+          onError={() => setFailedImageUrl(imageUrl)}
+        />
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center bg-[var(--color-bg)] text-[var(--color-text-secondary)]">
+          <Camera className="h-6 w-6 sm:h-7 sm:w-7" />
+        </span>
+      )}
+      {photoCount > 1 && (
+        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
+          {photoCount} photos
+        </span>
+      )}
+    </span>
+  );
+
   return (
-    <article className="group relative flex min-h-[110px] sm:min-h-[130px] items-center gap-2.5 sm:gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-3 shadow-none transition hover:border-brand-navy-500/35 hover:shadow-sm dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-brand-teal-600/40">
+    <article className="group relative flex min-w-0 flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 sm:p-4 shadow-none transition hover:border-[var(--field-focus)]/50 hover:shadow-sm">
       {canView ? (
         <button type="button" onClick={onView} aria-label={`View photos of ${name}`} className={viewButtonClasses}>
-          <span className="relative block aspect-[4/3] w-20 sm:w-32 shrink-0 overflow-hidden rounded-xl">
-            {imageUrl && !imageFailed ? (
-              <>
-                <Image
-                  src={imageUrl}
-                  alt=""
-                  aria-hidden="true"
-                  fill
-                  unoptimized
-                  loading="lazy"
-                  sizes="(max-width: 640px) 80px, 128px"
-                  className="pointer-events-none scale-110 object-cover blur-xl brightness-90"
-                />
-                <Image
-                  src={imageUrl}
-                  alt={name}
-                  fill
-                  unoptimized
-                  loading="lazy"
-                  sizes="(max-width: 640px) 80px, 128px"
-                  className="relative z-10 object-contain"
-                  onError={() => setFailedImageUrl(imageUrl)}
-                />
-              </>
-            ) : (
-              <span className="absolute inset-0 flex items-center justify-center bg-slate-100 text-slate-400 dark:bg-neutral-800">
-                <Camera className="h-5 w-5 sm:h-7 sm:w-7" />
-              </span>
-            )}
-            {photoCount > 1 && (
-              <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[9px] font-semibold text-white">
-                {photoCount} photos
-              </span>
-            )}
-          </span>
-          <div className={`flex min-h-[90px] sm:min-h-[104px] min-w-0 flex-1 flex-col justify-center ${onEdit || onDelete ? 'pb-7' : ''}`}>
+          {mediaBox}
+          <div className={`flex min-w-0 w-full flex-1 flex-col justify-center ${onEdit || onDelete ? 'pb-7' : ''}`}>
             {details}
           </div>
         </button>
       ) : (
-        <>
-          <span className="relative block aspect-[4/3] w-20 sm:w-32 shrink-0 overflow-hidden rounded-xl">
-            {imageUrl && !imageFailed ? (
-              <>
-                <Image
-                  src={imageUrl}
-                  alt=""
-                  aria-hidden="true"
-                  fill
-                  unoptimized
-                  loading="lazy"
-                  sizes="(max-width: 640px) 80px, 128px"
-                  className="pointer-events-none scale-110 object-cover blur-xl brightness-90"
-                />
-                <Image
-                  src={imageUrl}
-                  alt={name}
-                  fill
-                  unoptimized
-                  loading="lazy"
-                  sizes="(max-width: 640px) 80px, 128px"
-                  className="relative z-10 object-contain"
-                  onError={() => setFailedImageUrl(imageUrl)}
-                />
-              </>
-            ) : (
-              <span className="absolute inset-0 flex items-center justify-center bg-slate-100 text-slate-400 dark:bg-neutral-800">
-                <Camera className="h-5 w-5 sm:h-7 sm:w-7" />
-              </span>
-            )}
-            {photoCount > 1 && (
-              <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[9px] font-semibold text-white">
-                {photoCount} photos
-              </span>
-            )}
-          </span>
-          <div className={`flex min-h-[90px] sm:min-h-[104px] min-w-0 flex-1 flex-col justify-center ${onEdit || onDelete ? 'pb-7' : ''}`}>
+        <div className="flex min-w-0 w-full flex-1 flex-col sm:flex-row sm:items-center gap-3">
+          {mediaBox}
+          <div className={`flex min-w-0 w-full flex-1 flex-col justify-center ${onEdit || onDelete ? 'pb-7' : ''}`}>
             {details}
           </div>
-        </>
+        </div>
       )}
 
       {(onEdit || onDelete) && (

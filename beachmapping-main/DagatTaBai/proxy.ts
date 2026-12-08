@@ -2,30 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isSuspensionActive } from '@/lib/utils/account-status';
 import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
-import { createAdminClient } from '@/lib/supabase/server';
-
-const KNOWN_OWNER_ROUTES = new Set([
-  '/owner/account',
-  '/owner/beach',
-  '/owner/dashboard',
-  '/owner/links',
-  '/owner/reset-pin',
-  '/owner/reviews',
-]);
-
-function isKnownAdminRoute(pathname: string): boolean {
-  return (
-    pathname === '/admin' ||
-    pathname === '/admin/account' ||
-    pathname === '/admin/applications' ||
-    pathname.startsWith('/admin/applications/') ||
-    pathname === '/admin/audit-logs' ||
-    pathname === '/admin/beaches' ||
-    pathname === '/admin/dashboard' ||
-    pathname === '/admin/reviews' ||
-    pathname === '/admin/users'
-  );
-}
+import { canAccessPortal, getProtectedPortal } from '@/lib/security/role-access';
 
 export async function proxy(request: NextRequest) {
   const rawPathname = request.nextUrl.pathname;
@@ -34,8 +11,9 @@ export async function proxy(request: NextRequest) {
     : rawPathname;
   const isAdminLogin = pathname === '/admin/login';
   const isOwnerLogin = pathname === '/owner/login';
-  const isAdminRoute = isKnownAdminRoute(pathname);
-  const isOwnerRoute = KNOWN_OWNER_ROUTES.has(pathname);
+  const protectedPortal = getProtectedPortal(pathname);
+  const isAdminRoute = protectedPortal === 'admin';
+  const isOwnerRoute = protectedPortal === 'owner';
   const isProfileRoute = pathname === '/profile' || pathname.startsWith('/profile/');
   const isApplicationStatusRoute = pathname === '/apply/status' || pathname.startsWith('/apply/status/');
   const isNotificationsPage = pathname === '/notifications' || pathname.startsWith('/notifications/');
@@ -82,15 +60,6 @@ export async function proxy(request: NextRequest) {
     !isProfileRoute && !isApplicationStatusRoute && !isNotificationsPage &&
     !checkSuspension && !isProtectedApiRoute) {
     return NextResponse.next();
-  }
-
-  // Avoid burst-loading and rate-limiting during Next.js background prefetching
-  const isPrefetch =
-    request.headers.get('purpose') === 'prefetch' ||
-    request.headers.get('x-purpose') === 'prefetch' ||
-    request.headers.get('sec-purpose') === 'prefetch';
-  if (isPrefetch) {
-    return NextResponse.next({ request });
   }
 
   let response = NextResponse.next({ request });
@@ -162,7 +131,7 @@ export async function proxy(request: NextRequest) {
   } | null = null;
   let adminAuthUser: { app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> } | null = null;
   if (checkSuspension || isOwnerRoute || isAdminRoute || isOwnerLogin || isAdminLogin ||
-    isOwnerApiRoute || isApplicationStatusRoute || isNotificationsPage) {
+    isOwnerApiRoute || isAdminApiRoute || isApplicationStatusRoute || isNotificationsPage) {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const queryClient = serviceRoleKey
       ? createServerClient(
@@ -203,16 +172,13 @@ export async function proxy(request: NextRequest) {
       isApiRoute ||
       isOwnerRoute ||
       isAdminRoute ||
+      isOwnerLogin ||
+      isAdminLogin ||
       isProfileRoute ||
       isApplicationStatusRoute ||
       isNotificationsPage
     )) {
-      const metaRole = (data.user.user_metadata?.role as string) || (data.user.app_metadata?.role as string);
-      if (isAdminRoute && (metaRole === 'admin' || data.user.email?.toLowerCase() === 'official.dagattabai@gmail.com')) {
-        profileStatus = { role: 'admin', status: 'active' };
-      } else {
-        return setPrivateHeaders(NextResponse.json({ error: 'Could not verify account permissions.' }, { status: 503 }));
-      }
+      return setPrivateHeaders(NextResponse.json({ error: 'Could not verify account permissions.' }, { status: 503 }));
     }
   }
 
@@ -286,23 +252,33 @@ export async function proxy(request: NextRequest) {
   const isOwnerProfile = profileStatus?.role === 'beach_owner' || profileStatus?.role === 'beach_manager';
 
   if (isAdminLogin) {
-    const isAllowedEmail = Boolean(
-      data.user.email &&
-      ['official.dagattabai@gmail.com', 'admin@dagattabai.ph'].includes(data.user.email.toLowerCase())
-    );
-    const isMetaAdmin =
-      metadata.role === 'admin' ||
-      data.user.app_metadata?.role === 'admin' ||
-      isAllowedEmail;
-    if (profileStatus?.role !== 'admin' && !isMetaAdmin) {
-      return setPrivateHeaders(NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 }));
+    if (!canAccessPortal(profileStatus?.role, 'admin')) {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) console.error('Could not sign out a non-admin login session:', signOutError);
+      const deniedResponse = NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 });
+      for (const cookie of response.cookies.getAll()) {
+        deniedResponse.cookies.set(cookie);
+      }
+      for (const cookie of request.cookies.getAll()) {
+        if (cookie.name.startsWith('sb-')) deniedResponse.cookies.delete(cookie.name);
+      }
+      return setPrivateHeaders(deniedResponse);
     }
     return setPrivateHeaders(NextResponse.redirect(new URL('/admin/dashboard', request.url)));
   }
 
   if (isOwnerLogin) {
-    if (!isOwnerProfile) {
-      return setPrivateHeaders(NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 }));
+    if (!canAccessPortal(profileStatus?.role, 'owner')) {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) console.error('Could not sign out a non-owner login session:', signOutError);
+      const deniedResponse = NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 });
+      for (const cookie of response.cookies.getAll()) {
+        deniedResponse.cookies.set(cookie);
+      }
+      for (const cookie of request.cookies.getAll()) {
+        if (cookie.name.startsWith('sb-')) deniedResponse.cookies.delete(cookie.name);
+      }
+      return setPrivateHeaders(deniedResponse);
     }
     const targetPath = profileStatus?.pinresetrequired ? '/owner/reset-pin' : '/owner/dashboard';
     return setPrivateHeaders(NextResponse.redirect(new URL(targetPath, request.url)));
@@ -321,26 +297,23 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAdminRoute) {
-    const isAllowedEmail = Boolean(
-      data.user.email &&
-      ['official.dagattabai@gmail.com', 'admin@dagattabai.ph'].includes(data.user.email.toLowerCase())
-    );
-    const isMetaAdmin =
-      metadata.role === 'admin' ||
-      data.user.app_metadata?.role === 'admin' ||
-      isAllowedEmail;
-    if (profileStatus?.role !== 'admin' && !isMetaAdmin) {
+    if (!canAccessPortal(profileStatus?.role, 'admin')) {
       return setPrivateHeaders(NextResponse.redirect(new URL('/unauthorized', request.url)));
     }
     return setPrivateHeaders(response);
   }
 
   if (isOwnerRoute) {
-    const hasAccess = profileStatus?.role === 'beach_owner' || profileStatus?.role === 'beach_manager';
-
-    if (!hasAccess) {
+    if (!canAccessPortal(profileStatus?.role, 'owner')) {
       return setPrivateHeaders(NextResponse.redirect(new URL('/unauthorized', request.url)));
     }
+  }
+
+  if (isAdminApiRoute && !canAccessPortal(profileStatus?.role, 'admin')) {
+    return setPrivateHeaders(NextResponse.json({ error: 'You do not have permission to access this resource.' }, { status: 403 }));
+  }
+  if (isOwnerApiRoute && !canAccessPortal(profileStatus?.role, 'owner')) {
+    return setPrivateHeaders(NextResponse.json({ error: 'You do not have permission to access this resource.' }, { status: 403 }));
   }
 
   if (isOwnerRoute || isProfileRoute || isProtectedApiRoute || isApplicationStatusRoute || isNotificationsPage) {
@@ -352,5 +325,12 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     '/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/api/admin/:path*',
+    '/api/owner/:path*',
+    '/api/profile/:path*',
+    '/api/notifications/:path*',
+    '/api/assistant/history',
+    '/api/auth/profile',
+    '/api/auth/track-device',
   ],
 };

@@ -26,6 +26,7 @@ import {
   FileText,
   Shield,
   MessageCircle,
+  Leaf,
 } from 'lucide-react';
 import { useTheme } from '@/components/themeprovider';
 import { showToast } from '@/components/ui/feedback-toasts';
@@ -74,34 +75,42 @@ const profileCategories = [
   {
     id: 'personal',
     label: 'Account Settings',
-    description: 'Manage your personal details and account access.',
     icon: User,
   },
   {
     id: 'appearance',
     label: 'Preferences',
-    description: 'Choose your preferred theme mode.',
     icon: Palette,
   },
   {
     id: 'reviews',
     label: 'My Reviews',
-    description: 'View and manage the reviews you have shared.',
+    icon: MessageSquare,
+  },
+  {
+    id: 'rate',
+    label: 'Rate Us',
     icon: Star,
   },
   {
     id: 'legal',
     label: 'Legal',
-    description: 'Terms of Use and Privacy Policy.',
     icon: FileText,
   },
   {
     id: 'contact',
     label: 'Contact Us',
-    description: 'Get in touch with our support team.',
     icon: MessageCircle,
   },
 ] as const;
+
+const PLATFORM_RATING_LABELS: Record<number, string> = {
+  1: 'Needs Improvement',
+  2: 'Fair',
+  3: 'Good',
+  4: 'Very Good',
+  5: 'Excellent',
+};
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -110,7 +119,13 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<ProfileData | null>(null);
 
-  const [activeCategory, setActiveCategory] = useState<'personal' | 'appearance' | 'reviews' | 'legal' | 'contact' | null>(null);
+  const [activeCategory, setActiveCategory] = useState<'personal' | 'appearance' | 'reviews' | 'rate' | 'legal' | 'contact' | null>(null);
+
+  // Rate Us (Platform Feedback) State
+  const [platformRating, setPlatformRating] = useState<number>(5);
+  const [platformHoverRating, setPlatformHoverRating] = useState<number | null>(null);
+  const [platformComment, setPlatformComment] = useState('');
+  const [submittingPlatformRating, setSubmittingPlatformRating] = useState(false);
 
   // Personal Info Edit State
   const [name, setName] = useState('');
@@ -260,7 +275,7 @@ export default function ProfilePage() {
               sbUser.email?.split('@')[0] ||
               'User',
             email: sbUser.email || '',
-            role: (sbUser.user_metadata?.role as any) || 'user',
+            role: 'user',
             picture:
               sbUser.user_metadata?.profile_image_url ||
               sbUser.user_metadata?.avatar_url ||
@@ -287,7 +302,7 @@ export default function ProfilePage() {
               sbData.user.email?.split('@')[0] ||
               'User',
             email: sbData.user.email || '',
-            role: (sbData.user.user_metadata?.role as any) || 'user',
+            role: 'user',
             picture:
               sbData.user.user_metadata?.profile_image_url ||
               sbData.user.user_metadata?.avatar_url ||
@@ -677,6 +692,31 @@ export default function ProfilePage() {
     }
   };
 
+  // Submit Platform Rating (Rate Us)
+  const handleSubmitPlatformRating = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSubmittingPlatformRating(true);
+    try {
+      const response = await fetch('/api/platform-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating: platformRating, comment: platformComment }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.error || 'Could not submit your rating.');
+      }
+      setPlatformComment('');
+      setPlatformRating(5);
+      notifyRealtimeSync('feedback');
+      showToast('Thank you for rating Dagat Ta Bai!', 'success');
+    } catch (error: unknown) {
+      showToast(error instanceof Error ? error.message : 'Could not submit your rating.', 'error');
+    } finally {
+      setSubmittingPlatformRating(false);
+    }
+  };
+
   // Delete User Review
   const handleSignOut = async () => {
     try {
@@ -730,58 +770,60 @@ export default function ProfilePage() {
           className="hidden"
         />
 
-        {/* Profile hero */}
-        <div className="text-center space-y-3 pt-4">
-          <div className="relative inline-block group">
-            <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[var(--color-surface)] border-4 border-[var(--color-border)] shadow-md flex items-center justify-center text-4xl font-bold text-[var(--color-title)] mx-auto">
-              <span>{user.name.charAt(0).toUpperCase()}</span>
-              {user.picture && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={user.picture}
-                  src={user.picture}
-                  alt=""
-                  width={112}
-                  height={112}
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  style={{ aspectRatio: '1 / 1' }}
-                  onError={(event) => {
-                    event.currentTarget.style.display = 'none';
-                  }}
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-              )}
+        {/* Profile hero (hidden when viewing a category so it feels like a dedicated sub-page) */}
+        {!activeCategory && (
+          <div className="text-center space-y-3 pt-4">
+            <div className="relative inline-block group">
+              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[var(--color-surface)] border-4 border-[var(--color-border)] shadow-md flex items-center justify-center text-4xl font-bold text-[var(--color-title)] mx-auto">
+                <span>{user.name.charAt(0).toUpperCase()}</span>
+                {user.picture && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={user.picture}
+                    src={user.picture}
+                    alt=""
+                    width={112}
+                    height={112}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    style={{ aspectRatio: '1 / 1' }}
+                    onError={(event) => {
+                      event.currentTarget.style.display = 'none';
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAvatarDraft(null);
+                  setAvatarEditorOpen(true);
+                }}
+                disabled={avatarUploading}
+                aria-label="Manage profile photo"
+                className="absolute bottom-0 right-0 inline-flex h-10 w-10 items-center justify-center bg-[var(--color-surface)] hover:bg-[var(--color-bg)] text-[var(--color-title)] border border-[var(--color-border)] rounded-full shadow-md transition-transform group-hover:scale-105 cursor-pointer"
+              >
+                {avatarUploading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Camera className="w-4 h-4" />
+                )}
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setAvatarDraft(null);
-                setAvatarEditorOpen(true);
-              }}
-              disabled={avatarUploading}
-              aria-label="Manage profile photo"
-              className="absolute bottom-0 right-0 inline-flex h-10 w-10 items-center justify-center bg-[var(--color-surface)] hover:bg-[var(--color-bg)] text-[var(--color-title)] border border-[var(--color-border)] rounded-full shadow-md transition-transform group-hover:scale-105 cursor-pointer"
-            >
-              {avatarUploading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Camera className="w-4 h-4" />
-              )}
-            </button>
+            <div>
+              <h1 className="ui-section-title">
+                {user.name}
+              </h1>
+              <p className="break-all text-[length:var(--font-card-body)] text-[var(--color-text-secondary)] mt-0.5">
+                {user.email}
+              </p>
+            </div>
           </div>
-
-          <div>
-            <h1 className="ui-section-title">
-              {user.name}
-            </h1>
-            <p className="break-all text-[length:var(--font-card-body)] text-[var(--color-text-secondary)] mt-0.5">
-              {user.email}
-            </p>
-          </div>
-        </div>
+        )}
 
         {deletionRequest && (
           <div
@@ -826,35 +868,23 @@ export default function ProfilePage() {
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <div>
-              <h2 className="ui-card-title">
-                {profileCategories.find((category) => category.id === activeCategory)?.label}
-              </h2>
-              <p className="ui-card-body text-[var(--color-text-secondary)]">
-                {profileCategories.find((category) => category.id === activeCategory)?.description}
-              </p>
-            </div>
+            <h2 className="ui-card-title">
+              {profileCategories.find((category) => category.id === activeCategory)?.label}
+            </h2>
           </div>
         ) : (
-          <nav aria-label="Profile settings" className="mx-auto max-w-full sm:max-w-2xl space-y-3.5 pt-3 sm:space-y-4">
-            {profileCategories.map(({ id, label, description, icon: Icon }) => (
+          <nav aria-label="Profile settings" className="mx-auto max-w-full sm:max-w-2xl space-y-3 pt-3">
+            {profileCategories.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setActiveCategory(id)}
-                className="ui-card group flex w-full min-h-11 items-center justify-between gap-3 sm:gap-4 px-4 py-4 sm:px-6 sm:py-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--field-focus)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
+                className="ui-card group flex w-full min-h-14 items-center justify-between gap-3 sm:gap-4 px-4 py-3.5 sm:px-5 sm:py-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--field-focus)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
               >
-                <span className="flex min-w-0 items-center gap-4">
-                  <span className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)] transition-colors duration-200 group-hover:border-[var(--field-focus)]">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block ui-card-title">
-                      {label}
-                    </span>
-                    <span className="mt-0.5 block ui-card-body text-[var(--color-text-secondary)]">
-                      {description}
-                    </span>
+                <span className="flex min-w-0 items-center gap-3.5">
+                  <Icon className="h-5 w-5 shrink-0 text-[var(--color-title)]" aria-hidden="true" />
+                  <span className="block truncate ui-card-title">
+                    {label}
                   </span>
                 </span>
                 <ChevronRight className="h-5 w-5 shrink-0 text-[var(--color-text-secondary)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--color-title)]" />
@@ -1124,9 +1154,7 @@ export default function ProfilePage() {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
-                        <Sun className="h-5 w-5" />
-                      </div>
+                      <Sun className="h-5 w-5 shrink-0 text-[var(--color-title)]" aria-hidden="true" />
                       <div className="text-left">
                         <span className="block text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Light Mode</span>
                         <span className="block text-[length:var(--font-label)] text-[var(--color-text-secondary)]">Crisp coastal daylight</span>
@@ -1150,9 +1178,7 @@ export default function ProfilePage() {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
-                        <Moon className="h-5 w-5" />
-                      </div>
+                      <Moon className="h-5 w-5 shrink-0 text-[var(--color-title)]" aria-hidden="true" />
                       <div className="text-left">
                         <span className="block text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Dark Mode</span>
                         <span className="block text-[length:var(--font-label)] text-[var(--color-text-secondary)]">Neutral charcoal night view</span>
@@ -1192,9 +1218,7 @@ export default function ProfilePage() {
                 ) : null
               ) : reviews.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
-                  <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-title)]">
-                    <MessageSquare className="h-6 w-6" />
-                  </div>
+                  <MessageSquare className="h-7 w-7 text-[var(--color-title)] opacity-70" aria-hidden="true" />
                   <h4 className="ui-card-title">No reviews yet</h4>
                   <p className="ui-card-body text-[var(--color-text-secondary)] max-w-sm">
                     You haven&apos;t shared any beach reviews or platform feedback yet. Explore beaches and share your experience!
@@ -1252,48 +1276,116 @@ export default function ProfilePage() {
             </section>
           )}
 
-          {activeCategory === 'legal' && (
-            <section id="legal-settings" className="space-y-5">
+          {activeCategory === 'rate' && (
+            <section id="rate-us-settings" className="space-y-5">
               <div className="border-b border-[var(--color-border)] pb-4">
-                <h3 className="ui-card-title">Legal &amp; Guidelines</h3>
+                <h3 className="ui-card-title">Rate Dagat Ta Bai</h3>
                 <p className="ui-card-body text-[var(--color-text-secondary)] mt-0.5">
-                  Terms of Use, Privacy Policy, and community guidelines.
+                  Share your experience using the Dagat Ta Bai platform.
                 </p>
               </div>
 
+              <form onSubmit={handleSubmitPlatformRating} className="ui-card p-4 sm:p-6 space-y-5">
+                <fieldset>
+                  <div className="flex flex-wrap items-center gap-3 mb-2">
+                    <legend className="ui-label">Your rating</legend>
+                    <span className="text-[length:var(--font-label)] font-semibold text-[var(--color-title)]">
+                      {platformHoverRating ?? platformRating}{' '}
+                      {(platformHoverRating ?? platformRating) === 1 ? 'Star' : 'Stars'} &bull;{' '}
+                      {PLATFORM_RATING_LABELS[platformHoverRating ?? platformRating]}
+                    </span>
+                  </div>
+
+                  <div
+                    className="flex items-center gap-1.5"
+                    role="radiogroup"
+                    aria-label="Platform rating"
+                    onMouseLeave={() => setPlatformHoverRating(null)}
+                  >
+                    {[1, 2, 3, 4, 5].map((value) => {
+                      const activeRating = platformHoverRating ?? platformRating;
+                      const isLit = value <= activeRating;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={platformRating === value}
+                          aria-label={`${value} stars`}
+                          onClick={() => setPlatformRating(value)}
+                          onMouseEnter={() => setPlatformHoverRating(value)}
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full transition-transform hover:scale-110 cursor-pointer"
+                        >
+                          <Star
+                            className={`h-7 w-7 transition-colors duration-150 ${
+                              isLit
+                                ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
+                                : 'text-[var(--color-border)]'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                <label className="block space-y-2">
+                  <span className="ui-label block">Your feedback</span>
+                  <textarea
+                    required
+                    minLength={5}
+                    maxLength={2000}
+                    rows={4}
+                    value={platformComment}
+                    onChange={(event) => setPlatformComment(event.target.value)}
+                    placeholder="Tell us what you liked or what we can improve on Dagat Ta Bai..."
+                    className="ui-field rounded-2xl resize-none"
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={submittingPlatformRating}
+                  className="btn-primary rounded-full w-full sm:w-auto"
+                >
+                  {submittingPlatformRating ? 'Submitting...' : 'Submit rating'}
+                </button>
+              </form>
+            </section>
+          )}
+
+          {activeCategory === 'legal' && (
+            <section id="legal-settings" className="space-y-4">
               <div className="space-y-3">
                 <Link
                   href="/terms"
-                  className="ui-card flex min-h-11 items-center justify-between p-4 hover:border-[var(--field-focus)] transition-colors"
+                  className="ui-card flex min-h-14 items-center justify-between p-4 hover:border-[var(--field-focus)] transition-colors"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
-                      <FileText className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Terms of Use</h4>
-                      <p className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] mt-0.5">
-                        Read our terms and conditions
-                      </p>
-                    </div>
+                  <div className="flex items-center gap-3.5">
+                    <FileText className="h-5 w-5 shrink-0 text-[var(--color-title)]" aria-hidden="true" />
+                    <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Terms of Use</h4>
                   </div>
                   <ChevronRight className="h-4 w-4 text-[var(--color-text-secondary)]" />
                 </Link>
 
                 <Link
                   href="/privacy"
-                  className="ui-card flex min-h-11 items-center justify-between p-4 hover:border-[var(--field-focus)] transition-colors"
+                  className="ui-card flex min-h-14 items-center justify-between p-4 hover:border-[var(--field-focus)] transition-colors"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
-                      <Shield className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Privacy Policy</h4>
-                      <p className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] mt-0.5">
-                        Learn how we protect your data
-                      </p>
-                    </div>
+                  <div className="flex items-center gap-3.5">
+                    <Shield className="h-5 w-5 shrink-0 text-[var(--color-title)]" aria-hidden="true" />
+                    <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Privacy Policy</h4>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-[var(--color-text-secondary)]" />
+                </Link>
+
+                <Link
+                  href="/environmental-policy"
+                  className="ui-card flex min-h-14 items-center justify-between p-4 hover:border-[var(--field-focus)] transition-colors"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <Leaf className="h-5 w-5 shrink-0 text-[var(--color-title)]" aria-hidden="true" />
+                    <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Environmental Policy</h4>
                   </div>
                   <ChevronRight className="h-4 w-4 text-[var(--color-text-secondary)]" />
                 </Link>
@@ -1303,19 +1395,10 @@ export default function ProfilePage() {
 
           {activeCategory === 'contact' && (
             <section id="contact-settings" className="space-y-5">
-              <div className="border-b border-[var(--color-border)] pb-4">
-                <h3 className="ui-card-title">Contact Us</h3>
-                <p className="ui-card-body text-[var(--color-text-secondary)] mt-0.5">
-                  Get in touch with our support team.
-                </p>
-              </div>
-
               <div className="space-y-4">
                 <div className="ui-card p-4">
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
-                      <Mail className="h-5 w-5" />
-                    </div>
+                    <Mail className="h-5 w-5 shrink-0 text-[var(--color-title)]" aria-hidden="true" />
                     <div>
                       <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Email Support</h4>
                       <p className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] mt-0.5">

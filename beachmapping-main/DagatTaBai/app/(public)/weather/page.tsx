@@ -11,8 +11,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import type { WeatherData } from '@/lib/services/weather';
-import type { CurrentTideState, TideExtreme } from '@/lib/services/tideinterpolation';
-import { calculateCurrentTide } from '@/lib/services/tideinterpolation';
+import type { TideExtreme } from '@/lib/services/tideinterpolation';
 import TideCard from '@/components/tidecard';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
@@ -100,80 +99,6 @@ function getWindDirection(degrees: number): string {
   return directions[index];
 }
 
-function generateReminders(weather: WeatherData | null, currentTide: CurrentTideState | null) {
-  const reminders: { text: string; type: 'info' | 'warning' | 'alert' }[] = [];
-  if (!weather) return reminders;
-
-  if (weather.weatherCode >= 95) {
-    reminders.push({
-      text: 'A thunderstorm is nearby. Stay out of the water and move indoors until it passes.',
-      type: 'alert',
-    });
-  } else if ((weather.weatherCode >= 51 && weather.weatherCode <= 67) || (weather.weatherCode >= 80 && weather.weatherCode <= 82)) {
-    reminders.push({
-      text: `${weather.conditionLabel} is expected. Wet paths and rocks can be slippery; wait for heavy rain to ease before swimming.`,
-      type: 'warning',
-    });
-  }
-
-  if (weather.uvIndex !== null && weather.uvIndex >= 6) {
-    reminders.push({
-      text: `The UV index is ${weather.uvIndex.toFixed(0)}. Use sunscreen, wear a hat, and take breaks in the shade.`,
-      type: 'warning',
-    });
-  }
-
-  if (weather.windSpeed >= 30) {
-    reminders.push({
-      text: `Wind is ${weather.windSpeed.toFixed(0)} km/h. Avoid small boats and exposed parts of the shore while winds are strong.`,
-      type: 'warning',
-    });
-  }
-
-  if (weather.waveHeight !== null && weather.waveHeight >= 1.5) {
-    reminders.push({
-      text: `Waves may reach ${weather.waveHeight.toFixed(1)} m. Check with resort staff before swimming or taking a small boat out.`,
-      type: 'warning',
-    });
-  }
-
-  const nearLowTide = currentTide !== null && (
-    (currentTide.previousExtreme.type === 'low' && currentTide.percentageBetween < 50)
-    || (currentTide.nextExtreme.type === 'low' && currentTide.percentageBetween >= 50)
-  );
-  if (currentTide && nearLowTide) {
-    const tideDirection = currentTide.status === 'Rising'
-      ? 'rising from low tide'
-      : currentTide.status === 'Falling'
-        ? 'falling toward low tide'
-        : 'near low tide';
-    reminders.push({
-      text: `The tide is ${tideDirection} (estimated height ${currentTide.currentHeight.toFixed(1)} m). This does not show the actual depth at the resort; stay inside marked areas and ask staff before boating.`,
-      type: 'warning',
-    });
-  }
-
-  const missingMarineReadings = [
-    weather.waveHeight === null ? 'wave' : null,
-    weather.swellHeight === null ? 'swell' : null,
-    currentTide === null ? 'tide' : null,
-  ].filter(Boolean);
-  if (missingMarineReadings.length > 0) {
-    reminders.push({
-      text: `Some ${missingMarineReadings.join(', ')} readings are unavailable. Ask resort staff about local conditions before entering the water.`,
-      type: 'warning',
-    });
-  }
-
-  if (reminders.length === 0) {
-    reminders.push({
-      text: 'No weather warnings are showing right now. Conditions can change, so follow resort signs and staff instructions.',
-      type: 'info',
-    });
-  }
-  return reminders;
-}
-
 function formatWeatherTime(value: string | null) {
   if (!value) return 'Unavailable';
   const parsed = /(?:Z|[+-]\d{2}:\d{2})$/.test(value)
@@ -256,58 +181,6 @@ function getParticulateReadings(airQuality: NonNullable<WeatherData['airQuality'
     airQuality.pm10 == null ? null : `PM10 ${airQuality.pm10.toFixed(1)}`,
   ].filter((reading): reading is string => reading !== null).join(' · ');
   return readings ? `${readings} μg/m³` : 'Particulate readings unavailable';
-}
-
-function getActivityAssessments(weather: WeatherData | null, tide: CurrentTideState | null) {
-  if (!weather) return [];
-
-  const storm = weather.weatherCode >= 95;
-  const rain = (weather.weatherCode >= 51 && weather.weatherCode <= 67) || (weather.weatherCode >= 80 && weather.weatherCode <= 82);
-  const roughWaves = weather.waveHeight !== null && weather.waveHeight >= 1.5;
-  const strongWind = weather.windSpeed >= 30;
-  const nearLowTide = tide !== null && (
-    (tide.previousExtreme.type === 'low' && tide.percentageBetween < 50)
-    || (tide.nextExtreme.type === 'low' && tide.percentageBetween >= 50)
-  );
-  const highTide = tide !== null && tide.currentHeight >= 1.8;
-  const reasons = {
-    storm: storm ? 'thunderstorm' : null,
-    rain: rain ? 'rain' : null,
-    waves: roughWaves ? `waves ${weather.waveHeight?.toFixed(1)} m` : null,
-    swell: weather.swellHeight !== null && weather.swellHeight >= 1.2
-      ? `swell ${weather.swellHeight.toFixed(1)} m`
-      : null,
-    wind: strongWind ? `wind ${weather.windSpeed.toFixed(0)} km/h` : null,
-    tide: nearLowTide
-      ? `tide ${tide?.status.toLowerCase()} (${tide?.currentHeight.toFixed(1)} m estimate)`
-      : highTide ? 'high tide' : null,
-  };
-  const makeAssessment = (activity: string, signals: (string | null)[]) => {
-    const activeSignals = signals.filter((signal): signal is string => Boolean(signal));
-    const caution = activeSignals.length > 0;
-    const limitedData = weather.waveHeight === null || weather.swellHeight === null || tide === null;
-    return {
-      activity,
-      status: caution ? 'Use caution' : limitedData ? 'Limited data' : 'No warning detected',
-      statusStyle: caution
-        ? 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-neutral-800 dark:text-amber-200 dark:border-[var(--color-border)]'
-        : limitedData
-          ? 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'
-          : 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
-      note: caution
-        ? `Current readings: ${activeSignals.join(', ')}. Follow resort boundaries and ask staff before entering the water.`
-        : limitedData
-          ? 'Some readings are unavailable, so this guidance may be incomplete. Follow resort signs and ask staff.'
-          : 'No warning was detected in the available readings. This is not a safety guarantee; follow resort signs and staff.',
-    };
-  };
-
-  return [
-    makeAssessment('Swimming', [reasons.storm, reasons.rain, reasons.waves, strongWind ? reasons.wind : null]),
-    makeAssessment('Snorkeling', [reasons.storm, reasons.rain, reasons.waves, reasons.swell]),
-    makeAssessment('Shoreline walking', [reasons.storm, reasons.wind, reasons.tide]),
-    makeAssessment('Kayaking & boating', [reasons.storm, reasons.wind, reasons.waves, reasons.swell, nearLowTide ? reasons.tide : null]),
-  ];
 }
 
 export default function WeatherPage() {
@@ -473,7 +346,6 @@ export default function WeatherPage() {
   }).formatToParts(now);
   const currentHour = Number(manilaTimeParts.find((part) => part.type === 'hour')?.value);
   const currentMinutes = currentHour * 60 + Number(manilaTimeParts.find((part) => part.type === 'minute')?.value);
-  const currentTide = calculateCurrentTide(tideExtremes, now);
   const timeOfDay = currentHour >= 4 && currentHour < 6
     ? 'dawn'
     : currentHour >= 6 && currentHour < 12
@@ -569,7 +441,6 @@ export default function WeatherPage() {
     { left: '75%', top: '36%', size: 'h-1.5 w-1.5' },
     { left: '92%', top: '43%', size: 'h-2 w-2' },
   ];
-  const activityAssessments = getActivityAssessments(weather, currentTide);
 
   if (loading) {
     if (!showSkeleton) {
@@ -860,68 +731,6 @@ export default function WeatherPage() {
                   <div className="text-[length:var(--font-card-body)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.moonset ?? null)}</div>
                 </div>
               </div>
-            </div>
-          </section>
-        </div>
-
-        <div className="grid grid-cols-1 items-start gap-5 sm:gap-6 lg:grid-cols-2">
-          <section className="ui-card min-w-0 space-y-3 rounded-3xl p-4 sm:p-5">
-            <div>
-              <div className="mb-1 flex items-start gap-2">
-                <h2 className="ui-card-title">Beach Activity Feasibility</h2>
-              </div>
-              <p className="ui-card-body text-[var(--color-text-secondary)]">
-                These are general safety announcements. Kindly ask resort staff for the latest information.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              {activityAssessments.length === 0 ? (
-                <p className="rounded-xl bg-[var(--color-bg)] p-4 text-[length:var(--font-card-body)] leading-5 text-[var(--color-text-secondary)]">
-                  Activity guidance is unavailable until current weather data loads.
-                </p>
-              ) : activityAssessments.map((item) => (
-                <div key={item.activity} className="flex flex-col gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-3.5">
-                  <div className="min-w-0 pr-2">
-                    <div className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">{item.activity}</div>
-                    <div className="mt-0.5 break-words ui-card-body text-[var(--color-text-secondary)]">{item.note}</div>
-                  </div>
-                  <span className={`w-fit shrink-0 rounded-full px-3 py-1 text-[length:var(--font-label)] font-semibold ${item.statusStyle}`}>
-                    {item.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="ui-card space-y-3 rounded-3xl p-4 sm:p-5">
-            <div>
-              <h2 className="ui-card-title mb-1">Coastal Reminders</h2>
-              <p className="ui-card-body text-[var(--color-text-secondary)]">
-                Advisories are based on current weather and tidal readings.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              {(weather ? generateReminders(weather, currentTide) : []).map((reminder, index) => (
-                <div
-                  key={`${reminder.type}-${index}`}
-                  className={`rounded-xl border-l-4 px-3 py-2.5 ${
-                    reminder.type === 'alert'
-                      ? 'border-rose-600 bg-rose-50 text-rose-900 dark:bg-rose-950/35 dark:text-rose-200'
-                      : reminder.type === 'warning'
-                        ? 'border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950/35 dark:text-amber-200'
-                        : 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-text)]'
-                  }`}
-                >
-                  <p className="ui-card-body font-medium">{reminder.text}</p>
-                </div>
-              ))}
-              {!weather && (
-                <p className="rounded-xl bg-[var(--color-bg)] p-4 text-[length:var(--font-card-body)] text-[var(--color-text-secondary)]">
-                  Coastal reminders are unavailable until live weather data loads.
-                </p>
-              )}
             </div>
           </section>
         </div>

@@ -139,14 +139,14 @@ export function FeedbackToasts() {
                 : 'bg-rose-600 border border-rose-700/60 text-white shadow-rose-950/25'
             }`}
           >
-            {/* Left Badge: White square box with symbol matching reference */}
-            <div className="w-5 h-5 rounded-none bg-white flex items-center justify-center shrink-0 shadow-xs select-none">
+            {/* Left Badge: Icon with white color, no container */}
+            <div className="flex items-center justify-center shrink-0 select-none">
               {isError ? (
-                <span className="font-black text-xs leading-none text-[#D32F2F]">!</span>
+                <span className="font-black text-xs leading-none text-white">!</span>
               ) : isSuccess ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-white stroke-[2.5]" />
               ) : (
-                <Trash2 className="w-3.5 h-3.5 text-rose-600 stroke-[2.5]" />
+                <Trash2 className="w-3.5 h-3.5 text-white stroke-[2.5]" />
               )}
             </div>
 

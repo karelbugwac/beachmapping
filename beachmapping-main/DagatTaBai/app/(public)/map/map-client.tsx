@@ -104,6 +104,8 @@ export default function MapPageClient() {
   const [routingLoading, setRoutingLoading] = useState(false);
   const [watchId, setWatchId] = useState<number | null>(null);
   const hasTriggeredInitialRouteRef = useRef(false);
+  const routeSessionTokenRef = useRef(0);
+  const pendingLocateCallbackRef = useRef<((loc: { lat: number; lng: number }) => void) | null>(null);
 
   // Auth session check
   useEffect(() => {
@@ -212,6 +214,7 @@ export default function MapPageClient() {
       setWatchId(null);
     }
 
+    pendingLocateCallbackRef.current = onSuccess ?? null;
     setLocating(true);
     setLocationError(null);
 
@@ -223,7 +226,12 @@ export default function MapPageClient() {
         };
         setUserLocation(loc);
         setLocating(false);
-        if (onSuccess) onSuccess(loc);
+        const callback = pendingLocateCallbackRef.current;
+        if (callback) {
+          // Consume once so subsequent GPS ticks never re-trigger route calculation after Clear Route
+          pendingLocateCallbackRef.current = null;
+          callback(loc);
+        }
       },
       (error) => {
         let errorMsg = 'Unable to detect location.';
@@ -240,6 +248,7 @@ export default function MapPageClient() {
           default:
             errorMsg = 'Unable to detect location. Please check your permissions.';
         }
+        pendingLocateCallbackRef.current = null;
         setLocationError(errorMsg);
         setLocating(false);
       },
@@ -267,6 +276,7 @@ export default function MapPageClient() {
       return;
     }
 
+    const requestToken = ++routeSessionTokenRef.current;
     setRoutingLoading(true);
     setLocationError(null);
 
@@ -286,13 +296,17 @@ export default function MapPageClient() {
       }
 
       const data: RouteResult = await res.json();
+      if (requestToken !== routeSessionTokenRef.current) return;
       setRouteData(data);
       setRouteActive(true);
     } catch (err: unknown) {
+      if (requestToken !== routeSessionTokenRef.current) return;
       const msg = err instanceof Error ? err.message : 'Route calculation failed.';
       setLocationError(msg);
     } finally {
-      setRoutingLoading(false);
+      if (requestToken === routeSessionTokenRef.current) {
+        setRoutingLoading(false);
+      }
     }
   };
 
@@ -330,8 +344,17 @@ export default function MapPageClient() {
 
   // Explicit User Action: Clear Route - stays cleared permanently
   const handleClearRoute = () => {
+    routeSessionTokenRef.current += 1;
+    pendingLocateCallbackRef.current = null;
+    setRoutingLoading(false);
     setRouteActive(false);
     setRouteData(null);
+    if (typeof window !== 'undefined' && window.location.search.includes('route=true')) {
+      const nextUrl = selectedBeach
+        ? `/map?beach=${encodeURIComponent(selectedBeach.slug)}`
+        : '/map';
+      window.history.replaceState(null, '', nextUrl);
+    }
   };
 
   // Search all active listings, including those that cannot yet be pinned.
@@ -390,7 +413,7 @@ export default function MapPageClient() {
               }}
               placeholder="Search beaches or resorts..."
               aria-label="Search beaches or resorts"
-              className="w-full bg-transparent text-[length:var(--font-input)] text-[var(--field-text)] placeholder:text-[var(--field-placeholder)] focus-visible:outline-none"
+              className="w-full !border-0 !bg-transparent !rounded-none !shadow-none text-[length:var(--font-input)] text-[var(--field-text)] placeholder:text-[var(--field-placeholder)] focus-visible:outline-none"
             />
             {searchQuery && (
               <button
@@ -409,6 +432,8 @@ export default function MapPageClient() {
             type="button"
             onClick={() => handleLocateMe()}
             disabled={locating}
+            aria-label={locating ? 'Locating your position' : userLocation ? 'GPS located' : 'Locate me'}
+            aria-busy={locating}
             className={`pointer-events-auto rounded-full shadow-md flex-shrink-0 gap-2 !px-5 ${
               !selectedBeach && !routeActive ? 'btn-primary' : 'btn-secondary !bg-[var(--color-surface)]'
             }`}
@@ -678,34 +703,34 @@ export default function MapPageClient() {
             )}
 
             {/* 3. Operating Hours */}
-            <div className="flex items-center justify-between py-1 ui-card-body">
-              <span className="font-semibold text-[var(--color-title)] flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 ui-card-body">
+              <span className="font-semibold text-[var(--color-title)] flex items-center gap-2 shrink-0">
                 <Clock className="w-4 h-4 text-[var(--color-title)]" />
                 <span>Operating Hours</span>
               </span>
-              <span className="font-medium">
+              <span className="font-medium text-right">
                 {parseOpeningHoursSummary(selectedBeach.openinghours)}
               </span>
             </div>
 
             {/* 4. Entrance Fee */}
             {selectedBeach.entrancefee && (
-              <div className="flex items-center justify-between py-1 ui-card-body">
-                <span className="font-semibold text-[var(--color-title)]">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 ui-card-body">
+                <span className="font-semibold text-[var(--color-title)] shrink-0">
                   Entrance Fee
                 </span>
-                <span className="font-semibold text-[var(--color-title)]">
+                <span className="font-semibold text-[var(--color-title)] text-right">
                   {parseEntranceFee(selectedBeach.entrancefee, selectedBeach.entrance_fee_adults, selectedBeach.entrance_fee_children, selectedBeach.entrance_fee_senior)}
                 </span>
               </div>
             )}
 
             {/* 5. Travel Mode Selector */}
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-2 pt-1">
               <span className="block text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Travel Mode
               </span>
-              <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Travel mode">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Travel mode">
                 {travelModes.map((mode) => {
                   const isActive = travelMode === mode.id;
                   return (
@@ -714,7 +739,7 @@ export default function MapPageClient() {
                       type="button"
                       onClick={() => setTravelMode(mode.id)}
                       aria-pressed={isActive}
-                      className={`rounded-full border min-h-11 py-2 px-1 text-[length:var(--font-button)] font-medium flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                      className={`rounded-full border min-h-11 py-2 px-3 sm:px-2 text-[length:var(--font-button)] font-medium flex items-center justify-center gap-2 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                         isActive
                           ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-[var(--field-focus)]/20 font-semibold'
                           : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
@@ -757,20 +782,20 @@ export default function MapPageClient() {
           <div className="p-4 sm:p-5 bg-[var(--sidebar-bg)] border-t border-[var(--color-border)] flex items-center gap-2.5 flex-shrink-0">
             <Link
               href={`/beaches/${selectedBeach.slug}`}
-              className="btn-secondary flex-1 rounded-full gap-1.5 text-center"
+              className="btn-secondary flex-1 rounded-full gap-1.5 text-center !normal-case tracking-normal"
             >
               <span>View Details</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </Link>
 
             <button
               type="button"
               onClick={handleCalculateRoute}
               disabled={routingLoading}
-              className="btn-primary flex-1 rounded-full gap-1.5 shadow-sm"
+              className="btn-primary flex-1 rounded-full gap-1.5 shadow-sm !normal-case tracking-normal"
             >
               {routingLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
               ) : (
                 <SeaRoute size={14} />
               )}

@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  AlertCircle,
   Clock,
   CalendarDays,
   Eye,
@@ -108,9 +109,9 @@ const safeStatusErrors = new Set([
 ]);
 
 function statusStyle(status: AccountStatus) {
-  if (status === 'active') return 'bg-brand-teal-50 text-brand-teal-700 dark:bg-brand-teal-900/40 dark:text-brand-teal-300';
+  if (status === 'active') return 'bg-[var(--color-success-bg)] text-[var(--color-success)]';
   if (status === 'under_review') return 'bg-brand-sun-50 text-brand-navy-700 dark:bg-brand-navy-900/50 dark:text-brand-sun-300';
-  return 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300';
+  return 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]';
 }
 
 function formatDate(value: string | null | undefined) {
@@ -167,6 +168,8 @@ export function DialogFrame({
   returnFocusRef,
   bottomSheet = false,
   closeOnBackdrop = false,
+  structured = false,
+  size = 'standard',
 }: {
   children: React.ReactNode;
   onClose: () => void;
@@ -176,6 +179,8 @@ export function DialogFrame({
   returnFocusRef?: React.RefObject<HTMLElement | null>;
   bottomSheet?: boolean;
   closeOnBackdrop?: boolean;
+  structured?: boolean;
+  size?: 'standard' | 'wide';
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -209,7 +214,8 @@ export function DialogFrame({
 
   return (
     <div
-      className={`fixed inset-0 z-[120] flex bg-slate-950/60 backdrop-blur-sm ${
+      style={{ backgroundColor: 'color-mix(in srgb, var(--color-title) 55%, transparent)' }}
+      className={`fixed inset-0 z-[120] flex backdrop-blur-sm ${
         bottomSheet ? 'items-end p-0 sm:items-center sm:p-4' : 'items-center justify-center p-4'
       }`}
       onMouseDown={(event) => {
@@ -221,10 +227,14 @@ export function DialogFrame({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`ui-modal max-h-[90dvh] min-w-0 w-full max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto p-5 sm:p-6 shadow-2xl ${
+        className={`ui-modal min-w-0 w-full max-w-[calc(100vw-2rem)] overflow-x-hidden shadow-2xl ${
+          structured
+            ? 'flex max-h-[92dvh] flex-col overflow-y-hidden p-0 sm:max-h-[calc(100dvh-2rem)]'
+            : 'max-h-[90dvh] overflow-y-auto p-5 sm:p-6'
+        } ${
           bottomSheet
-            ? 'max-w-[440px] rounded-t-3xl sm:rounded-2xl'
-            : 'max-w-md rounded-2xl'
+            ? `${size === 'wide' ? 'max-w-[600px]' : structured ? 'max-w-[520px]' : 'max-w-md'} rounded-t-[var(--radius-lg)] sm:rounded-[var(--radius-lg)] ${structured ? 'h-[min(92dvh,768px)] sm:h-auto' : ''}`
+            : `${size === 'wide' ? 'max-w-[600px]' : structured ? 'max-w-[520px]' : 'max-w-md'} rounded-[var(--radius-lg)]`
         }`}
         onKeyDown={(event) => {
           if (event.key !== 'Tab') return;
@@ -244,6 +254,73 @@ export function DialogFrame({
         {children}
       </div>
     </div>
+  );
+}
+
+function AccountDialogHeader({
+  title,
+  titleId,
+  description,
+  onClose,
+}: {
+  title: React.ReactNode;
+  titleId: string;
+  description?: React.ReactNode;
+  onClose: () => void;
+}) {
+  return (
+    <header className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6">
+      <div className="min-w-0">
+        <h2 id={titleId} className="ui-modal-title text-[length:var(--font-h1)]">{title}</h2>
+        {description && <p className="mt-1 break-words ui-modal-body text-[var(--color-text-secondary)]">{description}</p>}
+      </div>
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+      >
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </header>
+  );
+}
+
+function AccountUserBlock({
+  account,
+  children,
+  compact = false,
+}: {
+  account: AccountRow;
+  children?: React.ReactNode;
+  compact?: boolean;
+}) {
+  const initials = account.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || '').join('').toUpperCase();
+
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
+      <span aria-hidden="true" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg)] text-sm font-medium text-[var(--field-focus)]">
+        {initials}
+      </span>
+      {!compact && <div className="min-w-0 flex-1">
+        <p className="truncate ui-card-title" title={account.name}>{account.name}</p>
+        <p className="break-all ui-card-body text-[var(--color-text-secondary)]">{account.email}</p>
+      </div>}
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+        <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-normal text-[var(--color-title)]">
+          {formatRole(account.role)}
+        </span>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function AccountDialogFooter({ children }: { children: React.ReactNode }) {
+  return (
+    <footer className="mt-auto flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] [&_button]:!normal-case [&_button]:!font-medium [&_button]:!tracking-normal sm:px-6">
+      {children}
+    </footer>
   );
 }
 
@@ -302,8 +379,9 @@ export function AdminAccountManagement() {
   const calendarTriggerRef = useRef<HTMLButtonElement>(null);
   const actionButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const statusReturnFocusRef = useRef<HTMLElement | null>(null);
+  const detailsReturnFocusRef = useRef<HTMLElement | null>(null);
+  const resetReturnFocusRef = useRef<HTMLElement | null>(null);
   const statusInitialDraftRef = useRef({ reason: '', reasonType: '', date: '', note: '' });
-  const statusSuccessTimeoutRef = useRef<number | null>(null);
 
   const searchValidation = validateAdminSearch(search);
   const searchValue = searchValidation.ok ? searchValidation.value : '';
@@ -319,10 +397,6 @@ export function AdminAccountManagement() {
       tooManyLinesMessage: ADMIN_MESSAGES.reasonTooManyLines,
     }
   );
-
-  useEffect(() => () => {
-    if (statusSuccessTimeoutRef.current !== null) window.clearTimeout(statusSuccessTimeoutRef.current);
-  }, []);
 
   useEffect(() => {
     if (showDiscardConfirmation) {
@@ -376,8 +450,8 @@ export function AdminAccountManagement() {
     setSearchError(validateAdminSearch(input).ok ? '' : SAFE_TEXT_MESSAGES.invalid);
   };
 
-  const openStatus = (account: AccountRow, next: AccountStatus) => {
-    statusReturnFocusRef.current = actionButtonRefs.current.get(account.id) || null;
+  const openStatus = (account: AccountRow, next: AccountStatus, trigger?: HTMLElement) => {
+    statusReturnFocusRef.current = trigger || actionButtonRefs.current.get(account.id) || null;
     const editReason = next === 'suspended' && account.accountstatus === 'suspended';
     const initialReason = editReason ? account.statusreason || '' : '';
     const initialReasonType = editReason ? account.statusreasontype || '' : '';
@@ -424,10 +498,6 @@ export function AdminAccountManagement() {
       setShowDiscardConfirmation(true);
       return;
     }
-    if (statusSuccessTimeoutRef.current !== null) {
-      window.clearTimeout(statusSuccessTimeoutRef.current);
-      statusSuccessTimeoutRef.current = null;
-    }
     setStatusAccount(null);
     setCalendarOpen(false);
     setModalError('');
@@ -436,10 +506,6 @@ export function AdminAccountManagement() {
 
   const discardStatusChanges = () => {
     if (submitting) return;
-    if (statusSuccessTimeoutRef.current !== null) {
-      window.clearTimeout(statusSuccessTimeoutRef.current);
-      statusSuccessTimeoutRef.current = null;
-    }
     setShowDiscardConfirmation(false);
     setStatusAccount(null);
     setCalendarOpen(false);
@@ -450,9 +516,9 @@ export function AdminAccountManagement() {
   const selectSuspensionDate = (value: string) => {
     setSuspendDate(value);
     setSuspendDateError('');
+    setSuspendDuration(null);
+    setCalendarOpen(false);
     const tomorrow = addLocalDays(new Date(), 1);
-    const daysFromToday = localDayOffset(value);
-    setSuspendDuration([1, 3, 7, 30].includes(daysFromToday) ? String(daysFromToday) as '1' | '3' | '7' | '30' : null);
     if (dateFromInput(value) < addLocalDays(tomorrow, 6)) {
       setWeekStart(dateInputValue(tomorrow));
     } else {
@@ -548,18 +614,19 @@ export function AdminAccountManagement() {
         };
       });
       if (details?.account.id === statusAccount.id) setDetails(null);
-      setModalSuccess(editingSuspensionReason ? 'Disable details updated.' : targetStatus === 'suspended' ? 'Account disabled.' : targetStatus === 'active' ? 'Account enabled.' : 'Account set under review.');
-      if (targetStatus === 'suspended' && !editingSuspensionReason) {
-        setNotice(suspendDuration === 'indefinite'
-          ? 'Account disabled until you enable it.'
-          : `Account disabled until ${dateFromInput(suspendDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}.`);
-      }
-      statusSuccessTimeoutRef.current = window.setTimeout(() => {
-        statusSuccessTimeoutRef.current = null;
-        setStatusAccount(null);
-        setModalError('');
-        setModalSuccess('');
-      }, 1000);
+      setNotice(editingSuspensionReason
+        ? 'Disable details updated.'
+        : targetStatus === 'suspended'
+          ? suspendDuration === 'indefinite'
+            ? 'Account disabled until you enable it.'
+            : `Account disabled until ${dateFromInput(suspendDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}.`
+          : targetStatus === 'active'
+            ? 'Account enabled.'
+            : 'Account set under review.');
+      setStatusAccount(null);
+      setCalendarOpen(false);
+      setModalError('');
+      setModalSuccess('');
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       setModalError(safeStatusErrors.has(message) ? message : ADMIN_MESSAGES.serverError);
@@ -569,6 +636,7 @@ export function AdminAccountManagement() {
   };
 
   const openDetails = async (account: AccountRow) => {
+    detailsReturnFocusRef.current = actionButtonRefs.current.get(account.id) || null;
     setOpenMenuId(null);
     setLoadingDetails(true);
     setDetails(null);
@@ -584,6 +652,19 @@ export function AdminAccountManagement() {
     }
   };
 
+  const openReset = (
+    account: AccountRow,
+    action: 'reset_password' | 'reset_pin',
+    trigger?: HTMLElement,
+  ) => {
+    resetReturnFocusRef.current = trigger || actionButtonRefs.current.get(account.id) || null;
+    setOpenMenuId(null);
+    setResetAction(action);
+    setResetAccount(account);
+    setModalError('');
+    setModalSuccess('');
+  };
+
   const confirmReset = async () => {
     if (!resetAccount) return;
     setSubmitting(true);
@@ -597,8 +678,9 @@ export function AdminAccountManagement() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
-      setModalSuccess(data.message || (resetAction === 'reset_password' ? 'Password reset email sent.' : 'PIN reset.'));
+      setNotice(data.message || (resetAction === 'reset_password' ? 'Password reset email sent.' : 'PIN reset.'));
       setReloadToken((current) => current + 1);
+      setResetAccount(null);
     } catch (error) {
       setModalError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
     } finally {
@@ -798,10 +880,10 @@ export function AdminAccountManagement() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">User Management</h1>
-          <p className="mt-1 text-[length:var(--font-body)] text-[var(--color-text)]">Review and manage visitor and beach owner accounts.</p>
+          <h1 className="text-[22px] font-medium leading-tight text-[var(--color-title)]">User management</h1>
+          <p className="mt-1 text-sm font-normal text-[var(--color-text-secondary)]">Visitor and beach owner accounts</p>
         </div>
         <button
           type="button"
@@ -810,70 +892,59 @@ export function AdminAccountManagement() {
             setCreateAccountError('');
             setCreateAccountSuccess('');
           }}
-          className="btn-primary gap-2"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--btn-primary-bg)] px-4 text-sm font-medium text-[var(--btn-primary-text)] transition-colors hover:bg-[var(--btn-primary-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Create Account
+          Create account
         </button>
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="inline-flex flex-wrap w-fit max-w-full gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="tablist" aria-label="Account category">
-          {([
-            { role: 'users', label: 'Users' },
-            { role: 'beach_owner', label: 'Beach Owners' },
-            { role: 'deletion_requests', label: 'Deletion Requests' },
-            { role: 'deleted', label: 'Deleted Accounts' },
-          ] as const).map((tab) => {
-            const count = result?.roleCounts?.[tab.role];
-            const highlightBadge =
-              tab.role === 'deletion_requests' && typeof count === 'number' && count > 0
-                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 px-1.5 py-0.5 rounded-full'
-                : tab.role === 'deleted' && typeof count === 'number' && count > 0
-                  ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 px-1.5 py-0.5 rounded-full'
-                  : 'opacity-75';
-            return (
-              <button
-                key={tab.role}
-                type="button"
-                role="tab"
-                aria-selected={roleTab === tab.role}
-                onClick={() => {
-                  if (roleTab === tab.role) return;
-                  setRoleTab(tab.role);
-                  setStatusFilter('all');
-                  setPage(1);
-                  setOpenMenuId(null);
-                  setDetails(null);
-                }}
-                className={`min-h-10 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${
-                  roleTab === tab.role
-                    ? 'bg-[var(--color-bg)] text-[var(--color-title)] border border-[var(--field-focus)]'
-                    : 'border border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
-                }`}
-              >
-                {tab.label}
-                <span className={`ml-2 text-xs ${highlightBadge}`}>{count ?? '...'}</span>
-              </button>
-            );
-          })}
-        </div>
-        <span className="ui-feedback text-[var(--color-text-secondary)]">
-          {roleTab === 'users'
-            ? 'Users and other non-owner roles'
-            : roleTab === 'beach_owner'
-              ? 'Beach owners'
-              : roleTab === 'deletion_requests'
-                ? '7-day user deletion requests'
-                : '30-day recovery archive'} · {result?.counts?.all ?? '...'} matching
-        </span>
+      <div className="inline-flex flex-wrap w-fit max-w-full gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1" role="tablist" aria-label="Account category">
+        {([
+          { role: 'users', label: 'Users' },
+          { role: 'beach_owner', label: 'Beach owners' },
+          { role: 'deletion_requests', label: 'Deletion requests' },
+          { role: 'deleted', label: 'Deleted accounts' },
+        ] as const).map((tab) => {
+          const count = result?.roleCounts?.[tab.role];
+          const badgeClass =
+            tab.role === 'deletion_requests' && typeof count === 'number' && count > 0
+              ? 'ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+              : tab.role === 'deleted' && typeof count === 'number' && count > 0
+                ? 'ml-1.5 rounded-full bg-rose-100 px-1.5 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                : 'ml-1.5 font-normal text-[var(--color-text-secondary)]';
+          return (
+            <button
+              key={tab.role}
+              type="button"
+              role="tab"
+              aria-selected={roleTab === tab.role}
+              onClick={() => {
+                if (roleTab === tab.role) return;
+                setRoleTab(tab.role);
+                setStatusFilter('all');
+                setPage(1);
+                setOpenMenuId(null);
+                setDetails(null);
+              }}
+              className={`min-h-10 rounded-lg border px-3.5 py-2 text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
+                roleTab === tab.role
+                  ? 'border-[var(--color-title)] bg-[var(--color-surface)] font-medium text-[var(--color-title)]'
+                  : 'border-transparent bg-transparent font-normal text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
+              }`}
+            >
+              {tab.label}
+              <span className={badgeClass}>{count ?? '...'}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="ui-surface overflow-hidden">
-        <div className="space-y-4 border-b border-[var(--color-border)] p-4">
-          <div className="max-w-md">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" />
+      <div className="overflow-hidden rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)]">
+        <div className="space-y-3 border-b border-[var(--color-border)] p-3 sm:p-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--field-focus)]" aria-hidden="true" />
               <input
                 type="search"
                 value={search}
@@ -881,16 +952,16 @@ export function AdminAccountManagement() {
                 onChange={(event) => updateSearch(event.target.value)}
                 placeholder={
                   roleTab === 'users'
-                    ? 'Search users by name or email...'
+                    ? 'Search by name or email'
                     : roleTab === 'beach_owner'
-                      ? 'Search owners by name, email or beach...'
+                      ? 'Search owners by name, email or beach'
                       : roleTab === 'deletion_requests'
-                        ? 'Search deletion requests by name, email or beach...'
-                        : 'Search deleted accounts by name, email or beach...'
+                        ? 'Search deletion requests by name, email or beach'
+                        : 'Search deleted accounts by name, email or beach'
                 }
                 aria-label={
                   roleTab === 'users'
-                    ? 'Search users'
+                    ? 'Search by name or email'
                     : roleTab === 'beach_owner'
                       ? 'Search beach owners'
                       : roleTab === 'deletion_requests'
@@ -898,39 +969,42 @@ export function AdminAccountManagement() {
                         : 'Search deleted accounts'
                 }
                 aria-invalid={Boolean(searchError)}
-                className="ui-field !pl-10"
+                className="ui-field h-11 min-h-11 w-full !rounded-[10px] !pl-10"
               />
+              {searchError && <p className="absolute left-2 top-full z-10 mt-1 rounded bg-[var(--color-surface)] px-2 ui-feedback-error" role="alert">{searchError}</p>}
             </div>
-            {searchError && <p className="mt-1.5 rounded-lg px-3 py-1.5 ui-feedback-error" role="alert">{searchError}</p>}
+            {(roleTab === 'users' || roleTab === 'beach_owner') && (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by account status">
+                {statusOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(option.value);
+                      setPage(1);
+                    }}
+                    aria-pressed={statusFilter === option.value}
+                    className={`min-h-10 rounded-full border px-3 text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
+                      statusFilter === option.value
+                        ? 'border-[var(--color-navy)] bg-[var(--color-navy)] font-medium text-[var(--color-surface)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface)] font-normal text-[var(--color-text-secondary)] hover:border-[var(--color-title)] hover:text-[var(--color-title)]'
+                    }`}
+                  >
+                    {option.label} <span className={statusFilter === option.value ? 'ml-1 opacity-85' : 'ml-1'}>{result?.counts?.[option.value] ?? '...'}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          {roleTab === 'users' || roleTab === 'beach_owner' ? (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by account status">
-              {statusOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter(option.value);
-                    setPage(1);
-                  }}
-                  className={`min-h-10 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    statusFilter === option.value
-                      ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)]'
-                      : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
-                  }`}
-                >
-                  {option.label} <span className="ml-1 opacity-75">{result?.counts?.[option.value] ?? '...'}</span>
-                </button>
-              ))}
-            </div>
-          ) : roleTab === 'deletion_requests' ? (
+          {roleTab === 'deletion_requests' && (
             <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
               <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <p>
                 User account deletion requests are processed over <strong>7 days</strong> and the user is notified while on process. You can process a deletion early (moves to the 30-day Deleted Accounts archive) or cancel the request.
               </p>
             </div>
-          ) : (
+          )}
+          {roleTab === 'deleted' && (
             <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
               <Trash2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <p>
@@ -940,303 +1014,320 @@ export function AdminAccountManagement() {
           )}
         </div>
 
-        <div className={`overflow-x-auto ${openMenuId ? 'min-h-[340px]' : ''}`}>
-          <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="border-b border-[var(--color-border)] bg-[var(--color-bg)] text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              <tr>
-                <th className="px-4 py-3.5 sm:px-5">Account</th>
-                <th className="px-4 py-3.5 sm:px-5">
-                  {roleTab === 'deletion_requests' || roleTab === 'deleted' ? 'Role & Beach' : 'Role'}
-                </th>
-                {roleTab === 'beach_owner' && <th className="px-4 py-3.5 sm:px-5">Beach</th>}
-                <th className="px-4 py-3.5 sm:px-5">
-                  {roleTab === 'deletion_requests'
-                    ? '7-Day Schedule'
-                    : roleTab === 'deleted'
-                      ? '30-Day Retention'
-                      : 'Joined'}
-                </th>
-                <th className="px-4 py-3.5 sm:px-5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--color-border)] text-[var(--color-text)]">
-              {loading ? (
-                Array.from({ length: 4 }, (_, idx) => (
-                  <tr key={idx}>
-                    <td className="px-4 py-4 sm:px-5"><div className="skeleton h-4 w-36" /></td>
-                    <td className="px-4 py-4 sm:px-5"><div className="skeleton h-4 w-20" /></td>
-                    {roleTab === 'beach_owner' && <td className="px-4 py-4 sm:px-5"><div className="skeleton h-4 w-28" /></td>}
-                    <td className="px-4 py-4 sm:px-5"><div className="skeleton h-4 w-24" /></td>
-                    <td className="px-4 py-4 sm:px-5 text-right"><div className="skeleton ml-auto h-9 w-16" /></td>
-                  </tr>
-                ))
-              ) : loadError ? (
-                <tr><td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-[var(--color-danger)]">{loadError}</td></tr>
-              ) : !result?.accounts.length ? (
-                <tr>
-                  <td colSpan={roleTab === 'beach_owner' ? 5 : 4} className="py-12 text-center text-[var(--color-text-secondary)]">
-                    {roleTab === 'deletion_requests'
-                      ? 'No pending user deletion requests.'
-                      : roleTab === 'deleted'
-                        ? 'No deleted accounts in the 30-day recovery archive.'
-                        : 'No accounts found.'}
-                  </td>
-                </tr>
-              ) : result.accounts.map((account, rowIndex) => {
-                const disabled = account.id === result.currentAdminId;
-                const isAdmin = account.role === 'admin';
-                const canManageStatus = !disabled && !isAdmin && ['user', 'beach_owner', 'beach_manager'].includes(account.role);
-                const openMenuUpward = result.accounts.length >= 3 && rowIndex >= result.accounts.length - 2;
-                const endPreview = account.accountstatus === 'suspended'
-                  ? account.suspendeduntil ? `Until ${formatDate(account.suspendeduntil)}` : 'Until further notice'
-                  : '';
-                const isDeletedTab = roleTab === 'deleted';
-                const isDeletionRequestTab = roleTab === 'deletion_requests';
+        <div className={openMenuId ? 'min-h-[340px]' : ''}>
+          {loading ? (
+            Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="grid min-h-16 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 border-b border-[var(--color-border)] px-3 py-3 min-[520px]:grid-cols-[40px_minmax(0,1fr)_minmax(90px,130px)_minmax(110px,150px)_40px] sm:px-5">
+                <div className="skeleton h-10 w-10 !rounded-full" />
+                <div className="space-y-2"><div className="skeleton h-4 w-36 max-w-full" /><div className="skeleton h-3 w-48 max-w-full" /></div>
+                <div className="hidden min-[520px]:block"><div className="skeleton h-6 w-20 !rounded-full" /></div>
+                <div className="hidden min-[520px]:block"><div className="skeleton h-4 w-24" /></div>
+                <div className="skeleton h-10 w-10 !rounded-lg" />
+              </div>
+            ))
+          ) : loadError ? (
+            <div className="px-5 py-12 text-center text-sm font-normal text-[var(--color-danger)]" role="alert">{loadError}</div>
+          ) : !result?.accounts.length ? (
+            <div className="flex flex-col items-center justify-center gap-2 px-5 py-12 text-center">
+              <p className="text-sm font-normal text-[var(--color-text-secondary)]">
+                {roleTab === 'deletion_requests'
+                  ? 'No pending user deletion requests.'
+                  : roleTab === 'deleted'
+                    ? 'No deleted accounts in the 30-day recovery archive.'
+                    : 'No accounts found.'}
+              </p>
+              {(search || statusFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateSearch('');
+                    setStatusFilter('all');
+                    setPage(1);
+                  }}
+                  className="min-h-10 rounded-lg px-3 text-sm font-medium text-[var(--color-title)] underline underline-offset-2 hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          ) : result.accounts.map((account, rowIndex) => {
+            const disabled = account.id === result.currentAdminId;
+            const isAdmin = account.role === 'admin';
+            const canManageStatus = !disabled && !isAdmin && ['user', 'beach_owner', 'beach_manager'].includes(account.role);
+            const openMenuUpward = result.accounts.length >= 3 && rowIndex >= result.accounts.length - 2;
+            const initials = account.name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || 'U';
+            const joined = new Date(account.joined);
+            const joinedDate = Number.isNaN(joined.getTime())
+              ? 'Unknown date'
+              : joined.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+            const isDeletedTab = roleTab === 'deleted';
+            const isDeletionRequestTab = roleTab === 'deletion_requests';
 
-                return (
-                  <tr key={account.id} className="align-top hover:bg-[var(--color-bg)]">
-                    <td className="px-4 py-4 sm:px-5">
-                      <div className="ui-card-title text-sm">{account.name}</div>
-                      <div className="mt-0.5 ui-card-body text-xs">{account.email}</div>
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            if (isDeletedTab || isDeletionRequestTab) {
+              return (
+                <div
+                  key={account.id}
+                  className="flex flex-col gap-3 border-b border-[var(--color-border)] px-3 py-3.5 transition-colors last:border-b-0 hover:bg-[var(--color-bg)] sm:px-5 lg:flex-row lg:items-center lg:justify-between"
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <div
+                      aria-hidden="true"
+                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium ${
+                        isDeletedTab
+                          ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                          : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                      }`}
+                    >
+                      {initials}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-medium text-[var(--color-title)]" title={account.name}>
+                          {account.name}
+                        </span>
+                        <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-normal ${
+                          account.role === 'beach_owner' || account.role === 'beach_manager'
+                            ? 'border-brand-teal-200 bg-brand-teal-50 text-brand-teal-700 dark:border-brand-teal-800 dark:bg-brand-teal-950/50 dark:text-brand-teal-300'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)]'
+                        }`}>
+                          {formatRole(account.role)}
+                        </span>
                         {isDeletedTab ? (
                           <>
-                            <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-1 ui-feedback text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-                              Deleted
+                            <span className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                              {account.days_until_purge ?? 0} {(account.days_until_purge ?? 0) === 1 ? 'day' : 'days'} left to restore
                             </span>
-                            <span className="inline-flex rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-text-secondary)]">
+                            <span className="inline-flex rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-xs text-[var(--color-text-secondary)]">
                               {account.deletesource === 'user_request' ? 'User request' : 'Admin deleted'}
                             </span>
                           </>
                         ) : (
-                          <>
-                            <span className={`inline-flex rounded-full px-2.5 py-1 ui-feedback ${statusStyle(account.accountstatus)}`}>
-                              {statusLabels[account.accountstatus]}
-                            </span>
-                            {account.deletionrequeststatus === 'pending' && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 ui-feedback text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                                <Clock className="h-3 w-3" aria-hidden="true" />
-                                Deletion on process · {account.days_until_scheduled_deletion ?? 7}d left
-                              </span>
-                            )}
-                          </>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            <Clock className="h-3 w-3" aria-hidden="true" />
+                            On process · {account.days_until_scheduled_deletion ?? 7}d left
+                          </span>
                         )}
                       </div>
-
-                      {isDeletedTab && (
-                        <div className="mt-1.5 max-w-sm ui-feedback text-[var(--color-text-secondary)]">
+                      <p className="mt-0.5 truncate text-[13px] text-[var(--color-text-secondary)]" title={account.email}>
+                        {account.email}
+                      </p>
+                      {account.beach_names.length > 0 && (
+                        <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                          Beach: <span className="font-medium text-[var(--color-title)]">{account.beach_names.join(', ')}</span>
+                        </p>
+                      )}
+                      {isDeletedTab ? (
+                        <div className="mt-1 space-y-0.5 text-xs text-[var(--color-text-secondary)]">
                           {account.deletereason && (
                             <p className="truncate text-[var(--color-text)]" title={account.deletereason}>
-                              {account.deletereason}
+                              Reason: {account.deletereason}
                             </p>
                           )}
                           <p>
-                            Deleted by {account.deleted_by_name || 'Administrator'} on {formatDate(account.deletedat)}
+                            Deleted by {account.deleted_by_name || 'Administrator'} on {formatDate(account.deletedat)} · Purges {formatDate(account.purgeafter)}
                           </p>
-                        </div>
-                      )}
-
-                      {isDeletionRequestTab && account.deletionrequestreason && (
-                        <div className="mt-1.5 max-w-sm ui-feedback text-[var(--color-text-secondary)]">
-                          <p className="truncate text-[var(--color-text)]" title={account.deletionrequestreason}>
-                            Reason: {account.deletionrequestreason}
-                          </p>
-                        </div>
-                      )}
-
-                      {!isDeletedTab && account.accountstatus === 'suspended' && (
-                        <div className="mt-1 max-w-xs ui-feedback text-[var(--color-danger)]">
-                          <p className="truncate" title={account.statusreason || ''}>{account.statusreason || 'No reason provided'}</p>
-                          <p className="text-[var(--color-text-secondary)]">
-                            {account.statusreasontype || 'Other'} · {endPreview} · by {account.status_changed_by_name || 'Administrator'} on {formatDate(account.statuschangedat)}
-                          </p>
-                        </div>
-                      )}
-                      {!isDeletedTab && account.accountstatus === 'under_review' && account.statusreason && (
-                        <div className="mt-1 max-w-xs truncate ui-feedback text-[var(--color-title)]" title={account.statusreason}>
-                          Internal note: {account.statusreason}
-                        </div>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-4 sm:px-5">
-                      <span className="inline-flex rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-title)]">
-                        {formatRole(account.role)}
-                      </span>
-                      {(isDeletionRequestTab || isDeletedTab) && account.beach_names.length > 0 && (
-                        <p className="mt-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
-                          Beach: <span className="text-[var(--color-title)]">{account.beach_names.join(', ')}</span>
-                        </p>
-                      )}
-                    </td>
-
-                    {roleTab === 'beach_owner' && (
-                      <td className="px-4 py-4 sm:px-5 font-medium">
-                        {account.beach_names.join(', ') || 'No beach linked'}
-                      </td>
-                    )}
-
-                    <td className="whitespace-nowrap px-4 py-4 sm:px-5 ui-card-body">
-                      {isDeletionRequestTab ? (
-                        <div className="space-y-1 text-xs">
-                          <div className="font-semibold text-amber-700 dark:text-amber-300">
-                            {account.days_until_scheduled_deletion ?? 0} {(account.days_until_scheduled_deletion ?? 0) === 1 ? 'day' : 'days'} remaining
-                          </div>
-                          <div className="text-[var(--color-text-secondary)]">
-                            Requested: {formatDate(account.deletionrequestedat)}
-                          </div>
-                          <div className="text-[var(--color-text-secondary)]">
-                            Scheduled: {formatDate(account.deletionscheduledfor)}
-                          </div>
-                        </div>
-                      ) : isDeletedTab ? (
-                        <div className="space-y-1 text-xs">
-                          <div className="font-semibold text-rose-700 dark:text-rose-300">
-                            {account.days_until_purge ?? 0} {(account.days_until_purge ?? 0) === 1 ? 'day' : 'days'} left to restore
-                          </div>
-                          <div className="text-[var(--color-text-secondary)]">
-                            Purges on {formatDate(account.purgeafter)}
-                          </div>
                         </div>
                       ) : (
-                        formatDate(account.joined)
-                      )}
-                    </td>
-
-                    <td className="px-4 py-4 sm:px-5 text-right">
-                      {isDeletedTab ? (
-                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRestoreTarget(account);
-                              setModalError('');
-                              setModalSuccess('');
-                            }}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-brand-teal-600/30 bg-brand-teal-50 px-3 py-1.5 text-xs font-semibold text-brand-teal-700 hover:bg-brand-teal-100 dark:bg-brand-teal-950/50 dark:text-brand-teal-300 dark:hover:bg-brand-teal-900/50 cursor-pointer"
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                            Restore
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPermanentDeleteTarget(account);
-                              setPermanentDeleteConfirm('');
-                              setModalError('');
-                              setModalSuccess('');
-                            }}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70 cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Purge
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void openDetails(account)}
-                            aria-label={`View details for ${account.name}`}
-                            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
-                          >
-                            <Eye className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        </div>
-                      ) : isDeletionRequestTab ? (
-                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openSoftDeleteModal(account)}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800 cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Delete now
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCancelRequestTarget(account);
-                              setModalError('');
-                              setModalSuccess('');
-                            }}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
-                          >
-                            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void openDetails(account)}
-                            aria-label={`View details for ${account.name}`}
-                            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
-                          >
-                            <Eye className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="relative inline-block text-left">
-                          <button
-                            type="button"
-                            ref={(element) => {
-                              if (element) actionButtonRefs.current.set(account.id, element);
-                              else actionButtonRefs.current.delete(account.id);
-                            }}
-                            aria-label={`Actions for ${account.name}`}
-                            aria-expanded={openMenuId === account.id}
-                            onClick={() => setOpenMenuId(openMenuId === account.id ? null : account.id)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </button>
-                          {openMenuId === account.id && (
-                            <div className={`absolute right-0 z-30 w-52 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-xl ${openMenuUpward ? 'bottom-full mb-1' : 'mt-1'}`}>
-                              <ActionItem icon={<Eye />} label="View" onClick={() => void openDetails(account)} />
-                              {disabled && <p className="px-2.5 py-2 text-left ui-feedback text-[var(--color-text-secondary)]">You cannot change your own account status.</p>}
-                              {canManageStatus && account.accountstatus === 'active' && <ActionItem icon={<Clock />} label="Set under review" onClick={() => openStatus(account, 'under_review')} />}
-                              {canManageStatus && ['active', 'under_review'].includes(account.accountstatus) && <ActionItem icon={<Shield />} label="Disable" onClick={() => openStatus(account, 'suspended')} />}
-                              {canManageStatus && account.accountstatus === 'suspended' && <ActionItem icon={<Shield />} label="Edit reason" onClick={() => openStatus(account, 'suspended')} />}
-                              {canManageStatus && ['under_review', 'suspended'].includes(account.accountstatus) && <ActionItem icon={<Shield />} label="Enable" onClick={() => openStatus(account, 'active')} />}
-                              {!disabled && account.role === 'user' && <ActionItem icon={<Mail />} label="Reset password" onClick={() => { setOpenMenuId(null); setResetAction('reset_password'); setResetAccount(account); setModalError(''); setModalSuccess(''); }} />}
-                              {!disabled && account.role === 'beach_owner' && <ActionItem icon={<Shield />} label="Reset PIN" onClick={() => { setOpenMenuId(null); setResetAction('reset_pin'); setResetAccount(account); setModalError(''); setModalSuccess(''); }} />}
-                              {canManageStatus && account.deletionrequeststatus === 'pending' && (
-                                <ActionItem
-                                  icon={<Ban />}
-                                  label="Cancel deletion request"
-                                  onClick={() => {
-                                    setOpenMenuId(null);
-                                    setCancelRequestTarget(account);
-                                    setModalError('');
-                                    setModalSuccess('');
-                                  }}
-                                />
-                              )}
-                              {canManageStatus && (
-                                <>
-                                  <div className="my-1 border-t border-[var(--color-border)]" />
-                                  <ActionItem
-                                    icon={<Trash2 />}
-                                    label="Delete account"
-                                    danger
-                                    onClick={() => openSoftDeleteModal(account)}
-                                  />
-                                </>
-                              )}
-                            </div>
+                        <div className="mt-1 space-y-0.5 text-xs text-[var(--color-text-secondary)]">
+                          {account.deletionrequestreason && (
+                            <p className="truncate text-[var(--color-text)]" title={account.deletionrequestreason}>
+                              Reason: {account.deletionrequestreason}
+                            </p>
                           )}
+                          <p>
+                            Requested {formatDate(account.deletionrequestedat)} · Scheduled deletion on {formatDate(account.deletionscheduledfor)}
+                          </p>
                         </div>
                       )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 pl-[52px] lg:pl-0">
+                    {isDeletedTab ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRestoreTarget(account);
+                            setModalError('');
+                            setModalSuccess('');
+                          }}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-brand-teal-600/30 bg-brand-teal-50 px-3 py-1.5 text-xs font-semibold text-brand-teal-700 hover:bg-brand-teal-100 dark:bg-brand-teal-950/50 dark:text-brand-teal-300 dark:hover:bg-brand-teal-900/50 cursor-pointer"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          Restore
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPermanentDeleteTarget(account);
+                            setPermanentDeleteConfirm('');
+                            setModalError('');
+                            setModalSuccess('');
+                          }}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Purge
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openSoftDeleteModal(account)}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Delete now
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCancelRequestTarget(account);
+                            setModalError('');
+                            setModalSuccess('');
+                          }}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
+                        >
+                          <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                          Cancel
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void openDetails(account)}
+                      aria-label={`View details for ${account.name}`}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] hover:border-[var(--field-focus)] cursor-pointer"
+                    >
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={account.id}
+                className="grid min-h-16 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 border-b border-[var(--color-border)] px-3 py-2.5 transition-colors last:border-b-0 hover:bg-[var(--color-bg)] min-[520px]:grid-cols-[40px_minmax(0,1fr)_minmax(90px,130px)_minmax(110px,150px)_40px] sm:px-5"
+              >
+                <div aria-hidden="true" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal-50 text-sm font-medium text-brand-teal-700">
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="truncate text-sm font-medium text-[var(--color-title)]" title={account.name}>{account.name}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-normal text-[var(--color-text-secondary)]">
+                      <span className={`h-1.5 w-1.5 rounded-full ${
+                        account.accountstatus === 'active'
+                          ? 'bg-[var(--color-success)]'
+                          : account.accountstatus === 'under_review'
+                            ? 'bg-brand-sun-500'
+                            : 'bg-[var(--color-danger)]'
+                      }`} aria-hidden="true" />
+                      {statusLabels[account.accountstatus]}
+                    </span>
+                    {account.deletionrequeststatus === 'pending' && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        Deletion on process · {account.days_until_scheduled_deletion ?? 7}d left
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate text-[13px] font-normal text-[var(--color-text-secondary)]" title={account.email}>{account.email}</p>
+                  {roleTab === 'beach_owner' && (
+                    <p className="truncate text-xs font-normal text-[var(--color-text-secondary)]" title={account.beach_names.join(', ') || 'No beach linked'}>
+                      {account.beach_names.join(', ') || 'No beach linked'}
+                    </p>
+                  )}
+                  <span className={`mt-1 inline-flex max-w-full truncate rounded-full border px-2 py-0.5 text-xs font-normal min-[520px]:hidden ${
+                    isAdmin
+                      ? 'border-[var(--color-border)] bg-brand-navy-50 text-[var(--color-title)]'
+                      : account.role === 'beach_owner' || account.role === 'beach_manager'
+                        ? 'border-brand-teal-200 bg-brand-teal-50 text-brand-teal-700'
+                        : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)]'
+                  }`}>
+                    {formatRole(account.role)}
+                  </span>
+                </div>
+                <div className="hidden min-w-0 min-[520px]:block">
+                  <span className={`inline-flex max-w-full truncate rounded-full border px-2.5 py-1 text-xs font-normal ${
+                    isAdmin
+                      ? 'border-[var(--color-border)] bg-brand-navy-50 text-[var(--color-title)]'
+                      : account.role === 'beach_owner' || account.role === 'beach_manager'
+                        ? 'border-brand-teal-200 bg-brand-teal-50 text-brand-teal-700'
+                        : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)]'
+                  }`}>
+                    {formatRole(account.role)}
+                  </span>
+                </div>
+                <time dateTime={account.joined} className="hidden whitespace-nowrap text-right text-[13px] font-normal text-[var(--color-text-secondary)] min-[520px]:block">
+                  {joinedDate}
+                </time>
+                <div className="relative justify-self-end">
+                  <button
+                    type="button"
+                    ref={(element) => {
+                      if (element) actionButtonRefs.current.set(account.id, element);
+                      else actionButtonRefs.current.delete(account.id);
+                    }}
+                    aria-label={`More actions for ${account.name}`}
+                    aria-expanded={openMenuId === account.id}
+                    onClick={() => setOpenMenuId(openMenuId === account.id ? null : account.id)}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:border-[var(--field-focus)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
+                  >
+                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  {openMenuId === account.id && (
+                    <div className={`absolute right-0 z-30 w-52 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-soft)] ${openMenuUpward ? 'bottom-full mb-1' : 'mt-1'}`}>
+                      <p className="px-2.5 py-2 text-xs font-normal text-[var(--color-text-secondary)] min-[520px]:hidden">Joined {joinedDate}</p>
+                      <ActionItem icon={<Eye />} label="View" onClick={() => void openDetails(account)} />
+                      {disabled && <p className="px-2.5 py-2 text-left text-xs font-normal text-[var(--color-text-secondary)]">You cannot change your own account status.</p>}
+                      {canManageStatus && account.accountstatus === 'active' && <ActionItem icon={<Clock />} label="Set under review" onClick={() => openStatus(account, 'under_review')} />}
+                      {canManageStatus && ['active', 'under_review'].includes(account.accountstatus) && <ActionItem icon={<Shield />} label="Disable" onClick={() => openStatus(account, 'suspended')} />}
+                      {canManageStatus && account.accountstatus === 'suspended' && <ActionItem icon={<Shield />} label="Edit reason" onClick={() => openStatus(account, 'suspended')} />}
+                      {canManageStatus && ['under_review', 'suspended'].includes(account.accountstatus) && <ActionItem icon={<Shield />} label="Enable" onClick={() => openStatus(account, 'active')} />}
+                      {!disabled && account.role === 'user' && <ActionItem icon={<Mail />} label="Reset password" onClick={() => openReset(account, 'reset_password')} />}
+                      {!disabled && account.role === 'beach_owner' && <ActionItem icon={<Shield />} label="Reset PIN" onClick={() => openReset(account, 'reset_pin')} />}
+                      {canManageStatus && account.deletionrequeststatus === 'pending' && (
+                        <ActionItem
+                          icon={<Ban />}
+                          label="Cancel deletion request"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setCancelRequestTarget(account);
+                            setModalError('');
+                            setModalSuccess('');
+                          }}
+                        />
+                      )}
+                      {canManageStatus && (
+                        <>
+                          <div className="my-1 border-t border-[var(--color-border)]" />
+                          <ActionItem
+                            icon={<Trash2 />}
+                            label="Delete account"
+                            danger
+                            onClick={() => openSoftDeleteModal(account)}
+                          />
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
-        <div className="flex items-center justify-between border-t border-[var(--color-border)] px-4 py-3">
-          <span className="ui-feedback text-[var(--color-text-secondary)]">
-            Page {page} of {Math.max(1, Math.ceil((result?.total || 0) / 10))}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-3 sm:px-4">
+          <span className="text-xs font-normal text-[var(--color-text-secondary)]">
+            {result ? `${result.accounts.length} of ${result.total} accounts · Page ${page} of ${Math.max(1, Math.ceil(result.total / 10))}` : 'Loading accounts...'}
           </span>
           <div className="flex gap-2">
-            <button type="button" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)} className="btn-secondary min-h-11 min-w-11 !px-0 disabled:opacity-40" aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></button>
-            <button type="button" disabled={loading || page >= Math.ceil((result?.total || 0) / 10)} onClick={() => setPage(page + 1)} className="btn-secondary min-h-11 min-w-11 !px-0 disabled:opacity-40" aria-label="Next page"><ChevronRight className="h-4 w-4" /></button>
+            <button type="button" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:opacity-40" aria-label="Previous page"><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
+            <button type="button" disabled={loading || page >= Math.ceil((result?.total || 0) / 10)} onClick={() => setPage(page + 1)} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:opacity-40" aria-label="Next page"><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
           </div>
         </div>
       </div>
@@ -1256,24 +1347,28 @@ export function AdminAccountManagement() {
           lockBodyScroll
           returnFocusRef={statusReturnFocusRef}
           closeOnBackdrop
+          structured
+          size="wide"
         >
-          <h2 id="account-status-title" className="ui-modal-title">
-            {targetStatus === 'suspended'
-              ? editingSuspensionReason ? `Edit disable reason` : 'Disable this account'
-              : targetStatus === 'under_review' ? `Set under review: ${statusAccount.name}` : `Enable ${statusAccount.name}`}
-          </h2>
-          {targetStatus === 'suspended' && <p className="mt-1 ui-modal-body">For how long? The user is signed out right away.</p>}
-          <div className="mt-2">
-            <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-title)]">
-              {formatRole(statusAccount.role)}
-            </span>
-            <p className="mt-1 ui-card-body">{statusAccount.email}</p>
-          </div>
+          <AccountDialogHeader
+            titleId="account-status-title"
+            title={targetStatus === 'suspended'
+              ? editingSuspensionReason ? 'Edit disable reason' : 'Disable this account'
+              : targetStatus === 'under_review' ? 'Set under review' : 'Enable this account'}
+            description={targetStatus === 'suspended'
+              ? 'The user is signed out right away.'
+              : targetStatus === 'under_review'
+                ? 'The account stays usable while you look into it. Only admins can see your note.'
+                : 'Restore access to this account.'}
+            onClose={closeStatus}
+          />
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
+            <AccountUserBlock account={statusAccount} />
           {targetStatus === 'suspended' ? (
-            <div className="mt-5 space-y-4">
+            <div className="space-y-4">
               <section aria-labelledby="suspension-duration-label">
-                <h3 id="suspension-duration-label" className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Duration</h3>
-                <div className="mt-2 grid grid-cols-5 gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1" role="group" aria-label="Suspension duration">
+                <h3 id="suspension-duration-label" className="ui-label">Duration</h3>
+                <div className="mt-2 grid grid-cols-5 gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-1" role="group" aria-label="Suspension duration">
                   {([
                     { value: '1', label: '1 day' },
                     { value: '3', label: '3 days' },
@@ -1286,9 +1381,9 @@ export function AdminAccountManagement() {
                       type="button"
                       aria-pressed={suspendDuration === option.value}
                       onClick={() => selectSuspensionDuration(option.value)}
-                      className={`min-h-11 rounded-lg px-1 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`min-h-11 rounded-[var(--radius-sm)] px-1 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
                         suspendDuration === option.value
-                          ? 'border border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-xs'
+                          ? 'border border-[var(--color-title)] bg-[var(--color-title)] text-[var(--color-surface)]'
                           : 'border border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]'
                       }`}
                     >
@@ -1300,8 +1395,8 @@ export function AdminAccountManagement() {
 
               <section aria-labelledby="suspension-ends-label">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 id="suspension-ends-label" className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Ends on</h3>
-                  <button
+                  <h3 id="suspension-ends-label" className="ui-label uppercase tracking-wide text-[var(--color-text-secondary)]">Ends on</h3>
+                  {suspendDuration !== 'indefinite' && <button
                     ref={calendarTriggerRef}
                     type="button"
                     aria-expanded={calendarOpen}
@@ -1309,15 +1404,15 @@ export function AdminAccountManagement() {
                       if (!calendarOpen && suspendDate) setCalendarMonth(dateFromInput(suspendDate));
                       setCalendarOpen((open) => !open);
                     }}
-                    className="min-h-11 px-2 text-xs font-semibold text-[var(--color-title)] underline underline-offset-2 cursor-pointer"
+                    className="min-h-11 px-2 text-xs font-medium text-[var(--color-title)] underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <CalendarDays className="h-4 w-4" aria-hidden="true" />
                       {calendarOpen ? 'Close calendar' : 'Open full calendar'}
                     </span>
-                  </button>
+                  </button>}
                 </div>
-                <div className="mt-2 grid grid-cols-7 gap-1" role="group" aria-label="Choose an end date">
+                {suspendDuration !== 'indefinite' && <div className="mt-2 grid grid-cols-7 gap-1" role="group" aria-label="Choose an end date">
                   {weekDates.map((dateValue) => {
                     const date = dateFromInput(dateValue);
                     const selected = dateValue === suspendDate;
@@ -1328,9 +1423,9 @@ export function AdminAccountManagement() {
                         aria-label={date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                         aria-pressed={selected}
                         onClick={() => selectSuspensionDate(dateValue)}
-                        className={`flex min-h-[54px] min-w-0 flex-col items-center justify-center rounded-xl px-0.5 text-xs font-semibold border cursor-pointer ${
+                        className={`flex min-h-14 min-w-0 flex-col items-center justify-center rounded-[var(--radius-md)] px-0.5 text-xs font-medium border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
                           selected
-                            ? 'border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)] ring-2 ring-brand-teal-600/25 dark:ring-brand-teal-400/25'
+                            ? 'border-2 border-[var(--field-focus)] bg-[var(--color-bg)] text-[var(--color-title)]'
                             : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:bg-[var(--color-surface)]'
                         }`}
                       >
@@ -1340,15 +1435,21 @@ export function AdminAccountManagement() {
                     );
                   })}
                 </div>
-                {calendarOpen && (
-                  <div className="mt-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 shadow-sm">
+                }
+                {suspendDuration !== 'indefinite' && suspendDate && (
+                  <p className="mt-2 ui-card-body text-[var(--color-text-secondary)]">
+                    Access returns on {formatLongDate(suspendDate)}.
+                  </p>
+                )}
+                {calendarOpen && suspendDuration !== 'indefinite' && (
+                  <div className="mt-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg)] p-3 shadow-[var(--shadow-soft)]">
                     <div className="mb-3 flex items-center justify-between">
                       <button
                         type="button"
                         disabled={!canGoToPreviousMonth}
                         onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}
                         aria-label="Previous month"
-                        className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text)] hover:bg-[var(--color-surface)] disabled:opacity-40 cursor-pointer"
+                        className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text)] hover:bg-[var(--color-surface)] disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
@@ -1360,7 +1461,7 @@ export function AdminAccountManagement() {
                         disabled={!canGoToNextMonth}
                         onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}
                         aria-label="Next month"
-                        className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-text)] hover:bg-[var(--color-surface)] disabled:opacity-40 cursor-pointer"
+                        className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text)] hover:bg-[var(--color-surface)] disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
@@ -1384,7 +1485,7 @@ export function AdminAccountManagement() {
                               selectSuspensionDate(value);
                               setCalendarOpen(false);
                             }}
-                            className={`min-h-10 rounded-lg text-xs font-semibold border disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer ${
+                            className={`min-h-10 rounded-[var(--radius-sm)] text-xs font-medium border disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
                               selected ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] ring-2 ring-brand-teal-600/25 dark:ring-brand-teal-400/25' : date.getMonth() === calendarMonth.getMonth() ? 'border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface)]' : 'border-transparent text-[var(--color-text-secondary)]'
                             }`}
                           >
@@ -1395,11 +1496,11 @@ export function AdminAccountManagement() {
                     </div>
                   </div>
                 )}
-                {suspendDateError && <p role="alert" className="mt-1.5 rounded-lg px-3 py-2 ui-feedback-error">{suspendDateError}</p>}
+                {suspendDateError && <p role="alert" className="mt-1 flex items-center gap-1.5 ui-feedback-error"><AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{suspendDateError}</p>}
               </section>
 
               <label className="ui-label">
-                Reason type <span className="text-[var(--color-danger)]">*</span>
+                Reason type <span className="text-[var(--color-text-secondary)]">(Required)</span>
                 <select
                   ref={reasonTypeRef}
                   required
@@ -1413,15 +1514,15 @@ export function AdminAccountManagement() {
                   }}
                   aria-invalid={Boolean(reasonTypeError)}
                   aria-describedby={reasonTypeError ? 'suspension-reason-type-error' : undefined}
-                  className="mt-1.5 ui-field"
+                  className={`mt-1.5 ui-field ${reasonTypeError ? '!border-[var(--color-danger)]' : ''}`}
                 >
                   <option value="">Choose a reason type</option>
                   {SUSPENSION_REASON_TYPES.map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
-                {reasonTypeError && <span id="suspension-reason-type-error" role="alert" className="mt-1.5 block rounded-lg px-3 py-2 ui-feedback-error">{reasonTypeError}</span>}
+                {reasonTypeError && <span id="suspension-reason-type-error" role="alert" className="mt-1 flex items-center gap-1.5 ui-feedback-error"><AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{reasonTypeError}</span>}
               </label>
               <label className="ui-label">
-                Reason (shown to the user) <span className="text-[var(--color-danger)]">*</span>
+                Reason shown to the user <span className="text-[var(--color-text-secondary)]">(Required)</span>
                 <textarea
                   ref={reasonRef}
                   value={reason}
@@ -1451,76 +1552,62 @@ export function AdminAccountManagement() {
                   id="suspension-reason"
                 />
                 <span id="suspension-reason-error" role={reasonError ? 'alert' : undefined} className="mt-1 flex justify-between gap-3 ui-feedback text-[var(--color-text-secondary)]">
-                  <span className={reasonError ? 'text-[var(--color-danger)]' : ''}>{reasonError}</span>
+                  <span className={`inline-flex items-center gap-1.5 ${reasonError ? 'text-[var(--color-danger)]' : ''}`}>{reasonError && <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}{reasonError}</span>
                   <span className="shrink-0">{reason.length} / 500</span>
                 </span>
               </label>
-              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5">
-                <p className="ui-card-title text-sm">
-                  {suspendDuration === 'indefinite'
-                    ? 'Disabled until you enable it'
-                    : suspendDate ? `Back on ${formatLongDate(suspendDate)}` : 'Choose an end date'}
-                </p>
-                <p className="mt-1 ui-card-body">
-                  {suspendDuration === 'indefinite'
-                    ? 'Access returns when you enable the account.'
-                    : suspendDate
-                      ? `${localDayOffset(suspendDate)} ${localDayOffset(suspendDate) === 1 ? 'day' : 'days'} from today. Access returns automatically.`
-                      : 'Select an end date to continue.'}
-                </p>
-              </div>
+              {suspendDuration === 'indefinite' && <p className="ui-card-body text-[var(--color-text-secondary)]">Access returns when you enable the account.</p>}
               {['beach_owner', 'beach_manager'].includes(statusAccount.role) && (
-                <p className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 ui-card-body">
+                <p className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-3 ui-card-body">
                   Their beach listing will be hidden from the public pages and the map until the account is enabled. Nothing is deleted.
                 </p>
               )}
             </div>
           ) : (
-            <label className="mt-4 ui-label">
-              {targetStatus === 'under_review' ? 'Optional internal note' : 'Optional note'}
-              <textarea value={internalNote} maxLength={500} onChange={(event) => setInternalNote(event.target.value)} className="mt-1.5 ui-field min-h-20" />
-              {internalNote && !validateSafeText(internalNote, { max: 500 }).ok && <span className="mt-1.5 block rounded-lg px-3 py-2 ui-feedback-error">{SAFE_TEXT_MESSAGES.invalid}</span>}
+            <label className="ui-label">
+              {targetStatus === 'under_review' ? 'Internal note' : 'Optional note'} <span className="text-[var(--color-text-secondary)]">(Optional)</span>
+              <textarea value={internalNote} maxLength={500} rows={targetStatus === 'under_review' ? 5 : 3} placeholder={targetStatus === 'under_review' ? 'What are you checking?' : ''} onChange={(event) => setInternalNote(event.target.value)} className={`mt-1.5 ui-field min-h-20 resize-y ${internalNote && !validateSafeText(internalNote, { max: 500 }).ok ? '!border-[var(--color-danger)]' : ''}`} />
+              {internalNote && !validateSafeText(internalNote, { max: 500 }).ok && <span className="mt-1 flex items-center gap-1.5 ui-feedback-error"><AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{SAFE_TEXT_MESSAGES.invalid}</span>}
               <span className="mt-1 block text-right ui-feedback text-[var(--color-text-secondary)]">{internalNote.length}/500</span>
             </label>
           )}
-          {modalError && <p role="alert" className="mt-3 rounded-lg px-3 py-2 ui-feedback-error">{modalError}</p>}
-          {modalSuccess && <p role="status" className="mt-3 rounded-lg px-3 py-2 ui-feedback-success">{modalSuccess}</p>}
-          <div className={`mt-5 ${targetStatus === 'suspended' ? 'space-y-2' : 'flex justify-end gap-2'}`}>
+          {modalError && <p role="alert" className="rounded-[var(--radius-sm)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-2 ui-feedback-error">{modalError}</p>}
+          {modalSuccess && <p role="status" className="ui-feedback-success">{modalSuccess}</p>}
+          </div>
+          <AccountDialogFooter>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={closeStatus}
+              className="btn-secondary min-h-12 disabled:opacity-50"
+            >
+              Cancel
+            </button>
             {targetStatus === 'suspended' && (
               <button
                 type="button"
                 disabled={submitting || Boolean(modalSuccess) || !reasonType || !reasonValidation.ok || !suspensionDateValid}
                 onClick={() => void submitStatus()}
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-3 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-danger)] px-5 text-sm font-medium text-[var(--color-surface)] transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:opacity-50"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                {editingSuspensionReason ? 'Save changes' : 'Disable account'}
+                {editingSuspensionReason ? 'Save disable details' : 'Disable account'}
               </button>
             )}
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={closeStatus}
-              className={targetStatus === 'suspended'
-                ? 'btn-secondary mx-auto block min-w-32'
-                : 'btn-secondary disabled:opacity-50'}
-            >
-              {modalSuccess ? 'Close' : 'Cancel'}
-            </button>
             {targetStatus !== 'suspended' && (
               <button
                 type="button"
                 disabled={submitting || Boolean(modalSuccess) || Boolean(internalNote && !validateSafeText(internalNote, { max: 500 }).ok)}
                 onClick={() => void submitStatus()}
-                className="btn-primary gap-2 disabled:opacity-50"
+                className="btn-primary min-h-12 gap-2 disabled:opacity-50"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {targetStatus === 'under_review' ? 'Set under review' : 'Enable account'}
               </button>
             )}
-          </div>
+          </AccountDialogFooter>
           {showDiscardConfirmation && (
-            <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/50 p-4">
+            <div className="fixed inset-0 z-[140] flex items-center justify-center p-4" style={{ backgroundColor: 'color-mix(in srgb, var(--color-title) 55%, transparent)' }}>
               <div
                 ref={discardDialogRef}
                 role="alertdialog"
@@ -1545,7 +1632,7 @@ export function AdminAccountManagement() {
                 <p className="mt-1 ui-modal-body">Your unsaved changes will be lost.</p>
                 <div className="mt-5 flex justify-end gap-2">
                   <button type="button" onClick={() => { setShowDiscardConfirmation(false); (targetStatus === 'suspended' ? reasonRef.current : undefined)?.focus(); }} className="btn-secondary">Keep editing</button>
-                  <button type="button" onClick={discardStatusChanges} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-4 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 cursor-pointer">Discard</button>
+                  <button type="button" onClick={discardStatusChanges} className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-danger)] px-4 text-sm font-medium text-[var(--color-surface)] hover:opacity-90 cursor-pointer">Discard</button>
                 </div>
               </div>
             </div>
@@ -1554,86 +1641,266 @@ export function AdminAccountManagement() {
       )}
 
       {(details || loadingDetails) && (
-        <DialogFrame onClose={() => setDetails(null)} labelledBy="account-details-title">
-          {loadingDetails ? <Loader2 className="mx-auto h-7 w-7 animate-spin text-[var(--color-title)]" /> : details && (
+        <DialogFrame
+          onClose={() => setDetails(null)}
+          labelledBy="account-details-title"
+          returnFocusRef={detailsReturnFocusRef}
+          structured
+          size="wide"
+          lockBodyScroll
+        >
+          {loadingDetails ? (
             <>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 id="account-details-title" className="ui-modal-title">{details.account.name}</h2>
-                  <p className="mt-1 ui-card-body">{details.account.email}</p>
-                </div>
-                <button type="button" onClick={() => setDetails(null)} aria-label="Close details" className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-bg)] cursor-pointer"><X className="h-4 w-4" /></button>
+              <AccountDialogHeader titleId="account-details-title" title="Account details" onClose={() => setDetails(null)} />
+              <div className="flex min-h-0 flex-1 items-center justify-center">
+                <Loader2 className="h-7 w-7 animate-spin text-[var(--color-title)]" aria-label="Loading account details" />
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 ui-feedback text-[var(--color-title)]">{formatRole(details.account.role)}</span>
-                {details.account.deletedat ? (
-                  <span className="rounded-full bg-rose-50 px-2.5 py-1 ui-feedback text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-                    Deleted · {details.account.days_until_purge ?? 0}d left to restore
-                  </span>
-                ) : (
-                  <span className={`rounded-full px-2.5 py-1 ui-feedback ${statusStyle(details.account.accountstatus)}`}>{statusLabels[details.account.accountstatus]}</span>
+            </>
+          ) : details && (
+            <>
+              <AccountDialogHeader
+                titleId="account-details-title"
+                title={details.account.name}
+                description={details.account.email}
+                onClose={() => setDetails(null)}
+              />
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 sm:px-6">
+                <AccountUserBlock account={details.account} compact>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {details.account.deletedat ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                        Deleted · {details.account.days_until_purge ?? 0}d left
+                      </span>
+                    ) : (
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-normal ${statusStyle(details.account.accountstatus)}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${
+                          details.account.accountstatus === 'active'
+                            ? 'bg-[var(--color-success)]'
+                            : details.account.accountstatus === 'suspended'
+                              ? 'bg-[var(--color-danger)]'
+                              : 'bg-brand-sun-600'
+                        }`} aria-hidden="true" />
+                        {statusLabels[details.account.accountstatus]}
+                      </span>
+                    )}
+                    {details.account.deletionrequeststatus === 'pending' && !details.account.deletedat && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        Deletion on process · {details.account.days_until_scheduled_deletion ?? 7}d left
+                      </span>
+                    )}
+                  </div>
+                </AccountUserBlock>
+                {details.account.deletedat && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200 space-y-1">
+                    <p className="font-semibold">30-Day Deleted Account Retention</p>
+                    <p>Deleted on {formatDate(details.account.deletedat)} · Permanent purge on {formatDate(details.account.purgeafter)}</p>
+                    {details.account.deletereason && <p>Reason: {details.account.deletereason}</p>}
+                  </div>
                 )}
                 {details.account.deletionrequeststatus === 'pending' && !details.account.deletedat && (
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 ui-feedback text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                    Deletion on process · {details.account.days_until_scheduled_deletion ?? 7}d left
-                  </span>
-                )}
-              </div>
-              {details.account.deletedat && (
-                <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200 space-y-1">
-                  <p className="font-semibold">30-Day Deleted Account Retention</p>
-                  <p>Deleted on {formatDate(details.account.deletedat)} · Permanent purge on {formatDate(details.account.purgeafter)}</p>
-                  {details.account.deletereason && <p>Reason: {details.account.deletereason}</p>}
-                </div>
-              )}
-              {details.account.deletionrequeststatus === 'pending' && !details.account.deletedat && (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200 space-y-1">
-                  <p className="font-semibold">7-Day User Deletion Request On Process</p>
-                  <p>Requested on {formatDate(details.account.deletionrequestedat)} · Scheduled for {formatDate(details.account.deletionscheduledfor)}</p>
-                  {details.account.deletionrequestreason && <p>User reason: {details.account.deletionrequestreason}</p>}
-                </div>
-              )}
-              <dl className="mt-4 space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 ui-card-body">
-                {details.account.beach_names?.length > 0 && <div><dt className="ui-label text-[var(--color-text-secondary)]">Linked beach</dt><dd className="mt-1 text-[var(--color-title)]">{details.account.beach_names.join(', ')}</dd></div>}
-                {details.account.statusreasontype && <div><dt className="ui-label text-[var(--color-text-secondary)]">Reason type</dt><dd className="mt-1 text-[var(--color-title)]">{details.account.statusreasontype}</dd></div>}
-                <div><dt className="ui-label text-[var(--color-text-secondary)]">Reason</dt><dd className="mt-1 whitespace-pre-wrap text-[var(--color-title)]">{details.account.statusreason || 'No reason recorded.'}</dd></div>
-                {details.account.accountstatus === 'suspended' && !details.account.deletedat && <div><dt className="ui-label text-[var(--color-text-secondary)]">Disabled until</dt><dd className="mt-1 text-[var(--color-title)]">{formatDate(details.account.suspendeduntil)}</dd></div>}
-                <div><dt className="ui-label text-[var(--color-text-secondary)]">Changed by</dt><dd className="mt-1 text-[var(--color-title)]">{details.changedby?.fullname || details.changedby?.email || 'System'}</dd></div>
-                <div><dt className="ui-label text-[var(--color-text-secondary)]">Changed at</dt><dd className="mt-1 text-[var(--color-title)]">{formatDate(details.account.statuschangedat)}</dd></div>
-              </dl>
-              <h3 className="mt-5 ui-label uppercase tracking-wide text-[var(--color-text-secondary)]">History</h3>
-              <div className="mt-2 max-h-52 space-y-2 overflow-y-auto">
-                {details.history.length ? details.history.map((item) => (
-                  <div key={item.id} className="rounded-xl border border-[var(--color-border)] p-3 ui-card-body">
-                    <div className="flex justify-between gap-2 font-semibold text-[var(--color-title)]"><span>{item.action === 'status_change' ? `${item.fromstatus || 'Created'} → ${item.tostatus || 'Updated'}` : item.action === 'reason_edit' ? 'Disable reason updated' : item.action === 'reset_pin' ? 'PIN reset' : 'Password reset email'}</span><span className="shrink-0 ui-feedback text-[var(--color-text-secondary)]">{formatDate(item.createdat)}</span></div>
-                    {item.reasontype && <p className="mt-1 font-medium text-[var(--color-text-secondary)]">{item.reasontype}</p>}
-                    {item.reason && <p className="mt-1 whitespace-pre-wrap text-[var(--color-text)]">{item.reason}</p>}
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200 space-y-1">
+                    <p className="font-semibold">7-Day User Deletion Request On Process</p>
+                    <p>Requested on {formatDate(details.account.deletionrequestedat)} · Scheduled for {formatDate(details.account.deletionscheduledfor)}</p>
+                    {details.account.deletionrequestreason && <p>User reason: {details.account.deletionrequestreason}</p>}
                   </div>
-                )) : <p className="ui-card-body">No account history yet.</p>}
+                )}
+                {details.account.beach_names?.length > 0 && (
+                  <p className="text-xs text-[var(--color-text-secondary)]">
+                    Linked beach: <span className="font-medium text-[var(--color-title)]">{details.account.beach_names.join(', ')}</span>
+                  </p>
+                )}
+                <dl className="grid grid-cols-1 gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-4 sm:grid-cols-3">
+                  <div className="min-w-0">
+                    <dt className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Reason</dt>
+                    <dd className="mt-1 break-words ui-card-title text-[var(--color-title)]">{details.account.statusreason || 'No reason recorded'}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Changed by</dt>
+                    <dd className="mt-1 break-words ui-card-title text-[var(--color-title)]">{details.changedby?.fullname || details.changedby?.email || 'System'}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">Duration</dt>
+                    <dd className="mt-1 break-words ui-card-title text-[var(--color-title)]">
+                      {details.account.accountstatus === 'suspended'
+                        ? details.account.suspendeduntil ? formatDate(details.account.suspendeduntil) : 'Until lifted'
+                        : 'Not disabled'}
+                    </dd>
+                  </div>
+                </dl>
+                {details.account.statuschangedat && (
+                  <p className="ui-feedback text-[var(--color-text-secondary)]">
+                    Changed {formatDate(details.account.statuschangedat)}
+                  </p>
+                )}
+                <section aria-labelledby="account-history-title">
+                  <h3 id="account-history-title" className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)]">History</h3>
+                  <div className="mt-2 space-y-2">
+                    {details.history.length ? [...details.history]
+                      .sort((left, right) => new Date(right.createdat).getTime() - new Date(left.createdat).getTime())
+                      .map((item) => (
+                        <div key={item.id} className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 ui-card-body">
+                          <div className="flex flex-wrap justify-between gap-2 font-medium text-[var(--color-title)]">
+                            <span>{item.action === 'status_change' ? `${item.fromstatus || 'Created'} → ${item.tostatus || 'Updated'}` : item.action === 'reason_edit' ? 'Disable reason updated' : item.action === 'reset_pin' ? 'PIN reset' : 'Password reset email'}</span>
+                            <time dateTime={item.createdat} className="ui-feedback text-[var(--color-text-secondary)]">{formatDate(item.createdat)}</time>
+                          </div>
+                          {item.reasontype && <p className="mt-1 text-[var(--color-text-secondary)]">{item.reasontype}</p>}
+                          {item.reason && <p className="mt-1 whitespace-pre-wrap text-[var(--color-text)]">{item.reason}</p>}
+                        </div>
+                      ))
+                      : <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-4 py-6 text-center ui-card-body text-[var(--color-text-secondary)]">No account history yet.</p>}
+                  </div>
+                </section>
               </div>
+              <AccountDialogFooter>
+                {details.account.deletedat ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const account = details.account;
+                        setDetails(null);
+                        setRestoreTarget(account);
+                        setModalError('');
+                        setModalSuccess('');
+                      }}
+                      className="btn-primary min-h-12 flex-1 gap-2"
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      Restore account
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const account = details.account;
+                        setDetails(null);
+                        setPermanentDeleteTarget(account);
+                        setPermanentDeleteConfirm('');
+                        setModalError('');
+                        setModalSuccess('');
+                      }}
+                      className="min-h-12 flex-1 rounded-[var(--radius-md)] border border-[var(--color-danger-border)] px-3 text-sm font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] cursor-pointer"
+                    >
+                      Delete permanently
+                    </button>
+                  </>
+                ) : details.account.id !== result?.currentAdminId && details.account.role !== 'admin' ? (
+                  <>
+                    {details.account.role === 'user' || details.account.role === 'beach_owner' ? (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          const account = details.account;
+                          openReset(account, account.role === 'beach_owner' ? 'reset_pin' : 'reset_password', actionButtonRefs.current.get(account.id) || event.currentTarget);
+                          setDetails(null);
+                        }}
+                        className="btn-secondary !normal-case !font-medium !tracking-normal min-h-12 min-w-0 flex-1 whitespace-normal leading-tight text-xs sm:text-sm"
+                      >
+                        {details.account.role === 'beach_owner' ? 'Reset PIN' : 'Reset password'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setDetails(null)}
+                        className="btn-secondary !normal-case !font-medium !tracking-normal min-h-12 min-w-0 flex-1 whitespace-normal leading-tight text-xs sm:text-sm"
+                      >
+                        Close
+                      </button>
+                    )}
+                    {details.account.accountstatus === 'suspended' ? (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          const account = details.account;
+                          setDetails(null);
+                          openStatus(account, 'suspended', actionButtonRefs.current.get(account.id) || event.currentTarget);
+                        }}
+                        className="btn-secondary !normal-case !font-medium !tracking-normal min-h-12 min-w-0 flex-1 whitespace-normal leading-tight text-xs sm:text-sm"
+                      >
+                        Edit disable reason
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          const account = details.account;
+                          setDetails(null);
+                          openStatus(account, account.accountstatus === 'under_review' ? 'active' : 'under_review', actionButtonRefs.current.get(account.id) || event.currentTarget);
+                        }}
+                        className="btn-secondary !normal-case !font-medium !tracking-normal min-h-12 min-w-0 flex-1 whitespace-normal leading-tight text-xs sm:text-sm"
+                      >
+                        {details.account.accountstatus === 'under_review' ? 'Enable account' : 'Set under review'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        const account = details.account;
+                        setDetails(null);
+                        openStatus(account, account.accountstatus === 'suspended' ? 'active' : 'suspended', actionButtonRefs.current.get(account.id) || event.currentTarget);
+                      }}
+                      className={`min-h-12 min-w-0 flex-1 whitespace-normal leading-tight rounded-[var(--radius-md)] border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] sm:text-sm ${
+                        details.account.accountstatus === 'suspended'
+                          ? 'border-[var(--color-success-border)] text-[var(--color-success)] hover:bg-[var(--color-success-bg)]'
+                          : 'border-[var(--color-danger-border)] text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]'
+                      }`}
+                    >
+                      {details.account.accountstatus === 'suspended' ? 'Lift disable' : 'Disable account'}
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setDetails(null)} className="btn-secondary min-h-12">Close</button>
+                )}
+              </AccountDialogFooter>
             </>
           )}
         </DialogFrame>
       )}
 
       {resetAccount && (
-        <DialogFrame onClose={() => { if (!submitting) { setResetAccount(null); setModalError(''); } }} labelledBy="reset-confirm-title">
-          <h2 id="reset-confirm-title" className="ui-modal-title">
-            {resetAction === 'reset_password' ? `Send a password reset email to ${resetAccount.email}?` : `Reset the PIN for ${resetAccount.name}?`}
-          </h2>
-          <p className="mt-2 ui-modal-body">
-            {resetAction === 'reset_password'
-              ? 'The account holder will receive a reset link by email.'
-              : 'The owner will need to create a new PIN the next time they sign in.'}
-          </p>
-          {modalError && <p role="alert" className="mt-3 rounded-lg px-3 py-2 ui-feedback-error">{modalError}</p>}
-          {modalSuccess && <p role="status" className="mt-3 rounded-lg px-3 py-2 ui-feedback-success">{modalSuccess}</p>}
-          <div className="mt-5 flex justify-end gap-2">
-            <button type="button" disabled={submitting} onClick={() => { setResetAccount(null); setModalSuccess(''); }} className="btn-secondary">{modalSuccess ? 'Close' : 'Cancel'}</button>
-            <button type="button" disabled={submitting || Boolean(modalSuccess)} onClick={() => void confirmReset()} className="btn-primary gap-2 disabled:opacity-50">
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}Confirm
-            </button>
+        <DialogFrame
+          onClose={() => { if (!submitting) { setResetAccount(null); setModalError(''); } }}
+          labelledBy="reset-confirm-title"
+          returnFocusRef={resetReturnFocusRef}
+          structured
+          lockBodyScroll
+          closeOnBackdrop
+        >
+          <AccountDialogHeader
+            titleId="reset-confirm-title"
+            title={resetAction === 'reset_password' ? 'Send a password reset email?' : 'Reset the owner PIN?'}
+            onClose={() => { if (!submitting) { setResetAccount(null); setModalError(''); } }}
+          />
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
+            <div className="inline-flex h-[52px] w-[52px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
+              {resetAction === 'reset_password' ? <Mail className="h-5 w-5" aria-hidden="true" /> : <Shield className="h-5 w-5" aria-hidden="true" />}
+            </div>
+            <AccountUserBlock account={resetAccount} />
+            <p className="ui-modal-body">
+              {resetAction === 'reset_password'
+                ? 'The account holder will receive a reset link by email.'
+                : 'The owner will need to create a new PIN the next time they sign in.'}
+            </p>
+            {modalError && <p role="alert" className="rounded-[var(--radius-sm)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-2 ui-feedback-error">{modalError}</p>}
           </div>
+          <AccountDialogFooter>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => { setResetAccount(null); setModalError(''); }}
+              className="btn-secondary min-h-12"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void confirmReset()}
+              className="btn-primary min-h-12 gap-2 disabled:opacity-50"
+            >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {resetAction === 'reset_password' ? 'Send reset email' : 'Reset PIN'}
+            </button>
+          </AccountDialogFooter>
         </DialogFrame>
       )}
       {deleteTarget && (
@@ -1894,7 +2161,7 @@ export function AdminAccountManagement() {
           closeOnBackdrop
         >
           <h2 id="create-account-title" className="ui-modal-title">
-            Create Account
+            Create account
           </h2>
           <p className="mt-1 ui-modal-body">
             The account holder will receive secure setup instructions by email.
@@ -1981,7 +2248,7 @@ function ActionItem({
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium cursor-pointer ${
+      className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] cursor-pointer ${
         danger
           ? 'text-[var(--color-danger)] hover:bg-rose-50 dark:hover:bg-rose-950/40'
           : 'text-[var(--color-text)] hover:bg-[var(--color-bg)]'

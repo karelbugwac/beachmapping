@@ -22,14 +22,14 @@ export default function AdminLoginPage() {
     // otherwise deny access via /unauthorized.
     const checkOrClearSession = async () => {
       try {
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
+        const response = await fetch('/api/auth/session', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!response.ok) return;
+        const { user } = await response.json();
         if (user) {
-          const isAdmin =
-            user.email?.toLowerCase() === 'official.dagattabai@gmail.com' ||
-            user.user_metadata?.role === 'admin' ||
-            user.app_metadata?.role === 'admin';
-          if (isAdmin) {
+          if (user.role === 'admin') {
             const redirect = getSafeInternalRedirect(
               new URLSearchParams(window.location.search).get('redirect'),
               '/admin/dashboard'
@@ -37,6 +37,7 @@ export default function AdminLoginPage() {
             window.location.replace(redirect);
             return;
           }
+          await createClient().auth.signOut();
           window.location.replace('/unauthorized');
         }
       } catch (error) {
@@ -132,27 +133,26 @@ export default function AdminLoginPage() {
         throw new Error(data.error || 'Invalid 6-digit Administrator PIN.');
       }
 
-      // Establish client-side Supabase session if needed
+      // Replace any prior lower-privilege client session with the verified admin session.
       const supabase = createClient();
-      const { data: existingSession } = await supabase.auth.getSession();
-      if (!existingSession.session) {
-        if (data.accessToken && data.refreshToken) {
-          const { error: setSessionError } = await supabase.auth.setSession({
-            access_token: data.accessToken,
-            refresh_token: data.refreshToken,
-          });
-          if (setSessionError) {
-            console.warn('Client setSession fallback warning:', setSessionError.message);
-          }
-        } else if (data.tokenHash) {
-          const { error: otpError } = await supabase.auth.verifyOtp({
-            token_hash: data.tokenHash,
-            type: 'magiclink',
-          });
-          if (otpError) {
-            console.warn('Client verifyOtp fallback warning:', otpError.message);
-          }
-        }
+      if (data.accessToken && data.refreshToken) {
+        const { error: setSessionError } = await supabase.auth.setSession({
+          access_token: data.accessToken,
+          refresh_token: data.refreshToken,
+        });
+        if (setSessionError) throw setSessionError;
+      } else {
+        throw new Error('The administrator session could not be established.');
+      }
+
+      const sessionResponse = await fetch('/api/auth/session', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      const sessionData = sessionResponse.ok ? await sessionResponse.json() : null;
+      if (sessionData?.user?.role !== 'admin') {
+        await supabase.auth.signOut();
+        throw new Error('This account is not authorized for the administrator portal.');
       }
 
       showToast('Successful Login!', 'success');

@@ -3,7 +3,7 @@ import { authorizeRoles } from '@/lib/supabase/authorization';
 
 export async function GET() {
   try {
-    const auth = await authorizeRoles(['beach_owner', 'beach_manager']);
+    const auth = await authorizeRoles(['beach_owner', 'beach_manager', 'admin']);
     if (!auth.authorized) return NextResponse.json({ error: auth.message }, { status: auth.status });
 
     const { data: beach, error: beachError } = await (auth.adminClient.from('beaches') as any)
@@ -28,7 +28,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const auth = await authorizeRoles(['beach_owner', 'beach_manager']);
+    const auth = await authorizeRoles(['beach_owner', 'beach_manager', 'admin']);
     if (!auth.authorized) return NextResponse.json({ error: auth.message }, { status: auth.status });
     const body = await request.json();
     const label = typeof body.label === 'string' ? body.label.trim() : '';
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = await authorizeRoles(['beach_owner', 'beach_manager']);
+    const auth = await authorizeRoles(['beach_owner', 'beach_manager', 'admin']);
     if (!auth.authorized) return NextResponse.json({ error: auth.message }, { status: auth.status });
     const id = request.nextUrl.searchParams.get('id');
     if (!id) return NextResponse.json({ error: 'Link ID is required.' }, { status: 400 });

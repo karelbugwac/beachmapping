@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Menu,
   X,
@@ -67,11 +67,13 @@ export function Navbar() {
   const [weather, setWeather] = useState<{ temp: number; condition: string; icon: string } | null>(null);
 
   const pathname = usePathname();
+  const router = useRouter();
 
   const isDedicatedPortal =
     pathname?.startsWith('/admin') ||
     pathname?.startsWith('/owner') ||
     pathname?.startsWith('/staff') ||
+    pathname?.startsWith('/beaches/') ||
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === '/forgot-password' ||
@@ -515,11 +517,12 @@ export function Navbar() {
 
               {user ? (
                 <div className="flex items-center gap-2 sm:gap-2.5">
-                  {/* Notifications Bell with In-Place Popover */}
+                  {/* Notifications Bell with In-Place Popover (Desktop) / Direct Redirect (Mobile) */}
                   <div
                     ref={notificationContainerRef}
                     className="relative"
                     onMouseEnter={() => {
+                      if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) return;
                       setNotificationHoverOpen(true);
                       void loadNotifications();
                     }}
@@ -529,6 +532,12 @@ export function Navbar() {
                       type="button"
                       onClick={() => {
                         if (!user) return;
+                        if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) {
+                          setNotificationPinnedOpen(false);
+                          setNotificationHoverOpen(false);
+                          router.push('/notifications');
+                          return;
+                        }
                         if (notificationPinnedOpen) {
                           setNotificationPinnedOpen(false);
                           setNotificationHoverOpen(false);
@@ -556,12 +565,12 @@ export function Navbar() {
                       )}
                     </button>
 
-                    {/* Notifications Popover */}
+                    {/* Notifications Popover (Desktop only; mobile redirects to /notifications) */}
                     {isNotificationOpen && user && (
                       <div
                         role="dialog"
                         aria-label="Notifications"
-                        className="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-xl z-50 p-3"
+                        className="hidden md:block absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-xl z-50 p-3"
                       >
                         <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-neutral-800">
                           <div className="flex items-center gap-2">

@@ -232,7 +232,7 @@ export function PhotoViewerModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative mx-auto flex max-h-[92dvh] w-full max-w-4xl min-w-0 flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_24px_70px_rgba(0,0,0,0.35)] outline-none transition-[transform,opacity] duration-200 motion-reduce:transition-none dark:bg-brand-navy-900 ${
+        className={`relative mx-auto flex max-h-[92dvh] w-full max-w-4xl min-w-0 flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_24px_70px_rgba(0,0,0,0.35)] outline-none transition-[transform,opacity] duration-200 motion-reduce:transition-none dark:bg-[var(--color-surface)] dark:border dark:border-[var(--color-border)] ${
           entered && !closing ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-2 scale-[0.98] opacity-0'
         }`}
       >
@@ -241,13 +241,13 @@ export function PhotoViewerModal({
           type="button"
           onClick={requestClose}
           aria-label="Close"
-          className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-brand-sand-100 text-brand-navy-700 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-brand-navy-900"
+          className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-brand-sand-100 text-brand-navy-700 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 focus-visible:ring-offset-2 dark:bg-[var(--color-bg)] dark:text-[var(--color-title)] dark:border dark:border-[var(--color-border)] dark:focus-visible:ring-offset-[var(--color-surface)]"
         >
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
 
         <div className="grid min-h-0 min-w-0 w-full flex-1 grid-cols-1 overflow-y-auto overscroll-contain lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-stretch lg:overflow-hidden">
-          <div className="flex min-w-0 flex-col gap-2.5 bg-brand-sand-100 p-3.5 dark:bg-brand-navy-800 lg:min-h-0 lg:flex-row lg:items-stretch">
+          <div className="flex min-w-0 flex-col gap-2.5 bg-brand-sand-100 p-3.5 dark:bg-[var(--color-bg)] lg:min-h-0 lg:flex-row lg:items-stretch">
             <div
               ref={stageRef}
               role="region"
@@ -256,11 +256,11 @@ export function PhotoViewerModal({
               onKeyDown={handleStageKeyDown}
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              className="relative flex min-h-[300px] w-full min-w-0 flex-1 items-center justify-center overflow-hidden bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-teal-500 dark:bg-brand-navy-900 lg:min-h-[360px]"
+              className="relative flex min-h-[260px] sm:min-h-[300px] w-full min-w-0 flex-1 items-center justify-center overflow-hidden rounded-xl bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-teal-500 dark:bg-[var(--color-surface)] lg:min-h-[360px]"
             >
               {selectedPhoto ? (
                 failedPhotos.has(selectedPhotoKey) || !selectedPhoto.imageurl ? (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[length:var(--font-card-body)] text-brand-navy-700 dark:text-brand-sand-100">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[length:var(--font-card-body)] text-brand-navy-700 dark:text-[var(--color-text)]">
                     <Camera aria-hidden="true" className="h-8 w-8" />
                     <span>Photo unavailable</span>
                   </div>
@@ -268,7 +268,7 @@ export function PhotoViewerModal({
                   <>
                     {!loadedPhotos.has(selectedPhotoKey) && (
                       <div
-                        className="absolute inset-0 animate-pulse bg-brand-sand-50 motion-reduce:animate-none dark:bg-brand-navy-800"
+                        className="skeleton absolute inset-0 !rounded-none"
                         aria-hidden="true"
                       />
                     )}
@@ -277,10 +277,11 @@ export function PhotoViewerModal({
                       src={selectedPhoto.imageurl}
                       alt={`${name}, image ${selectedIndex + 1}`}
                       fill
-                      unoptimized
-                      loading={selectedIndex === 0 ? 'eager' : 'lazy'}
+                      unoptimized={selectedPhoto.imageurl.startsWith('data:') || selectedPhoto.imageurl.startsWith('blob:')}
+                      loading="eager"
+                      quality={85}
                       decoding="async"
-                      sizes="(max-width: 1023px) calc(100vw - 60px), 540px"
+                      sizes="(max-width: 1023px) calc(100vw - 48px), 540px"
                       className={`object-contain transition-opacity duration-200 motion-reduce:transition-none ${
                         loadedPhotos.has(selectedPhotoKey) ? 'opacity-100' : 'opacity-0'
                       }`}
@@ -290,7 +291,7 @@ export function PhotoViewerModal({
                   </>
                 )
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[length:var(--font-card-body)] text-brand-navy-700 dark:text-brand-sand-100">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[length:var(--font-card-body)] text-brand-navy-700 dark:text-[var(--color-text)]">
                   <Camera aria-hidden="true" className="h-8 w-8" />
                   <span>No photos yet</span>
                 </div>
@@ -344,7 +345,7 @@ export function PhotoViewerModal({
                       }`}
                     >
                       {failedPhotos.has(photoKey) || !photo.imageurl ? (
-                        <span className="absolute inset-0 flex items-center justify-center text-brand-navy-700 dark:text-brand-sand-100">
+                        <span className="absolute inset-0 flex items-center justify-center text-brand-navy-700 dark:text-[var(--color-text)]">
                           <Camera aria-hidden="true" className="h-4 w-4" />
                         </span>
                       ) : (
@@ -352,8 +353,9 @@ export function PhotoViewerModal({
                           src={photo.imageurl}
                           alt=""
                           fill
-                          unoptimized
+                          unoptimized={photo.imageurl.startsWith('data:') || photo.imageurl.startsWith('blob:')}
                           loading="lazy"
+                          quality={75}
                           decoding="async"
                           sizes="68px"
                           className="object-cover"
@@ -367,14 +369,14 @@ export function PhotoViewerModal({
             )}
           </div>
 
-          <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-visible bg-white p-6 pt-7 dark:bg-brand-navy-900 lg:overflow-y-auto">
-            <header className="sticky top-0 z-10 shrink-0 min-w-0 bg-white pr-12 dark:bg-brand-navy-900">
-              <p className="text-[length:var(--font-label)] font-semibold uppercase tracking-wide text-brand-teal-700 dark:text-brand-teal-200">
+          <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-visible bg-white p-5 sm:p-6 sm:pt-7 dark:bg-[var(--color-surface)] lg:overflow-y-auto">
+            <header className="sticky top-0 z-10 shrink-0 min-w-0 bg-white pr-12 dark:bg-[var(--color-surface)]">
+              <p className="text-[length:var(--font-label)] font-semibold tracking-wide text-brand-teal-700 dark:text-brand-teal-300">
                 {categoryLabel}
               </p>
               <h2
                 id={titleId}
-                className="mt-1 break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-600 dark:text-brand-sand-100"
+                className="mt-1 break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-600 dark:text-[var(--color-title)]"
               >
                 {name}
               </h2>
@@ -382,16 +384,16 @@ export function PhotoViewerModal({
 
             <div className="grid min-w-0 shrink-0 grid-cols-2 gap-2.5">
               {isCottage && formattedRate && (
-                <div className={`${capacityText ? '' : 'col-span-2'} min-w-0 rounded-2xl border border-brand-sun-200 bg-brand-sun-50 p-3 dark:border-brand-navy-700 dark:bg-brand-navy-800`}>
+                <div className={`${capacityText ? '' : 'col-span-2'} min-w-0 rounded-2xl border border-brand-sun-200 bg-brand-sun-50 p-3 dark:border-[var(--color-border)] dark:bg-[var(--color-bg)]`}>
                   <div className="flex items-start gap-2.5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-sun-400 text-brand-navy-800">
                       <Tag aria-hidden="true" className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-brand-sand-100">{priceLabel}</p>
-                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-brand-sand-100">{formattedRate}</p>
+                      <p className="text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-[var(--color-text-secondary)]">{priceLabel}</p>
+                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-[var(--color-title)]">{formattedRate}</p>
                       {priceUnit && formattedRate.toLowerCase() !== 'free' && (
-                        <p className="text-[length:var(--font-label)] text-slate-600 dark:text-brand-sand-100">per {priceUnit}</p>
+                        <p className="text-[length:var(--font-label)] text-slate-600 dark:text-[var(--color-text-secondary)]">per {priceUnit}</p>
                       )}
                     </div>
                   </div>
@@ -399,19 +401,19 @@ export function PhotoViewerModal({
               )}
 
               {isCottage && capacityText && (
-                <div className={`${formattedRate ? '' : 'col-span-2'} min-w-0 rounded-2xl border border-brand-teal-200 bg-brand-teal-50 p-3 dark:border-brand-navy-700 dark:bg-brand-navy-800`}>
+                <div className={`${formattedRate ? '' : 'col-span-2'} min-w-0 rounded-2xl border border-brand-teal-200 bg-brand-teal-50 p-3 dark:border-[var(--color-border)] dark:bg-[var(--color-bg)]`}>
                   <div className="flex items-start gap-2.5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-teal-100 text-brand-teal-700">
                       <UsersRound aria-hidden="true" className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-brand-sand-100">Good for</p>
-                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-brand-sand-100">
+                      <p className="text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-[var(--color-text-secondary)]">Good for</p>
+                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-[var(--color-title)]">
                         {capacityText}
                         {hasNumericCapacity && <span className="sr-only"> guests</span>}
                       </p>
                       {showCapacitySuffix && (
-                        <p className="text-[length:var(--font-label)] text-slate-600 dark:text-brand-sand-100">guests</p>
+                        <p className="text-[length:var(--font-label)] text-slate-600 dark:text-[var(--color-text-secondary)]">guests</p>
                       )}
                     </div>
                   </div>
@@ -421,17 +423,17 @@ export function PhotoViewerModal({
               {!isCottage && feeTiles.map((fee, index) => (
                 <div
                   key={`${fee.label}-${index}`}
-                  className={`${singleFee ? 'col-span-2' : ''} min-w-0 rounded-2xl border border-brand-sun-200 bg-brand-sun-50 p-3 dark:border-brand-navy-700 dark:bg-brand-navy-800`}
+                  className={`${singleFee ? 'col-span-2' : ''} min-w-0 rounded-2xl border border-brand-sun-200 bg-brand-sun-50 p-3 dark:border-[var(--color-border)] dark:bg-[var(--color-bg)]`}
                 >
                   <div className="flex items-start gap-2.5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-sun-400 text-brand-navy-800">
                       {singleFee ? <Tag aria-hidden="true" className="h-4 w-4" /> : <Camera aria-hidden="true" className="h-4 w-4" />}
                     </span>
                     <div className="min-w-0">
-                      <p className="break-words text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-brand-sand-100">
+                      <p className="break-words text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-[var(--color-text-secondary)]">
                         {singleFee ? 'Fee' : fee.label}
                       </p>
-                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-brand-sand-100">
+                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-[var(--color-title)]">
                         {formatFacilityFeeAmount(fee.amount)}
                       </p>
                     </div>
@@ -441,11 +443,11 @@ export function PhotoViewerModal({
             </div>
 
             {description?.trim() && (
-              <div className="min-w-0 border-t border-brand-sand-200 pt-4 dark:border-brand-navy-700">
-                <p className="mb-2 text-[length:var(--font-label)] font-semibold uppercase tracking-wide text-slate-600 dark:text-brand-sand-100">
+              <div className="min-w-0 border-t border-brand-sand-200 pt-4 dark:border-[var(--color-border)]">
+                <p className="mb-2 text-[length:var(--font-label)] font-semibold tracking-wide text-slate-600 dark:text-[var(--color-text-secondary)]">
                   {aboutLabel}
                 </p>
-                <p className="break-words whitespace-pre-line text-left text-[length:var(--font-body)] leading-relaxed text-slate-600 dark:text-brand-sand-100">
+                <p className="break-words whitespace-pre-line text-left text-[length:var(--font-body)] leading-relaxed text-slate-600 dark:text-[var(--color-text)]">
                   {description}
                 </p>
               </div>

@@ -4,7 +4,7 @@ import { hashPin } from '@/lib/services/pin';
 
 export async function POST(request: Request) {
   try {
-    const auth = await authorizeRoles(['beach_owner', 'beach_manager']);
+    const auth = await authorizeRoles(['beach_owner', 'beach_manager', 'admin']);
     if (!auth.authorized) return NextResponse.json({ error: auth.message }, { status: auth.status });
     const { newPin } = await request.json();
     if (typeof newPin !== 'string' || !/^\d{6}$/.test(newPin)) {

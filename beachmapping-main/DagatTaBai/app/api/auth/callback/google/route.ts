@@ -223,7 +223,7 @@ export async function GET(request: NextRequest) {
         data.user.user_metadata?.full_name ||
         data.user.email?.split('@')[0] ||
         'User',
-      actorRole: profile?.role || data.user.user_metadata?.role || 'user',
+      actorRole: profile?.role || 'user',
       action: 'user_login',
       description: 'User signed in successfully with Google.',
       module: 'authentication',

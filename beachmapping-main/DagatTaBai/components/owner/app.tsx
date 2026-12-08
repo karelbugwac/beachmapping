@@ -116,7 +116,7 @@ export function AppShell({
     <div
       onClickCapture={handleNavigationStart}
       style={{ '--owner-sidebar-w': collapsed ? '80px' : '240px' } as React.CSSProperties}
-      className="h-screen h-[100dvh] w-full flex overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200"
+      className="owner-portal h-screen supports-[height:100dvh]:h-dvh w-full flex overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200"
     >
       <Sidebar
         collapsed={collapsed}
@@ -127,7 +127,7 @@ export function AppShell({
         beachName={beachName}
       />
 
-      <div className="flex-1 flex flex-col h-screen h-[100dvh] min-w-0 overflow-hidden bg-[var(--color-bg)]">
+      <div className="flex-1 flex flex-col h-screen supports-[height:100dvh]:h-dvh min-w-0 overflow-hidden bg-[var(--color-bg)]">
         {pageLoading && (
           <div className="fixed top-0 left-0 right-0 h-1 bg-[var(--color-border)] z-[100] overflow-hidden">
             <div className="h-full w-1/2 bg-[var(--field-focus)] animate-pulse" />
@@ -158,7 +158,7 @@ export function AppShell({
           <ThemeToggle />
         </div>
 
-        <main className="flex-1 px-7 py-6 sm:p-6 lg:p-8 overflow-y-auto">
+        <main className="flex-1 min-h-0 px-7 py-6 sm:p-6 lg:p-8 overflow-y-auto">
           {children}
         </main>
       </div>

@@ -146,50 +146,20 @@ export function Sidebar({
         aria-label="Owner navigation"
         role={mobileOpen ? 'dialog' : undefined}
         aria-modal={mobileOpen ? true : undefined}
-        className={`fixed lg:static top-0 inset-y-0 left-0 z-50 flex h-screen h-[100dvh] shrink-0 flex-col justify-between ui-sidebar transition-[width,transform] duration-200 overflow-visible ${
+        className={`fixed lg:static top-0 inset-y-0 left-0 z-50 flex h-screen supports-[height:100dvh]:h-dvh shrink-0 flex-col ui-sidebar transition-[width,transform] duration-200 overflow-visible ${
           collapsed && !mobileOpen ? 'w-20' : 'w-[240px]'
         } ${
           mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'
         }`}
       >
-        {/* Collapse toggle */}
-        <button
-          type="button"
-          onClick={() => {
-            setHoverTooltip(null);
-            if (mobileOpen) {
-              onCloseMobile();
-            } else {
-              onToggleCollapse();
-            }
-          }}
-          className="absolute -right-[22px] top-1/2 z-[60] hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[14px] border-[1.5px] border-[#EADFC6] bg-white text-[#124067] shadow-[0_3px_12px_rgba(18,64,103,0.14)] transition-colors hover:bg-[#124067] hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#C98A12] lg:flex cursor-pointer"
-          title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
-          aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
-          aria-expanded={!collapsed}
-          aria-controls="owner-navigation"
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" aria-hidden="true" /> : <ChevronLeft className="h-4 w-4" aria-hidden="true" />}
-        </button>
-
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
           {/* Header */}
-          <div className={`px-5 py-6 border-b border-[var(--navbar-border)] flex flex-col items-center`}>
-            {collapsed && !mobileOpen ? (
-              <Link
-                aria-label={`${beachName} dashboard`}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl"
-                href="/owner/dashboard"
-              >
-                <Image
-                  alt=""
-                  className="h-10 w-10 shrink-0 object-contain"
-                  height={40}
-                  src="/logo.png"
-                  width={40}
-                />
-              </Link>
-            ) : (
+          <div
+            className={`relative border-b border-[var(--navbar-border)] flex flex-col items-center ${
+              collapsed && !mobileOpen ? 'px-2 py-3.5 justify-center' : 'px-5 py-6'
+            }`}
+          >
+            {!collapsed && !mobileOpen ? (
               <>
                 {mobileOpen && (
                   <div className="flex items-center justify-end w-full mb-2 lg:hidden">
@@ -225,6 +195,29 @@ export function Sidebar({
                   Owner Portal
                 </span>
               </>
+            ) : null}
+
+            {!mobileOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHoverTooltip(null);
+                  onToggleCollapse();
+                }}
+                className={`hidden lg:flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-title)] cursor-pointer ${
+                  collapsed ? 'relative' : 'absolute top-3 right-3'
+                }`}
+                title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+                aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+                aria-expanded={!collapsed}
+                aria-controls="owner-navigation"
+              >
+                {collapsed ? (
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                )}
+              </button>
             )}
           </div>
 
@@ -244,7 +237,7 @@ export function Sidebar({
                   aria-label={collapsed && !mobileOpen ? item.label : undefined}
                   aria-describedby={collapsed && !mobileOpen ? 'owner-sidebar-tooltip' : undefined}
                   className={`group relative flex min-h-12 items-center rounded-xl text-[length:var(--font-nav-link)] transition-colors ${
-                    collapsed && !mobileOpen ? 'justify-center px-2 py-3' : 'justify-between px-4 py-3'
+                    collapsed && !mobileOpen ? 'justify-center px-3 py-3' : 'justify-between px-4 py-3'
                   } ${
                     active
                       ? 'bg-[var(--color-surface)] text-[var(--color-title)] font-semibold border-l-[3px] border-[var(--field-focus)] shadow-2xs'
@@ -285,33 +278,33 @@ export function Sidebar({
               );
             })}
           </nav>
-        </div>
 
-        {/* Footer: Theme toggle + Log out */}
-        <div className="p-4 border-t border-[var(--navbar-border)] space-y-3">
-          {(!collapsed || mobileOpen) ? (
-            <ThemeToggle variant="drawer" />
-          ) : (
-            <div className="flex justify-center">
-              <ThemeToggle />
-            </div>
-          )}
+          {/* Footer: Theme toggle + Log out (inside scroll area so it stays reachable on small screens) */}
+          <div className="mt-auto p-4 border-t border-[var(--navbar-border)] space-y-3">
+            {(!collapsed || mobileOpen) ? (
+              <ThemeToggle variant="drawer" />
+            ) : (
+              <div className="flex justify-center">
+                <ThemeToggle />
+              </div>
+            )}
 
-          <button
-            aria-label={collapsed && !mobileOpen ? 'Log out' : undefined}
-            className={`flex min-h-11 items-center rounded-xl border border-[#E5B8B0] bg-[#FFF4F2] text-sm font-bold text-[#9F2D22] transition-colors hover:bg-[#FCE9E5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C98A12] dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/60 ${
-              collapsed && !mobileOpen ? 'w-12 mx-auto justify-center' : 'w-full justify-center gap-2 px-3'
-            }`}
-            onClick={() => {
-              setLogoutError('');
-              setConfirmLogout(true);
-            }}
-            title={collapsed && !mobileOpen ? 'Log out' : undefined}
-            type="button"
-          >
-            <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {(!collapsed || mobileOpen) && <span>Log out</span>}
-          </button>
+            <button
+              aria-label={collapsed && !mobileOpen ? 'Log out' : undefined}
+              className={`flex min-h-11 items-center rounded-xl border border-[#E5B8B0] bg-[#FFF4F2] text-sm font-bold text-[#9F2D22] transition-colors hover:bg-[#FCE9E5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C98A12] dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/60 ${
+                collapsed && !mobileOpen ? 'w-12 mx-auto justify-center' : 'w-full justify-center gap-2 px-3'
+              }`}
+              onClick={() => {
+                setLogoutError('');
+                setConfirmLogout(true);
+              }}
+              title={collapsed && !mobileOpen ? 'Log out' : undefined}
+              type="button"
+            >
+              <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {(!collapsed || mobileOpen) && <span>Log out</span>}
+            </button>
+          </div>
         </div>
       </aside>
 

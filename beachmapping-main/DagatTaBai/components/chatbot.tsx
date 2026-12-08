@@ -860,13 +860,13 @@ export function AiChatWidget() {
           {/* ── CHAT HISTORY DRAWER VIEW ── */}
           {historyOpen && signedIn ? (
             <div className="flex-1 flex flex-col overflow-hidden bg-[var(--color-bg)]">
-              <div className="px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-between gap-2">
+              <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setHistoryOpen(false)}
-                  className="inline-flex min-h-10 items-center gap-1 text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline cursor-pointer"
+                  className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[var(--color-title)] hover:underline cursor-pointer"
                 >
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={12} />
                   <span>Back to chat</span>
                 </button>
                 <button
@@ -878,9 +878,9 @@ export function AiChatWidget() {
                       void handleStartNewChat();
                     }
                   }}
-                  className="btn-primary !min-h-10 !px-3.5 !py-1.5 rounded-full gap-1.5 shadow-2xs"
+                  className="btn-primary !min-h-8 !px-2.5 !py-1 rounded-full gap-1 text-xs shadow-2xs"
                 >
-                  <SquarePen size={12} />
+                  <SquarePen size={10} />
                   <span>New chat</span>
                 </button>
               </div>

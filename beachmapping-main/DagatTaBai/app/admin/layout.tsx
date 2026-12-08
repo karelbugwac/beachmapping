@@ -61,38 +61,23 @@ export default function AdminLayout({
 
     const checkAuth = async () => {
       try {
-        const supabase = createClient();
-        const { data: { session } } = await supabase.auth.getSession();
-
-        if (!session?.user) {
+        const response = await fetch('/api/auth/session', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!response.ok) {
           setIsAuthenticated(false);
           window.location.replace('/admin/login');
           return;
         }
 
-        const role = (session.user.user_metadata?.role as string) || (session.user.app_metadata?.role as string);
-        const isAllowedAdminEmail = Boolean(
-          session.user.email &&
-          ['official.dagattabai@gmail.com', 'admin@dagattabai.ph'].includes(session.user.email.toLowerCase())
-        );
-        if (role === 'admin' || isAllowedAdminEmail) {
+        const { user } = await response.json();
+        if (user?.role === 'admin') {
           authVerifiedRef.current = true;
-          setUserEmail(session.user.email || 'Admin');
-          setIsAuthenticated(true);
-          return;
-        }
-
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { data: profile } = await (supabase.from('profiles') as any)
-          .select('role')
-          .eq('id', session.user.id)
-          .maybeSingle();
-
-        if (profile?.role === 'admin') {
-          authVerifiedRef.current = true;
-          setUserEmail(session.user.email || 'Admin');
+          setUserEmail(user.email || 'Admin');
           setIsAuthenticated(true);
         } else {
+          await createClient().auth.signOut();
           setIsAuthenticated(false);
           window.location.replace('/admin/login');
         }
