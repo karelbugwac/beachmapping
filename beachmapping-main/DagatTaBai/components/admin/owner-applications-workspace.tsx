@@ -9,14 +9,17 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
   ExternalLink,
   Eye,
   FileText,
   Hash,
+  Mail,
   MapPin,
   Maximize2,
   Search,
   Send,
+  User,
   X,
 } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
@@ -24,6 +27,7 @@ import { filterAdminSearchInput, SAFE_TEXT_MESSAGES } from '@/lib/validation/saf
 import {
   APPLICATION_STATUSES,
   APPLICATION_STATUS_BADGE_CLASSES,
+  APPLICATION_STATUS_DOT_CLASSES,
   APPLICATION_STATUS_LABELS,
   type ApplicationStatus,
 } from '@/lib/constants/application-status';
@@ -207,6 +211,26 @@ function formatDaysAgo(value: string | null): string {
   if (diffDays <= 0) return 'today';
   if (diffDays === 1) return '1 day ago';
   return `${diffDays} days ago`;
+}
+
+function DetailField({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Icon className="h-4 w-4 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-secondary)]">{label}</p>
+        <div className="mt-0.5 truncate text-sm font-medium text-[var(--color-title)]">{children}</div>
+      </div>
+    </div>
+  );
 }
 
 function ApplicantAvatar({ name, weightClass = 'font-bold' }: { name: string; weightClass?: 'font-bold' | 'font-medium' }) {
@@ -800,99 +824,127 @@ export default function OwnerApplicationsWorkspace() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="application-details-title"
-              className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[var(--shadow-soft)] sm:max-h-[90dvh] sm:max-w-[560px] sm:rounded-2xl"
+              className="flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-3xl rounded-b-none border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[var(--shadow-soft)] sm:max-h-[90dvh] sm:max-w-[560px] sm:rounded-3xl"
             >
-              <header className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-3 sm:pt-5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <ApplicantAvatar name={selectedApplication.name} weightClass="font-medium" />
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2
-                        id="application-details-title"
-                        className="truncate font-heading text-base font-medium text-[var(--color-title)]"
-                      >
-                        {displayValue(selectedApplication.name, 'Applicant name')}
-                      </h2>
-                      <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusPillClass}`}>
-                        {statusPillLabel}
-                      </span>
+              <header className="shrink-0 border-b border-[var(--color-border)] px-5 pb-4 pt-5 sm:px-6">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <span
+                      aria-label={`${displayValue(selectedApplication.name, 'Applicant name')} initial`}
+                      className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-navy)] text-xl font-bold text-white"
+                    >
+                      {selectedApplication.name.trim().charAt(0).toUpperCase() || '?'}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-secondary)]">
+                        Beach Owner Application
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <h2
+                          id="application-details-title"
+                          className="truncate text-lg font-bold text-[var(--color-title)] sm:text-xl"
+                        >
+                          {displayValue(selectedApplication.name, 'Applicant name')}
+                        </h2>
+                        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusPillClass}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${APPLICATION_STATUS_DOT_CLASSES[selectedApplication.status]}`} aria-hidden="true" />
+                          {statusPillLabel}
+                        </span>
+                      </div>
                     </div>
-                    <p className="mt-0.5 truncate text-xs font-normal text-[var(--color-text-secondary)]">
-                      {displayValue(selectedApplication.email, 'No email provided')}
-                    </p>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={closeDetails}
-                  aria-label="Close application review"
-                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </header>
-
-              <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-5 pb-3.5 text-[13px] font-normal text-[var(--color-text-secondary)]">
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />
-                  <span className="truncate text-[var(--color-title)]">{displayValue(selectedApplication.beach, 'No beach name')}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />
-                  <span>
-                    {formatSubmittedDate(selectedApplication.submittedAt)}
-                    {daysAgoLabel ? ` · ${daysAgoLabel}` : ''}
-                  </span>
-                </span>
-                {selectedApplication.id && (
                   <button
                     type="button"
-                    onClick={() => void handleCopyApplicationId(selectedApplication.id)}
-                    aria-label={copiedAppId ? 'Application ID copied' : `Copy full application ID ${selectedApplication.id}`}
-                    className="-my-1.5 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-normal text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg)] hover:text-[var(--color-title)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
+                    onClick={closeDetails}
+                    aria-label="Close application review"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
                   >
-                    {copiedAppId ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
-                        <span className="font-medium text-[var(--color-success)]">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Hash className="h-3.5 w-3.5 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />
-                        <span className="tabular-nums">{shortApplicationId}</span>
-                      </>
-                    )}
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
+                </div>
+              </header>
+
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-5 py-4 sm:px-6">
+                <section aria-label="Application details">
+                  <h3 className="text-sm font-semibold text-[var(--color-title)]">Application details</h3>
+                  <div className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-3.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
+                    <DetailField icon={User} label="Full name">
+                      {displayValue(selectedApplication.name, '—')}
+                    </DetailField>
+                    <DetailField icon={Mail} label="Email address">
+                      {displayValue(selectedApplication.email, '—')}
+                    </DetailField>
+                    <DetailField icon={MapPin} label="Beach / location">
+                      {displayValue(selectedApplication.beach, '—')}
+                    </DetailField>
+                    <DetailField icon={Calendar} label="Date applied">
+                      <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+                        <span>{formatSubmittedDate(selectedApplication.submittedAt)}</span>
+                        {daysAgoLabel && <span className="text-xs font-normal text-[var(--color-text-secondary)]">{daysAgoLabel}</span>}
+                      </span>
+                    </DetailField>
+                    <DetailField icon={Hash} label="Application ID">
+                      {selectedApplication.id ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="font-mono text-xs tabular-nums">{shortApplicationId}</span>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyApplicationId(selectedApplication.id)}
+                            aria-label={copiedAppId ? 'Application ID copied' : `Copy full application ID ${selectedApplication.id}`}
+                            className="inline-flex min-h-7 items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 text-[11px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--field-focus)] hover:text-[var(--color-title)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
+                          >
+                            {copiedAppId ? (
+                              <>
+                                <Check className="h-3 w-3 text-[var(--color-success)]" aria-hidden="true" />
+                                <span className="text-[var(--color-success)]">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                                Copy
+                              </>
+                            )}
+                          </button>
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </DetailField>
+                    <DetailField icon={FileText} label="Documents submitted">
+                      {selectedApplication.documents.filter((doc) => doc.uploaded).length} of {selectedApplication.documents.length}
+                    </DetailField>
+                  </div>
+                </section>
+
+                {selectedApplication.status === 'rejected' && selectedApplication.decisionReason && (
+                  <div className="rounded-2xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-4">
+                    <div className="flex items-center gap-2 text-[var(--color-danger)]">
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">Rejection reason</span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-medium text-[var(--color-title)]">{selectedApplication.decisionReason}</p>
+                  </div>
                 )}
-              </div>
 
-              <div className="shrink-0 border-y border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-3">
-                <div className="flex items-center justify-between gap-2 text-[13px]">
-                  <span className="font-medium text-[var(--color-title)]">Documents</span>
-                  <span className="font-normal tabular-nums text-[var(--color-text-secondary)]">
-                    {reviewedDocCount} of {selectedApplication.documents.length} reviewed
-                  </span>
-                </div>
-                <div
-                  className="mt-2 grid gap-1.5"
-                  style={{ gridTemplateColumns: `repeat(${Math.max(1, selectedApplication.documents.length)}, minmax(0, 1fr))` }}
-                  aria-hidden="true"
-                >
-                  {selectedApplication.documents.map((doc) => {
-                    const docState = selectedDocReviews[doc.id];
-                    const segmentColor = !doc.uploaded
-                      ? 'bg-[var(--color-border)]'
-                      : docState === 'verified'
-                        ? 'bg-[var(--color-success)]'
-                        : docState === 'flagged'
-                          ? 'bg-[var(--color-danger)]'
-                          : 'bg-[var(--color-border)]';
-                    return <span key={doc.id} className={`h-1.5 rounded-full transition-colors ${segmentColor}`} />;
-                  })}
-                </div>
-              </div>
+                <section aria-label="Documents">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-[var(--color-title)]">Documents</h3>
+                    <span className="text-xs font-normal tabular-nums text-[var(--color-text-secondary)]">
+                      {reviewedDocCount} of {selectedApplication.documents.length} reviewed
+                    </span>
+                  </div>
+                  <div
+                    className="mt-2 grid gap-1.5"
+                    style={{ gridTemplateColumns: `repeat(${Math.max(1, selectedApplication.documents.length)}, minmax(0, 1fr))` }}
+                    aria-hidden="true"
+                  >
+                    {selectedApplication.documents.map((doc) => (
+                      <span key={doc.id} className="h-1.5 rounded-full bg-[var(--color-border)]" />
+                    ))}
+                  </div>
+                </section>
 
-              <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overflow-x-hidden px-5 py-4">
+                <div className="space-y-2.5">
                 {detailsLoading && (
                   <p className="text-xs font-normal text-[var(--color-text-secondary)]" role="status">
                     Loading document previews...
@@ -949,7 +1001,7 @@ export default function OwnerApplicationsWorkspace() {
                         className="flex min-h-[56px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] cursor-pointer"
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-bg)] text-[var(--field-focus)]">
+                          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--field-focus)_14%,var(--color-surface))] text-[var(--field-focus)]">
                             <FileText className="h-4 w-4" aria-hidden="true" />
                           </span>
                           <div className="min-w-0 flex-1">
@@ -1063,6 +1115,7 @@ export default function OwnerApplicationsWorkspace() {
                     </div>
                   );
                 })}
+                </div>
               </div>
 
               {inlineFeedback && (
@@ -1089,12 +1142,15 @@ export default function OwnerApplicationsWorkspace() {
 
               <footer className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pb-3.5">
                 <div className="flex items-center justify-between gap-3">
-                  <StatusBadgeDropdown
-                    status={selectedApplication.status}
-                    busy={statusBusyId === selectedApplication.id}
-                    disabled={!APPLICATION_STATUSES.includes(selectedApplication.serverStatus as ApplicationStatus)}
-                    onSelect={(status) => handleStatusSelect(selectedApplication, status)}
-                  />
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="shrink-0 text-sm font-medium text-[var(--color-text-secondary)]">Status</span>
+                    <StatusBadgeDropdown
+                      status={selectedApplication.status}
+                      busy={statusBusyId === selectedApplication.id}
+                      disabled={!APPLICATION_STATUSES.includes(selectedApplication.serverStatus as ApplicationStatus)}
+                      onSelect={(status) => handleStatusSelect(selectedApplication, status)}
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={closeDetails}
