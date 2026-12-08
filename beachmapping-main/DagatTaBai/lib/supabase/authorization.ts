@@ -1,5 +1,6 @@
 import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { resolveEffectiveAccountStatus } from '@/lib/utils/account-status';
+import { resolveTrustedProfileRole } from '@/lib/security/role-access';
 
 export function roleAuthorizationFailureStatus(
   role: string | null | undefined,
@@ -53,11 +54,7 @@ export async function authorizeRoles(allowedRoles: string[]) {
     return { authorized: false as const, status: 403, message: 'Your account has been disabled.' };
   }
 
-  const resolvedRole: string =
-    profile?.role ||
-    (metadata.role as string) ||
-    (data.user.app_metadata?.role as string) ||
-    (data.user.email?.toLowerCase() === 'official.dagattabai@gmail.com' ? 'admin' : '');
+  const resolvedRole = resolveTrustedProfileRole(profile?.role) || '';
 
   const failureStatus = roleAuthorizationFailureStatus(resolvedRole, allowedRoles);
   if (failureStatus) {

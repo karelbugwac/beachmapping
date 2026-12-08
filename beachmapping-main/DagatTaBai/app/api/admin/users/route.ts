@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
         id: u.id,
         name: profile?.fullname || metadata.name || metadata.full_name || u.email?.split('@')[0] || 'User',
         email: profile?.email || u.email || 'No email',
-        role: profile?.role || metadata.role || 'user',
+        role: profile?.role || 'user',
         status,
         accountstatus: effective.accountstatus,
         statusreason: effective.statusreason,

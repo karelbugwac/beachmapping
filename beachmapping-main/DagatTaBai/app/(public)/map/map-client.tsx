@@ -390,7 +390,7 @@ export default function MapPageClient() {
               }}
               placeholder="Search beaches or resorts..."
               aria-label="Search beaches or resorts"
-              className="w-full bg-transparent text-[length:var(--font-input)] text-[var(--field-text)] placeholder:text-[var(--field-placeholder)] focus-visible:outline-none"
+              className="w-full !border-0 !bg-transparent !rounded-none !shadow-none text-[length:var(--font-input)] text-[var(--field-text)] placeholder:text-[var(--field-placeholder)] focus-visible:outline-none"
             />
             {searchQuery && (
               <button
@@ -409,6 +409,8 @@ export default function MapPageClient() {
             type="button"
             onClick={() => handleLocateMe()}
             disabled={locating}
+            aria-label={locating ? 'Locating your position' : userLocation ? 'GPS located' : 'Locate me'}
+            aria-busy={locating}
             className={`pointer-events-auto rounded-full shadow-md flex-shrink-0 gap-2 !px-5 ${
               !selectedBeach && !routeActive ? 'btn-primary' : 'btn-secondary !bg-[var(--color-surface)]'
             }`}

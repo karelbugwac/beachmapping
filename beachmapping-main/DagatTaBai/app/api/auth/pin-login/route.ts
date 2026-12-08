@@ -5,6 +5,7 @@ import { isAccountStatus, isSuspensionActive, resolveEffectiveAccountStatus } fr
 import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
+import { matchesConfiguredAdminBootstrapPin } from '@/lib/security/role-access';
 
 export async function POST(request: Request) {
   try {
@@ -59,37 +60,38 @@ export async function POST(request: Request) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (adminSupabase.from('profiles') as any)
           .select('id, email, fullname, role, pin')
-          .in('email', [adminEmail, previousAdminEmail])
-          .in('role', ['admin', 'beach_manager']),
+          .in('email', [adminEmail, previousAdminEmail]),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (adminSupabase.from('profiles') as any)
           .select('id, email, fullname, role, pin')
           .in('fullname', ['Administrator', 'administrator'])
-          .in('role', ['admin', 'beach_manager']),
+          .eq('role', 'admin'),
       ]);
 
       let emailData = emailLookup.data || [];
       let nameData = nameLookup.data || [];
 
       if (emailLookup.error || nameLookup.error) {
-        const err: any = emailLookup.error || nameLookup.error;
+        const err = emailLookup.error || nameLookup.error;
         if (err?.code === '42703' || err?.code === 'PGRST204') {
           const [legacyEmail, legacyName] = await Promise.all([
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (adminSupabase.from('profiles') as any)
               .select('id, email, full_name, role, pin')
-              .in('email', [adminEmail, previousAdminEmail])
-              .in('role', ['admin', 'beach_manager']),
+              .in('email', [adminEmail, previousAdminEmail]),
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (adminSupabase.from('profiles') as any)
               .select('id, email, full_name, role, pin')
               .in('full_name', ['Administrator', 'administrator'])
-              .in('role', ['admin', 'beach_manager']),
+              .eq('role', 'admin'),
           ]);
+          if (legacyEmail.error || legacyName.error) {
+            throw legacyEmail.error || legacyName.error;
+          }
           emailData = (legacyEmail.data || []).map((p: any) => ({ ...p, fullname: p.full_name }));
           nameData = (legacyName.data || []).map((p: any) => ({ ...p, fullname: p.full_name }));
         } else {
-          console.warn('Admin profiles lookup error, falling back to auth users:', err);
+          throw new Error('Unable to verify the administrator profile.');
         }
       }
 
@@ -103,22 +105,32 @@ export async function POST(request: Request) {
         matchedProfiles.find((profile: { role?: string }) => profile.role === 'admin') ||
         matchedProfiles[0] ||
         null;
+      if (adminProfile && adminProfile.role !== 'admin') {
+        await recordPinAttempt(false);
+        return NextResponse.json(
+          { error: 'Access denied. This account does not have the administrator role.' },
+          { status: 403 }
+        );
+      }
+      const initialAdminPin = process.env.ADMIN_INITIAL_PIN;
 
       // Ensure auth user exists and has correct password
       let authUser = null;
-      try {
-        const { data: existingUsers } = await adminSupabase.auth.admin.listUsers();
-        authUser = existingUsers?.users?.find(
-          (user) => [adminEmail, previousAdminEmail].includes(user.email?.toLowerCase() || '')
-        );
-      } catch (e) {
-        console.error('Auth list users error:', e);
-      }
+      const { data: existingUsers, error: listUsersError } = await adminSupabase.auth.admin.listUsers();
+      if (listUsersError) throw listUsersError;
+      authUser = existingUsers?.users?.find(
+        (user) => [adminEmail, previousAdminEmail].includes(user.email?.toLowerCase() || '')
+      );
 
       if (!adminProfile || !adminProfile.id) {
-        const initialAdminPin = process.env.ADMIN_INITIAL_PIN || '123456';
-        if (cleanPin !== initialAdminPin) {
+        if (!matchesConfiguredAdminBootstrapPin(cleanPin, initialAdminPin)) {
           await recordPinAttempt(false);
+          if (!initialAdminPin || !/^\d{6}$/.test(initialAdminPin)) {
+            return NextResponse.json(
+              { error: 'Administrator PIN bootstrap is not configured. Set ADMIN_INITIAL_PIN to a six-digit PIN.' },
+              { status: 503 }
+            );
+          }
           return NextResponse.json({ error: 'Invalid 6-digit Admin PIN. Access denied.' }, { status: 401 });
         }
 
@@ -151,8 +163,7 @@ export async function POST(request: Request) {
           };
         }
 
-        try {
-          await (adminSupabase.from('profiles') as any).upsert({
+        const { error: profileUpsertError } = await (adminSupabase.from('profiles') as any).upsert({
             id: adminProfile.id,
             fullname: 'Administrator',
             email: adminEmail,
@@ -160,13 +171,10 @@ export async function POST(request: Request) {
             pin: pinHash,
             updatedat: new Date().toISOString(),
           });
-        } catch (upsertErr) {
-          console.warn('Non-fatal admin profile upsert warning:', upsertErr);
-        }
+        if (profileUpsertError) throw profileUpsertError;
       }
 
       const storedPin = adminProfile.pin || '';
-      const initialAdminPin = process.env.ADMIN_INITIAL_PIN || '123456';
       const email = adminProfile.email || adminEmail;
 
       // Verify the admin email is in the allowed whitelist
@@ -178,53 +186,26 @@ export async function POST(request: Request) {
         );
       }
 
-      // Allow login if PIN matches stored hash, or if stored PIN is empty and matches initial PIN
-      if (storedPin !== pinHash && storedPin !== cleanPin) {
-        if (!storedPin && initialAdminPin && cleanPin === initialAdminPin) {
-          // Allow login if no PIN is set and the entered PIN matches the initial PIN
-        } else {
-          // Also check if the user updated their password via Supabase Auth password reset
-          const testClient = await createServerSupabaseClient();
-          const { data: testSignIn, error: testSignInError } = await testClient.auth.signInWithPassword({
-            email,
-            password: cleanPin,
-          });
-          if (testSignInError || !testSignIn.session) {
-            await recordPinAttempt(false);
-            return NextResponse.json(
-              { error: 'Invalid 6-digit Admin PIN. Access denied.' },
-              { status: 401 }
-            );
-          }
-          await recordPinAttempt(true, {
-            id: adminProfile.id,
-            name: adminProfile.fullname || 'Administrator',
-            role: 'admin',
-          });
-          return NextResponse.json({
-            success: true,
-            email,
-            role: 'admin',
-            redirect: '/admin/dashboard',
-          });
-        }
+      if (!storedPin || (storedPin !== pinHash && storedPin !== cleanPin)) {
+        await recordPinAttempt(false);
+        return NextResponse.json(
+          { error: 'Invalid 6-digit Admin PIN. Access denied.' },
+          { status: 401 }
+        );
       }
 
-      // Best-effort sync of PIN and profile fields if needed (do not fail login if DB trigger or function is missing)
+      // Sync legacy plaintext PINs and canonical admin identity before issuing a session.
       if (storedPin !== pinHash || adminProfile.role !== 'admin' || (adminProfile.email || '').toLowerCase() !== adminEmail) {
-        try {
-          await (adminSupabase.from('profiles') as any)
-            .update({
-              email: adminEmail,
-              role: 'admin',
-              fullname: 'Administrator',
-              pin: pinHash,
-              updatedat: new Date().toISOString(),
-            })
-            .eq('id', adminProfile.id);
-        } catch (syncErr) {
-          console.warn('Non-fatal admin profile sync warning:', syncErr);
-        }
+        const { error: profileSyncError } = await (adminSupabase.from('profiles') as any)
+          .update({
+            email: adminEmail,
+            role: 'admin',
+            fullname: 'Administrator',
+            pin: pinHash,
+            updatedat: new Date().toISOString(),
+          })
+          .eq('id', adminProfile.id);
+        if (profileSyncError) throw profileSyncError;
       }
 
       // Establish session using server client (and return session tokens so the browser client can also sync its session)
@@ -242,7 +223,7 @@ export async function POST(request: Request) {
             type: 'magiclink',
           });
 
-          if (!otpError && otpData?.session) {
+          if (!otpError && otpData?.session && otpData.user?.id === adminProfile.id) {
             await recordPinAttempt(true, {
               id: adminProfile.id,
               name: adminProfile.fullname || 'Administrator',
@@ -266,7 +247,7 @@ export async function POST(request: Request) {
         password: cleanPin,
       });
 
-      if (signInError || !signInData.session) {
+      if (signInError || !signInData.session || signInData.user?.id !== adminProfile.id) {
         console.error('Supabase sign in error:', signInError);
         await recordPinAttempt(false);
         return NextResponse.json(
@@ -284,6 +265,8 @@ export async function POST(request: Request) {
         success: true,
         email,
         role: 'admin',
+        accessToken: signInData.session.access_token,
+        refreshToken: signInData.session.refresh_token,
         redirect: '/admin/dashboard',
       });
     }
@@ -380,11 +363,11 @@ export async function POST(request: Request) {
 
       if (ownerProfile.pinresetrequired) {
         const sessionClient = await createServerSupabaseClient();
-        const { error: passwordError } = await sessionClient.auth.signInWithPassword({
+        const { data: passwordData, error: passwordError } = await sessionClient.auth.signInWithPassword({
           email,
           password: cleanPin,
         });
-        if (passwordError) {
+        if (passwordError || !passwordData.session || passwordData.user?.id !== ownerProfile.id) {
           await recordPinAttempt(false);
           return NextResponse.json(
             { error: 'Invalid 6-digit PIN. Please check the PIN sent to your email.' },
@@ -400,6 +383,8 @@ export async function POST(request: Request) {
           success: true,
           email,
           role: ownerProfile.role,
+          accessToken: passwordData.session.access_token,
+          refreshToken: passwordData.session.refresh_token,
           resetPinRequired: true,
           redirect: '/owner/reset-pin',
         });
@@ -440,10 +425,22 @@ export async function POST(request: Request) {
           token_hash: linkData.properties.hashed_token,
           type: 'magiclink',
         });
-        if (!otpError && otpData?.session) {
+        if (!otpError && otpData?.session && otpData.user?.id === ownerProfile.id) {
           accessToken = otpData.session.access_token;
           refreshToken = otpData.session.refresh_token;
         }
+      }
+
+      if (!accessToken || !refreshToken) {
+        await recordPinAttempt(false, {
+          id: ownerProfile.id,
+          name: ownerProfile.fullname || email,
+          role: ownerProfile.role,
+        });
+        return NextResponse.json(
+          { error: 'Failed to establish the owner session. Please try again.' },
+          { status: 500 }
+        );
       }
 
       return NextResponse.json({

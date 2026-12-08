@@ -5,7 +5,7 @@ import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 
 export async function GET() {
   try {
-    const auth = await authorizeRoles(['beach_owner', 'beach_manager']);
+    const auth = await authorizeRoles(['beach_owner', 'beach_manager', 'admin']);
     if (!auth.authorized) {
       return NextResponse.json({ error: auth.message }, { status: auth.status });
     }

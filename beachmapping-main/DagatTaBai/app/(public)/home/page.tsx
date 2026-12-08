@@ -380,7 +380,7 @@ export default function AuthenticatedHomePage() {
 
           {/* Search Bar */}
           <form onSubmit={handleSearchSubmit} className="relative max-w-lg mx-auto">
-            <div className="flex items-center rounded-full bg-[var(--field-bg)] shadow-lg border border-[var(--field-border)] px-3.5 sm:px-4 py-1.5">
+            <div className="flex items-center rounded-full bg-[var(--field-bg)] shadow-lg border border-[var(--field-border)] px-3.5 sm:px-4 py-1.5 transition-[border-color,box-shadow] focus-within:border-[var(--field-focus)] focus-within:ring-2 focus-within:ring-[var(--field-focus)]/20">
               <Search className="w-4 h-4 text-[var(--field-placeholder)] shrink-0" />
               <input
                 type="text"
@@ -388,8 +388,7 @@ export default function AuthenticatedHomePage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search beaches in Binongkalan"
                 aria-label="Search beaches in Binongkalan"
-                style={{ outline: 'none', boxShadow: 'none' }}
-                className="w-full bg-transparent border-0 outline-none px-2.5 sm:px-3 py-2 text-[length:var(--font-input)] text-[var(--field-text)] placeholder:text-[var(--field-placeholder)]"
+                className="w-full !border-0 !bg-transparent !rounded-none !shadow-none !outline-none px-2.5 sm:px-3 py-2 text-[length:var(--font-input)] text-[var(--field-text)] placeholder:text-[var(--field-placeholder)]"
               />
               <button
                 type="submit"

@@ -177,7 +177,7 @@ export default function ProfilePage() {
               sbUser.email?.split('@')[0] ||
               'User',
             email: sbUser.email || '',
-            role: (sbUser.user_metadata?.role as any) || 'user',
+            role: 'user',
             picture:
               sbUser.user_metadata?.profile_image_url ||
               sbUser.user_metadata?.avatar_url ||
@@ -204,7 +204,7 @@ export default function ProfilePage() {
               sbData.user.email?.split('@')[0] ||
               'User',
             email: sbData.user.email || '',
-            role: (sbData.user.user_metadata?.role as any) || 'user',
+            role: 'user',
             picture:
               sbData.user.user_metadata?.profile_image_url ||
               sbData.user.user_metadata?.avatar_url ||
