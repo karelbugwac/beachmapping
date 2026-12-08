@@ -16,12 +16,14 @@ interface AppShellProps {
   openingHours?: string;
   reviewCount?: number;
   unreadNotifications?: number;
+  operatorEmail?: string;
 }
 
 export function AppShell({
   children,
   beachName = 'Your Beach',
   reviewCount = 0,
+  operatorEmail = '',
 }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -124,6 +126,7 @@ export function AppShell({
         onToggleCollapse={handleToggleCollapse}
         reviewCount={reviewCount}
         beachName={beachName}
+        operatorEmail={operatorEmail}
       />
 
       <div className="flex-1 flex flex-col h-screen supports-[height:100dvh]:h-dvh min-w-0 overflow-hidden bg-[var(--color-bg)]">

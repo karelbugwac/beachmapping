@@ -145,9 +145,45 @@ export function StatusBadgeDropdown({
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [desktopPanel, setDesktopPanel] = useState(false);
+  const [panelPos, setPanelPos] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
   const close = () => setOpen(false);
   const containerRef = useDismissable(open, close);
   const listRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open || !desktopPanel) return;
+    const dismiss = () => setOpen(false);
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('resize', dismiss);
+    return () => {
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', dismiss);
+    };
+  }, [open, desktopPanel]);
+
+  const toggle = () => {
+    if (open) {
+      setPanelPos(null);
+      setOpen(false);
+      return;
+    }
+    const isDesktop = window.matchMedia('(min-width: 768px)').matches;
+    setDesktopPanel(isDesktop);
+    if (isDesktop && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      const estimatedHeight = 380;
+      const openUp = rect.bottom + estimatedHeight > window.innerHeight && rect.top > estimatedHeight;
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - 296));
+      setPanelPos(
+        openUp
+          ? { bottom: window.innerHeight - rect.top + 4, left }
+          : { top: rect.bottom + 4, left }
+      );
+    }
+    setOpen(true);
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (!open) return;
@@ -166,14 +202,15 @@ export function StatusBadgeDropdown({
   return (
     <div ref={containerRef} className="relative inline-block" onKeyDown={handleKeyDown}>
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Change status, currently ${APPLICATION_STATUS_LABELS[status]}`}
         disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
+        onClick={toggle}
         className={`inline-flex items-center gap-1.5 rounded-full border font-medium transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:cursor-not-allowed disabled:opacity-60 ${
-          compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1 text-xs'
+          compact ? 'px-2 py-1 text-[length:var(--font-feedback)]' : 'px-2.5 py-1 text-[length:var(--font-button)]'
         } ${APPLICATION_STATUS_BADGE_CLASSES[status]}`}
       >
         {busy ? (
@@ -192,12 +229,25 @@ export function StatusBadgeDropdown({
             ref={listRef}
             role="listbox"
             aria-label="Change application status"
-            className="fixed inset-x-0 bottom-0 z-[66] overflow-hidden rounded-t-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-soft)] md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-1 md:z-50 md:w-72 md:rounded-[var(--radius-md)]"
+            className={`fixed z-[70] w-72 max-h-[75vh] overflow-y-auto border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-soft)] ${
+              desktopPanel
+                ? 'rounded-[var(--radius-md)]'
+                : 'inset-x-0 bottom-0 z-[66] rounded-t-2xl'
+            }`}
+            style={
+              desktopPanel && panelPos
+                ? {
+                    top: panelPos.top,
+                    bottom: panelPos.bottom,
+                    left: panelPos.left,
+                  }
+                : undefined
+            }
           >
             <div className="border-b border-[var(--color-border)] px-4 pb-2 pt-3 md:hidden" aria-hidden="true">
               <div className="mx-auto h-1 w-10 rounded-full bg-[var(--color-border)]" />
             </div>
-            <p className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)] md:hidden">
+            <p className="px-4 pb-1 pt-2 text-[length:var(--font-feedback)] font-semibold uppercase tracking-wide text-[var(--color-text-secondary)] md:hidden">
               Change status
             </p>
             {APPLICATION_STATUSES.map((option) => {
@@ -220,7 +270,7 @@ export function StatusBadgeDropdown({
                     <span className={`block text-[length:var(--font-body)] ${selected ? 'font-semibold text-[var(--color-title)]' : 'font-medium text-[var(--color-text)]'}`}>
                       {APPLICATION_STATUS_LABELS[option]}
                     </span>
-                    <span className="block text-xs text-[var(--color-text-secondary)]">
+                    <span className="block text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                       {APPLICATION_STATUS_DESCRIPTIONS[option]}
                     </span>
                   </span>

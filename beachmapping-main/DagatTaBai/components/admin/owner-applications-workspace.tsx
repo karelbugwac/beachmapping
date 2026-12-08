@@ -326,7 +326,7 @@ function ApplicationTable({
                 <td className="px-4 py-3.5">{renderStatusDropdown(application)}</td>
                 <td className="px-5 py-3.5">
                   <div className="flex items-center justify-end gap-2">
-                    <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-11 gap-1.5 px-3">
+                    <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-11 gap-1.5 rounded-full px-4">
                       <Eye className="h-4 w-4" aria-hidden="true" />View
                     </button>
                   </div>
@@ -358,7 +358,7 @@ function ApplicationTable({
             </dl>
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
               {renderStatusDropdown(application)}
-              <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-11 gap-1.5 px-3">
+              <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-11 gap-1.5 rounded-full px-4">
                 <Eye className="h-4 w-4" aria-hidden="true" />View
               </button>
             </div>

@@ -24,6 +24,7 @@ interface SidebarProps {
   onToggleCollapse: () => void;
   reviewCount?: number;
   beachName?: string;
+  operatorEmail?: string;
 }
 
 const navItems = [
@@ -57,6 +58,7 @@ export function Sidebar({
   onToggleCollapse,
   reviewCount = 0,
   beachName = 'Your Beach',
+  operatorEmail = '',
 }: SidebarProps) {
   const pathname = usePathname();
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -190,6 +192,11 @@ export function Sidebar({
                     {beachName}
                   </span>
                 </Link>
+                {operatorEmail && (
+                  <p className="ui-card-body break-all max-w-[210px]">
+                    {operatorEmail}
+                  </p>
+                )}
                 <span className="mt-1 text-[length:var(--font-feedback)] font-medium text-[var(--color-text-secondary)]">
                   Owner Portal
                 </span>

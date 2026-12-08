@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileCheck,
+  FileText,
   Palmtree,
   ClipboardList,
 } from 'lucide-react';
@@ -20,7 +21,7 @@ import { createClient } from '@/lib/supabase/client';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { signOutAndClearClientState } from '@/lib/client/logout';
 import { useRealtimeSync } from '@/lib/realtime-sync';
-import { ShorelineMarker, VerifiedSanctuary } from '@/components/ui/coastal-icons';
+import { ShorelineMarker } from '@/components/ui/coastal-icons';
 import { ThemeToggle } from '@/components/themetoggle';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
@@ -277,7 +278,7 @@ export default function AdminLayout({
     {
       label: 'Owner Applications',
       href: '/admin/applications',
-      icon: VerifiedSanctuary,
+      icon: FileText,
       count: pendingCount,
     },
     {
@@ -393,7 +394,7 @@ export default function AdminLayout({
                     width={56}
                     height={56}
                     style={{ width: 'auto', height: 'auto' }}
-                    className="rounded-xl bg-[var(--color-surface)] p-1.5 object-contain border border-[var(--color-border)]"
+                    className="h-14 w-14 object-contain"
                   />
                   <span className="navbar-brand">
                     <span className="text-[var(--field-focus)]">Dagat Ta</span>{' '}

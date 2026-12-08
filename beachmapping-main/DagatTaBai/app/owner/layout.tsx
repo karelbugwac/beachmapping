@@ -24,6 +24,7 @@ export default function OwnerLayout({
   const pathname = usePathname();
   const [beach, setBeach] = useState<BeachRecord | null>(null);
   const [reviewCount, setReviewCount] = useState(0);
+  const [operatorEmail, setOperatorEmail] = useState('');
 
   // If on login page, render plain full-screen login card without sidebar
   const isLoginPage = pathname === '/owner/login';
@@ -34,13 +35,17 @@ export default function OwnerLayout({
     Promise.all([
       fetch('/api/owner/beach').then((res) => (res.ok ? res.json() : [])),
       fetch('/api/owner/reviews').then((res) => (res.ok ? res.json() : null)),
+      fetch('/api/auth/session', { cache: 'no-store' }).then((res) => (res.ok ? res.json() : null)),
     ])
-      .then(([beaches, reviews]) => {
+      .then(([beaches, reviews, session]) => {
         if (Array.isArray(beaches) && beaches.length > 0) {
           setBeach(beaches[0]);
         }
         if (reviews && typeof reviews.totalReviews === 'number') {
           setReviewCount(reviews.totalReviews);
+        }
+        if (session?.user?.email) {
+          setOperatorEmail(session.user.email);
         }
       })
       .catch(() => {
@@ -67,6 +72,7 @@ export default function OwnerLayout({
       openingHours={parseOpeningHours(beach?.openinghours)}
       reviewCount={reviewCount}
       unreadNotifications={0}
+      operatorEmail={operatorEmail}
     >
       {children}
     </AppShell>
