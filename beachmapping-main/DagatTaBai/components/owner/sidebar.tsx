@@ -154,7 +154,7 @@ export function Sidebar({
       >
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
           {/* Header */}
-          <div className={`relative px-5 py-6 border-b border-[var(--navbar-border)] flex flex-col items-center`}>
+          <div className={`relative ${collapsed && !mobileOpen ? 'px-2 py-4' : 'px-5 py-6'} border-b border-[var(--navbar-border)] flex flex-col items-center`}>
             {collapsed && !mobileOpen ? (
               <Link
                 aria-label={`${beachName} dashboard`}
@@ -214,7 +214,9 @@ export function Sidebar({
                   setHoverTooltip(null);
                   onToggleCollapse();
                 }}
-                className="absolute right-3 top-3 hidden lg:flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-title)] cursor-pointer"
+                className={`absolute top-3 hidden lg:flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-title)] cursor-pointer ${
+                  collapsed ? 'left-1/2 -translate-x-1/2' : 'right-3'
+                }`}
                 title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
                 aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
                 aria-expanded={!collapsed}

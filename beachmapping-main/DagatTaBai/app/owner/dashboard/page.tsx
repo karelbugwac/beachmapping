@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Star,
@@ -10,6 +10,7 @@ import {
   Eye,
   Building,
   MapPin,
+  CalendarDays,
 } from 'lucide-react';
 import type { BeachRecord } from '@/lib/db/beaches';
 import type { AnalyticsPoint } from '@/components/ui/analytics-bar-chart';
@@ -38,8 +39,35 @@ export default function OwnerDashboardPage() {
   const [cottageCount, setCottageCount] = useState<number | null>(null);
   const [tourStatus, setTourStatus] = useState<'in_progress' | 'review' | 'approved'>('in_progress');
   const [loading, setLoading] = useState(true);
+  const [greeting, setGreeting] = useState('Maayong buntag');
   const showSkeleton = useDelayedLoading(loading, 300);
   const isFetchingRef = useRef(false);
+
+  const formattedDate = useMemo(() => {
+    return new Date().toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  }, []);
+
+  useEffect(() => {
+    const hour = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Manila',
+      hour: 'numeric',
+      hour12: false,
+    }).formatToParts(new Date()).find((part) => part.type === 'hour');
+    const parsedHour = Number(hour?.value || 0);
+    let nextGreeting = 'Maayong buntag';
+    if (parsedHour >= 12 && parsedHour < 13) nextGreeting = 'Maayong udto';
+    else if (parsedHour >= 13 && parsedHour < 18) nextGreeting = 'Maayong hapon';
+    else if (parsedHour >= 18 || parsedHour < 5) nextGreeting = 'Maayong gabii';
+    else if (parsedHour >= 5 && parsedHour < 12) nextGreeting = 'Maayong buntag';
+    else nextGreeting = 'Maayong udto';
+    const timer = window.setTimeout(() => setGreeting(nextGreeting), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const loadDashboard = () => {
     if (isFetchingRef.current) return;
@@ -168,9 +196,15 @@ export default function OwnerDashboardPage() {
   return (
     <div className="-mx-3 -my-2 min-h-full bg-[#FAFAF8] p-4 text-[#12355B] sm:-mx-6 sm:-my-6 sm:p-6 lg:-mx-8 lg:-my-8 lg:p-8">
       <div className="mx-auto w-full max-w-[1440px] space-y-6">
-      <h1 className="font-heading text-2xl font-bold tracking-tight text-[#12355B] sm:text-3xl">
-        {beachName}
-      </h1>
+      <header className="flex flex-col gap-5 rounded-[20px] border border-[#E6E8EB] bg-white px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-[#4A5F78]">{greeting}</p>
+        </div>
+        <div className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-[#E6E8EB] bg-[#F5F6F7] px-4 text-sm font-medium text-[#12355B] sm:self-auto">
+          <CalendarDays aria-hidden="true" className="h-4 w-4 text-[#12355B]" />
+          <span>{formattedDate}</span>
+        </div>
+      </header>
 
       {beach && !hasMapPin && (
         <div className="flex flex-col gap-3 rounded-[20px] border border-[#E6E8EB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
