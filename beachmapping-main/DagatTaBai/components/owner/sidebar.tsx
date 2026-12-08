@@ -155,21 +155,7 @@ export function Sidebar({
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
           {/* Header */}
           <div className={`relative ${collapsed && !mobileOpen ? 'px-2 py-4' : 'px-5 py-6'} border-b border-[var(--navbar-border)] flex flex-col items-center`}>
-            {collapsed && !mobileOpen ? (
-              <Link
-                aria-label={`${beachName} dashboard`}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl"
-                href="/owner/dashboard"
-              >
-                <Image
-                  alt=""
-                  className="h-10 w-10 shrink-0 object-contain"
-                  height={40}
-                  src="/logo.png"
-                  width={40}
-                />
-              </Link>
-            ) : (
+            {!collapsed && !mobileOpen ? (
               <>
                 {mobileOpen && (
                   <div className="flex items-center justify-end w-full mb-2 lg:hidden">
@@ -205,7 +191,7 @@ export function Sidebar({
                   Owner Portal
                 </span>
               </>
-            )}
+            ) : null}
 
             {!mobileOpen && (
               <button

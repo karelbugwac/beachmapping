@@ -196,15 +196,13 @@ export default function OwnerDashboardPage() {
   return (
     <div className="-mx-3 -my-2 min-h-full bg-[#FAFAF8] p-4 text-[#12355B] sm:-mx-6 sm:-my-6 sm:p-6 lg:-mx-8 lg:-my-8 lg:p-8">
       <div className="mx-auto w-full max-w-[1440px] space-y-6">
-      <header className="flex flex-col gap-5 rounded-[20px] border border-[#E6E8EB] bg-white px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-[#4A5F78]">{greeting}</p>
-        </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm font-medium text-[#4A5F78]">{greeting}</p>
         <div className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-[#E6E8EB] bg-[#F5F6F7] px-4 text-sm font-medium text-[#12355B] sm:self-auto">
           <CalendarDays aria-hidden="true" className="h-4 w-4 text-[#12355B]" />
           <span>{formattedDate}</span>
         </div>
-      </header>
+      </div>
 
       {beach && !hasMapPin && (
         <div className="flex flex-col gap-3 rounded-[20px] border border-[#E6E8EB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
