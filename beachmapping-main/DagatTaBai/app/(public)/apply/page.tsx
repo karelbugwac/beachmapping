@@ -1237,7 +1237,7 @@ export default function BeachOwnerApplicationPage() {
                             });
                           }}
                           placeholder="917 123 4567"
-                          className="w-full px-4 py-2.5 text-[length:var(--font-input)] bg-transparent placeholder:text-[var(--field-placeholder)] text-[var(--field-text)] focus-visible:outline-none"
+                          className="w-full !border-0 !bg-transparent !rounded-none !shadow-none !outline-none px-4 py-2.5 text-[length:var(--font-input)] placeholder:text-[var(--field-placeholder)] text-[var(--field-text)]"
                         />
                       </div>
 

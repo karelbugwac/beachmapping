@@ -4,8 +4,6 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Calendar as CalendarIcon,
-  Sparkles,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   ChevronLeft,
@@ -13,6 +11,16 @@ import {
 } from 'lucide-react';
 import type { DailyForecast, WeatherData } from '@/lib/services/weather';
 import { WeatherIcon } from '@/components/weathericon';
+import {
+  SunVectorIcon,
+  UmbrellaRainVectorIcon,
+  PartlyCloudyVectorIcon,
+  WaveTideVectorIcon,
+  WindVectorIcon,
+  WaterBottleVectorIcon,
+  SunscreenSunglassesVectorIcon,
+  SlipperCoralVectorIcon,
+} from '@/components/coastal-tip-icons';
 
 interface HomeBeachPlannerProps {
   weather: WeatherData | null;
@@ -73,33 +81,68 @@ function buildSimpleBeachTips(
   day: DailyForecast,
   weather: WeatherData | null,
   isToday: boolean
-): string[] {
-  const tips: string[] = [];
+): Array<{ id: string; icon: React.ReactNode; text: string }> {
+  const tips: Array<{ id: string; icon: React.ReactNode; text: string }> = [];
   const rain = day.precipitationProbability ?? 0;
   const uv = day.uvIndexMax;
   const isRainy = rain >= 40 || day.weatherCode >= 51;
 
   if (rain >= 55) {
-    tips.push(`High chance of rain (${rain}%). Bring an umbrella or dry bag, and book a covered cottage.`);
+    tips.push({
+      id: 'rain',
+      icon: <UmbrellaRainVectorIcon className="w-7 h-7 shrink-0" />,
+      text: `High chance of rain (${rain}%). Bring an umbrella or dry bag, and book a covered cottage.`,
+    });
   } else if (isRainy) {
-    tips.push(`There is a ${rain}% chance of rain. Swimming early between 7:00 AM and 10:30 AM is usually best.`);
+    tips.push({
+      id: 'rain-light',
+      icon: <PartlyCloudyVectorIcon className="w-7 h-7 shrink-0" />,
+      text: `There is a ${rain}% chance of rain. Swimming early between 7:00 AM and 10:30 AM is usually best.`,
+    });
   } else {
-    tips.push(`Low chance of rain (${rain}%) with ${day.conditionLabel.toLowerCase()} skies. Great for swimming.`);
+    tips.push({
+      id: 'clear',
+      icon: <SunVectorIcon className="w-7 h-7 shrink-0" />,
+      text: `Low chance of rain (${rain}%) with ${day.conditionLabel.toLowerCase()} skies. Great for swimming.`,
+    });
   }
 
   if (isRainy) {
-    tips.push(`Expect wet sand and passing showers (${Math.round(day.low)}°C to ${Math.round(day.high)}°C). Pack a raincoat or extra dry clothes.`);
+    tips.push({
+      id: 'wet-pack',
+      icon: <SlipperCoralVectorIcon className="w-7 h-7 shrink-0" />,
+      text: `Expect wet sand and passing showers (${Math.round(day.low)}°C to ${Math.round(day.high)}°C). Pack non-slip sandals and extra dry clothes.`,
+    });
   } else if (uv !== null && uv >= 8) {
-    tips.push(`Strong sunlight today (UV ${uv.toFixed(1)}) and ${Math.round(day.high)}°C heat. Wear sunscreen and drink plenty of water.`);
+    tips.push({
+      id: 'uv',
+      icon: <SunscreenSunglassesVectorIcon className="w-7 h-7 shrink-0" />,
+      text: `Strong sunlight today (UV ${uv.toFixed(1)}) and ${Math.round(day.high)}°C heat. Wear sunscreen and drink plenty of water.`,
+    });
   } else if (day.high >= 31) {
-    tips.push(`Warm ${Math.round(day.high)}°C afternoon ahead. Bring cold drinking water and a hat.`);
+    tips.push({
+      id: 'warm',
+      icon: <WaterBottleVectorIcon className="w-7 h-7 shrink-0" />,
+      text: `Warm ${Math.round(day.high)}°C afternoon ahead. Bring cold drinking water and a hat.`,
+    });
   } else {
-    tips.push(`Comfortable ${Math.round(day.low)}°C to ${Math.round(day.high)}°C weather. Great for relaxing or walking by the shore.`);
+    tips.push({
+      id: 'mild',
+      icon: <WaterBottleVectorIcon className="w-7 h-7 shrink-0" />,
+      text: `Comfortable ${Math.round(day.low)}°C to ${Math.round(day.high)}°C weather. Great for relaxing or walking by the shore.`,
+    });
   }
 
   if (isToday && weather) {
     const waveText = weather.waveHeight !== null ? ` and waves around ${weather.waveHeight.toFixed(1)} m` : '';
-    tips.push(`Wind is ${Math.round(weather.windSpeed)} km/h${waveText}. Always swim inside marked safe areas.`);
+    const hasWaves = weather.waveHeight !== null && weather.waveHeight >= 1.0;
+    tips.push({
+      id: 'sea',
+      icon: hasWaves
+        ? <WaveTideVectorIcon className="w-7 h-7 shrink-0" />
+        : <WindVectorIcon className="w-7 h-7 shrink-0" />,
+      text: `Wind is ${Math.round(weather.windSpeed)} km/h${waveText}. Always swim inside marked safe areas.`,
+    });
   }
 
   return tips;
@@ -440,11 +483,11 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                       <div className="flex items-center gap-2 text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-title)]">
                         <span>Trip Tips</span>
                       </div>
-                      <ul className="space-y-2.5">
+                      <ul className="space-y-3">
                         {dynamicTips.map((tip) => (
-                          <li key={tip} className="flex items-start gap-2 ui-card-body">
-                            <CheckCircle2 className="w-4 h-4 text-[var(--color-success)] shrink-0 mt-0.5" aria-hidden="true" />
-                            <span>{tip}</span>
+                          <li key={tip.id} className="flex items-center gap-3 ui-card-body">
+                            {tip.icon}
+                            <span>{tip.text}</span>
                           </li>
                         ))}
                       </ul>

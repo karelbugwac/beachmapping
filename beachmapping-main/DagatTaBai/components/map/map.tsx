@@ -28,24 +28,38 @@ export function getBeachPinColor(id: string, beaches?: BeachRecord[]): string {
   return PIN_PALETTE[Math.abs(hash) % PIN_PALETTE.length];
 }
 
-// Simple flat pin design with numbered center
+// Realistic map marker pin design (crisp white rim, 3D shading, ground shadow)
 function createTeardropPinSvg(color: string, isSelected: boolean, pinNumber?: number): string {
-  const scale = isSelected ? 1.15 : 1.0;
-  const width = Math.round(36 * scale);
-  const height = Math.round(48 * scale);
-  const uid = pinNumber ?? Math.abs(color.split('').reduce((a, c) => a + c.charCodeAt(0), 0));
+  const scale = isSelected ? 1.16 : 1.0;
+  const width = Math.round(38 * scale);
+  const height = Math.round(50 * scale);
+  const uid = `pin-${pinNumber ?? 'x'}-${color.replace('#', '')}`;
 
   return `
-    <svg width="${width}" height="${height}" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Pin body -->
-      <path d="M18 2C10 2 4 8 4 16C4 22 7.5 27 11.5 30.5L18 45L24.5 30.5C28.5 27 32 22 32 16C32 8 26 2 18 2Z" fill="${color}"/>
-      <!-- White center circle -->
-      <circle cx="18" cy="16" r="8" fill="#FFFFFF"/>
-      <!-- Number -->
+    <svg width="${width}" height="${height}" viewBox="0 0 40 52" fill="none" xmlns="http://www.w3.org/2000/svg" style="overflow: visible;">
+      <defs>
+        <linearGradient id="${uid}-grad" x1="20" y1="2" x2="20" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+          <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity="0.22"/>
+        </linearGradient>
+        <filter id="${uid}-shadow" x="-25%" y="-15%" width="150%" height="150%">
+          <feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#0F172A" flood-opacity="0.38"/>
+        </filter>
+      </defs>
+      <!-- Ground contact shadow -->
+      <ellipse cx="20" cy="47.5" rx="6.5" ry="2.3" fill="rgba(15, 23, 42, 0.28)" />
+      <!-- Realistic teardrop pin body with white outer rim -->
+      <g filter="url(#${uid}-shadow)">
+        <path d="M20 3C11.7157 3 5 9.71573 5 18C5 27.6 16.55 40.35 19.12 43.08C19.59 43.58 20.41 43.58 20.88 43.08C23.45 40.35 35 27.6 35 18C35 9.71573 28.2843 3 20 3Z" fill="${color}" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M20 3C11.7157 3 5 9.71573 5 18C5 27.6 16.55 40.35 19.12 43.08C19.59 43.58 20.41 43.58 20.88 43.08C23.45 40.35 35 27.6 35 18C35 9.71573 28.2843 3 20 3Z" fill="url(#${uid}-grad)"/>
+      </g>
+      <!-- Crisp inner white badge -->
+      <circle cx="20" cy="17.5" r="8.2" fill="#FFFFFF"/>
       ${
         pinNumber !== undefined
-          ? `<text x="18" y="19" text-anchor="middle" fill="${color}" font-size="10" font-weight="600" font-family="system-ui,-apple-system,sans-serif">${pinNumber}</text>`
-          : ''
+          ? `<text x="20" y="21" text-anchor="middle" fill="${color === '#fabd4a' ? '#92400E' : color}" font-size="10.5" font-weight="700" font-family="system-ui,-apple-system,sans-serif">${pinNumber}</text>`
+          : `<circle cx="20" cy="17.5" r="3.4" fill="${color}"/>`
       }
     </svg>
   `;
@@ -138,13 +152,14 @@ export function MapView({
 
     // Smooth movement pacing: completes whole route in ~4 to 6 seconds
     const intervalMs = Math.max(45, Math.min(120, Math.floor(4500 / totalPoints)));
+    let repeatTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const interval = setInterval(() => {
       currentIndex += 1;
       if (currentIndex >= totalPoints) {
         clearInterval(interval);
         // Pause at destination, then repeat smoothly
-        setTimeout(() => {
+        repeatTimeout = setTimeout(() => {
           if (routeActive) {
             setTravelIndex(0);
           }
@@ -154,7 +169,10 @@ export function MapView({
       setTravelIndex(currentIndex);
     }, intervalMs);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (repeatTimeout) clearTimeout(repeatTimeout);
+    };
   }, [routeActive, routeCoordinates]);
 
   // When route mode is active, display ONLY the selected destination beach
@@ -266,8 +284,8 @@ export function MapView({
       const customIcon = L.divIcon({
         className: 'beach-pin-marker',
         html: iconHtml,
-        iconSize: isSelected ? [52, 71] : [44, 60],
-        iconAnchor: isSelected ? [26, 67] : [22, 57],
+        iconSize: isSelected ? [44, 58] : [38, 50],
+        iconAnchor: isSelected ? [22, 53] : [19, 46],
       });
       const labelDirection: 'right' | 'left' = 'right';
       return {
@@ -395,9 +413,9 @@ export function MapView({
               className="beach-map-label"
             >
               <span
-                className="font-display text-slate-600 dark:text-slate-300"
+                className="font-display text-slate-900 dark:!text-white"
                 style={{
-                  fontWeight: 500,
+                  fontWeight: 600,
                   fontSize: '12px',
                   letterSpacing: '-0.01em',
                 }}

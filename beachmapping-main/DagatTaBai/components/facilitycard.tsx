@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { Camera, Pencil, Trash2 } from 'lucide-react';
 import type { FacilityRate } from '@/lib/db/beaches';
-import { getFacilityCategoryLabel, getFacilityCategoryStyle } from '@/lib/utils/facility-categories';
+import { getFacilityCategoryLabel, getFacilityCategoryTextColor } from '@/lib/utils/facility-categories';
 import { formatFacilityFeeAmount, getFacilityFeeItems } from '@/lib/utils/facility-pricing';
 import { OwnerCatalogCard } from '@/components/owner/catalog-card';
 
@@ -64,45 +64,50 @@ export function FacilityCard({
     );
   }
 
+  const shouldSkipOptimization = Boolean(
+    imageUrl && (imageUrl.startsWith('data:') || imageUrl.startsWith('blob:'))
+  );
+
   return (
-    <article className="flex min-w-0 flex-col gap-0 ui-card container-box">
-      <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+    <article className="flex min-w-0 flex-col gap-0 ui-card p-3.5 sm:p-4">
+      <div className="flex min-w-0 flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
         <button
           type="button"
           onClick={onView}
           aria-label={`View ${name}`}
-          className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-4 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-[var(--field-focus)]"
+          className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-[var(--field-focus)] cursor-pointer"
         >
-          <span className="relative h-18 w-20 sm:h-[88px] sm:w-[120px] shrink-0 overflow-hidden rounded-xl bg-[var(--color-bg)]">
+          <span className="relative h-44 w-full sm:h-[88px] sm:w-[120px] shrink-0 overflow-hidden rounded-xl bg-[var(--color-bg)]">
             {imageUrl ? (
               <Image
                 src={imageUrl}
                 alt={name}
                 fill
-                unoptimized
+                unoptimized={shouldSkipOptimization}
                 loading="lazy"
-                sizes="(max-width: 640px) 80px, 120px"
+                quality={75}
+                sizes="(max-width: 639px) 100vw, 120px"
                 className="object-cover"
               />
             ) : (
               <span className="absolute inset-0 flex items-center justify-center text-[var(--color-text-secondary)]">
-                <Camera className="h-5 w-5 sm:h-7 sm:w-7" aria-hidden="true" />
+                <Camera className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
               </span>
             )}
           </span>
-          <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 sm:gap-1">
-            <span className={`max-w-full truncate rounded-full px-2 py-0.5 text-[length:var(--font-feedback)] font-medium uppercase tracking-wider ${
+          <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+            <span className={`max-w-full break-words text-[length:var(--font-label)] font-semibold ${
               neutralCategoryBadge
-                ? 'whitespace-nowrap bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]'
-                : getFacilityCategoryStyle(category)
+                ? 'text-[var(--color-title)]'
+                : getFacilityCategoryTextColor(category)
             }`}>
               {getFacilityCategoryLabel(category)}
             </span>
-            <span className="max-w-full truncate ui-card-title">
+            <span className="w-full break-words ui-card-title">
               {name}
             </span>
             {description && (
-              <span className="line-clamp-2 ui-card-body">
+              <span className="line-clamp-2 w-full break-words ui-card-body">
                 {description}
               </span>
             )}
@@ -110,7 +115,7 @@ export function FacilityCard({
         </button>
 
         {editable && (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center justify-end gap-1">
             {onEdit && (
               <button
                 type="button"
@@ -143,13 +148,13 @@ export function FacilityCard({
 
       {feeItems.length > 0 && (
         <div className="mt-3 border-t border-[var(--color-border)] pt-3">
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(90px,1fr))] gap-2">
+          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(90px,1fr))] gap-2">
             {feeItems.map((item, index) => {
               const isFree = item.amount === null || item.amount === 0;
               return (
-                <div key={`${item.label}-${index}`} className="rounded-lg bg-[var(--color-bg)] px-3 py-2 border border-[var(--color-border)]">
-                  <div className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">{item.label}</div>
-                  <div className={`text-[length:var(--font-card-body)] font-semibold ${isFree ? 'text-[var(--color-title)]' : 'text-[var(--color-title)]'}`}>
+                <div key={`${item.label}-${index}`} className="rounded-lg bg-[var(--color-bg)] px-3 py-2 border border-[var(--color-border)] min-w-0">
+                  <div className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)] break-words">{item.label}</div>
+                  <div className={`text-[length:var(--font-card-body)] font-semibold break-words ${isFree ? 'text-[var(--color-title)]' : 'text-[var(--color-title)]'}`}>
                     {formatFacilityFeeAmount(item.amount)}
                   </div>
                 </div>
