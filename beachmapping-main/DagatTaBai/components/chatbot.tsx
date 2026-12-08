@@ -881,7 +881,7 @@ export function AiChatWidget() {
                   className="btn-primary !min-h-8 !px-2.5 !py-1 rounded-full gap-1 text-xs shadow-2xs"
                 >
                   <SquarePen size={10} />
-                  <span>New Chat</span>
+                  <span>New chat</span>
                 </button>
               </div>
 
