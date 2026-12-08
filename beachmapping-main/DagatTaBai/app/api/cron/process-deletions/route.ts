@@ -2,6 +2,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { processScheduledAccountDeletions } from '@/lib/server/account-deletion';
+import {
+  fetchOrphanBeachDeletionLogs,
+  processScheduledBeachDeletions,
+} from '@/lib/server/beach-deletion';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,30 +40,49 @@ export async function GET(req: NextRequest) {
       return extended;
     };
 
-    const [{ data: profiles, error: profilesError }, { data: authUsersData, error: authError }] =
-      await Promise.all([
-        loadProfiles(),
-        adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 }),
-      ]);
+    const [
+      { data: profiles, error: profilesError },
+      { data: authUsersData, error: authError },
+      { data: beachesData, error: beachesError },
+    ] = await Promise.all([
+      loadProfiles(),
+      adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+      (adminClient.from('beaches') as any).select('*'),
+    ]);
 
     if (profilesError) throw profilesError;
     if (authError) throw authError;
+    if (beachesError) throw beachesError;
 
     const authUserById = new Map<string, any>();
     for (const user of authUsersData?.users || []) {
       authUserById.set(user.id, user);
     }
 
-    const { transitionedToDeleted, permanentlyPurged } = await processScheduledAccountDeletions(
-      adminClient,
-      (profiles || []) as Array<Record<string, any>>,
-      authUserById
-    );
+    const beachesList = Array.isArray(beachesData) ? beachesData : [];
+    const orphanBeachIds = beachesList.filter((b: any) => !b.ownerid).map((b: any) => b.id);
+    const orphanLogs = await fetchOrphanBeachDeletionLogs(adminClient, orphanBeachIds);
+
+    const [accountResults, beachResults] = await Promise.all([
+      processScheduledAccountDeletions(
+        adminClient,
+        (profiles || []) as Array<Record<string, any>>,
+        authUserById
+      ),
+      processScheduledBeachDeletions(
+        adminClient,
+        beachesList,
+        authUserById,
+        orphanLogs
+      ),
+    ]);
 
     return NextResponse.json({
-      message: 'Scheduled account deletions processed.',
-      transitionedToDeleted,
-      permanentlyPurged,
+      message: 'Scheduled account and beach deletions processed.',
+      transitionedToDeleted: accountResults.transitionedToDeleted,
+      permanentlyPurged: accountResults.permanentlyPurged,
+      beachesTransitionedToDeleted: beachResults.transitionedToDeleted,
+      beachesPermanentlyPurged: beachResults.permanentlyPurged,
       timestamp: new Date().toISOString(),
     });
   } catch (error: unknown) {

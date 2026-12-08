@@ -317,6 +317,7 @@ export async function restoreDeletedAccount(
       deletionrequestedat: null,
       deletionscheduledfor: null,
       deletionrequestreason: null,
+      beachdeletions: null,
     },
   });
   if (authError) throw authError;
@@ -363,17 +364,38 @@ export async function restoreDeletedAccount(
 
   if (owner) {
     try {
+      const clearBeachDeletionFields = {
+        deletedat: null,
+        purgeafter: null,
+        deletedby: null,
+        deletereason: null,
+        deletesource: null,
+        deletionrequeststatus: null,
+        deletionrequestedat: null,
+        deletionscheduledfor: null,
+        deletionrequestreason: null,
+      };
       if (savedBeaches.length > 0) {
         for (const item of savedBeaches) {
           const restoredStatus = item.status === 'suspended' ? 'suspended' : 'active';
-          await (adminClient.from('beaches') as any)
-            .update({ status: restoredStatus, updatedat: now })
+          const { error: extErr } = await (adminClient.from('beaches') as any)
+            .update({ status: restoredStatus, ...clearBeachDeletionFields, updatedat: now })
             .eq('id', item.id);
+          if (extErr && (extErr.code === '42703' || extErr.code === 'PGRST204')) {
+            await (adminClient.from('beaches') as any)
+              .update({ status: restoredStatus, updatedat: now })
+              .eq('id', item.id);
+          }
         }
       } else {
-        await (adminClient.from('beaches') as any)
-          .update({ status: 'active', updatedat: now })
+        const { error: extErr } = await (adminClient.from('beaches') as any)
+          .update({ status: 'active', ...clearBeachDeletionFields, updatedat: now })
           .eq('ownerid', target.id);
+        if (extErr && (extErr.code === '42703' || extErr.code === 'PGRST204')) {
+          await (adminClient.from('beaches') as any)
+            .update({ status: 'active', updatedat: now })
+            .eq('ownerid', target.id);
+        }
       }
       invalidateBeachesCache();
       revalidatePath('/', 'layout');

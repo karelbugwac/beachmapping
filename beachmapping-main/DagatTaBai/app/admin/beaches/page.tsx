@@ -3,11 +3,14 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import {
+  Ban,
+  Clock,
   Compass,
   Sparkles,
   Loader2,
   MapPin,
   Palmtree,
+  RotateCcw,
   Star,
   X,
   EyeOff,
@@ -23,6 +26,30 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import type { BeachRecord } from '@/lib/db/beaches';
+
+type AdminBeachRecord = BeachRecord & {
+  is_deleted?: boolean;
+  deletedat?: string | null;
+  purgeafter?: string | null;
+  deletedby?: string | null;
+  deleted_by_name?: string | null;
+  deletereason?: string | null;
+  deletesource?: 'admin' | 'owner_request' | null;
+  days_until_purge?: number | null;
+  deletionrequeststatus?: 'pending' | null;
+  deletionrequestedat?: string | null;
+  deletionscheduledfor?: string | null;
+  deletionrequestreason?: string | null;
+  days_until_scheduled_deletion?: number | null;
+};
+
+function formatShortDate(value: string | null | undefined) {
+  if (!value) return 'Unknown date';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime())
+    ? 'Unknown date'
+    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
 import { showToast } from '@/components/ui/feedback-toasts';
 import { prepareImageForUpload } from '@/lib/utils/image-compression';
 import { formatImageSize } from '@/lib/utils/image-upload-config';
@@ -114,7 +141,7 @@ function BeachCoverImage({ src, name }: { src?: string | null; name: string }) {
 }
 
 export default function AdminBeachesPage() {
-  const [beaches, setBeaches] = useState<BeachRecord[]>([]);
+  const [beaches, setBeaches] = useState<AdminBeachRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const showSkeleton = useDelayedLoading(loading, 300);
   const [tourRequests, setTourRequests] = useState<TourRequestWithBeach[]>([]);
@@ -126,10 +153,21 @@ export default function AdminBeachesPage() {
   const [deletingBeachId, setDeletingBeachId] = useState<string | null>(null);
   const [openBeachMenuId, setOpenBeachMenuId] = useState<string | null>(null);
 
+  // Beach Deletion / Restoration / Request Modals
+  const [deleteBeachTarget, setDeleteBeachTarget] = useState<AdminBeachRecord | null>(null);
+  const [deleteBeachReason, setDeleteBeachReason] = useState('');
+  const [restoreBeachTarget, setRestoreBeachTarget] = useState<AdminBeachRecord | null>(null);
+  const [purgeBeachTarget, setPurgeBeachTarget] = useState<AdminBeachRecord | null>(null);
+  const [purgeBeachConfirmText, setPurgeBeachConfirmText] = useState('');
+  const [cancelBeachReqTarget, setCancelBeachReqTarget] = useState<AdminBeachRecord | null>(null);
+  const [beachLifecycleSubmitting, setBeachLifecycleSubmitting] = useState(false);
+
   // Filter & Search state
   const [searchQuery, setSearchQuery] = useState('');
   const [searchError, setSearchError] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'active' | 'flagged' | 'suspended'>('all');
+  const [filterMode, setFilterMode] = useState<
+    'all' | 'active' | 'suspended' | 'deletion_requests' | 'deleted'
+  >('all');
 
   // Modals state
   const [previewTourUrl, setPreviewTourUrl] = useState<string | null>(null);
@@ -167,7 +205,7 @@ export default function AdminBeachesPage() {
   const suspendRequestInFlightRef = useRef(false);
 
   // Beach Details & Management Modal State
-  const [editingBeach, setEditingBeach] = useState<BeachRecord | null>(null);
+  const [editingBeach, setEditingBeach] = useState<AdminBeachRecord | null>(null);
   const [editTab, setEditTab] = useState<'basic' | 'reviews' | 'tour' | 'coordinates' | 'rates' | 'photos' | 'posts' | 'dos'>('basic');
   const [resortPosts, setResortPosts] = useState<Array<{ id: string; caption: string; imageurl?: string; createdat: string }>>([]);
   const [newPostCaption, setNewPostCaption] = useState('');
@@ -406,31 +444,47 @@ export default function AdminBeachesPage() {
   };
 
   const stats = useMemo(() => {
-    const total = beaches.length;
-    const active = beaches.filter((b) => b.status === 'active').length;
-    const flagged = reports.length;
-    const suspended = beaches.filter((b) => b.status !== 'active').length;
-    return { total, active, flagged, suspended };
-  }, [beaches, reports]);
+    const nonDeleted = beaches.filter((b) => !b.is_deleted);
+    const total = nonDeleted.length;
+    const active = nonDeleted.filter((b) => b.status === 'active').length;
+    const suspended = nonDeleted.filter((b) => b.status !== 'active').length;
+    const deletionRequests = nonDeleted.filter((b) => b.deletionrequeststatus === 'pending').length;
+    const deleted = beaches.filter((b) => b.is_deleted).length;
+    return { total, active, suspended, deletionRequests, deleted };
+  }, [beaches]);
 
   const filteredBeaches = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return beaches.filter((beach) => {
+    const list = beaches.filter((beach) => {
       const matchesSearch =
         !q ||
         beach.name.toLowerCase().includes(q) ||
         (beach.location || '').toLowerCase().includes(q);
       const matchesFilter =
-        filterMode === 'all'
-          ? true
-          : filterMode === 'active'
-            ? beach.status === 'active'
-            : filterMode === 'flagged'
-              ? getBeachReports(beach).length > 0
-              : beach.status !== 'active';
+        filterMode === 'deleted'
+          ? Boolean(beach.is_deleted)
+          : filterMode === 'deletion_requests'
+            ? !beach.is_deleted && beach.deletionrequeststatus === 'pending'
+            : filterMode === 'all'
+              ? !beach.is_deleted
+              : filterMode === 'active'
+                ? !beach.is_deleted && beach.status === 'active'
+                : !beach.is_deleted && beach.status !== 'active';
       return matchesSearch && matchesFilter;
     });
-  }, [beaches, searchQuery, filterMode, reports]);
+    if (filterMode === 'deletion_requests') {
+      return [...list].sort(
+        (a, b) =>
+          Date.parse(a.deletionscheduledfor || '') - Date.parse(b.deletionscheduledfor || '')
+      );
+    }
+    if (filterMode === 'deleted') {
+      return [...list].sort(
+        (a, b) => Date.parse(b.deletedat || '') - Date.parse(a.deletedat || '')
+      );
+    }
+    return list;
+  }, [beaches, searchQuery, filterMode]);
 
   const toggleBeachStatus = async (beach: BeachRecord, customReason?: string, customReasonType?: string) => {
     const status = beach.status === 'active' ? 'suspended' : 'active';
@@ -496,36 +550,140 @@ export default function AdminBeachesPage() {
     }
   };
 
-  const handleDeleteBeach = async (beach: BeachRecord) => {
-    const confirmed = await confirmAction({
-      title: 'Delete Beach & Owner',
-      message: `Are you sure you want to permanently delete "${beach.name}" from the user side and delete its beach owner account? This action cannot be undone.`,
-      confirmLabel: 'Delete Beach & Owner',
-    });
-    if (!confirmed) return;
+  const openDeleteBeachModal = (beach: AdminBeachRecord) => {
+    setOpenBeachMenuId(null);
+    setDeleteBeachTarget(beach);
+    setDeleteBeachReason(beach.deletionrequestreason || '');
+  };
 
-    setDeletingBeachId(beach.id);
+  const submitSoftDeleteBeach = async () => {
+    if (!deleteBeachTarget || beachLifecycleSubmitting) return;
+    setBeachLifecycleSubmitting(true);
+    setDeletingBeachId(deleteBeachTarget.id);
     try {
-      const response = await fetch('/api/admin/beaches', {
-        method: 'DELETE',
+      const response = await fetch('/api/admin/beaches/deletion', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: beach.id }),
+        body: JSON.stringify({
+          action: 'soft_delete',
+          id: deleteBeachTarget.id,
+          reason: deleteBeachReason.trim(),
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Failed to delete beach.');
 
-      setBeaches((current) => current.filter((item) => item.id !== beach.id));
-      setTourRequests((current) => current.filter((req) => req.beachid !== beach.id));
-      setCoordinateRequests((current) => current.filter((req) => req.beachid !== beach.id));
-      if (editingBeach?.id === beach.id) {
+      if (editingBeach?.id === deleteBeachTarget.id) {
         setEditingBeach(null);
       }
+      setDeleteBeachTarget(null);
+      setDeleteBeachReason('');
+      await refreshAll();
       notifyRealtimeSync('all');
-      showToast(data.message || `"${beach.name}" and its owner account deleted.`, 'destructive');
+      showToast(
+        data.message || `"${deleteBeachTarget.name}" moved to Deleted Beaches (30-day archive).`,
+        'destructive'
+      );
     } catch (error: unknown) {
       showToast(error instanceof Error ? error.message : 'Failed to delete beach.', 'error');
     } finally {
+      setBeachLifecycleSubmitting(false);
       setDeletingBeachId(null);
+    }
+  };
+
+  const submitRestoreBeach = async () => {
+    if (!restoreBeachTarget || beachLifecycleSubmitting) return;
+    setBeachLifecycleSubmitting(true);
+    try {
+      const response = await fetch('/api/admin/beaches/deletion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'restore',
+          id: restoreBeachTarget.id,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to restore beach.');
+
+      if (editingBeach?.id === restoreBeachTarget.id) {
+        setEditingBeach(null);
+      }
+      setRestoreBeachTarget(null);
+      await refreshAll();
+      notifyRealtimeSync('all');
+      showToast(data.message || `"${restoreBeachTarget.name}" restored.`, 'success');
+    } catch (error: unknown) {
+      showToast(error instanceof Error ? error.message : 'Failed to restore beach.', 'error');
+    } finally {
+      setBeachLifecycleSubmitting(false);
+    }
+  };
+
+  const submitPurgeBeach = async () => {
+    if (
+      !purgeBeachTarget ||
+      beachLifecycleSubmitting ||
+      purgeBeachConfirmText.trim().toUpperCase() !== 'DELETE'
+    ) {
+      return;
+    }
+    setBeachLifecycleSubmitting(true);
+    setDeletingBeachId(purgeBeachTarget.id);
+    try {
+      const response = await fetch('/api/admin/beaches/deletion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'permanent_delete',
+          id: purgeBeachTarget.id,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to permanently delete beach.');
+
+      setBeaches((current) => current.filter((item) => item.id !== purgeBeachTarget.id));
+      setTourRequests((current) => current.filter((req) => req.beachid !== purgeBeachTarget.id));
+      setCoordinateRequests((current) => current.filter((req) => req.beachid !== purgeBeachTarget.id));
+      if (editingBeach?.id === purgeBeachTarget.id) {
+        setEditingBeach(null);
+      }
+      setPurgeBeachTarget(null);
+      setPurgeBeachConfirmText('');
+      notifyRealtimeSync('all');
+      showToast(data.message || `"${purgeBeachTarget.name}" permanently deleted.`, 'destructive');
+    } catch (error: unknown) {
+      showToast(error instanceof Error ? error.message : 'Failed to permanently delete beach.', 'error');
+    } finally {
+      setBeachLifecycleSubmitting(false);
+      setDeletingBeachId(null);
+    }
+  };
+
+  const submitCancelBeachDeletionRequest = async () => {
+    if (!cancelBeachReqTarget || beachLifecycleSubmitting) return;
+    setBeachLifecycleSubmitting(true);
+    try {
+      const response = await fetch('/api/admin/beaches/deletion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'cancel_deletion_request',
+          id: cancelBeachReqTarget.id,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Failed to cancel deletion request.');
+
+      setCancelBeachReqTarget(null);
+      await refreshAll();
+      notifyRealtimeSync('all');
+      showToast(data.message || 'Beach deletion request cancelled and owner notified.', 'success');
+    } catch (error: unknown) {
+      showToast(error instanceof Error ? error.message : 'Failed to cancel deletion request.', 'error');
+    } finally {
+      setBeachLifecycleSubmitting(false);
     }
   };
 
@@ -903,19 +1061,30 @@ export default function AdminBeachesPage() {
     </div>
 
     {/* Filter chips */}
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
       {([
         { mode: 'all', label: 'Total beaches', count: stats.total, countClass: 'text-[var(--color-title)]' },
         { mode: 'active', label: 'Active', count: stats.active, countClass: 'text-[var(--color-success)]' },
-        { mode: 'flagged', label: 'Flagged reviews', count: stats.flagged, countClass: 'text-[var(--color-title)]' },
         { mode: 'suspended', label: 'Suspended', count: stats.suspended, countClass: 'text-[var(--color-danger)]' },
+        {
+          mode: 'deletion_requests',
+          label: 'Deletion requests',
+          count: stats.deletionRequests,
+          countClass: stats.deletionRequests > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--color-title)]',
+        },
+        {
+          mode: 'deleted',
+          label: 'Deleted beaches',
+          count: stats.deleted,
+          countClass: stats.deleted > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-[var(--color-title)]',
+        },
       ] as const).map(({ mode, label, count, countClass }) => (
         <button
           key={mode}
           type="button"
           aria-pressed={filterMode === mode}
           onClick={() => setFilterMode(mode)}
-          className={`min-w-0 rounded-xl border bg-[var(--color-surface)] px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
+          className={`min-w-0 rounded-xl border bg-[var(--color-surface)] px-3 py-2.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
             filterMode === mode
               ? 'border-[var(--color-title)] ring-1 ring-[var(--color-title)]'
               : 'border-[var(--color-border)] hover:border-[var(--color-title)]'
@@ -926,6 +1095,45 @@ export default function AdminBeachesPage() {
         </button>
       ))}
     </div>
+
+    {filterMode === 'deletion_requests' && (
+      <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+        <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <p>
+          Beach owner deletion requests are processed over <strong>7 days</strong> and the owner is notified while on process. You can process deletion early (moves beach and owner access to the 30-day Deleted Beaches archive) or cancel the request.
+        </p>
+      </div>
+    )}
+
+    {filterMode === 'deleted' && (
+      <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
+        <Trash2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <p>
+          Deleted beaches are stored here for <strong>30 days</strong> before automatic permanent removal. Restoring a beach also restores its linked beach owner account and makes the beach visible publicly again.
+        </p>
+      </div>
+    )}
+
+    {stats.deletionRequests > 0 && filterMode !== 'deletion_requests' && (
+      <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+        <div className="flex items-center gap-2.5">
+          <Clock className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+          <span>
+            <strong>
+              {stats.deletionRequests} pending beach deletion {stats.deletionRequests === 1 ? 'request' : 'requests'}
+            </strong>{' '}
+            submitted by beach owners (7-day processing).
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setFilterMode('deletion_requests')}
+          className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-neutral-900 dark:text-amber-200 cursor-pointer"
+        >
+          Review deletion requests
+        </button>
+      </div>
+    )}
 
     {/* Search */}
     <div className="relative">
@@ -1107,39 +1315,53 @@ export default function AdminBeachesPage() {
         ) : null
       ) : filteredBeaches.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-12 text-center">
-          <p className="text-sm font-normal text-[var(--color-text-secondary)]">No beaches found.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery('');
-              setSearchError('');
-              setFilterMode('all');
-            }}
-            className="min-h-10 rounded-lg px-3 text-sm font-medium text-[var(--color-title)] underline underline-offset-2 hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
-          >
-            Clear filters
-          </button>
+          <p className="text-sm font-normal text-[var(--color-text-secondary)]">
+            {filterMode === 'deletion_requests'
+              ? 'No pending beach deletion requests.'
+              : filterMode === 'deleted'
+                ? 'No deleted beaches in the 30-day recovery archive.'
+                : 'No beaches found.'}
+          </p>
+          {(searchQuery || filterMode !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSearchError('');
+                setFilterMode('all');
+              }}
+              className="min-h-10 rounded-lg px-3 text-sm font-medium text-[var(--color-title)] underline underline-offset-2 hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
           {filteredBeaches.map((beach) => {
             const hasTour = Boolean(beach.virtualtoururl);
-            const isActive = beach.status === 'active';
+            const isDeleted = Boolean(beach.is_deleted);
+            const hasDeletionRequest = !isDeleted && beach.deletionrequeststatus === 'pending';
+            const isActive = !isDeleted && beach.status === 'active';
             const coverImg = beach.cover_image || (beach as any).coverimageurl;
             const beachReviews = getBeachReviews(beach);
             const averageRating = Number(beach.averagerating);
             const hasRating = Number.isFinite(averageRating) && averageRating > 0;
-            const beachTourReq = getBeachTourRequest(beach);
-            const beachCoordReq = getBeachCoordRequest(beach);
+            const beachTourReq = !isDeleted ? getBeachTourRequest(beach) : null;
+            const beachCoordReq = !isDeleted ? getBeachCoordRequest(beach) : null;
             const hasPendingRequests = Boolean(beachTourReq || beachCoordReq);
 
             return (
               <div
                 key={beach.id}
                 className={`flex h-full min-w-0 flex-col overflow-hidden rounded-[14px] border bg-[var(--color-surface)] transition-colors ${
-                  hasPendingRequests
-                    ? 'border-[var(--field-focus)]'
-                    : 'border-[var(--color-border)] hover:border-[var(--field-focus)]'
+                  isDeleted
+                    ? 'border-rose-300 dark:border-rose-900/70'
+                    : hasDeletionRequest
+                      ? 'border-amber-300 dark:border-amber-800/70'
+                      : hasPendingRequests
+                        ? 'border-[var(--field-focus)]'
+                        : 'border-[var(--color-border)] hover:border-[var(--field-focus)]'
                 }`}
               >
                 <div className="flex min-h-0 flex-1 flex-col">
@@ -1149,18 +1371,24 @@ export default function AdminBeachesPage() {
 
                     {/* Top Badges */}
                     <div className="pointer-events-none absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
-                      <span
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                          isActive
-                            ? 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
-                            : 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
-                        }`}
-                      >
-                        {isActive ? 'Active' : 'Suspended'}
-                      </span>
+                      {isDeleted ? (
+                        <span className="rounded-full border border-rose-300 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/80 dark:text-rose-200">
+                          Deleted · {beach.days_until_purge ?? 0}d left
+                        </span>
+                      ) : (
+                        <span
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                            isActive
+                              ? 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                              : 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                          }`}
+                        >
+                          {isActive ? 'Active' : 'Suspended'}
+                        </span>
+                      )}
 
                       <div className="flex items-center gap-1.5">
-                        {hasTour && (
+                        {hasTour && !isDeleted && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-navy)] px-2.5 py-1 text-[11px] font-medium text-white">
                             <Sparkles className="h-3 w-3" aria-hidden="true" />
                             <span>360°</span>
@@ -1196,6 +1424,66 @@ export default function AdminBeachesPage() {
                         )}
                       </div>
                     </div>
+
+                    {/* Deleted 30-day archive details */}
+                    {isDeleted && (
+                      <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200 space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <span className="font-semibold">
+                            {beach.days_until_purge ?? 0} {(beach.days_until_purge ?? 0) === 1 ? 'day' : 'days'} left to restore
+                          </span>
+                          <span className="rounded-full border border-rose-300/70 bg-white/70 px-2 py-0.5 text-[10px] font-medium dark:bg-rose-950/60">
+                            {beach.deletesource === 'owner_request' ? 'Owner request' : 'Admin deleted'}
+                          </span>
+                        </div>
+                        {beach.deletereason && (
+                          <p className="line-clamp-2 text-[11px] opacity-90" title={beach.deletereason}>
+                            {beach.deletereason}
+                          </p>
+                        )}
+                        <p className="text-[11px] opacity-80">
+                          Deleted {formatShortDate(beach.deletedat)} · Purges {formatShortDate(beach.purgeafter)}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Pending 7-day beach deletion request box */}
+                    {hasDeletionRequest && (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-2.5 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100 space-y-2">
+                        <div className="space-y-0.5">
+                          <span className="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-300">
+                            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            Deletion on process · {beach.days_until_scheduled_deletion ?? 7}d left
+                          </span>
+                          <p className="text-[11px] opacity-85">
+                            Requested {formatShortDate(beach.deletionrequestedat)} · Scheduled {formatShortDate(beach.deletionscheduledfor)}
+                          </p>
+                          {beach.deletionrequestreason && (
+                            <p className="line-clamp-2 text-[11px] opacity-90" title={beach.deletionrequestreason}>
+                              Reason: {beach.deletionrequestreason}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openDeleteBeachModal(beach)}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-rose-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-800 cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                            Delete now
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCancelBeachReqTarget(beach)}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-neutral-900 dark:text-amber-200 cursor-pointer"
+                          >
+                            <Ban className="h-3 w-3" aria-hidden="true" />
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Per-Beach Owner Edit Requests (360° Tour & Pin Coordinates) */}
                     {hasPendingRequests && (
@@ -1312,79 +1600,114 @@ export default function AdminBeachesPage() {
                 </div>
 
                 {/* Clean Card Footer */}
-                <div className="mt-auto flex items-center gap-2 border-t border-[var(--color-border)] px-3 py-2.5">
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(beach, 'reviews')}
-                    className="min-w-0 flex-1 truncate text-left text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors cursor-pointer"
-                  >
-                    {beachReviews.length} {beachReviews.length === 1 ? 'review' : 'reviews'}
-                  </button>
-
-                  <div className="relative flex shrink-0 items-center gap-2" data-beach-menu>
+                {isDeleted ? (
+                  <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--color-border)] px-3 py-2.5">
                     <button
                       type="button"
-                      onClick={() => openEditModal(beach, 'basic')}
-                      className="inline-flex h-10 min-w-16 items-center justify-center rounded-[10px] bg-[var(--color-navy)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--color-brand-navy-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+                      onClick={() => setRestoreBeachTarget(beach)}
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-brand-teal-600/30 bg-brand-teal-50 px-3 text-xs font-semibold text-brand-teal-700 hover:bg-brand-teal-100 dark:bg-brand-teal-950/50 dark:text-brand-teal-300 dark:hover:bg-brand-teal-900/50 cursor-pointer"
                     >
-                      <span>View</span>
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Restore</span>
                     </button>
-
                     <button
                       type="button"
-                      onClick={() => setOpenBeachMenuId(openBeachMenuId === beach.id ? null : beach.id)}
-                      aria-label="More actions"
-                      aria-expanded={openBeachMenuId === beach.id}
-                      aria-haspopup="true"
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:border-[var(--field-focus)] hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+                      onClick={() => {
+                        setPurgeBeachTarget(beach);
+                        setPurgeBeachConfirmText('');
+                      }}
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-rose-300 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70 cursor-pointer"
                     >
-                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Purge</span>
                     </button>
-
-                    {openBeachMenuId === beach.id && (
-                      <div className="absolute bottom-full right-0 z-30 mb-2 w-44 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-soft)]">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenBeachMenuId(null);
-                            openEditModal(beach, 'reviews');
-                          }}
-                          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)]"
-                        >
-                          <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                          <span>Manage reviews</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void toggleBeachStatus(beach);
-                          }}
-                          className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] ${
-                            isActive
-                              ? 'text-[var(--color-title)] hover:bg-[var(--color-bg)]'
-                              : 'text-[var(--color-success)] hover:bg-[var(--color-success-bg)]'
-                          }`}
-                        >
-                          {isActive ? <ShieldAlert className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-                          <span>{isActive ? 'Suspend' : 'Activate'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={deletingBeachId === beach.id}
-                          onClick={() => {
-                            setOpenBeachMenuId(null);
-                            void handleDeleteBeach(beach);
-                          }}
-                          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] disabled:opacity-50"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          <span>Delete</span>
-                        </button>
-                      </div>
-                    )}
                   </div>
-                </div>
+                ) : (
+                  <div className="mt-auto flex items-center gap-2 border-t border-[var(--color-border)] px-3 py-2.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(beach, 'reviews')}
+                      className="min-w-0 flex-1 truncate text-left text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors cursor-pointer"
+                    >
+                      {beachReviews.length} {beachReviews.length === 1 ? 'review' : 'reviews'}
+                    </button>
+
+                    <div className="relative flex shrink-0 items-center gap-2" data-beach-menu>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(beach, 'basic')}
+                        className="inline-flex h-10 min-w-16 items-center justify-center rounded-[10px] bg-[var(--color-navy)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--color-brand-navy-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
+                      >
+                        <span>View</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setOpenBeachMenuId(openBeachMenuId === beach.id ? null : beach.id)}
+                        aria-label="More actions"
+                        aria-expanded={openBeachMenuId === beach.id}
+                        aria-haspopup="true"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:border-[var(--field-focus)] hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
+                      >
+                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      {openBeachMenuId === beach.id && (
+                        <div className="absolute bottom-full right-0 z-30 mb-2 w-48 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-soft)]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenBeachMenuId(null);
+                              openEditModal(beach, 'reviews');
+                            }}
+                            className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] cursor-pointer"
+                          >
+                            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                            <span>Manage reviews</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void toggleBeachStatus(beach);
+                            }}
+                            className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] cursor-pointer ${
+                              isActive
+                                ? 'text-[var(--color-title)] hover:bg-[var(--color-bg)]'
+                                : 'text-[var(--color-success)] hover:bg-[var(--color-success-bg)]'
+                            }`}
+                          >
+                            {isActive ? <ShieldAlert className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+                            <span>{isActive ? 'Suspend' : 'Activate'}</span>
+                          </button>
+
+                          {hasDeletionRequest && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenBeachMenuId(null);
+                                setCancelBeachReqTarget(beach);
+                              }}
+                              className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal text-amber-800 transition-colors hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40 cursor-pointer"
+                            >
+                              <Ban className="h-4 w-4" aria-hidden="true" />
+                              <span>Cancel deletion</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={deletingBeachId === beach.id}
+                            onClick={() => openDeleteBeachModal(beach)}
+                            className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] disabled:opacity-50 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -1442,7 +1765,7 @@ export default function AdminBeachesPage() {
 
                 <button
                   type="button"
-                  onClick={() => void handleDeleteBeach(editingBeach)}
+                  onClick={() => openDeleteBeachModal(editingBeach)}
                   disabled={deletingBeachId === editingBeach.id}
                   className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-1 text-xs font-medium text-[var(--color-danger)] disabled:opacity-50 cursor-pointer"
                 >
@@ -2484,6 +2807,250 @@ export default function AdminBeachesPage() {
             }
           }}
         />
+      )}
+
+      {/* Soft-Delete Beach Modal (30-day archive) */}
+      {deleteBeachTarget && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !beachLifecycleSubmitting) {
+              setDeleteBeachTarget(null);
+              setDeleteBeachReason('');
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-delete-beach-title"
+            className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                <Trash2 className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h3 id="admin-delete-beach-title" className="ui-modal-title">
+                  {deleteBeachTarget.deletionrequeststatus === 'pending'
+                    ? `Process deletion for "${deleteBeachTarget.name}"?`
+                    : `Delete "${deleteBeachTarget.name}"?`}
+                </h3>
+                <p className="mt-1 ui-card-body text-xs">
+                  {deleteBeachTarget.location || 'Barangay Binongkalan'}
+                </p>
+              </div>
+            </div>
+            <p className="ui-modal-body">
+              This beach will be hidden immediately from public pages and the map (and its linked beach owner account deactivated), then stored in <strong>Deleted Beaches</strong> for <strong>30 days</strong> so you can restore it anytime before permanent removal.
+            </p>
+            <label className="block ui-label">
+              Reason (optional)
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={deleteBeachReason}
+                onChange={(e) => setDeleteBeachReason(e.target.value)}
+                placeholder="Add an optional note or reason for deleting this beach..."
+                className="mt-1.5 ui-field min-h-[76px] resize-y font-normal"
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={beachLifecycleSubmitting}
+                onClick={() => {
+                  setDeleteBeachTarget(null);
+                  setDeleteBeachReason('');
+                }}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={beachLifecycleSubmitting}
+                onClick={() => void submitSoftDeleteBeach()}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
+              >
+                {beachLifecycleSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Delete (30-day archive)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Restore Beach Modal */}
+      {restoreBeachTarget && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !beachLifecycleSubmitting) {
+              setRestoreBeachTarget(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-restore-beach-title"
+            className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-teal-50 text-brand-teal-700 dark:bg-brand-teal-950/60 dark:text-brand-teal-300">
+                <RotateCcw className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 id="admin-restore-beach-title" className="ui-modal-title">
+                  Restore &ldquo;{restoreBeachTarget.name}&rdquo;?
+                </h3>
+                <p className="mt-1 ui-card-body text-xs">
+                  {restoreBeachTarget.days_until_purge ?? 0} days left in 30-day recovery window
+                </p>
+              </div>
+            </div>
+            <p className="ui-modal-body">
+              This will restore the beach listing back to <strong>Active</strong> on public pages and the map, restore its linked beach owner account, and notify the owner.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={beachLifecycleSubmitting}
+                onClick={() => setRestoreBeachTarget(null)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={beachLifecycleSubmitting}
+                onClick={() => void submitRestoreBeach()}
+                className="btn-primary gap-2 disabled:opacity-50"
+              >
+                {beachLifecycleSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Restore beach
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Permanently Delete Beach Modal */}
+      {purgeBeachTarget && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !beachLifecycleSubmitting) {
+              setPurgeBeachTarget(null);
+              setPurgeBeachConfirmText('');
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-purge-beach-title"
+            className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 id="admin-purge-beach-title" className="ui-modal-title">
+                  Permanently delete &ldquo;{purgeBeachTarget.name}&rdquo;?
+                </h3>
+                <p className="mt-1 ui-card-body text-xs">
+                  This action cannot be undone.
+                </p>
+              </div>
+            </div>
+            <p className="rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+              Permanently deletes this beach listing, its cottages, facilities, photos, reviews, tour/coordinate requests, and linked owner account (if no other beaches remain).
+            </p>
+            <label className="block ui-label">
+              Type <span className="font-mono font-bold text-rose-700 dark:text-rose-300">DELETE</span> to confirm
+              <input
+                type="text"
+                value={purgeBeachConfirmText}
+                onChange={(e) => setPurgeBeachConfirmText(e.target.value)}
+                placeholder="DELETE"
+                className="mt-1.5 ui-field font-mono font-normal"
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={beachLifecycleSubmitting}
+                onClick={() => {
+                  setPurgeBeachTarget(null);
+                  setPurgeBeachConfirmText('');
+                }}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  beachLifecycleSubmitting ||
+                  purgeBeachConfirmText.trim().toUpperCase() !== 'DELETE'
+                }
+                onClick={() => void submitPurgeBeach()}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 text-[length:var(--font-btn)] font-medium text-white hover:bg-rose-800 disabled:opacity-50 cursor-pointer"
+              >
+                {beachLifecycleSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Delete permanently
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cancel Beach Deletion Request Modal */}
+      {cancelBeachReqTarget && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !beachLifecycleSubmitting) {
+              setCancelBeachReqTarget(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-cancel-beach-req-title"
+            className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4"
+          >
+            <h3 id="admin-cancel-beach-req-title" className="ui-modal-title">
+              Cancel deletion request for &ldquo;{cancelBeachReqTarget.name}&rdquo;?
+            </h3>
+            <p className="ui-modal-body">
+              This will cancel the owner&apos;s pending 7-day deletion request, keep the beach listing active, and notify the beach owner.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={beachLifecycleSubmitting}
+                onClick={() => setCancelBeachReqTarget(null)}
+                className="btn-secondary"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                disabled={beachLifecycleSubmitting}
+                onClick={() => void submitCancelBeachDeletionRequest()}
+                className="btn-primary gap-2 disabled:opacity-50"
+              >
+                {beachLifecycleSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Cancel deletion request
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Map Inspector for Proposed Coordinates */}

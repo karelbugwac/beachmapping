@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/types';
 import { isSuspensionActive } from '@/lib/utils/account-status';
 import { isAccountSoftDeleted } from '@/lib/utils/account-deletion';
+import { isBeachSoftDeleted } from '@/lib/utils/beach-deletion';
 import { resolveEffectiveAccountStatus } from '@/lib/server/accountstatus';
 import { getValidBeachCoordinates } from '@/lib/utils/beach-coordinates';
 
@@ -248,7 +249,16 @@ export async function getAllBeaches(): Promise<BeachRecord[]> {
     .filter((beach) => {
       const id = String(beach.id || '');
       const slug = String(beach.slug || '').toLowerCase();
-      if (!id || (beach.ownerid && suspendedOwners.has(beach.ownerid)) || seenIds.has(id) || (slug && seenSlugs.has(slug))) return false;
+      const ownerAuth = beach.ownerid ? authUserById.get(beach.ownerid) : null;
+      if (
+        !id ||
+        isBeachSoftDeleted(beach, ownerAuth) ||
+        (beach.ownerid && suspendedOwners.has(beach.ownerid)) ||
+        seenIds.has(id) ||
+        (slug && seenSlugs.has(slug))
+      ) {
+        return false;
+      }
       seenIds.add(id);
       if (slug) seenSlugs.add(slug);
       return true;
@@ -432,10 +442,17 @@ export async function getBeachBySlug(slug: string): Promise<BeachRecord | null> 
         ]);
         if (ownerError) throw ownerError;
         const effectiveOwner = resolveEffectiveAccountStatus(ownerProfile, ownerAuth?.user);
-        if (effectiveOwner.accountstatus === 'suspended' || isAccountSoftDeleted(ownerProfile, ownerAuth?.user)) {
+        if (
+          effectiveOwner.accountstatus === 'suspended' ||
+          isAccountSoftDeleted(ownerProfile, ownerAuth?.user) ||
+          isBeachSoftDeleted(b, ownerAuth?.user)
+        ) {
           slugBeachCache.set(normalized, { data: null, expiresAt: now + BEACH_CACHE_TTL_MS });
           return null;
         }
+      } else if (isBeachSoftDeleted(b, null)) {
+        slugBeachCache.set(normalized, { data: null, expiresAt: now + BEACH_CACHE_TTL_MS });
+        return null;
       }
       const approvedTours = new Map<string, string>(); // Virtual tours are stored directly on beaches table
 

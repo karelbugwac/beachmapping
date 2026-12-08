@@ -58,6 +58,11 @@ const activityOptions = [
   ['beach_listing_created', 'Beach listing created'],
   ['beach_listing_updated', 'Beach listing updated'],
   ['beach_listing_deleted', 'Beach listing deleted'],
+  ['beach_deleted', 'Beach deleted (30-day archive)'],
+  ['beach_restored', 'Beach restored'],
+  ['beach_permanently_deleted', 'Beach permanently deleted'],
+  ['beach_deletion_requested', 'Beach deletion requested'],
+  ['beach_deletion_cancelled', 'Beach deletion cancelled'],
 ] as const;
 
 function localDateStart(value: string) {

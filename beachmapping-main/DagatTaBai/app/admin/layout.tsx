@@ -35,6 +35,7 @@ export default function AdminLayout({
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [pendingTourCount, setPendingTourCount] = useState<number>(0);
   const [pendingCoordCount, setPendingCoordCount] = useState<number>(0);
+  const [pendingBeachDeletionCount, setPendingBeachDeletionCount] = useState<number>(0);
   const [pendingDeletionCount, setPendingDeletionCount] = useState<number>(0);
   const [sidebarTooltip, setSidebarTooltip] = useState<{ label: string; left: number; top: number } | null>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -138,6 +139,19 @@ export default function AdminLayout({
       .then((data) => {
         if (typeof data?.roleCounts?.deletion_requests === 'number') {
           setPendingDeletionCount(data.roleCounts.deletion_requests);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/admin/beaches', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data)) {
+          const count = data.filter(
+            (b: { is_deleted?: boolean; deletionrequeststatus?: string | null }) =>
+              !b.is_deleted && b.deletionrequeststatus === 'pending'
+          ).length;
+          setPendingBeachDeletionCount(count);
         }
       })
       .catch(() => {});
@@ -285,7 +299,7 @@ export default function AdminLayout({
       label: 'Manage Beaches',
       href: '/admin/beaches',
       icon: ShorelineMarker,
-      count: pendingTourCount + pendingCoordCount,
+      count: pendingTourCount + pendingCoordCount + pendingBeachDeletionCount,
     },
     {
       label: 'User Management',

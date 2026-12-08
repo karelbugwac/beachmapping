@@ -7,15 +7,31 @@ import {
   BadgeCheck,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Loader2,
   Lock,
   Mail,
   Send,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { notifyRealtimeSync } from '@/lib/realtime-sync';
+import { notifyRealtimeSync, useRealtimeSync } from '@/lib/realtime-sync';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 import { FormCardFooter } from '@/components/owner/FormCardFooter';
+import { OwnerModalPortal } from '@/components/owner/modal-portal';
+import { confirmAction } from '@/components/ui/confirm-dialog';
+import { showToast } from '@/components/ui/feedback-toasts';
+
+interface BeachDeletionRequestState {
+  beachId: string;
+  beachName: string;
+  status: 'pending';
+  requestedAt: string;
+  scheduledFor: string | null;
+  daysRemaining: number | null;
+  reason: string | null;
+}
 
 const INQUIRY_MESSAGE_MAX = 2000;
 const INQUIRY_MESSAGE_MIN = 15;
@@ -95,6 +111,18 @@ export default function OwnerSettingsPage() {
   } | null>(null);
   const resetCooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Section 4: Delete Beach (7-day deletion request)
+  const [deletionRequest, setDeletionRequest] = useState<BeachDeletionRequestState | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
+  const [submittingDeletion, setSubmittingDeletion] = useState(false);
+  const [cancellingDeletion, setCancellingDeletion] = useState(false);
+  const [deletionFeedback, setDeletionFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
   useEffect(() => {
     return () => {
       if (resetCooldownTimerRef.current) {
@@ -116,8 +144,11 @@ export default function OwnerSettingsPage() {
       fetch('/api/auth/session', { cache: 'no-store' }).then((r) => r.json()),
       fetch('/api/owner/beach', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])),
       supabase.auth.getUser().catch(() => ({ data: { user: null } })),
+      fetch('/api/owner/beach/deletion-request', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     ])
-      .then(([sessionData, beachData, authResult]) => {
+      .then(([sessionData, beachData, authResult, deletionData]) => {
         const authUser = authResult?.data?.user as
           | { email?: string | null; email_confirmed_at?: string | null; confirmed_at?: string | null }
           | null;
@@ -141,6 +172,9 @@ export default function OwnerSettingsPage() {
             description: beachData[0].description || '',
           });
         }
+        if (deletionData && Object.prototype.hasOwnProperty.call(deletionData, 'deletionRequest')) {
+          setDeletionRequest(deletionData.deletionRequest || null);
+        }
       })
       .catch((error: unknown) => {
         console.error('Settings load error:', error);
@@ -149,6 +183,97 @@ export default function OwnerSettingsPage() {
         setLoading(false);
       });
   }, []);
+
+  useRealtimeSync(
+    () => {
+      fetch('/api/owner/beach/deletion-request', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && Object.prototype.hasOwnProperty.call(data, 'deletionRequest')) {
+            setDeletionRequest(data.deletionRequest || null);
+          }
+        })
+        .catch(() => {});
+    },
+    { enabled: !loading, debounceMs: 500 }
+  );
+
+  const handleSubmitBeachDeletionRequest = async () => {
+    if (!beachId || !deleteAcknowledged || submittingDeletion) return;
+    setSubmittingDeletion(true);
+    setDeletionFeedback(null);
+    try {
+      const response = await fetch('/api/owner/beach/deletion-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          beachId,
+          reason: deleteReason.trim(),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || 'Could not submit your beach deletion request.');
+      }
+      setDeletionRequest(result.deletionRequest || null);
+      setDeleteModalOpen(false);
+      setDeleteReason('');
+      setDeleteAcknowledged(false);
+      setDeletionFeedback({
+        type: 'success',
+        message:
+          result.message ||
+          'Your beach deletion request is now on process for 7 days. An administrator will process it in Manage Beaches.',
+      });
+      notifyRealtimeSync('beaches');
+      showToast(
+        result.message || 'Beach deletion request is now on process for 7 days.',
+        'success'
+      );
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Could not submit your beach deletion request.';
+      setDeletionFeedback({ type: 'error', message: msg });
+      showToast(msg, 'error');
+    } finally {
+      setSubmittingDeletion(false);
+    }
+  };
+
+  const handleCancelBeachDeletionRequest = async () => {
+    if (cancellingDeletion) return;
+    const confirmed = await confirmAction({
+      title: 'Cancel beach deletion request',
+      message: `Cancel the pending 7-day deletion request for "${deletionRequest?.beachName || beachName || 'your beach'}"? Your beach listing will remain active.`,
+      confirmLabel: 'Keep my beach',
+    });
+    if (!confirmed) return;
+
+    setCancellingDeletion(true);
+    setDeletionFeedback(null);
+    try {
+      const url = beachId
+        ? `/api/owner/beach/deletion-request?beachid=${encodeURIComponent(beachId)}`
+        : '/api/owner/beach/deletion-request';
+      const response = await fetch(url, { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || 'Could not cancel your beach deletion request.');
+      }
+      setDeletionRequest(null);
+      setDeletionFeedback({
+        type: 'success',
+        message: result.message || 'Your beach deletion request has been cancelled.',
+      });
+      notifyRealtimeSync('beaches');
+      showToast(result.message || 'Beach deletion request cancelled.', 'success');
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Could not cancel your beach deletion request.';
+      setDeletionFeedback({ type: 'error', message: msg });
+      showToast(msg, 'error');
+    } finally {
+      setCancellingDeletion(false);
+    }
+  };
 
   useEffect(() => {
     if (!loading) {
@@ -417,6 +542,38 @@ export default function OwnerSettingsPage() {
             Your resort profile, support and account security.
           </p>
         </header>
+
+        {deletionRequest && (
+          <div
+            role="status"
+            className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100"
+          >
+            <div className="flex items-start gap-3">
+              <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+              <div className="space-y-1 text-sm">
+                <p className="font-semibold">
+                  Beach deletion request is on process ({deletionRequest.daysRemaining ?? 7}{' '}
+                  {(deletionRequest.daysRemaining ?? 7) === 1 ? 'day' : 'days'} remaining)
+                </p>
+                <p className="text-xs leading-relaxed opacity-90">
+                  Your request to delete <strong>{deletionRequest.beachName}</strong> is being processed by the admin team in Manage Beaches
+                  {deletionRequest.scheduledFor
+                    ? ` and is scheduled for ${new Date(deletionRequest.scheduledFor).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                    : ''}. You can cancel anytime during the 7-day period.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={cancellingDeletion}
+              onClick={() => void handleCancelBeachDeletionRequest()}
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-400 bg-white px-4 py-2 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700 dark:bg-neutral-900 dark:text-amber-200 dark:hover:bg-amber-950/60 cursor-pointer"
+            >
+              {cancellingDeletion && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+              <span>Cancel request</span>
+            </button>
+          </div>
+        )}
 
         {/* ── SECTION 1: RESORT DETAILS ── */}
         <section
@@ -855,7 +1012,229 @@ export default function OwnerSettingsPage() {
             </div>
           </div>
         </section>
+
+        {/* ── SECTION 4: DELETE BEACH (7-DAY REQUEST) ── */}
+        <section
+          id="delete-beach"
+          aria-labelledby="settings-delete-beach-heading"
+          className="grid grid-cols-1 gap-y-5 border-t border-slate-200 py-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-x-10 dark:border-neutral-800"
+        >
+          <div>
+            <h2
+              id="settings-delete-beach-heading"
+              className="text-base font-semibold text-red-700 dark:text-red-400"
+            >
+              Delete beach
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
+              Request removal of your beach listing from Dagat Ta Bai. Requests are processed over 7 days.
+            </p>
+          </div>
+
+          <div className="min-w-0 space-y-3.5">
+            {deletionFeedback && (
+              <p
+                role={deletionFeedback.type === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
+                className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+                  deletionFeedback.type === 'success'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
+                    : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'
+                }`}
+              >
+                {deletionFeedback.type === 'success' ? (
+                  <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
+                )}
+                <span>{deletionFeedback.message}</span>
+              </p>
+            )}
+
+            {deletionRequest ? (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50/70 p-4 dark:border-amber-800/70 dark:bg-amber-950/25">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      On process · {deletionRequest.daysRemaining ?? 7}{' '}
+                      {(deletionRequest.daysRemaining ?? 7) === 1 ? 'day' : 'days'} left
+                    </span>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Deletion requested for {deletionRequest.beachName}
+                    </p>
+                    <p className="text-xs leading-relaxed text-slate-600 dark:text-neutral-300">
+                      Submitted on{' '}
+                      {new Date(deletionRequest.requestedAt).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                      {deletionRequest.scheduledFor
+                        ? ` · Scheduled for ${new Date(deletionRequest.scheduledFor).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                        : ''}. Your request is visible in Admin Manage Beaches and can be cancelled anytime during the 7-day window.
+                    </p>
+                    {deletionRequest.reason && (
+                      <p className="text-xs text-slate-600 dark:text-neutral-400">
+                        Reason: {deletionRequest.reason}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={cancellingDeletion}
+                    onClick={() => void handleCancelBeachDeletionRequest()}
+                    className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800 cursor-pointer"
+                  >
+                    {cancellingDeletion && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                    <span>Cancel deletion request</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50/50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-red-900/60 dark:bg-red-950/20">
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-red-800 dark:text-red-300">
+                    Request beach deletion
+                  </p>
+                  <p className="text-xs leading-relaxed text-slate-600 dark:text-neutral-300">
+                    Submitting a request starts a <strong>7-day processing period</strong> in Admin Manage Beaches and notifies you while it is on process. After deletion, the beach is archived for <strong>30 days</strong> for admin recovery before permanent removal.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!beachId}
+                  onClick={() => {
+                    setDeleteReason('');
+                    setDeleteAcknowledged(false);
+                    setDeletionFeedback(null);
+                    setDeleteModalOpen(true);
+                  }}
+                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto dark:border-red-800 dark:bg-neutral-900 dark:text-red-300 dark:hover:bg-red-950/50 cursor-pointer"
+                >
+                  <Trash2 aria-hidden="true" className="h-4 w-4" />
+                  <span>Delete beach</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
       </div>
+
+      {deleteModalOpen && (
+        <OwnerModalPortal>
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !submittingDeletion) {
+                setDeleteModalOpen(false);
+              }
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="owner-delete-beach-modal-title"
+              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3
+                      id="owner-delete-beach-modal-title"
+                      className="text-base font-bold text-slate-900 dark:text-white"
+                    >
+                      Request deletion for {beachName || 'your beach'}?
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">
+                      7-day processing period · 30-day admin recovery archive
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={submittingDeletion}
+                  onClick={() => setDeleteModalOpen(false)}
+                  aria-label="Close modal"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-neutral-400 dark:hover:bg-neutral-800 cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                <p>
+                  • Your deletion request will be sent to <strong>Admin Manage Beaches</strong> and processed over <strong>7 days</strong>.
+                </p>
+                <p>
+                  • You will receive a notification confirming it is <strong>on process</strong>, and you can cancel anytime within 7 days.
+                </p>
+                <p>
+                  • Once deleted, your beach listing and owner access are kept in the <strong>30-day recovery archive</strong> before permanent removal.
+                </p>
+              </div>
+
+              <div className="mt-4">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label
+                    htmlFor="owner-beach-delete-reason"
+                    className="text-xs font-semibold text-slate-700 dark:text-neutral-200"
+                  >
+                    Reason (optional)
+                  </label>
+                  <span className="text-[11px] tabular-nums text-slate-500 dark:text-neutral-400">
+                    {deleteReason.length} / 300
+                  </span>
+                </div>
+                <textarea
+                  id="owner-beach-delete-reason"
+                  rows={3}
+                  maxLength={300}
+                  value={deleteReason}
+                  onChange={(e) => setDeleteReason(e.target.value)}
+                  placeholder="Tell the admin why you are requesting beach deletion..."
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-teal-400 focus:outline-none focus:ring-2 focus:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                />
+              </div>
+
+              <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-xs text-slate-700 dark:text-neutral-300">
+                <input
+                  type="checkbox"
+                  checked={deleteAcknowledged}
+                  onChange={(e) => setDeleteAcknowledged(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
+                />
+                <span>
+                  I understand my beach deletion request will be processed over 7 days and then stored in the 30-day recovery archive before permanent removal.
+                </span>
+              </label>
+
+              <div className="mt-5 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={submittingDeletion}
+                  onClick={() => setDeleteModalOpen(false)}
+                  className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!deleteAcknowledged || submittingDeletion}
+                  onClick={() => void handleSubmitBeachDeletionRequest()}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                >
+                  {submittingDeletion && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  <span>Submit deletion request</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </OwnerModalPortal>
+      )}
     </div>
   );
 }

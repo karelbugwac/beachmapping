@@ -7,6 +7,7 @@ import {
   Users,
   Compass,
   ChevronRight,
+  Clock,
   Eye,
   Building,
   MapPin,
@@ -38,6 +39,11 @@ export default function OwnerDashboardPage() {
   const [visitorPoints, setVisitorPoints] = useState<AnalyticsPoint[] | null>(null);
   const [cottageCount, setCottageCount] = useState<number | null>(null);
   const [tourStatus, setTourStatus] = useState<'in_progress' | 'review' | 'approved'>('in_progress');
+  const [deletionRequest, setDeletionRequest] = useState<{
+    beachName: string;
+    scheduledFor: string | null;
+    daysRemaining: number | null;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [greeting, setGreeting] = useState('Maayong buntag');
   const showSkeleton = useDelayedLoading(loading, 300);
@@ -126,7 +132,16 @@ export default function OwnerDashboardPage() {
       })
       .catch(() => {});
 
-    Promise.allSettled([beachPromise, reviewsPromise, analyticsPromise, tourPromise]).finally(() => {
+    const deletionPromise = fetch('/api/owner/beach/deletion-request', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Object.prototype.hasOwnProperty.call(data, 'deletionRequest')) {
+          setDeletionRequest(data.deletionRequest || null);
+        }
+      })
+      .catch(() => {});
+
+    Promise.allSettled([beachPromise, reviewsPromise, analyticsPromise, tourPromise, deletionPromise]).finally(() => {
       isFetchingRef.current = false;
     });
   };
@@ -203,6 +218,35 @@ export default function OwnerDashboardPage() {
           <span>{formattedDate}</span>
         </div>
       </div>
+
+      {deletionRequest && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-[20px] border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100"
+        >
+          <div className="flex items-start gap-3">
+            <Clock aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" />
+            <div>
+              <p className="text-sm font-semibold">
+                Beach deletion request is on process ({deletionRequest.daysRemaining ?? 7}{' '}
+                {(deletionRequest.daysRemaining ?? 7) === 1 ? 'day' : 'days'} remaining)
+              </p>
+              <p className="mt-0.5 text-xs opacity-90">
+                Your request to delete {deletionRequest.beachName} is pending in Admin Manage Beaches
+                {deletionRequest.scheduledFor
+                  ? ` (scheduled for ${new Date(deletionRequest.scheduledFor).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})`
+                  : ''}.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/owner/account#delete-beach"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-amber-400 bg-white px-4 text-xs font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-neutral-900 dark:text-amber-200"
+          >
+            Manage request
+          </Link>
+        </div>
+      )}
 
       {beach && !hasMapPin && (
         <div className="flex flex-col gap-3 rounded-[20px] border border-[#E6E8EB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">

@@ -6,16 +6,80 @@ import { insertAccountNotification } from '@/lib/server/accountstatus';
 import { getTourRequestForBeach, approveTourRequest } from '@/lib/services/tourrequests';
 import { getCoordinateRequestForBeach, approveCoordinateRequest } from '@/lib/services/coordinates';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
+import { resolveBeachDeletionState } from '@/lib/utils/beach-deletion';
+import {
+  fetchOrphanBeachDeletionLogs,
+  permanentlyDeleteBeach,
+  processScheduledBeachDeletions,
+  resolveBeachOwnerProfile,
+  softDeleteBeach,
+} from '@/lib/server/beach-deletion';
 
 export async function GET() {
   try {
     const auth = await authorizeRoles(['admin']);
     if (!auth.authorized) return NextResponse.json({ error: auth.message }, { status: auth.status });
-    const { data, error } = await (auth.adminClient.from('beaches') as any)
-      .select('*')
-      .order('name', { ascending: true });
+    const adminClient = auth.adminClient;
+    const [
+      { data: rawBeaches, error },
+      { data: authUsersData },
+      { data: profilesData },
+    ] = await Promise.all([
+      (adminClient.from('beaches') as any)
+        .select('*')
+        .order('name', { ascending: true }),
+      adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+      (adminClient.from('profiles') as any).select('id, fullname, email'),
+    ]);
     if (error) throw error;
-    return NextResponse.json(data || [], { headers: { 'Cache-Control': 'no-store, max-age=0' } });
+
+    const beachesList = Array.isArray(rawBeaches) ? rawBeaches : [];
+    const authUserById = new Map<string, any>();
+    for (const user of authUsersData?.users || []) {
+      authUserById.set(user.id, user);
+    }
+    const nameById = new Map<string, string>();
+    for (const p of profilesData || []) {
+      nameById.set(p.id, p.fullname || p.email || 'Administrator');
+    }
+
+    const orphanBeachIds = beachesList.filter((b: any) => !b.ownerid).map((b: any) => b.id);
+    const orphanLogs = await fetchOrphanBeachDeletionLogs(adminClient, orphanBeachIds);
+
+    const { purgedIds } = await processScheduledBeachDeletions(
+      adminClient,
+      beachesList,
+      authUserById,
+      orphanLogs
+    );
+
+    const enriched = beachesList
+      .filter((b: any) => !purgedIds.has(b.id))
+      .map((beach: any) => {
+        const ownerAuth = beach.ownerid ? authUserById.get(beach.ownerid) : null;
+        const fallbackLog = orphanLogs.get(beach.id) || null;
+        const deletion = resolveBeachDeletionState(beach, ownerAuth, fallbackLog);
+        return {
+          ...beach,
+          is_deleted: deletion.isDeleted,
+          deletedat: deletion.deletedAt,
+          purgeafter: deletion.purgeAfter,
+          deletedby: deletion.deletedBy,
+          deleted_by_name:
+            deletion.deletedByName ||
+            (deletion.deletedBy ? nameById.get(deletion.deletedBy) || 'Administrator' : null),
+          deletereason: deletion.deleteReason,
+          deletesource: deletion.deleteSource,
+          days_until_purge: deletion.daysUntilPurge,
+          deletionrequeststatus: deletion.hasPendingDeletionRequest ? 'pending' : null,
+          deletionrequestedat: deletion.deletionRequestedAt,
+          deletionscheduledfor: deletion.deletionScheduledFor,
+          deletionrequestreason: deletion.deletionRequestReason,
+          days_until_scheduled_deletion: deletion.daysUntilScheduledDeletion,
+        };
+      });
+
+    return NextResponse.json(enriched, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to load beach listings.';
     return NextResponse.json({ error: message }, { status: 500 });
@@ -104,6 +168,33 @@ export async function PATCH(request: NextRequest) {
 
     if (Object.keys(updates).length <= 1) {
       return NextResponse.json({ error: 'No valid fields provided to update.' }, { status: 400 });
+    }
+
+    const { data: existingBeach } = await (auth.adminClient.from('beaches') as any)
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (!existingBeach) {
+      return NextResponse.json({ error: 'Beach listing not found.' }, { status: 404 });
+    }
+    const existingOwner = await resolveBeachOwnerProfile(auth.adminClient, existingBeach);
+    const existingOwnerAuth = existingOwner
+      ? await auth.adminClient.auth.admin.getUserById(existingOwner.id).catch(() => ({ data: { user: null } }))
+      : { data: { user: null } };
+    const existingFallback = existingBeach.ownerid
+      ? new Map()
+      : await fetchOrphanBeachDeletionLogs(auth.adminClient, [existingBeach.id]);
+    if (
+      resolveBeachDeletionState(
+        existingBeach,
+        existingOwnerAuth?.data?.user || null,
+        existingFallback.get(existingBeach.id) || null
+      ).isDeleted
+    ) {
+      return NextResponse.json(
+        { error: 'Restore this beach from Deleted Beaches before editing or changing its status.' },
+        { status: 409 }
+      );
     }
 
     const { data, error } = await (auth.adminClient.from('beaches') as any)
@@ -298,136 +389,66 @@ export async function DELETE(request: NextRequest) {
 
     const body = await request.json().catch(() => ({}));
     const id = body?.id || request.nextUrl.searchParams.get('id');
+    const permanent = body?.permanent === true;
+    const reason = typeof body?.reason === 'string' ? body.reason.trim() : null;
     if (typeof id !== 'string' || !id.trim()) {
       return NextResponse.json({ error: 'A beach ID is required.' }, { status: 400 });
     }
 
     const adminClient = auth.adminClient;
-
-    // 1. Fetch beach details to identify associated beach owner
-    const { data: beach, error: fetchError } = await (adminClient.from('beaches') as any)
-      .select('id, name, ownerid, contactemail')
-      .eq('id', id)
-      .maybeSingle();
+    const [{ data: beach, error: fetchError }, { data: adminProfile }] = await Promise.all([
+      (adminClient.from('beaches') as any)
+        .select('*')
+        .eq('id', id)
+        .maybeSingle(),
+      (adminClient.from('profiles') as any)
+        .select('fullname, email')
+        .eq('id', auth.user.id)
+        .maybeSingle(),
+    ]);
 
     if (fetchError) throw fetchError;
     if (!beach) {
       return NextResponse.json({ error: 'Beach listing not found.' }, { status: 404 });
     }
 
-    let ownerId: string | null = beach.ownerid || null;
+    const adminName = adminProfile?.fullname || adminProfile?.email || auth.user.email || 'Administrator';
 
-    // Fallback: look up owner via ownerapplications or profiles if ownerid was not set directly
-    if (!ownerId && beach.contactemail) {
-      const { data: ownerProfile } = await (adminClient.from('profiles') as any)
-        .select('id, role')
-        .ilike('email', beach.contactemail.trim())
-        .maybeSingle();
-      if (
-        ownerProfile?.id &&
-        (ownerProfile.role === 'beach_owner' || ownerProfile.role === 'beach_manager')
-      ) {
-        ownerId = ownerProfile.id;
-      }
+    if (permanent) {
+      const { ownerDeleted } = await permanentlyDeleteBeach(adminClient, {
+        beach,
+        actorId: auth.user.id,
+        actorName: adminName,
+        actorRole: 'admin',
+        reason: reason || `Administrator permanently deleted "${beach.name}".`,
+        skipOwnerId: auth.user.id,
+      });
+
+      return NextResponse.json({
+        success: true,
+        permanent: true,
+        ownerDeleted,
+        message: ownerDeleted
+          ? 'Beach listing and beach owner account permanently deleted.'
+          : 'Beach listing permanently deleted.',
+      });
     }
 
-    if (!ownerId && beach.name) {
-      const { data: appMatch } = await (adminClient.from('ownerapplications') as any)
-        .select('applicantuserid, applicantemail')
-        .ilike('beachname', beach.name.trim())
-        .maybeSingle();
-      if (appMatch?.applicantuserid) {
-        ownerId = appMatch.applicantuserid;
-      } else if (appMatch?.applicantemail) {
-        const { data: ownerProfile } = await (adminClient.from('profiles') as any)
-          .select('id, role')
-          .ilike('email', appMatch.applicantemail.trim())
-          .maybeSingle();
-        if (
-          ownerProfile?.id &&
-          (ownerProfile.role === 'beach_owner' || ownerProfile.role === 'beach_manager')
-        ) {
-          ownerId = ownerProfile.id;
-        }
-      }
-    }
-
-    // 2. Clean up child records referencing this beach so foreign keys do not block deletion
-    const childTables = [
-      'reviewreports',
-      'beachreviews',
-      'beachactivities',
-      'facilities',
-      'externallinks',
-      'cottages',
-      'beachposts',
-      'tourrequests',
-      'coordinaterequests',
-    ] as const;
-    await Promise.allSettled(
-      childTables.map((table) =>
-        (adminClient.from(table) as any).delete().eq('beachid', id)
-      )
-    );
-
-    // 3. Delete the beach record itself
-    const { error: deleteBeachError } = await (adminClient.from('beaches') as any)
-      .delete()
-      .eq('id', id);
-    if (deleteBeachError) throw deleteBeachError;
-
-    // 4. Delete the associated beach owner account & application (unless it is the current admin)
-    let ownerDeleted = false;
-    if (ownerId && ownerId !== auth.user.id) {
-      // Unlink any other beaches or applications before deleting user
-      await Promise.allSettled([
-        (adminClient.from('beaches') as any)
-          .update({ ownerid: null })
-          .eq('ownerid', ownerId),
-        (adminClient.from('ownerapplications') as any)
-          .delete()
-          .eq('applicantuserid', ownerId),
-      ]);
-
-      const { error: deleteAuthError } = await adminClient.auth.admin.deleteUser(ownerId);
-      if (!deleteAuthError) {
-        ownerDeleted = true;
-      }
-
-      await (adminClient.from('profiles') as any)
-        .delete()
-        .eq('id', ownerId);
-    }
-
-    if (beach.name) {
-      await (adminClient.from('ownerapplications') as any)
-        .delete()
-        .ilike('beachname', beach.name.trim());
-    }
-
-    invalidateBeachesCache();
-    revalidatePath('/', 'layout');
-
-    // Record the successful beach deletion in the system audit logs.
-    await tryWriteSystemAuditEvent(adminClient, {
+    const result = await softDeleteBeach(adminClient, {
+      beach,
       actorId: auth.user.id,
-      actorName: auth.user.email || 'Administrator',
+      actorName: adminName,
       actorRole: 'admin',
-      targetId: id,
-      targetName: beach.name,
-      targetRole: 'beach_listing',
-      action: 'beach_listing_deleted',
-      description: 'Administrator deleted a beach listing.',
-      module: 'beach_management',
-      result: 'success',
+      reason,
+      source: 'admin',
+      skipOwnerId: auth.user.id,
     });
 
     return NextResponse.json({
       success: true,
-      ownerDeleted,
-      message: ownerDeleted
-        ? 'Beach listing and beach owner account deleted.'
-        : 'Beach listing deleted.',
+      permanent: false,
+      ...result,
+      message: `"${beach.name}" deleted and stored for 30 days in Deleted Beaches.`,
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to delete beach listing.';
