@@ -22,6 +22,7 @@ import { ADMIN_MESSAGES, SUSPENSION_REASON_TYPES } from '@/lib/validation/admin-
 import { invalidateBeachesCache } from '@/lib/db/beaches';
 import { revalidatePath } from 'next/cache';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
+import { trySendAccountLifecycleEmail } from '@/lib/services/adminAccountEmails';
 
 export const dynamic = 'force-dynamic';
 
@@ -199,7 +200,7 @@ export async function GET(request: NextRequest) {
       const effective = resolveEffectiveAccountStatus(rawProfile, authUser);
       const wasSuspended = rawProfile.accountstatus === 'suspended' || authUser?.app_metadata?.accountstatus === 'suspended';
       if (!deletion.isDeleted && wasSuspended && effective.accountstatus === 'active') {
-        await persistExpiredSuspension(admin, rawProfile.id).catch(() => {});
+        await persistExpiredSuspension(admin, rawProfile.id).catch(() => { });
       }
       normalizedProfiles.push({
         ...rawProfile,
@@ -256,13 +257,13 @@ export async function GET(request: NextRequest) {
     const searchLower = query.value ? query.value.toLowerCase() : '';
     const searchFiltered = searchLower
       ? roleFiltered.filter((p) => {
-          const nameMatch = (p.fullname || '').toLowerCase().includes(searchLower);
-          const emailMatch = (p.email || '').toLowerCase().includes(searchLower);
-          const beachMatch =
-            role !== 'users' &&
-            (beachesByOwner.get(p.id) || []).some((b) => b.toLowerCase().includes(searchLower));
-          return nameMatch || emailMatch || beachMatch;
-        })
+        const nameMatch = (p.fullname || '').toLowerCase().includes(searchLower);
+        const emailMatch = (p.email || '').toLowerCase().includes(searchLower);
+        const beachMatch =
+          role !== 'users' &&
+          (beachesByOwner.get(p.id) || []).some((b) => b.toLowerCase().includes(searchLower));
+        return nameMatch || emailMatch || beachMatch;
+      })
       : roleFiltered;
 
     const counts = {
@@ -692,8 +693,60 @@ export async function POST(request: NextRequest) {
       console.warn('Account status notification warning:', notificationError);
     }
 
+    let emailSent = false;
+    const recipientEmail = target.email || authTargetData?.user?.email || null;
+    if (recipientEmail && (to === 'suspended' || (from === 'suspended' && to === 'active'))) {
+      const targetName = target.fullname || recipientEmail || 'User';
+      const durationText =
+        to === 'suspended'
+          ? suspendedUntil
+            ? `Until ${new Date(suspendedUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} (access returns automatically)`
+            : 'Until re-enabled by an administrator'
+          : null;
+      emailSent = await trySendAccountLifecycleEmail({
+        to: recipientEmail,
+        name: targetName,
+        subject:
+          to === 'suspended'
+            ? isReasonEdit
+              ? 'Update to Your Dagat Ta Bai Account Status'
+              : 'Your Dagat Ta Bai Account Has Been Disabled'
+            : 'Your Dagat Ta Bai Account Has Been Re-Enabled',
+        heading:
+          to === 'suspended'
+            ? isReasonEdit
+              ? 'Disable Details Updated'
+              : 'Account Disabled'
+            : 'Account Re-Enabled',
+        tone: to === 'suspended' ? 'danger' : 'success',
+        bodyLines:
+          to === 'suspended'
+            ? [
+                isReasonEdit
+                  ? 'An administrator updated the disable details for your Dagat Ta Bai account.'
+                  : 'Your Dagat Ta Bai account has been disabled by an administrator and you have been signed out.',
+                ...(owner
+                  ? [
+                      'Your linked beach listing is also temporarily hidden from public pages and the map until your account is re-enabled.',
+                    ]
+                  : []),
+                'If you believe this was a mistake or have questions, please contact our team.',
+              ]
+            : [
+                'Good news! Your Dagat Ta Bai account has been re-enabled by an administrator and is now active again.',
+                owner
+                  ? 'Your beach listing is visible again on Dagat Ta Bai and you can sign in to the Beach Owner Portal.'
+                  : 'You can now sign in and continue using Dagat Ta Bai.',
+              ],
+        reasonType: to === 'suspended' ? body.reasontype : null,
+        reason: to === 'suspended' ? reasonText : null,
+        durationText,
+      });
+    }
+
     return NextResponse.json({
       success: true,
+      emailSent,
       accountstatus: to,
       statusreason: to === 'suspended' || to === 'under_review' ? reasonText : null,
       statusreasontype: to === 'suspended' ? body.reasontype : null,
