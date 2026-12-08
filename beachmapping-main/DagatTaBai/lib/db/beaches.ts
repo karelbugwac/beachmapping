@@ -2,6 +2,7 @@ import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/se
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/types';
 import { isSuspensionActive } from '@/lib/utils/account-status';
+import { isAccountSoftDeleted } from '@/lib/utils/account-deletion';
 import { resolveEffectiveAccountStatus } from '@/lib/server/accountstatus';
 import { getValidBeachCoordinates } from '@/lib/utils/beach-coordinates';
 
@@ -225,15 +226,16 @@ export async function getAllBeaches(): Promise<BeachRecord[]> {
     }
     const suspendedOwners = new Set<string>();
     for (const profile of profiles || []) {
-      const effective = resolveEffectiveAccountStatus(profile, authUserById.get(profile.id));
-      if (effective.accountstatus === 'suspended') {
+      const authUser = authUserById.get(profile.id);
+      const effective = resolveEffectiveAccountStatus(profile, authUser);
+      if (effective.accountstatus === 'suspended' || isAccountSoftDeleted(profile, authUser)) {
         suspendedOwners.add(profile.id);
       }
     }
     for (const u of authUsersData?.users || []) {
-      if (u.app_metadata?.accountstatus === 'suspended') {
+      if (u.app_metadata?.accountstatus === 'suspended' || isAccountSoftDeleted(null, u)) {
         const effective = resolveEffectiveAccountStatus(null, u);
-        if (effective.accountstatus === 'suspended') {
+        if (effective.accountstatus === 'suspended' || isAccountSoftDeleted(null, u)) {
           suspendedOwners.add(u.id);
         }
       }
@@ -428,7 +430,7 @@ export async function getBeachBySlug(slug: string): Promise<BeachRecord | null> 
         ]);
         if (ownerError) throw ownerError;
         const effectiveOwner = resolveEffectiveAccountStatus(ownerProfile, ownerAuth?.user);
-        if (effectiveOwner.accountstatus === 'suspended') {
+        if (effectiveOwner.accountstatus === 'suspended' || isAccountSoftDeleted(ownerProfile, ownerAuth?.user)) {
           slugBeachCache.set(normalized, { data: null, expiresAt: now + BEACH_CACHE_TTL_MS });
           return null;
         }

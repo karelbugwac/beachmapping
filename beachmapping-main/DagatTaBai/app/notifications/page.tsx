@@ -13,7 +13,7 @@ import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface NotificationItem {
   id: string;
-  type: 'new_device_login' | 'new_location_login' | 'tour_status';
+  type: 'new_device_login' | 'new_location_login' | 'tour_status' | 'account_status' | 'accountstatus' | 'pin_reset';
   createdat: string;
   readat: string | null;
   response: 'confirmed' | 'unrecognized' | null;
@@ -247,6 +247,10 @@ export default function NotificationsPage() {
             {notifications.map((notification, index) => {
               const isLocationAlert = notification.type === 'new_location_login';
               const isTourAlert = notification.type === 'tour_status';
+              const isAccountAlert =
+                notification.type === 'account_status' ||
+                notification.type === 'accountstatus' ||
+                notification.type === 'pin_reset';
               const isDeviceAlert = notification.type === 'new_device_login';
               const isMobilePlatform = notification.platform === 'Android' || notification.platform === 'iOS';
               const isLast = index === notifications.length - 1;
@@ -259,21 +263,25 @@ export default function NotificationsPage() {
                 >
                   <div className="flex items-start gap-4">
                     <span className="mt-0.5 flex shrink-0 items-center justify-center text-[var(--color-title)]">
-                      {isLocationAlert
-                        ? <ShorelineMarker className="h-5 w-5" />
-                        : isMobilePlatform
-                          ? <Smartphone className="h-5 w-5" />
-                          : <Laptop className="h-5 w-5" />}
+                      {isAccountAlert
+                        ? <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                        : isLocationAlert
+                          ? <ShorelineMarker className="h-5 w-5" />
+                          : isMobilePlatform
+                            ? <Smartphone className="h-5 w-5" />
+                            : <Laptop className="h-5 w-5" />}
                     </span>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="ui-card-title">
-                          {isTourAlert
-                            ? notification.title || 'Tour Update'
-                            : isLocationAlert
-                              ? 'New sign-in location detected'
-                              : 'New sign-in detected'}
+                          {isAccountAlert
+                            ? notification.title || 'Account Update'
+                            : isTourAlert
+                              ? notification.title || 'Tour Update'
+                              : isLocationAlert
+                                ? 'New sign-in location detected'
+                                : 'New sign-in detected'}
                         </h2>
                         <div className="flex items-center gap-2">
                           {!notification.readat && <span className="h-2.5 w-2.5 rounded-full bg-[var(--field-focus)]" aria-label="Unread" />}
@@ -321,7 +329,7 @@ export default function NotificationsPage() {
                         </div>
                       </div>
 
-                      {isTourAlert ? (
+                      {isTourAlert || isAccountAlert ? (
                         <p className="mt-1 ui-card-body">{notification.message}</p>
                       ) : isLocationAlert ? (
                         <p className="mt-1 ui-card-body">
@@ -339,14 +347,14 @@ export default function NotificationsPage() {
                         <time dateTime={notification.createdat}>{formatDate(notification.createdat)}</time>
                       </p>
 
-                      {isTourAlert ? (
+                      {isTourAlert || isAccountAlert ? (
                         <div className="mt-4 flex flex-wrap items-center gap-3">
                           {notification.actionurl && (
                             <Link
                               href={notification.actionurl}
                               className="btn-primary min-h-10"
                             >
-                              View tour
+                              {isAccountAlert ? 'View account status' : 'View tour'}
                             </Link>
                           )}
                           {!notification.readat && (

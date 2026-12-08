@@ -267,21 +267,23 @@ export default function AdminDashboardPage() {
 
 function VisitorChart({ points }: { points: AnalyticsPoint[] }) {
   const total = points.reduce((sum, point) => sum + point.visitors, 0);
+  const maxVisitors = points.reduce((max, point) => Math.max(max, point.visitors), 0);
+  const maxAxis = Math.max(60, Math.ceil(maxVisitors / 10) * 10);
 
   return (
     <div className="mt-5" aria-busy={points.length === 0}>
       <div className="relative h-[15rem]">
         <div className="pointer-events-none absolute bottom-8 left-10 right-0 top-2 flex flex-col justify-between" aria-hidden="true">
-          {[60, 30, 0].map((tick) => (
+          {[maxAxis, Math.round(maxAxis / 2), 0].map((tick) => (
             <div key={tick} className="relative border-t border-dashed border-[var(--color-border)]">
-              <span className="absolute -left-10 -top-3 w-7 text-right text-xs tabular-nums text-[var(--color-text-secondary)]">{tick}</span>
+              <span className="absolute -left-10 -top-3 w-8 text-right text-xs tabular-nums text-[var(--color-text-secondary)]">{tick}</span>
             </div>
           ))}
         </div>
         <ol className="absolute bottom-0 left-10 right-0 top-2 grid grid-cols-7 gap-1" aria-label="Daily visitor counts">
           {points.map((point) => {
-            const isPeak = point.visitors > 0 && point.visitors === Math.max(...points.map((item) => item.visitors));
-            const barHeight = Math.min(88, (point.visitors / 60) * 88);
+            const isPeak = point.visitors > 0 && point.visitors === maxVisitors;
+            const barHeight = Math.min(88, (point.visitors / maxAxis) * 88);
             const dateLabel = formatVisitorDate(point.date, { month: 'short', day: 'numeric' });
 
             return (

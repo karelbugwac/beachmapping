@@ -936,9 +936,9 @@ export default function AdminBeachesPage() {
     </div>
 
       {(tourRequests.length > 0 || pendingCoordRequests.length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {tourRequests.length > 0 && (
-            <div className="ui-card space-y-3">
+            <div className="ui-card p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Compass className="w-4 h-4 text-[var(--color-title)]" />
@@ -1021,7 +1021,7 @@ export default function AdminBeachesPage() {
           )}
 
           {pendingCoordRequests.length > 0 && (
-            <div className="ui-card space-y-3">
+            <div className="ui-card p-4 sm:p-5 space-y-3">
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-[var(--color-title)]" />
                 <h2 className="ui-card-title text-sm">
@@ -1033,7 +1033,7 @@ export default function AdminBeachesPage() {
                 {pendingCoordRequests.map((req) => (
                   <div
                     key={req.id}
-                    className="bg-[var(--color-bg)] p-3 rounded-xl border border-[var(--color-border)] flex items-center justify-between gap-3"
+                    className="bg-[var(--color-bg)] p-3 rounded-xl border border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <p className="ui-card-title text-sm truncate">
@@ -1291,14 +1291,17 @@ export default function AdminBeachesPage() {
                         )}
                       </div>
                     )}
-
                   </div>
                 </div>
 
                 <div className="mt-auto flex items-center gap-2 border-t border-[var(--color-border)] px-3 py-2.5">
-                  <span className="min-w-0 flex-1 truncate text-xs font-normal text-[var(--color-text-secondary)]">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(beach, 'reviews')}
+                    className="min-w-0 flex-1 truncate text-left text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-title)] transition-colors cursor-pointer"
+                  >
                     {beachReviews.length} {beachReviews.length === 1 ? 'review' : 'reviews'}
-                  </span>
+                  </button>
 
                   <div className="relative flex shrink-0 items-center gap-2" data-beach-menu>
                     <button
@@ -1372,8 +1375,8 @@ export default function AdminBeachesPage() {
 
       {editingBeach && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="ui-modal w-full max-w-3xl !p-0 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-center justify-between gap-3">
+          <div className="ui-modal w-full max-w-3xl !p-0 overflow-hidden flex flex-col max-h-[90vh] shadow-2xl">
+            <div className="px-6 py-4 border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h3 className="ui-modal-title truncate">
@@ -2121,7 +2124,7 @@ export default function AdminBeachesPage() {
 
       {rejectingRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="ui-modal w-full max-w-md space-y-4">
+          <div className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4">
             <h3 className="ui-modal-title">
               Request changes
             </h3>
@@ -2160,7 +2163,7 @@ export default function AdminBeachesPage() {
 
       {rejectingCoordRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="ui-modal w-full max-w-md space-y-4">
+          <div className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4">
             <h3 className="ui-modal-title">
               Reject Coordinates
             </h3>
@@ -2196,7 +2199,7 @@ export default function AdminBeachesPage() {
       )}
 
       {suspendingBeach && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[var(--color-title)]/50 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4">
           <div
             ref={suspendDialogRef}
             role="dialog"

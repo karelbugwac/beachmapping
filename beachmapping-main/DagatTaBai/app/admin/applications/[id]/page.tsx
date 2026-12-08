@@ -359,7 +359,7 @@ export default function AdminApplicationDetailPage({
                 </span>
               )}
               {application.accountstatus === 'suspended' && application.account_status_reason && (
-                <span className="mt-1 block ui-feedback-error">
+                <span className="mt-1.5 block rounded-lg px-3 py-2 ui-feedback-error">
                   Reason: {application.account_status_reason}
                 </span>
               )}
@@ -503,7 +503,7 @@ export default function AdminApplicationDetailPage({
                 </span>
               </div>
                 {status === 'pending' && application.livenessstatus !== 'passed' && (
-                  <p className="ui-feedback-error">
+                  <p className="rounded-lg px-3 py-2 ui-feedback-error">
                     Live verification must pass before this application can be approved.
                   </p>
                 )}
@@ -544,7 +544,7 @@ export default function AdminApplicationDetailPage({
                 placeholder="Explain what needs to be corrected if rejecting."
                 className="ui-field min-h-24 rounded-2xl"
               />
-              {notesError && <p role="alert" className="ui-feedback-error">{notesError}</p>}
+              {notesError && <p role="alert" className="rounded-lg px-3 py-2 ui-feedback-error">{notesError}</p>}
               <p className="text-right ui-feedback text-[var(--color-text-secondary)]">{adminNotes.length}/500</p>
             </div>
           )}

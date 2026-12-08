@@ -71,7 +71,7 @@ export default function AdminSettingsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="ui-card flex flex-col justify-between gap-4">
+        <section className="ui-card p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div>
             <h2 className="ui-card-title">
               Appearance
@@ -87,7 +87,7 @@ export default function AdminSettingsPage() {
               onClick={() => setTheme('light')}
               className={`min-h-11 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                 theme === 'light'
-                  ? 'border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/20 bg-[var(--color-bg)]'
+                  ? 'border-[var(--field-focus)] ring-2 ring-brand-teal-600/20 bg-[var(--color-bg)]'
                   : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
               }`}
             >
@@ -123,7 +123,7 @@ export default function AdminSettingsPage() {
               onClick={() => setTheme('dark')}
               className={`min-h-11 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                 theme === 'dark'
-                  ? 'border-[var(--field-focus)] ring-2 ring-[var(--field-focus)]/25 bg-[var(--color-bg)]'
+                  ? 'border-[var(--field-focus)] ring-2 ring-brand-teal-400/25 bg-[var(--color-bg)]'
                   : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
               }`}
             >
@@ -156,7 +156,7 @@ export default function AdminSettingsPage() {
           </div>
         </section>
 
-        <section className="ui-card flex flex-col justify-between gap-4">
+        <section className="ui-card p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div>
             <h2 className="ui-card-title">
               Security

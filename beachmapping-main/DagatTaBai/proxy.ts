@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isSuspensionActive } from '@/lib/utils/account-status';
+import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import { canAccessPortal, getProtectedPortal } from '@/lib/security/role-access';
 
 export async function proxy(request: NextRequest) {
@@ -192,24 +193,34 @@ export async function proxy(request: NextRequest) {
   const rawAccountStatus = useAppMeta
     ? appMetadata.accountstatus
     : profileStatus?.accountstatus || profileStatus?.status || appMetadata.accountstatus || appMetadata.status || metadata.status || 'active';
-  const accountStatus = rawAccountStatus === 'suspended' ? 'suspended' : 'active';
-  const suspendedUntil = useAppMeta
-    ? (typeof appMetadata.suspendeduntil === 'string' ? appMetadata.suspendeduntil : null)
-    : profileStatus?.suspendeduntil ||
-      profileStatus?.suspensionendsat ||
-      (typeof appMetadata.suspendeduntil === 'string' ? appMetadata.suspendeduntil : null) ||
-      (typeof metadata.suspensionendsat === 'string' ? metadata.suspensionendsat : null);
-  if (checkSuspension && isSuspensionActive(accountStatus, suspendedUntil)) {
-    const resolvedReason = (useAppMeta && typeof appMetadata.statusreason === 'string' ? appMetadata.statusreason : null) ||
-      profileStatus?.statusreason ||
-      profileStatus?.suspensionreason ||
-      (typeof appMetadata.statusreason === 'string' ? appMetadata.statusreason : null) ||
-      (typeof metadata.statusreason === 'string' ? metadata.statusreason : null) ||
-      null;
-    const resolvedReasonType = (useAppMeta && typeof appMetadata.statusreasontype === 'string' ? appMetadata.statusreasontype : null) ||
-      profileStatus?.statusreasontype ||
-      (typeof appMetadata.statusreasontype === 'string' ? appMetadata.statusreasontype : null) ||
-      null;
+  const deletionState = resolveAccountDeletionState(profileStatus as any, adminAuthUser || data.user);
+  const accountStatus = deletionState.isDeleted || rawAccountStatus === 'suspended' ? 'suspended' : 'active';
+  const suspendedUntil = deletionState.isDeleted
+    ? null
+    : useAppMeta
+      ? (typeof appMetadata.suspendeduntil === 'string' ? appMetadata.suspendeduntil : null)
+      : profileStatus?.suspendeduntil ||
+        profileStatus?.suspensionendsat ||
+        (typeof appMetadata.suspendeduntil === 'string' ? appMetadata.suspendeduntil : null) ||
+        (typeof metadata.suspensionendsat === 'string' ? metadata.suspensionendsat : null);
+  if (checkSuspension && (deletionState.isDeleted || isSuspensionActive(accountStatus, suspendedUntil))) {
+    const resolvedReason = deletionState.isDeleted
+      ? deletionState.deleteReason ||
+        (deletionState.purgeAfter
+          ? `Your account was deleted and is scheduled for permanent removal on ${new Date(deletionState.purgeAfter).toLocaleDateString()}.`
+          : 'Your account has been deleted.')
+      : (useAppMeta && typeof appMetadata.statusreason === 'string' ? appMetadata.statusreason : null) ||
+        profileStatus?.statusreason ||
+        profileStatus?.suspensionreason ||
+        (typeof appMetadata.statusreason === 'string' ? appMetadata.statusreason : null) ||
+        (typeof metadata.statusreason === 'string' ? metadata.statusreason : null) ||
+        null;
+    const resolvedReasonType = deletionState.isDeleted
+      ? 'Account deleted'
+      : (useAppMeta && typeof appMetadata.statusreasontype === 'string' ? appMetadata.statusreasontype : null) ||
+        profileStatus?.statusreasontype ||
+        (typeof appMetadata.statusreasontype === 'string' ? appMetadata.statusreasontype : null) ||
+        null;
     if (isApiRoute) {
       return NextResponse.json({
         code: 'ACCOUNT_SUSPENDED',

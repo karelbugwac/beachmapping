@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { hashPin } from '@/lib/services/pin';
 import { isAccountStatus, isSuspensionActive, resolveEffectiveAccountStatus } from '@/lib/utils/account-status';
+import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
@@ -325,6 +326,30 @@ export async function POST(request: Request) {
       }
 
       const { data: authUser } = await adminSupabase.auth.admin.getUserById(ownerProfile.id);
+      const ownerDeletionState = resolveAccountDeletionState(ownerProfile as any, authUser?.user);
+      if (ownerDeletionState.isDeleted) {
+        await recordPinAttempt(false, {
+          id: ownerProfile.id,
+          name: ownerProfile.fullname || ownerProfile.email || 'Beach Owner',
+          role: ownerProfile.role,
+        });
+        const sessionClient = await createServerSupabaseClient();
+        await sessionClient.auth.signOut();
+        const purgeText = ownerDeletionState.purgeAfter
+          ? new Date(ownerDeletionState.purgeAfter).toLocaleDateString()
+          : null;
+        const deletedReason = purgeText
+          ? `This beach owner account was deleted and is scheduled for permanent removal on ${purgeText}. Contact an administrator to restore it.`
+          : 'This beach owner account has been deleted. Contact an administrator to restore it.';
+        return NextResponse.json({
+          error: deletedReason,
+          code: 'ACCOUNT_SUSPENDED',
+          reasontype: 'Account deleted',
+          reason: ownerDeletionState.deleteReason || deletedReason,
+          suspendeduntil: null,
+        }, { status: 403 });
+      }
+
       const effectiveOwnerStatus = resolveEffectiveAccountStatus(ownerProfile, authUser?.user);
       const wasSuspended = ownerProfile.accountstatus === 'suspended' || authUser?.user?.app_metadata?.accountstatus === 'suspended';
       if (wasSuspended && effectiveOwnerStatus.accountstatus === 'active') {

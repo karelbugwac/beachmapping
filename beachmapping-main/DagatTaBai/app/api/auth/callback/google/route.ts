@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 import { resolveEffectiveAccountStatus } from '@/lib/utils/account-status';
+import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import {
   getClientRateLimitKey,
   peekRateLimit,
@@ -122,7 +123,33 @@ export async function GET(request: NextRequest) {
       adminSupabase.auth.admin.getUserById(data.user.id),
     ]);
 
-    // Check if account is disabled (in profile or auth.users app_metadata) BEFORE allowing login
+    // Check if account is deleted or disabled BEFORE allowing login
+    const deletionState = resolveAccountDeletionState(profile, freshAuthData?.user || data.user);
+    if (deletionState.isDeleted) {
+      await supabase.auth.signOut().catch(() => {});
+      try {
+        const cookieStore = await cookies();
+        for (const c of cookieStore.getAll()) {
+          if (c.name.startsWith('sb-')) {
+            cookieStore.delete(c.name);
+          }
+        }
+      } catch {
+        // Best-effort auth cookie cleanup
+      }
+      const purgeText = deletionState.purgeAfter
+        ? new Date(deletionState.purgeAfter).toLocaleDateString()
+        : null;
+      const params = new URLSearchParams({
+        error: 'account_disabled',
+        reasontype: 'Account deleted',
+        reason: purgeText
+          ? `Your account was deleted and is scheduled for permanent removal on ${purgeText}. Contact an administrator if you need it restored.`
+          : 'Your account has been deleted. Contact an administrator if you need it restored.',
+      });
+      return NextResponse.redirect(`${siteUrl}/login?${params.toString()}`);
+    }
+
     const effective = resolveEffectiveAccountStatus(profile, freshAuthData?.user || data.user);
     if (effective.accountstatus === 'suspended') {
       await supabase.auth.signOut().catch(() => {});

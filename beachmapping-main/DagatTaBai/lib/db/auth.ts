@@ -3,6 +3,7 @@ import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/se
 import { FULL_NAME_MESSAGES, validateFullName } from '@/lib/validation/fullName';
 import { isAccountSuspended } from '@/lib/utils/account-suspension';
 import { isSuspensionActive, resolveEffectiveAccountStatus } from '@/lib/utils/account-status';
+import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { EMAIL_TAKEN_MESSAGE, isDuplicateAuthEmailError } from '@/lib/validation/registration';
@@ -21,6 +22,13 @@ export interface AuthUser {
   statusreasontype?: string | null;
   suspendedat: string | null;
   suspensionendsat: string | null;
+  deletionRequest?: {
+    status: 'pending';
+    requestedAt: string;
+    scheduledFor: string | null;
+    daysRemaining: number | null;
+    reason: string | null;
+  } | null;
   createdat?: string;
 }
 
@@ -116,6 +124,11 @@ export async function getCurrentSession(): Promise<AuthUser | null> {
     metadata.avatar_url ||
     metadata.picture ||
     null;
+  const deletionState = resolveAccountDeletionState(profile as any, freshAuthUser);
+  if (deletionState.isDeleted) {
+    return null;
+  }
+
   const effective = resolveEffectiveAccountStatus(profile, freshAuthUser);
   const suspension = {
     status: effective.status,
@@ -134,6 +147,15 @@ export async function getCurrentSession(): Promise<AuthUser | null> {
     profileimageurl: profileImageUrl,
     location: profile?.location || null,
     ...suspension,
+    deletionRequest: deletionState.hasPendingDeletionRequest && deletionState.deletionRequestedAt
+      ? {
+          status: 'pending',
+          requestedAt: deletionState.deletionRequestedAt,
+          scheduledFor: deletionState.deletionScheduledFor,
+          daysRemaining: deletionState.daysUntilScheduledDeletion,
+          reason: deletionState.deletionRequestReason,
+        }
+      : null,
     createdat: profile?.createdat || data.user.created_at,
   };
 }
@@ -369,6 +391,25 @@ export async function loginLocalUser(
     }
 
     const metadata = (freshAuthUser.user_metadata || {}) as Record<string, any>;
+    const deletionState = resolveAccountDeletionState(profile, freshAuthUser);
+    if (deletionState.isDeleted) {
+      await supabase.auth.signOut().catch(() => {});
+      const purgeText = deletionState.purgeAfter
+        ? new Date(deletionState.purgeAfter).toLocaleDateString()
+        : null;
+      const reasonMsg = purgeText
+        ? `Your account has been deleted and is scheduled for permanent removal on ${purgeText}. Contact an administrator if you need it restored.`
+        : 'Your account has been deleted. Contact an administrator if you believe this was a mistake.';
+      return {
+        error: reasonMsg,
+        suspendedAccount: {
+          reason: deletionState.deleteReason ? `${deletionState.deleteReason} (${reasonMsg})` : reasonMsg,
+          reasonType: 'Account deleted',
+          suspendedUntil: null,
+        },
+      };
+    }
+
     const effective = resolveEffectiveAccountStatus(profile, freshAuthUser);
     const wasSuspended = profile?.accountstatus === 'suspended' || freshAuthUser.app_metadata?.accountstatus === 'suspended';
     if (wasSuspended && effective.accountstatus === 'active') {

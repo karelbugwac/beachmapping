@@ -35,6 +35,7 @@ export default function AdminLayout({
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [pendingTourCount, setPendingTourCount] = useState<number>(0);
   const [pendingCoordCount, setPendingCoordCount] = useState<number>(0);
+  const [pendingDeletionCount, setPendingDeletionCount] = useState<number>(0);
   const [sidebarTooltip, setSidebarTooltip] = useState<{ label: string; left: number; top: number } | null>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -128,6 +129,15 @@ export default function AdminLayout({
       .then((data) => {
         if (typeof data?.pendingCount === 'number') {
           setPendingCoordCount(data.pendingCount);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/admin/users/manage?role=deletion_requests&page=1&pageSize=10', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (typeof data?.roleCounts?.deletion_requests === 'number') {
+          setPendingDeletionCount(data.roleCounts.deletion_requests);
         }
       })
       .catch(() => {});
@@ -280,7 +290,7 @@ export default function AdminLayout({
       label: 'User Management',
       href: '/admin/users',
       icon: Users,
-      count: 0,
+      count: pendingDeletionCount,
     },
     {
       label: 'Audit Logs',
@@ -432,7 +442,7 @@ export default function AdminLayout({
                     } rounded-xl text-[length:var(--font-btn)] transition-all ${
                       isActive
                         ? 'border-l-2 border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] font-semibold'
-                        : 'text-[var(--color-text)] hover:bg-[var(--color-surface)]/70 hover:text-[var(--color-title)] font-medium'
+                        : 'text-[var(--color-text)] hover:bg-[var(--color-surface)] hover:text-[var(--color-title)] font-medium'
                     }`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
