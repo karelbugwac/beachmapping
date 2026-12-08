@@ -2119,15 +2119,15 @@ export default function ManageInformationPage() {
         openinghours: formatSchedulePayload(),
       }
     : null;
-  const previewInputClass = 'min-h-[44px] w-full rounded-[14px] border-[1.5px] border-[#D9D3C7] bg-[#FFFFFF] px-3.5 text-sm text-[#0F3A63] placeholder:text-[#6B6558]/70 focus:border-[#0F3A63] focus-visible:!outline-2 focus-visible:!outline-[#0F3A63] focus-visible:!outline-offset-2 transition-colors';
-  const previewLabelClass = 'block text-sm font-semibold text-[#0F3A63]';
+  const previewInputClass = 'min-h-[44px] w-full rounded-[14px] border-[1.5px] border-[#D9D3C7] bg-[#FFFFFF] px-3.5 text-[length:var(--font-body)] text-[#0F3A63] placeholder:text-[#6B6558]/70 focus:border-[#0F3A63] focus-visible:!outline-2 focus-visible:!outline-[#0F3A63] focus-visible:!outline-offset-2 transition-colors';
+  const previewLabelClass = 'block text-[length:var(--font-body)] font-semibold text-[#0F3A63]';
   const showSavedState = justSaved && basicChangedFields === 0 && !saving && !saveError && Object.keys(errors).length === 0;
   const headerPillVisible = saving || showSavedState || Object.keys(errors).length > 0 || Boolean(saveError);
   const headerPillClass = saving
-    ? 'bg-[#F1E7D6] text-[#6B4A00]'
+    ? 'bg-[var(--color-bg)] text-[var(--color-text-secondary)]'
     : showSavedState
-      ? 'bg-[#E4F5EC] text-[#14653F]'
-      : 'bg-[#FFFFFF] border border-[#C0392B] text-[#C0392B]';
+      ? 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
+      : 'border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]';
   const headerPillLabel = saving
     ? 'Saving changes...'
     : showSavedState
@@ -2140,37 +2140,38 @@ export default function ManageInformationPage() {
     <div
       data-owner-dashboard
       data-owner-unsaved={hasPendingChanges ? 'true' : 'false'}
-      className="-mx-7 -my-6 sm:-m-6 lg:-m-8 min-h-full bg-[#FAF5EE] px-4 py-6 sm:p-6 lg:p-8 font-[family-name:var(--font-inter)] text-[#0F3A63]"
+      className="-mx-7 -my-6 sm:-m-6 lg:-m-8 min-h-full bg-[var(--color-bg)] px-4 py-6 text-[var(--color-text)] [overflow-wrap:anywhere] [&_.grid>*]:min-w-0 [&_.flex>*]:min-w-0 [&_section]:min-w-0 [&_article]:min-w-0 sm:p-6 lg:p-8"
     >
-      <div className="mx-auto flex min-h-full max-w-6xl flex-col space-y-6 pb-8">
+      <div className={`mx-auto flex min-h-full max-w-6xl flex-col space-y-6 ${hasPendingChanges ? 'pb-[calc(7rem+env(safe-area-inset-bottom))]' : 'pb-8'}`}>
       
       {toast && (
         <div
-          className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-1.5 sm:px-5 sm:py-2 rounded-full shadow-lg max-w-[90vw] animate-in fade-in slide-in-from-top-3 duration-300 text-white font-semibold text-[length:var(--font-feedback)] tracking-wide text-center pointer-events-none ${
+          className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-1.5 sm:px-5 sm:py-2 rounded-full shadow-[var(--shadow-soft)] max-w-[90vw] animate-in fade-in slide-in-from-top-3 duration-300 font-semibold text-[length:var(--font-feedback)] tracking-wide text-center pointer-events-none ${
             toast.type === 'delete'
-              ? 'bg-[#C0392B]'
+              ? 'border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
               : toast.type === 'success'
-              ? 'bg-[#14653F]'
-              : 'bg-[#C0392B]'
+              ? 'border border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
+              : 'border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
           }`}
         >
           {toast.type === 'success' ? (
-            <CheckCircle2 className="w-3.5 h-3.5 text-white flex-shrink-0" />
+            <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
           ) : toast.type === 'delete' ? (
-            <Trash2 className="w-3.5 h-3.5 text-white flex-shrink-0" />
+            <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
           ) : (
-            <AlertCircle className="w-3.5 h-3.5 text-white flex-shrink-0" />
+            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
           )}
           <span className="truncate">{toast.message}</span>
         </div>
       )}
 
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      {/* ── Header: Manage information ── */}
+      <header className="flex flex-wrap items-end justify-between gap-4 bg-[var(--color-bg)]">
         <div>
-          <p className="text-sm font-medium text-[#6B6558]">
+          <p className="ui-body text-[var(--color-text-secondary)]">
             Keep your public beach listing up to date.
           </p>
-          <h1 className="mt-1 font-[family-name:var(--font-poppins)] text-[28px] sm:text-[32px] font-bold tracking-tight text-[#0F3A63]">
+          <h1 className="mt-1 ui-page-title leading-tight">
             Manage information
           </h1>
         </div>
@@ -2178,7 +2179,7 @@ export default function ManageInformationPage() {
           <span
             role={saveError || Object.keys(errors).length > 0 ? 'alert' : 'status'}
             aria-live="polite"
-            className={`inline-flex min-h-[36px] items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold ${headerPillClass}`}
+            className={`inline-flex min-h-9 items-center gap-2 rounded-full px-4 py-1.5 text-[length:var(--font-label)] font-semibold ${headerPillClass}`}
           >
             {saving ? (
               <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
@@ -2223,7 +2224,7 @@ export default function ManageInformationPage() {
           role="tabpanel"
           aria-labelledby="owner-tab-basic"
           aria-busy={saving}
-          className="flex flex-1 flex-col gap-5"
+          className="flex min-w-0 flex-1 flex-col gap-5"
         >
           <article
             aria-label="Live public listing cover preview"
@@ -2245,7 +2246,7 @@ export default function ManageInformationPage() {
               >
                 <div className="flex flex-col items-center gap-2 text-[#FAF5EE]/40">
                   <Camera className="h-9 w-9" />
-                  <span className="text-xs font-medium">No cover photo uploaded yet</span>
+                  <span className="text-[length:var(--font-label)] font-medium">No cover photo uploaded yet</span>
                 </div>
               </div>
             )}
@@ -2255,31 +2256,31 @@ export default function ManageInformationPage() {
             />
             <div className="relative z-10 flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
               <div className="min-w-0 space-y-2.5">
-                <h2 className="font-[family-name:var(--font-poppins)] text-2xl sm:text-[30px] font-bold leading-tight text-white">
+                <h2 className="font-[family-name:var(--font-poppins)] text-[length:var(--font-h2)] font-bold leading-tight text-white">
                   {formData.name.trim() || 'Resort name'}
                 </h2>
-                <p className="flex items-center gap-2 text-sm text-white">
+                <p className="flex items-center gap-2 text-[length:var(--font-body)] text-white">
                   <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F5B84A]" />
                   <span className="truncate">{formData.location.trim() || 'Location not set'}</span>
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#FBEBCB] px-3.5 py-1 text-xs font-semibold text-[#3B2A00]">
+                  <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#FBEBCB] px-3.5 py-1 text-[length:var(--font-label)] font-semibold text-[#3B2A00]">
                     {lowestEntranceFee === null
                       ? 'Entrance fee not set'
                       : lowestEntranceFee === 0
                         ? 'Free entry'
                         : `Entrance from ₱${new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(lowestEntranceFee)}`}
                   </span>
-                  <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#DDF1F1] px-3.5 py-1 text-xs font-semibold text-[#0F4A52]">
+                  <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#DDF1F1] px-3.5 py-1 text-[length:var(--font-label)] font-semibold text-[#0F4A52]">
                     {openDayCount === DEFAULT_DAYS.length ? 'Open daily' : todayHours}
                   </span>
                 </div>
               </div>
               <div className="shrink-0 space-y-1 sm:text-right">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">
+                <p className="text-[length:var(--font-label)] font-semibold uppercase tracking-[0.14em] text-white/90">
                   HOW TOURISTS SEE YOU
                 </p>
-                <p className="text-xs text-white/80">
+                <p className="text-[length:var(--font-label)] text-white/80">
                   Updates as you type. Preview only.
                 </p>
               </div>
@@ -2290,10 +2291,10 @@ export default function ManageInformationPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-flow-dense md:grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))]">
               <section className="rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6 md:col-span-2">
                 <header>
-                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                  <h2 className="font-[family-name:var(--font-poppins)] text-[length:var(--font-h2)] font-bold text-[#0F3A63]">
                     Resort details
                   </h2>
-                  <p className="mt-1 text-sm text-[#6B6558]">
+                  <p className="mt-1 text-[length:var(--font-body)] text-[#6B6558]">
                     The name and highlights tourists see first.
                   </p>
                 </header>
@@ -2321,7 +2322,7 @@ export default function ManageInformationPage() {
                       }`}
                     />
                     {errors.name && (
-                      <p id="basic-resort-name-error" role="alert" className="text-xs font-medium text-[#C0392B]">
+                      <p id="basic-resort-name-error" role="alert" className="text-[length:var(--font-label)] font-medium text-[#C0392B]">
                         {errors.name}
                       </p>
                     )}
@@ -2332,7 +2333,7 @@ export default function ManageInformationPage() {
                       <label htmlFor="basic-description" className={previewLabelClass}>
                         Description &amp; highlights
                       </label>
-                      <span className="text-xs font-medium tabular-nums text-[#6B6558]">
+                      <span className="text-[length:var(--font-label)] font-medium tabular-nums text-[#6B6558]">
                         {formData.description.length} characters
                       </span>
                     </div>
@@ -2354,7 +2355,7 @@ export default function ManageInformationPage() {
 
               <section className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6">
                 <div>
-                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                  <h2 className="font-[family-name:var(--font-poppins)] text-[length:var(--font-h2)] font-bold text-[#0F3A63]">
                     Location
                   </h2>
 
@@ -2367,10 +2368,10 @@ export default function ManageInformationPage() {
                         <MapPin className="h-5 w-5 text-[#F5B84A]" fill="#F5B84A" stroke="#3B2A00" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#0F3A63]">
+                        <p className="text-[length:var(--font-label)] font-semibold text-[#0F3A63]">
                           {hasMapPin ? 'Map pin set' : 'Map pin not set'}
                         </p>
-                        <p className="mt-0.5 truncate font-mono text-xs text-[#6B6558]">
+                        <p className="mt-0.5 truncate font-mono text-[length:var(--font-label)] text-[#6B6558]">
                           {hasMapPin ? `${formData.latitude}, ${formData.longitude}` : 'Tap below to choose pin'}
                         </p>
                       </div>
@@ -2381,14 +2382,14 @@ export default function ManageInformationPage() {
                         type="button"
                         aria-expanded={showMapPreview}
                         onClick={() => setShowMapPreview((visible) => !visible)}
-                        className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D9D3C7] bg-[#FFFFFF] px-4 text-xs font-semibold text-[#0F3A63] hover:bg-[#FAF5EE] focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D9D3C7] bg-[#FFFFFF] px-4 text-[length:var(--font-label)] font-semibold text-[#0F3A63] hover:bg-[#FAF5EE] focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
                       >
                         {showMapPreview ? 'Hide map preview' : 'Show map preview'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowLocationPicker(true)}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#0F3A63] px-4 text-xs font-semibold text-white hover:bg-[#0F3A63]/90 focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#0F3A63] px-4 text-[length:var(--font-label)] font-semibold text-white hover:bg-[#0F3A63]/90 focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
                       >
                         <MapPin aria-hidden="true" className="h-3.5 w-3.5" />
                         <span>{hasMapPin ? 'Request pin change' : 'Set map pin'}</span>
@@ -2406,7 +2407,7 @@ export default function ManageInformationPage() {
                           selectedBeachId={formData.id || null}
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center px-5 text-center text-xs text-[#6B6558]">
+                        <div className="flex h-full items-center justify-center px-5 text-center text-[length:var(--font-label)] text-[#6B6558]">
                           Set a valid map pin to preview this location.
                         </div>
                       )}
@@ -2436,11 +2437,11 @@ export default function ManageInformationPage() {
                     }`}
                   />
                   {errors.location ? (
-                    <p id="basic-location-error" role="alert" className="text-xs font-medium text-[#C0392B]">
+                    <p id="basic-location-error" role="alert" className="text-[length:var(--font-label)] font-medium text-[#C0392B]">
                       {errors.location}
                     </p>
                   ) : (
-                    <p id="basic-location-hint" className="text-xs leading-relaxed text-[#6B6558]">
+                    <p id="basic-location-hint" className="text-[length:var(--font-label)] leading-relaxed text-[#6B6558]">
                       Barangay, municipality, province. Moving the map pin needs admin approval.
                     </p>
                   )}
@@ -2449,10 +2450,10 @@ export default function ManageInformationPage() {
 
               <section className="rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6 md:col-span-2">
                 <header>
-                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                  <h2 className="font-[family-name:var(--font-poppins)] text-[length:var(--font-h2)] font-bold text-[#0F3A63]">
                     Admission rates
                   </h2>
-                  <p className="mt-1 text-sm text-[#6B6558]">
+                  <p className="mt-1 text-[length:var(--font-body)] text-[#6B6558]">
                     Entrance fee per person. Enter 0 for free entry.
                   </p>
                 </header>
@@ -2481,13 +2482,13 @@ export default function ManageInformationPage() {
                         errors[item.field] ? 'border-[#C0392B]' : 'border-[#E8E2D8]'
                       }`}
                     >
-                      <label htmlFor={item.id} className="block text-xs font-semibold text-[#6B6558]">
+                      <label htmlFor={item.id} className="block text-[length:var(--font-label)] font-semibold text-[#6B6558]">
                         {item.label}
                       </label>
                       <div className="mt-1.5 flex items-baseline gap-1.5">
                         <span
                           aria-hidden="true"
-                          className="font-[family-name:var(--font-poppins)] text-2xl sm:text-[28px] font-bold text-[#0F3A63]"
+                          className="font-[family-name:var(--font-poppins)] text-[length:var(--font-h2)] font-bold text-[#0F3A63]"
                         >
                           ₱
                         </span>
@@ -2506,11 +2507,11 @@ export default function ManageInformationPage() {
                           }}
                           data-dirty={isFormFieldDirty(item.field)}
                           placeholder="0"
-                          className="min-h-[44px] w-full bg-transparent font-[family-name:var(--font-poppins)] text-2xl sm:text-[28px] font-bold text-[#0F3A63] tabular-nums placeholder:text-[#6B6558]/50 focus:!outline-none"
+                          className="min-h-[44px] w-full bg-transparent font-[family-name:var(--font-poppins)] text-[length:var(--font-h2)] font-bold text-[#0F3A63] tabular-nums placeholder:text-[#6B6558]/50 focus:!outline-none"
                         />
                       </div>
                       {errors[item.field] && (
-                        <p id={`${item.id}-error`} role="alert" className="mt-1 text-xs font-medium text-[#C0392B]">
+                        <p id={`${item.id}-error`} role="alert" className="mt-1 text-[length:var(--font-label)] font-medium text-[#C0392B]">
                           {errors[item.field]}
                         </p>
                       )}
@@ -2534,7 +2535,7 @@ export default function ManageInformationPage() {
                         return next;
                       });
                     }}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D9D3C7] bg-[#FFFFFF] px-4 text-xs font-semibold text-[#0F3A63] hover:bg-[#FAF5EE] focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D9D3C7] bg-[#FFFFFF] px-4 text-[length:var(--font-label)] font-semibold text-[#0F3A63] hover:bg-[#FAF5EE] focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
                   >
                     Same price for everyone
                   </button>
@@ -2555,7 +2556,7 @@ export default function ManageInformationPage() {
                         return next;
                       });
                     }}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D9D3C7] bg-[#FFFFFF] px-4 text-xs font-semibold text-[#0F3A63] hover:bg-[#FAF5EE] focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D9D3C7] bg-[#FFFFFF] px-4 text-[length:var(--font-label)] font-semibold text-[#0F3A63] hover:bg-[#FAF5EE] focus-visible:outline-2 focus-visible:outline-[#0F3A63] focus-visible:outline-offset-2 cursor-pointer"
                   >
                     Free entry
                   </button>
@@ -2564,10 +2565,10 @@ export default function ManageInformationPage() {
 
               <section className="rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6">
                 <header className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                  <h2 className="font-[family-name:var(--font-poppins)] text-[length:var(--font-h2)] font-bold text-[#0F3A63]">
                     Online presence
                   </h2>
-                  <span className="inline-flex items-center rounded-full bg-[#F1E7D6] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#6B4A00]">
+                  <span className="inline-flex items-center rounded-full bg-[#F1E7D6] px-2.5 py-0.5 text-[length:var(--font-label)] font-semibold uppercase tracking-wide text-[#6B4A00]">
                     Optional
                   </span>
                 </header>
@@ -2613,10 +2614,10 @@ export default function ManageInformationPage() {
 
               <section className="col-span-full rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6">
                 <header>
-                  <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
+                  <h2 className="font-[family-name:var(--font-poppins)] text-[length:var(--font-h2)] font-bold text-[#0F3A63]">
                     Contact
                   </h2>
-                  <p className="mt-1 text-sm text-[#6B6558]">
+                  <p className="mt-1 text-[length:var(--font-body)] text-[#6B6558]">
                     How tourists can reach you.
                   </p>
                 </header>
@@ -2631,7 +2632,7 @@ export default function ManageInformationPage() {
                         errors.contactphone ? 'border-[#C0392B]' : 'border-[#D9D3C7]'
                       }`}
                     >
-                      <span className="flex min-h-[44px] items-center border-r border-[#E8E2D8] bg-[#FAF5EE] px-3.5 text-sm font-semibold text-[#0F3A63]">
+                      <span className="flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-r border-[#E8E2D8] bg-[#FAF5EE] px-3.5 text-[length:var(--font-body)] font-semibold text-[#0F3A63]">
                         +63
                       </span>
                       <input
@@ -2652,15 +2653,15 @@ export default function ManageInformationPage() {
                         placeholder="9123456789"
                         aria-invalid={Boolean(errors.contactphone)}
                         aria-describedby={errors.contactphone ? 'basic-contactphone-error' : 'basic-contactphone-helper'}
-                        className="min-h-[44px] w-full min-w-0 bg-transparent px-3 text-sm text-[#0F3A63] placeholder:text-[#6B6558]/70 focus:!outline-none"
+                        className="min-h-[44px] w-full min-w-0 flex-1 bg-transparent px-3 text-[length:var(--font-input)] text-[#0F3A63] placeholder:text-[#6B6558]/70 focus:!outline-none"
                       />
                     </div>
                     {errors.contactphone ? (
-                      <p id="basic-contactphone-error" role="alert" className="text-xs font-medium text-[#C0392B]">
+                      <p id="basic-contactphone-error" role="alert" className="text-[length:var(--font-label)] font-medium text-[#C0392B]">
                         {errors.contactphone}
                       </p>
                     ) : (
-                      <p id="basic-contactphone-helper" className="text-xs text-[#6B6558]">
+                      <p id="basic-contactphone-helper" className="text-[length:var(--font-label)] text-[#6B6558]">
                         10-digit number, no leading 0.
                       </p>
                     )}
@@ -2687,7 +2688,7 @@ export default function ManageInformationPage() {
                       }`}
                     />
                     {errors.contactemail && (
-                      <p id="basic-contactemail-error" role="alert" className="text-xs font-medium text-[#C0392B]">
+                      <p id="basic-contactemail-error" role="alert" className="text-[length:var(--font-label)] font-medium text-[#C0392B]">
                         {errors.contactemail}
                       </p>
                     )}
@@ -2700,7 +2701,6 @@ export default function ManageInformationPage() {
           <FloatingSaveBar
             dirty={basicChangedFields > 0}
             saving={saving}
-            saved={showSavedState}
             error={saveError}
             validationErrorCount={Object.keys(errors).length}
             changedFieldCount={basicChangedFields}
@@ -2752,7 +2752,7 @@ export default function ManageInformationPage() {
                 className="bg-[var(--color-surface)]"
               />
             ) : (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
                 {cottages.map((item) => (
                   <CottageCard
                     key={item.id}
@@ -2856,7 +2856,7 @@ export default function ManageInformationPage() {
               className="bg-[var(--color-surface)]"
             />
           ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
               {validFacilities.map((fac) => (
                 <FacilityCard
                   key={fac.id}
@@ -2893,8 +2893,8 @@ export default function ManageInformationPage() {
         <section aria-busy={saving} className="owner-form-card overflow-clip rounded-2xl border border-brand-sand-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
           <div className="flex items-center justify-between gap-3 border-b border-brand-sand-200 px-4 py-4 sm:px-5 dark:border-neutral-700">
             <div>
-              <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300">Operating Schedule</h2>
-              <p className="mt-1 text-xs text-slate-600 dark:text-neutral-300">Set daily hours and recommended visiting times.</p>
+              <h2 className="text-[length:var(--font-h2)] font-bold text-brand-navy-500 dark:text-brand-teal-300">Operating Schedule</h2>
+              <p className="mt-1 text-[length:var(--font-label)] text-slate-600 dark:text-neutral-300">Set daily hours and recommended visiting times.</p>
             </div>
             <FormCardStatus state={saving ? 'saving' : Object.keys(errors).length ? 'validation' : saveError ? 'error' : hoursChangedFields ? 'dirty' : 'clean'} />
           </div>
@@ -3091,7 +3091,7 @@ export default function ManageInformationPage() {
                   }
                   setPhotoSubTab(nextSubTab);
                 }}
-                className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`px-4 py-2 rounded-full text-[length:var(--font-label)] font-bold transition-all cursor-pointer ${
                   photoSubTab === sub.key
                     ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] font-semibold'
                     : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--field-focus)]'
@@ -3109,10 +3109,10 @@ export default function ManageInformationPage() {
             >
               <header className="flex flex-col gap-4 border-b border-[#EFE8D6] px-5 py-5 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between min-[640px]:px-7 min-[640px]:py-6">
                 <div className="min-w-0">
-                  <h2 className="font-[family-name:var(--font-montserrat)] text-[22px] font-extrabold leading-tight text-[#124067]">Cover photo</h2>
-                  <p className="mt-1.5 text-sm leading-5 text-[#6A6350]">Upload your resort cover, then drag the photo to choose how it fits.</p>
+                  <h2 className="font-[family-name:var(--font-montserrat)] text-[length:var(--font-h2)] font-extrabold leading-tight text-[#124067]">Cover photo</h2>
+                  <p className="mt-1.5 text-[length:var(--font-body)] leading-5 text-[#6A6350]">Upload your resort cover, then drag the photo to choose how it fits.</p>
                 </div>
-                <label className={`inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[#FBC256] px-5 text-sm font-bold tracking-[0.03em] text-[#2A1D00] transition hover:bg-[#F6B83F] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[#C98A12] ${uploadingCover ? 'pointer-events-none opacity-60' : ''}`}>
+                <label className={`inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[#FBC256] px-5 text-[length:var(--font-body)] font-bold tracking-[0.03em] text-[#2A1D00] transition hover:bg-[#F6B83F] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[#C98A12] ${uploadingCover ? 'pointer-events-none opacity-60' : ''}`}>
                   {uploadingCover ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
                   <span>{uploadingCover ? 'UPLOADING…' : 'CHANGE COVER'}</span>
                   <input
@@ -3157,13 +3157,13 @@ export default function ManageInformationPage() {
                         style={{ objectPosition: formData.cover_image_position }}
                       />
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-sm font-medium text-[#6A6350]">
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[length:var(--font-body)] font-medium text-[#6A6350]">
                         <Camera className="h-8 w-8" aria-hidden="true" />
                         <span>No cover photo selected</span>
                       </div>
                     )}
                     {coverImageSrc && !coverIsDragging && (
-                      <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#124067] shadow-sm">
+                      <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1.5 text-[length:var(--font-label)] font-semibold text-[#124067] shadow-sm">
                         Drag the photo to reposition it
                       </span>
                     )}
@@ -3176,7 +3176,7 @@ export default function ManageInformationPage() {
                       cover_image_position: DEFAULT_COVER_IMAGE_POSITION,
                     }))}
                     disabled={!coverImageSrc || saving || uploadingCover || formData.cover_image_position === DEFAULT_COVER_IMAGE_POSITION}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D7CDB5] bg-white px-4 text-sm font-semibold text-[#124067] transition hover:bg-[#FBF8F0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D7CDB5] bg-white px-4 text-[length:var(--font-body)] font-semibold text-[#124067] transition hover:bg-[#FBF8F0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
                     <span>Reset position</span>
@@ -3184,7 +3184,7 @@ export default function ManageInformationPage() {
                 </div>
 
                 <aside className="min-w-0 space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[#6A6350]">HOW IT WILL LOOK</h3>
+                  <h3 className="text-[length:var(--font-label)] font-bold uppercase tracking-[0.08em] text-[#6A6350]">HOW IT WILL LOOK</h3>
                   <div className="space-y-1.5">
                     <div className="relative aspect-[3/1] overflow-hidden rounded-[14px] border border-[#E8E0CE] bg-[#E8E0CE]">
                       {coverImageSrc && (
@@ -3192,7 +3192,7 @@ export default function ManageInformationPage() {
                         <img src={coverImageSrc} alt="" draggable="false" className="block h-full w-full object-cover" style={{ objectPosition: formData.cover_image_position }} />
                       )}
                     </div>
-                    <p className="text-[13px] leading-5 text-[#6A6350]">Resort page banner</p>
+                    <p className="text-[length:var(--font-card-body)] leading-5 text-[#6A6350]">Resort page banner</p>
                   </div>
                   <div className="space-y-1.5">
                     <div className="relative aspect-[4/3] overflow-hidden rounded-[14px] border border-[#E8E0CE] bg-[#E8E0CE]">
@@ -3201,20 +3201,20 @@ export default function ManageInformationPage() {
                         <img src={coverImageSrc} alt="" draggable="false" className="block h-full w-full object-cover" style={{ objectPosition: formData.cover_image_position }} />
                       )}
                     </div>
-                    <p className="text-[13px] leading-5 text-[#6A6350]">Listing card on the map</p>
+                    <p className="text-[length:var(--font-card-body)] leading-5 text-[#6A6350]">Listing card on the map</p>
                   </div>
-                  <p className="text-xs leading-5 text-[#6A6350]">Each place crops the photo a little differently. Check both before you save.</p>
+                  <p className="text-[length:var(--font-label)] leading-5 text-[#6A6350]">Each place crops the photo a little differently. Check both before you save.</p>
                 </aside>
 
                 {(coverUploadError || coverSaveError) && (
-                  <p role="alert" className="min-[900px]:col-span-2 rounded-lg border border-[#F2C6C2] bg-[#FFF2F0] px-3.5 py-3 text-sm font-medium text-[#8D2018]">
+                  <p role="alert" className="min-[900px]:col-span-2 rounded-lg border border-[#F2C6C2] bg-[#FFF2F0] px-3.5 py-3 text-[length:var(--font-body)] font-medium text-[#8D2018]">
                     {coverUploadError || coverSaveError}
                   </p>
                 )}
               </div>
 
               <footer className="flex flex-col gap-3 border-t border-[#EFE8D6] bg-[#FBF8F0] px-4 py-4 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between min-[640px]:px-7">
-                <div className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+                <div className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-body)] font-semibold">
                   <span className={`h-2.5 w-2.5 rounded-full ${coverHasUnsavedChanges ? 'bg-[#D29319]' : 'bg-[#24845B]'}`} aria-hidden="true" />
                   <span className={coverHasUnsavedChanges ? 'text-[#8A5A00]' : 'text-[#17603F]'}>
                     {coverHasUnsavedChanges ? 'Unsaved changes' : 'Cover saved'}
@@ -3225,7 +3225,7 @@ export default function ManageInformationPage() {
                     type="button"
                     onClick={handleCoverDiscard}
                     disabled={!coverHasUnsavedChanges || saving || uploadingCover}
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#CFC5AF] bg-white px-5 text-sm font-semibold text-[#124067] transition hover:bg-[#F5F0E5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#CFC5AF] bg-white px-5 text-[length:var(--font-body)] font-semibold text-[#124067] transition hover:bg-[#F5F0E5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
                   >
                     Discard
                   </button>
@@ -3233,7 +3233,7 @@ export default function ManageInformationPage() {
                     type="button"
                     onClick={() => void handleCoverSave()}
                     disabled={!coverHasUnsavedChanges || saving || uploadingCover || Boolean(coverUploadError)}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#124067] px-5 text-sm font-bold text-white transition hover:bg-[#0D3455] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#124067] px-5 text-[length:var(--font-body)] font-bold text-white transition hover:bg-[#0D3455] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
                   >
                     {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
                     <span>{saving ? 'Saving…' : 'Save Changes'}</span>
@@ -3584,12 +3584,12 @@ export default function ManageInformationPage() {
           <div className="flex flex-col gap-5 p-4 sm:p-5">
             <div>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
+                <h2 className="text-[length:var(--font-h2)] font-bold text-brand-navy-500 dark:text-brand-teal-300 font-sans">
                   360° Virtual Tour
                 </h2>
                 <FormCardStatus state={tourBusy ? 'saving' : tourValidationAttempted ? 'validation' : tourSaveError ? 'error' : tourDirty ? 'dirty' : 'clean'} />
               </div>
-              <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+              <p className="text-[length:var(--font-label)] text-slate-500 dark:text-neutral-400 mt-0.5">
                 Track your tour from preparation through admin review and publication.
               </p>
             </div>
@@ -3677,7 +3677,7 @@ export default function ManageInformationPage() {
                   data-dirty={tourUrl !== (tourRequest?.requestedtoururl || '')}
                   aria-invalid={tourValidationAttempted && !tourUrl.trim()}
                   placeholder="https://..."
-                  className={`w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:bg-neutral-950 dark:text-white ${
+                  className={`w-full rounded-xl border bg-white px-3 py-2.5 text-[length:var(--font-body)] text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:bg-neutral-950 dark:text-white ${
                     tourValidationAttempted && !tourUrl.trim() ? 'border-red-600' : 'border-slate-300 dark:border-neutral-700'
                   }`}
                 />
@@ -3694,7 +3694,7 @@ export default function ManageInformationPage() {
                   }}
                   disabled={tourBusy}
                   data-dirty={tourNote !== (tourRequest?.requesternote || '')}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[length:var(--font-body)] text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
                 />
                 {!tourUrl.trim() && (
                   <p className="ui-feedback text-[var(--color-text-secondary)]">

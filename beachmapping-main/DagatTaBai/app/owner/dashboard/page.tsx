@@ -11,7 +11,6 @@ import {
   Eye,
   Building,
   MapPin,
-  CalendarDays,
 } from 'lucide-react';
 import type { BeachRecord } from '@/lib/db/beaches';
 import type { AnalyticsPoint } from '@/components/ui/analytics-bar-chart';
@@ -159,9 +158,9 @@ export default function OwnerDashboardPage() {
       return <div className="min-h-[60vh]" aria-hidden="true" />;
     }
     return (
-      <div className="-mx-3 -my-2 min-h-full bg-[#FAFAF8] p-4 text-[#12355B] sm:-mx-6 sm:-my-6 sm:p-6 lg:-mx-8 lg:-my-8 lg:p-8" aria-busy="true" aria-label="Loading owner dashboard">
+      <div className="-mx-3 -my-2 min-h-full bg-[var(--color-bg)] p-4 text-[var(--color-text)] sm:-mx-6 sm:-my-6 sm:p-6 lg:-mx-8 lg:-my-8 lg:p-8" aria-busy="true" aria-label="Loading owner dashboard">
         <div className="mx-auto w-full max-w-[1440px] space-y-6">
-        <div className="flex flex-col gap-4 rounded-[20px] border border-[#E6E8EB] bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <div className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div className="space-y-2">
             <div className="h-4 w-36 animate-pulse rounded bg-[#F5F6F7]" />
             <div className="h-8 w-64 max-w-full animate-pulse rounded bg-[#F5F6F7]" />
@@ -208,15 +207,15 @@ export default function OwnerDashboardPage() {
     };
   }) ?? null;
   return (
-    <div className="-mx-3 -my-2 min-h-full bg-[#FAFAF8] p-4 text-[#12355B] sm:-mx-6 sm:-my-6 sm:p-6 lg:-mx-8 lg:-my-8 lg:p-8">
+      <div className="-mx-3 -my-2 min-h-full bg-[var(--color-bg)] p-4 text-[var(--color-text)] sm:-mx-6 sm:-my-6 sm:p-6 lg:-mx-8 lg:-my-8 lg:p-8">
       <div className="mx-auto w-full max-w-[1440px] space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm font-medium text-[#4A5F78]">{greeting}</p>
-        <div className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-[#E6E8EB] bg-[#F5F6F7] px-4 text-sm font-medium text-[#12355B] sm:self-auto">
-          <CalendarDays aria-hidden="true" className="h-4 w-4 text-[#12355B]" />
-          <span>{formattedDate}</span>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="ui-page-title leading-tight">{greeting}</h1>
+          <p className="mt-1 ui-body text-[var(--color-text-secondary)]">{formattedDate}</p>
+          <p className="mt-1 ui-card-title break-words">{beachName}</p>
         </div>
-      </div>
+      </header>
 
       {deletionRequest && (
         <div
@@ -252,14 +251,14 @@ export default function OwnerDashboardPage() {
           <div className="flex items-start gap-3">
             <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#12355B]" />
             <div>
-              <p className="text-sm font-semibold text-[#12355B]">Your beach is not on the map yet</p>
-              <p className="mt-1 text-sm text-[#4A5F78]">
+              <p className="text-[length:var(--font-body)] font-semibold text-[#12355B]">Your beach is not on the map yet</p>
+              <p className="mt-1 text-[length:var(--font-body)] text-[#4A5F78]">
                 Add a map pin to help visitors find your beach.
               </p>
             </div>
           </div>
           <Link
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[#12355B] bg-white px-4 text-sm font-semibold text-[#12355B] transition-colors hover:bg-[#F5F6F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12355B]"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[#12355B] bg-white px-4 text-[length:var(--font-body)] font-semibold text-[#12355B] transition-colors hover:bg-[#F5F6F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12355B]"
             href="/owner/beach"
           >
             Set map pin
@@ -273,7 +272,7 @@ export default function OwnerDashboardPage() {
           href="/owner/reviews"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-[#4A5F78]">Visitor Rating</span>
+            <span className="text-[length:var(--font-body)] font-medium text-[#4A5F78]">Visitor Rating</span>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#E6E8EB] bg-[#F5F6F7] text-[#12355B]">
               <Star aria-hidden="true" className="h-5 w-5" />
             </span>
@@ -283,7 +282,7 @@ export default function OwnerDashboardPage() {
               {reviewCount > 0 ? `${rating.toFixed(1)} / 5` : 'No ratings yet'}
             </p>
           </div>
-          <p className="mt-4 flex items-center gap-1 text-sm font-semibold text-[#12355B] group-hover:underline">
+          <p className="mt-4 flex items-center gap-1 text-[length:var(--font-body)] font-semibold text-[#12355B] group-hover:underline">
             {reviewCount} review{reviewCount === 1 ? '' : 's'}
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </p>
@@ -291,7 +290,7 @@ export default function OwnerDashboardPage() {
 
         <article className="flex min-h-44 flex-col rounded-[20px] border border-[#E6E8EB] bg-white p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-[#4A5F78]">Total Visits</span>
+            <span className="text-[length:var(--font-body)] font-medium text-[#4A5F78]">Total Visits</span>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#E6E8EB] bg-[#F5F6F7] text-[#12355B]">
               <Eye aria-hidden="true" className="h-5 w-5" />
             </span>
@@ -299,7 +298,7 @@ export default function OwnerDashboardPage() {
           <p className="mt-4 flex-1 text-[length:var(--font-h2)] font-bold tabular-nums text-[#12355B]">
             {totalVisits.toLocaleString('en-US')}
           </p>
-          <p className="mt-4 text-sm font-medium text-[#4A5F78]">
+          <p className="mt-4 text-[length:var(--font-body)] font-medium text-[#4A5F78]">
             {dailyAverage.toFixed(1)} / day
           </p>
         </article>
@@ -309,7 +308,7 @@ export default function OwnerDashboardPage() {
           href="/owner/beach#cottages"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-[#4A5F78]">Cottages &amp; Sheds</span>
+            <span className="text-[length:var(--font-body)] font-medium text-[#4A5F78]">Cottages &amp; Sheds</span>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#E6E8EB] bg-[#F5F6F7] text-[#12355B]">
               <Building aria-hidden="true" className="h-5 w-5" />
             </span>
@@ -317,7 +316,7 @@ export default function OwnerDashboardPage() {
           <p className="mt-4 flex-1 text-[length:var(--font-h2)] font-bold tabular-nums text-[#12355B]">
             {cottageCount === null ? 'Not available' : `${cottageCount} listed`}
           </p>
-          <p className="mt-4 flex items-center gap-1 text-sm font-semibold text-[#12355B] group-hover:underline">
+          <p className="mt-4 flex items-center gap-1 text-[length:var(--font-body)] font-semibold text-[#12355B] group-hover:underline">
             Manage
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </p>
@@ -328,17 +327,17 @@ export default function OwnerDashboardPage() {
           href="/owner/beach#tour"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-[#4A5F78]">360° Virtual Tour</span>
+            <span className="text-[length:var(--font-body)] font-medium text-[#4A5F78]">360° Virtual Tour</span>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#E6E8EB] bg-[#F5F6F7] text-[#12355B]">
               <Compass aria-hidden="true" className="h-5 w-5" />
             </span>
           </div>
           <div className="mt-4 flex-1">
-            <span className="inline-flex min-h-8 items-center rounded-full border border-[#E6E8EB] bg-[#F5F6F7] px-3 text-sm font-semibold text-[#12355B]">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-[#E6E8EB] bg-[#F5F6F7] px-3 text-[length:var(--font-body)] font-semibold text-[#12355B]">
               {tourStatus === 'approved' ? 'Approved' : tourStatus === 'review' ? 'Review' : 'In progress'}
             </span>
           </div>
-          <p className="mt-4 flex items-center gap-1 text-sm font-semibold text-[#12355B] group-hover:underline">
+          <p className="mt-4 flex items-center gap-1 text-[length:var(--font-body)] font-semibold text-[#12355B] group-hover:underline">
             {tourStatus === 'approved' ? 'View tour' : tourStatus === 'review' ? 'View review' : 'Continue setup'}
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </p>
@@ -355,11 +354,11 @@ export default function OwnerDashboardPage() {
 
         <section className="min-w-0 rounded-[20px] border border-[#E6E8EB] bg-white p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-heading text-lg font-bold text-[#12355B]">
+            <h2 className="font-heading text-[length:var(--font-h2)] font-bold text-[#12355B]">
               Recent Guest Reviews
             </h2>
             <Link
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg text-sm font-semibold text-[#12355B] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12355B]"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg text-[length:var(--font-body)] font-semibold text-[#12355B] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#12355B]"
               href="/owner/reviews"
             >
               View All ({reviewCount})
@@ -373,7 +372,7 @@ export default function OwnerDashboardPage() {
                 <article className="space-y-2 py-4 first:pt-1 last:pb-0" key={review.id}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-[#12355B]">
+                      <p className="text-[length:var(--font-body)] font-semibold text-[#12355B]">
                         {review.user_name || 'Verified Visitor'}
                       </p>
                       <div aria-label={`${review.rating} out of 5 stars`} className="mt-1 flex text-[#12355B]">
@@ -382,11 +381,11 @@ export default function OwnerDashboardPage() {
                         ))}
                       </div>
                     </div>
-                    <time className="shrink-0 text-xs text-[#4A5F78]" dateTime={review.createdat}>
+                    <time className="shrink-0 text-[length:var(--font-label)] text-[#4A5F78]" dateTime={review.createdat}>
                       {new Date(review.createdat).toLocaleDateString()}
                     </time>
                   </div>
-                  <p className="line-clamp-4 text-sm leading-6 text-[#4A5F78]">
+                  <p className="line-clamp-4 text-[length:var(--font-body)] leading-6 text-[#4A5F78]">
                     {review.comment}
                   </p>
                 </article>
@@ -397,10 +396,10 @@ export default function OwnerDashboardPage() {
               <span className="grid h-12 w-12 place-items-center rounded-full border border-[#E6E8EB] bg-white text-[#12355B]">
                 <Users aria-hidden="true" className="h-5 w-5" />
               </span>
-              <p className="mt-4 text-sm font-semibold text-[#12355B]">
+              <p className="mt-4 text-[length:var(--font-body)] font-semibold text-[#12355B]">
                 No guest reviews posted yet
               </p>
-              <p className="mt-1 max-w-xs text-sm leading-6 text-[#4A5F78]">
+              <p className="mt-1 max-w-xs text-[length:var(--font-body)] leading-6 text-[#4A5F78]">
                 When tourists visit your beach and leave reviews, they will automatically appear here.
               </p>
             </div>

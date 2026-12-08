@@ -6,46 +6,61 @@ import {
   AlertCircle,
   BadgeCheck,
   CheckCircle2,
+  ChevronLeft,
   ChevronDown,
-  Clock,
+  ChevronRight,
+  FileText,
   Loader2,
   Lock,
   Mail,
+  MessageCircle,
+  Palette,
+  Shield,
   Send,
-  Trash2,
-  X,
+  Star,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { notifyRealtimeSync, useRealtimeSync } from '@/lib/realtime-sync';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
-import { FormCardFooter } from '@/components/owner/FormCardFooter';
-import { OwnerModalPortal } from '@/components/owner/modal-portal';
-import { confirmAction } from '@/components/ui/confirm-dialog';
-import { showToast } from '@/components/ui/feedback-toasts';
-
-interface BeachDeletionRequestState {
-  beachId: string;
-  beachName: string;
-  status: 'pending';
-  requestedAt: string;
-  scheduledFor: string | null;
-  daysRemaining: number | null;
-  reason: string | null;
-}
+import { ThemeToggle } from '@/components/themetoggle';
 
 const INQUIRY_MESSAGE_MAX = 2000;
 const INQUIRY_MESSAGE_MIN = 15;
 const DEFAULT_RESET_COOLDOWN_SECONDS = 120;
 
-function normalizePhoneDigits(raw: string | null | undefined): string {
-  return (raw || '').replace(/^\+63\s*/, '').replace(/\D/g, '').slice(0, 10);
-}
+const settingsCategories = [
+  {
+    id: 'security',
+    label: 'Account & Security',
+    description: 'Manage your registered email and password.',
+    icon: Lock,
+  },
+  {
+    id: 'preferences',
+    label: 'Preferences',
+    description: 'Choose your preferred theme mode.',
+    icon: Palette,
+  },
+  {
+    id: 'reviews',
+    label: 'My Reviews',
+    description: 'View and manage guest reviews for your resort.',
+    icon: Star,
+  },
+  {
+    id: 'legal',
+    label: 'Legal',
+    description: 'Terms of Use and Privacy Policy.',
+    icon: FileText,
+  },
+  {
+    id: 'contact',
+    label: 'Contact details',
+    description: 'Contact the Dagat Ta Bai team for support.',
+    icon: MessageCircle,
+  },
+] as const;
 
-function sanitizePhoneInput(value: string): string {
-  let cleaned = value.replace(/\D/g, '');
-  if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
-  return cleaned.slice(0, 10);
-}
+type SettingsCategory = (typeof settingsCategories)[number]['id'];
 
 function parseRetrySecondsFromError(error: unknown): number {
   if (!error || typeof error !== 'object') return DEFAULT_RESET_COOLDOWN_SECONDS;
@@ -69,25 +84,9 @@ function isRateLimitError(error: unknown): boolean {
 }
 
 export default function OwnerSettingsPage() {
+  const [activeCategory, setActiveCategory] = useState<SettingsCategory | null>(null);
   const [email, setEmail] = useState('');
   const [emailVerified, setEmailVerified] = useState<boolean>(true);
-  const [beachId, setBeachId] = useState('');
-  const [beachName, setBeachName] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
-  const [description, setDescription] = useState('');
-  const [savingResort, setSavingResort] = useState(false);
-  const [resortSaveError, setResortSaveError] = useState(false);
-  const [resortFieldErrors, setResortFieldErrors] = useState<{
-    name?: string;
-    contactphone?: string;
-  }>({});
-  const resortFormRef = useRef<HTMLFormElement>(null);
-  const descriptionRef = useRef<HTMLTextAreaElement>(null);
-  const [resortBaseline, setResortBaseline] = useState({
-    beachName: '',
-    contactPhone: '',
-    description: '',
-  });
   const [loading, setLoading] = useState(true);
   const showSkeleton = useDelayedLoading(loading, 300);
 
@@ -129,24 +128,16 @@ export default function OwnerSettingsPage() {
     };
   }, []);
 
-  const adjustDescriptionHeight = () => {
-    const el = descriptionRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 320)}px`;
-  };
-
   useEffect(() => {
     const supabase = createClient();
     Promise.all([
       fetch('/api/auth/session', { cache: 'no-store' }).then((r) => r.json()),
-      fetch('/api/owner/beach', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])),
       supabase.auth.getUser().catch(() => ({ data: { user: null } })),
       fetch('/api/owner/beach/deletion-request', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
     ])
-      .then(([sessionData, beachData, authResult, deletionData]) => {
+      .then(([sessionData, authResult]) => {
         const authUser = authResult?.data?.user as
           | { email?: string | null; email_confirmed_at?: string | null; confirmed_at?: string | null }
           | null;
@@ -158,21 +149,6 @@ export default function OwnerSettingsPage() {
         if (authUser) {
           setEmailVerified(Boolean(authUser.email_confirmed_at || authUser.confirmed_at));
         }
-        if (Array.isArray(beachData) && beachData.length > 0) {
-          const cleanPhone = normalizePhoneDigits(beachData[0].contactphone);
-          setBeachId(beachData[0].id || '');
-          setBeachName(beachData[0].name || '');
-          setContactPhone(cleanPhone);
-          setDescription(beachData[0].description || '');
-          setResortBaseline({
-            beachName: beachData[0].name || '',
-            contactPhone: cleanPhone,
-            description: beachData[0].description || '',
-          });
-        }
-        if (deletionData && Object.prototype.hasOwnProperty.call(deletionData, 'deletionRequest')) {
-          setDeletionRequest(deletionData.deletionRequest || null);
-        }
       })
       .catch((error: unknown) => {
         console.error('Settings load error:', error);
@@ -182,194 +158,7 @@ export default function OwnerSettingsPage() {
       });
   }, []);
 
-  useRealtimeSync(
-    () => {
-      fetch('/api/owner/beach/deletion-request', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data && Object.prototype.hasOwnProperty.call(data, 'deletionRequest')) {
-            setDeletionRequest(data.deletionRequest || null);
-          }
-        })
-        .catch(() => {});
-    },
-    { enabled: !loading, debounceMs: 500 }
-  );
-
-  const handleSubmitBeachDeletionRequest = async () => {
-    if (!beachId || !deleteAcknowledged || submittingDeletion) return;
-    setSubmittingDeletion(true);
-    setDeletionFeedback(null);
-    try {
-      const response = await fetch('/api/owner/beach/deletion-request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          beachId,
-          reason: deleteReason.trim(),
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error || 'Could not submit your beach deletion request.');
-      }
-      setDeletionRequest(result.deletionRequest || null);
-      setDeleteModalOpen(false);
-      setDeleteReason('');
-      setDeleteAcknowledged(false);
-      setDeletionFeedback({
-        type: 'success',
-        message:
-          result.message ||
-          'Your beach deletion request is now on process for 7 days. An administrator will process it in Manage Beaches.',
-      });
-      notifyRealtimeSync('beaches');
-      showToast(
-        result.message || 'Beach deletion request is now on process for 7 days.',
-        'success'
-      );
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Could not submit your beach deletion request.';
-      setDeletionFeedback({ type: 'error', message: msg });
-      showToast(msg, 'error');
-    } finally {
-      setSubmittingDeletion(false);
-    }
-  };
-
-  const handleCancelBeachDeletionRequest = async () => {
-    if (cancellingDeletion) return;
-    const confirmed = await confirmAction({
-      title: 'Cancel beach deletion request',
-      message: `Cancel the pending 7-day deletion request for "${deletionRequest?.beachName || beachName || 'your beach'}"? Your beach listing will remain active.`,
-      confirmLabel: 'Keep my beach',
-    });
-    if (!confirmed) return;
-
-    setCancellingDeletion(true);
-    setDeletionFeedback(null);
-    try {
-      const url = beachId
-        ? `/api/owner/beach/deletion-request?beachid=${encodeURIComponent(beachId)}`
-        : '/api/owner/beach/deletion-request';
-      const response = await fetch(url, { method: 'DELETE' });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error || 'Could not cancel your beach deletion request.');
-      }
-      setDeletionRequest(null);
-      setDeletionFeedback({
-        type: 'success',
-        message: result.message || 'Your beach deletion request has been cancelled.',
-      });
-      notifyRealtimeSync('beaches');
-      showToast(result.message || 'Beach deletion request cancelled.', 'success');
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Could not cancel your beach deletion request.';
-      setDeletionFeedback({ type: 'error', message: msg });
-      showToast(msg, 'error');
-    } finally {
-      setCancellingDeletion(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!loading) {
-      adjustDescriptionHeight();
-    }
-  }, [loading, description]);
-
-  const resortChangedFieldCount = [
-    beachName !== resortBaseline.beachName,
-    contactPhone !== resortBaseline.contactPhone,
-    description !== resortBaseline.description,
-  ].filter(Boolean).length;
-  const resortDirty = resortChangedFieldCount > 0;
-  const resortValidationErrorCount = Object.keys(resortFieldErrors).length;
-
-  useEffect(() => {
-    if (!resortDirty) return;
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [resortDirty]);
-
-  const validateResortForm = () => {
-    const nextErrors: { name?: string; contactphone?: string } = {};
-    if (!beachName.trim()) {
-      nextErrors.name = 'Resort establishment name is required.';
-    }
-    if (contactPhone && !/^\d{10}$/.test(contactPhone)) {
-      nextErrors.contactphone = 'Enter 10 digits, for example 9123456789.';
-    }
-    setResortFieldErrors(nextErrors);
-    return nextErrors;
-  };
-
-  const handleSaveResort = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!beachId) {
-      setResortSaveError(true);
-      return;
-    }
-
-    const validationErrors = validateResortForm();
-    if (Object.keys(validationErrors).length > 0) {
-      window.requestAnimationFrame(() => {
-        const firstId = validationErrors.name ? 'resort-name' : 'resort-contact';
-        document.getElementById(firstId)?.focus();
-      });
-      return;
-    }
-
-    setSavingResort(true);
-    setResortSaveError(false);
-    setResortFieldErrors({});
-    try {
-      const response = await fetch('/api/owner/beach', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: beachId,
-          name: beachName,
-          contactphone: contactPhone ? `+63 ${contactPhone}` : '',
-          description,
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to save resort details.');
-      }
-      const savedPhone = normalizePhoneDigits(result.beach.contactphone);
-      setBeachName(result.beach.name || '');
-      setContactPhone(savedPhone);
-      setDescription(result.beach.description || '');
-      setResortBaseline({
-        beachName: result.beach.name || '',
-        contactPhone: savedPhone,
-        description: result.beach.description || '',
-      });
-      notifyRealtimeSync('beaches');
-    } catch (error: unknown) {
-      console.error('Resort settings save error:', error);
-      setResortSaveError(true);
-    } finally {
-      setSavingResort(false);
-    }
-  };
-
-  const discardResortChanges = () => {
-    const baseline = resortBaseline;
-    setBeachName(baseline.beachName);
-    setContactPhone(baseline.contactPhone);
-    setDescription(baseline.description);
-    setResortSaveError(false);
-    setResortFieldErrors({});
-  };
-
+  // Password Reset Link Request (Powered by Supabase Auth, inline feedback only)
   const handleRequestPasswordReset = async () => {
     if (!email) {
       setResetFeedback({
@@ -458,7 +247,7 @@ export default function OwnerSettingsPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          user_name: `Beach Owner (${email || beachName})`,
+          user_name: `Beach Owner (${email || 'Owner'})`,
           rating: 5,
           comment: formattedComment,
         }),
@@ -488,8 +277,7 @@ export default function OwnerSettingsPage() {
     }
   };
 
-  const fullBleedShellClass =
-    'owner-settings-surface -mx-7 -my-6 sm:-m-6 lg:-m-8 min-h-[calc(100%+3rem)] lg:min-h-[calc(100%+4rem)] bg-white dark:bg-[var(--color-bg)]';
+  const fullBleedShellClass = 'min-h-full bg-[var(--color-bg)] text-[var(--color-text)]';
 
   if (loading) {
     if (!showSkeleton) {
@@ -498,7 +286,7 @@ export default function OwnerSettingsPage() {
     return (
       <div className={fullBleedShellClass}>
         <div
-          className="mx-auto w-full min-w-0 max-w-5xl px-4 py-6 sm:px-6 lg:px-8"
+          className="mx-auto w-full min-w-0 max-w-2xl space-y-5 px-4 py-6 sm:px-6 lg:px-8"
           aria-busy="true"
           aria-label="Loading owner settings"
         >
@@ -506,19 +294,11 @@ export default function OwnerSettingsPage() {
             <div className="skeleton h-9 w-40" />
             <div className="skeleton h-4 w-72 max-w-full" />
           </div>
-          {[0, 1, 2].map((idx) => (
-            <div
-              key={idx}
-              className="grid grid-cols-1 gap-y-5 border-t border-slate-200 py-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-x-10 dark:border-neutral-800"
-            >
-              <div className="space-y-2">
-                <div className="skeleton h-5 w-32" />
-                <div className="skeleton h-3.5 w-48 max-w-full" />
-              </div>
-              <div className="space-y-3.5">
-                <div className="skeleton h-[42px] w-full !rounded-xl" />
-                <div className="skeleton h-24 w-full !rounded-xl" />
-              </div>
+          {[0, 1, 2, 3].map((idx) => (
+            <div key={idx} className="ui-card space-y-3 p-5">
+              <div className="skeleton h-5 w-32" />
+              <div className="skeleton h-3.5 w-48 max-w-full" />
+              <div className="skeleton h-[42px] w-full !rounded-xl" />
             </div>
           ))}
         </div>
@@ -528,238 +308,130 @@ export default function OwnerSettingsPage() {
 
   return (
     <div data-owner-dashboard className={fullBleedShellClass}>
-      <div className="mx-auto w-full min-w-0 max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
-        <header className="pb-5">
-          <h1 className="text-3xl font-bold tracking-tight text-brand-navy-500 dark:text-white">
-            Settings
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">
-            Your resort profile, support and account security.
-          </p>
-        </header>
-
-        {deletionRequest && (
-          <div
-            role="status"
-            className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-100"
-          >
-            <div className="flex items-start gap-3">
-              <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
-              <div className="space-y-1 text-sm">
-                <p className="font-semibold">
-                  Beach deletion request is on process ({deletionRequest.daysRemaining ?? 7}{' '}
-                  {(deletionRequest.daysRemaining ?? 7) === 1 ? 'day' : 'days'} remaining)
-                </p>
-                <p className="text-xs leading-relaxed opacity-90">
-                  Your request to delete <strong>{deletionRequest.beachName}</strong> is being processed by the admin team in Manage Beaches
-                  {deletionRequest.scheduledFor
-                    ? ` and is scheduled for ${new Date(deletionRequest.scheduledFor).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                    : ''}. You can cancel anytime during the 7-day period.
-                </p>
-              </div>
-            </div>
+      <div className="mx-auto w-full min-w-0 max-w-2xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+        {activeCategory ? (
+          <header className="flex items-center gap-3 border-b border-[var(--color-border)] pb-3 pt-2">
             <button
               type="button"
-              disabled={cancellingDeletion}
-              onClick={() => void handleCancelBeachDeletionRequest()}
-              className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-400 bg-white px-4 py-2 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-50 dark:border-amber-700 dark:bg-neutral-900 dark:text-amber-200 dark:hover:bg-amber-950/60 cursor-pointer"
+              onClick={() => setActiveCategory(null)}
+              aria-label="Back to settings"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)]"
             >
-              {cancellingDeletion && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-              <span>Cancel request</span>
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
-          </div>
+            <div className="min-w-0">
+              <h1 className="ui-card-title">
+                {settingsCategories.find(({ id }) => id === activeCategory)?.label}
+              </h1>
+              <p className="ui-card-body text-[var(--color-text-secondary)]">
+                {settingsCategories.find(({ id }) => id === activeCategory)?.description}
+              </p>
+            </div>
+          </header>
+        ) : (
+          <header>
+            <h1 className="ui-page-title leading-tight">Settings</h1>
+          </header>
         )}
-        <section
-          aria-labelledby="settings-resort-heading"
-          aria-busy={savingResort}
-          className="grid grid-cols-1 gap-y-5 border-t border-slate-200 py-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-x-10 dark:border-neutral-800"
-        >
-          <div>
-            <h2
-              id="settings-resort-heading"
-              className="text-base font-semibold text-brand-navy-500 dark:text-white"
-            >
-              Resort details
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
-              Keep your public resort information up to date. You can edit everything in{' '}
-              <Link
-                href="/owner/beach"
-                className="font-semibold text-brand-navy-500 underline underline-offset-2 hover:text-brand-navy-600 focus-visible:rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:text-brand-teal-300"
+
+        {!activeCategory && (
+          <nav aria-label="Settings" className="space-y-3.5 pt-1 sm:space-y-4">
+            {settingsCategories.map(({ id, label, description, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveCategory(id)}
+                className="ui-card group flex min-h-11 w-full items-center justify-between gap-3 px-4 py-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--field-focus)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] sm:gap-4 sm:px-6 sm:py-5"
               >
-                Manage information
-              </Link>
-              .
+                <span className="flex min-w-0 items-center gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] transition-colors duration-200 group-hover:border-[var(--field-focus)] sm:h-12 sm:w-12">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block ui-card-title">{label}</span>
+                    <span className="mt-0.5 block ui-card-body text-[var(--color-text-secondary)]">
+                      {description}
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[var(--color-text-secondary)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--color-title)]" aria-hidden="true" />
+              </button>
+            ))}
+          </nav>
+        )}
+
+        <div className="mx-auto max-w-full space-y-5 pb-12 sm:max-w-2xl">
+        {activeCategory === 'preferences' && (
+        <section className="ui-card space-y-4 p-5" aria-labelledby="owner-settings-preferences">
+          <div>
+            <h2 id="owner-settings-preferences" className="ui-card-title">Preferences</h2>
+            <p className="mt-1 ui-card-body text-[var(--color-text-secondary)]">Choose your preferred theme mode.</p>
+          </div>
+          <ThemeToggle variant="drawer" />
+        </section>
+        )}
+
+        {activeCategory === 'reviews' && (
+        <section className="ui-card flex min-w-0 flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between" aria-labelledby="owner-settings-reviews">
+          <div className="min-w-0">
+            <h2 id="owner-settings-reviews" className="ui-card-title">My Reviews</h2>
+            <p className="mt-1 ui-card-body text-[var(--color-text-secondary)]">View and manage guest reviews for your resort.</p>
+          </div>
+          <Link href="/owner/reviews" className="btn-secondary min-h-11 w-full shrink-0 !normal-case !tracking-normal sm:w-auto">View reviews</Link>
+        </section>
+        )}
+
+        {activeCategory === 'legal' && (
+        <section className="space-y-5" aria-labelledby="owner-settings-legal">
+          <div className="border-b border-[var(--color-border)] pb-4">
+            <h2 id="owner-settings-legal" className="ui-card-title">Legal &amp; Guidelines</h2>
+            <p className="mt-0.5 ui-card-body text-[var(--color-text-secondary)]">
+              Terms of Use, Privacy Policy, and community guidelines.
             </p>
           </div>
-
-          <div className="min-w-0 space-y-3.5">
-            <form
-              ref={resortFormRef}
-              noValidate
-              onSubmit={(event) => void handleSaveResort(event)}
-              className="space-y-3.5"
-            >
-              <fieldset disabled={savingResort} className="contents">
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="resort-name"
-                      className="mb-1.5 block text-[13px] font-semibold text-slate-700 dark:text-neutral-200"
-                    >
-                      Resort name
-                    </label>
-                    <input
-                      id="resort-name"
-                      type="text"
-                      autoComplete="organization"
-                      maxLength={160}
-                      required
-                      value={beachName}
-                      aria-invalid={Boolean(resortFieldErrors.name)}
-                      aria-describedby={resortFieldErrors.name ? 'resort-name-error' : undefined}
-                      onChange={(event) => {
-                        setBeachName(event.target.value);
-                        setResortSaveError(false);
-                        setResortFieldErrors((prev) => {
-                          if (!prev.name) return prev;
-                          const next = { ...prev };
-                          delete next.name;
-                          return next;
-                        });
-                      }}
-                      className={`h-[42px] w-full rounded-xl border bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:!outline-none focus-visible:!outline-none focus:ring-2 focus:ring-brand-teal-400 focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:bg-neutral-900 dark:text-white ${
-                        resortFieldErrors.name
-                          ? 'border-red-600 focus:border-red-600 dark:border-red-500'
-                          : 'border-slate-300 focus:border-brand-teal-400 dark:border-neutral-700 dark:focus:border-brand-teal-400'
-                      }`}
-                    />
-                    {resortFieldErrors.name && (
-                      <p
-                        id="resort-name-error"
-                        role="alert"
-                        className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-300"
-                      >
-                        <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                        <span>{resortFieldErrors.name}</span>
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="resort-contact"
-                      className="mb-1.5 block text-[13px] font-semibold text-slate-700 dark:text-neutral-200"
-                    >
-                      Contact number
-                    </label>
-                    <div
-                      className={`flex h-[42px] w-full items-center overflow-hidden rounded-xl border bg-white transition-colors focus-within:ring-2 focus-within:ring-brand-teal-400 dark:bg-neutral-900 ${
-                        resortFieldErrors.contactphone
-                          ? 'border-red-600 focus-within:border-red-600 dark:border-red-500'
-                          : 'border-slate-300 focus-within:border-brand-teal-400 dark:border-neutral-700 dark:focus-within:border-brand-teal-400'
-                      }`}
-                    >
-                      <span className="flex h-full items-center border-r border-slate-300 bg-slate-100 px-3.5 text-sm font-semibold text-slate-700 select-none dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
-                        +63
-                      </span>
-                      <input
-                        id="resort-contact"
-                        type="tel"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        autoComplete="tel-national"
-                        maxLength={10}
-                        placeholder="9123456789"
-                        value={contactPhone}
-                        aria-invalid={Boolean(resortFieldErrors.contactphone)}
-                        aria-describedby={
-                          resortFieldErrors.contactphone
-                            ? 'resort-contact-error'
-                            : 'resort-contact-helper'
-                        }
-                        onChange={(event) => {
-                          setContactPhone(sanitizePhoneInput(event.target.value));
-                          setResortSaveError(false);
-                          setResortFieldErrors((prev) => {
-                            if (!prev.contactphone) return prev;
-                            const next = { ...prev };
-                            delete next.contactphone;
-                            return next;
-                          });
-                        }}
-                        className="h-full w-full min-w-0 bg-transparent px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:!outline-none focus-visible:!outline-none dark:text-white"
-                      />
-                    </div>
-                    {resortFieldErrors.contactphone ? (
-                      <p
-                        id="resort-contact-error"
-                        role="alert"
-                        className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-300"
-                      >
-                        <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                        <span>{resortFieldErrors.contactphone}</span>
-                      </p>
-                    ) : (
-                      <p
-                        id="resort-contact-helper"
-                        className="mt-1.5 text-xs text-slate-500 dark:text-neutral-400"
-                      >
-                        10-digit mobile number, for example 9123456789.
-                      </p>
-                    )}
-                  </div>
+          <div className="space-y-3">
+            <Link href="/terms" className="ui-card flex min-h-11 items-center justify-between p-4 transition-colors hover:border-[var(--field-focus)]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
+                  <FileText className="h-5 w-5" aria-hidden="true" />
                 </div>
-
                 <div>
-                  <label
-                    htmlFor="resort-description"
-                    className="mb-1.5 block text-[13px] font-semibold text-slate-700 dark:text-neutral-200"
-                  >
-                    Description
-                  </label>
-                  <textarea
-                    ref={descriptionRef}
-                    id="resort-description"
-                    rows={4}
-                    value={description}
-                    onChange={(event) => {
-                      setDescription(event.target.value);
-                      setResortSaveError(false);
-                      adjustDescriptionHeight();
-                    }}
-                    className="min-h-[104px] max-h-[320px] w-full resize-none overflow-y-auto rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors focus:border-brand-teal-400 focus:!outline-none focus-visible:!outline-none focus:ring-2 focus:ring-brand-teal-400 focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-brand-teal-400"
-                  />
+                  <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Terms of Use</h4>
+                  <p className="mt-0.5 text-[length:var(--font-label)] text-[var(--color-text-secondary)]">
+                    Read our terms and conditions
+                  </p>
                 </div>
-              </fieldset>
-            </form>
-
-            <FormCardFooter
-              appearance="settings"
-              dirty={resortDirty}
-              saving={savingResort}
-              hasError={resortSaveError}
-              validationErrorCount={resortValidationErrorCount}
-              changedFieldCount={resortChangedFieldCount}
-              onDiscard={discardResortChanges}
-              onSave={() => resortFormRef.current?.requestSubmit()}
-            />
+              </div>
+              <ChevronRight className="h-4 w-4 text-[var(--color-text-secondary)]" aria-hidden="true" />
+            </Link>
+            <Link href="/privacy" className="ui-card flex min-h-11 items-center justify-between p-4 transition-colors hover:border-[var(--field-focus)]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
+                  <Shield className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Privacy Policy</h4>
+                  <p className="mt-0.5 text-[length:var(--font-label)] text-[var(--color-text-secondary)]">
+                    Learn how we protect your data
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-[var(--color-text-secondary)]" aria-hidden="true" />
+            </Link>
           </div>
         </section>
+        )}
 
+        {/* ── CONTACT THE DAGAT TA BAI TEAM ── */}
+        {activeCategory === 'contact' && (
         <section
           aria-labelledby="settings-contact-heading"
           aria-busy={sendingAdminMsg}
-          className="grid grid-cols-1 gap-y-5 border-t border-slate-200 py-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-x-10 dark:border-neutral-800"
+          className="ui-card min-w-0 space-y-4 p-5"
         >
           <div>
-            <h2
-              id="settings-contact-heading"
-              className="text-base font-semibold text-brand-navy-500 dark:text-white"
-            >
-              Contact the Dagat Ta Bai team
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
+            <h2 id="settings-contact-heading" className="ui-card-title">Contact the Dagat Ta Bai team</h2>
+            <p className="mt-1 ui-card-body text-[var(--color-text-secondary)]">
               Send a request or a technical question straight to the admins.
             </p>
           </div>
@@ -769,10 +441,10 @@ export default function OwnerSettingsPage() {
               <div
                 role={inquiryFeedback.type === 'error' ? 'alert' : 'status'}
                 aria-live="polite"
-                className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
+                className={`flex min-w-0 items-start gap-2 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-[length:var(--font-card-body)] font-medium ${
                   inquiryFeedback.type === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
-                    : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'
+                    ? 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                    : 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
                 }`}
               >
                 {inquiryFeedback.type === 'success' ? (
@@ -790,7 +462,7 @@ export default function OwnerSettingsPage() {
                   <div>
                     <label
                       htmlFor="inquiry-category"
-                      className="mb-1.5 block text-[13px] font-semibold text-slate-700 dark:text-neutral-200"
+                      className="ui-label mb-1.5 font-semibold"
                     >
                       Inquiry category <span className="text-red-600" aria-hidden="true">*</span>
                     </label>
@@ -804,7 +476,7 @@ export default function OwnerSettingsPage() {
                           setAdminCategory(e.target.value);
                           if (inquiryFeedback?.type === 'success') setInquiryFeedback(null);
                         }}
-                        className="h-[42px] w-full appearance-none rounded-xl border border-slate-300 bg-white px-3.5 pr-10 text-sm text-slate-900 transition-colors focus:border-brand-teal-400 focus:!outline-none focus-visible:!outline-none focus:ring-2 focus:ring-brand-teal-400 focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white cursor-pointer"
+                        className="ui-field h-11 min-h-11 appearance-none pr-10 text-[length:var(--font-input)] cursor-pointer"
                       >
                         <option value="Listing Verification & Permits">Listing Verification &amp; Business Permits</option>
                         <option value="360° Virtual Tour Assistance">360° Virtual Tour Camera Assistance</option>
@@ -813,7 +485,7 @@ export default function OwnerSettingsPage() {
                         <option value="General Support & Inquiries">General Technical Support</option>
                       </select>
                       <ChevronDown
-                        className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]"
                         aria-hidden="true"
                       />
                     </div>
@@ -822,7 +494,7 @@ export default function OwnerSettingsPage() {
                   <div>
                     <label
                       htmlFor="inquiry-subject"
-                      className="mb-1.5 block text-[13px] font-semibold text-slate-700 dark:text-neutral-200"
+                      className="ui-label mb-1.5 font-semibold"
                     >
                       Subject <span className="text-red-600" aria-hidden="true">*</span>
                     </label>
@@ -838,7 +510,7 @@ export default function OwnerSettingsPage() {
                         if (inquiryFeedback) setInquiryFeedback(null);
                       }}
                       placeholder="e.g. Request for updated business permit verification"
-                      className="h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-brand-teal-400 focus:!outline-none focus-visible:!outline-none focus:ring-2 focus:ring-brand-teal-400 focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                      className="ui-field h-11 min-h-11 text-[length:var(--font-input)]"
                     />
                   </div>
                 </div>
@@ -847,11 +519,11 @@ export default function OwnerSettingsPage() {
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label
                       htmlFor="inquiry-message"
-                      className="block text-[13px] font-semibold text-slate-700 dark:text-neutral-200"
+                      className="ui-label font-semibold"
                     >
                       Message <span className="text-red-600" aria-hidden="true">*</span>
                     </label>
-                    <span className="text-xs font-medium tabular-nums text-slate-500 dark:text-neutral-400">
+                    <span className="ui-feedback font-medium tabular-nums text-[var(--color-text-secondary)]">
                       {adminMessage.length} / {INQUIRY_MESSAGE_MAX}
                     </span>
                   </div>
@@ -870,17 +542,17 @@ export default function OwnerSettingsPage() {
                       if (inquiryFeedback) setInquiryFeedback(null);
                     }}
                     placeholder="Describe your inquiry or request in detail for the municipal tourism officers..."
-                    className={`min-h-[120px] w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors focus:!outline-none focus-visible:!outline-none focus:ring-2 focus:ring-brand-teal-400 focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:bg-neutral-900 dark:text-white ${
+                    className={`ui-field min-h-32 resize-y text-[length:var(--font-input)] ${
                       inquiryFieldError
-                        ? 'border-red-600 focus:border-red-600 dark:border-red-500'
-                        : 'border-slate-300 focus:border-brand-teal-400 dark:border-neutral-700 dark:focus:border-brand-teal-400'
+                        ? '!border-[var(--color-danger)]'
+                        : ''
                     }`}
                   />
                   {inquiryFieldError ? (
                     <p
                       id="inquiry-message-error"
                       role="alert"
-                      className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-300"
+                      className="mt-1.5 flex items-center gap-1.5 ui-feedback text-[var(--color-danger)]"
                     >
                       <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                       <span>{inquiryFieldError}</span>
@@ -888,7 +560,7 @@ export default function OwnerSettingsPage() {
                   ) : (
                     <p
                       id="inquiry-message-helper"
-                      className="mt-1.5 text-xs text-slate-500 dark:text-neutral-400"
+                      className="mt-1.5 ui-feedback text-[var(--color-text-secondary)]"
                     >
                       The more details you share, the faster we can help.
                     </p>
@@ -896,15 +568,15 @@ export default function OwnerSettingsPage() {
                 </div>
               </fieldset>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-neutral-800">
-                <p className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-neutral-400">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3.5">
+                <p className="inline-flex items-center gap-1.5 ui-feedback text-[var(--color-text-secondary)]">
                   <Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                   <span>Only the admin team can read this.</span>
                 </p>
                 <button
                   type="submit"
                   disabled={!isInquiryValid || sendingAdminMsg}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand-navy-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-navy-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
+                  className="btn-primary min-h-11 w-full !normal-case !tracking-normal sm:w-auto"
                 >
                   {sendingAdminMsg ? (
                     <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
@@ -917,53 +589,49 @@ export default function OwnerSettingsPage() {
             </form>
           </div>
         </section>
+        )}
 
+        {/* ── SECTION 3: ACCOUNT & SECURITY ── */}
+        {activeCategory === 'security' && (
         <section
           aria-labelledby="settings-security-heading"
-          className="grid grid-cols-1 gap-y-5 border-t border-slate-200 py-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-x-10 dark:border-neutral-800"
+          className="ui-card min-w-0 space-y-4 p-5"
         >
           <div>
-            <h2
-              id="settings-security-heading"
-              className="text-base font-semibold text-brand-navy-500 dark:text-white"
-            >
-              Account &amp; security
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
-              The credentials used for official notices and sign in.
-            </p>
+            <h2 id="settings-security-heading" className="ui-card-title">Account &amp; security</h2>
+            <p className="mt-1 ui-card-body text-[var(--color-text-secondary)]">The credentials used for official notices and sign in.</p>
           </div>
 
-          <div className="min-w-0 space-y-3.5">
-            <div className="flex flex-col gap-2 border-b border-slate-100 pb-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800">
+          <div className="min-w-0 space-y-4">
+            <div className="flex min-w-0 flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-neutral-400">
+                <span className="ui-label block font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
                   REGISTERED EMAIL
                 </span>
-                <span className="mt-0.5 block break-all text-[15px] font-semibold text-brand-navy-500 dark:text-white">
-                  {email || 'owner@catmonbeach.ph'}
+                <span className="mt-0.5 block break-all text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
+                  {email || 'Email unavailable'}
                 </span>
               </div>
               {emailVerified ? (
-                <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-3 py-1 text-[length:var(--font-feedback)] font-semibold text-[var(--color-success)]">
                   <BadgeCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
                   <span>Verified</span>
                 </span>
               ) : (
-                <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-brand-sun-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-brand-navy-800 dark:text-brand-sun-200">
+                <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1 text-[length:var(--font-feedback)] font-semibold text-[var(--color-text-secondary)]">
                   <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
                   <span>Not verified</span>
                 </span>
               )}
             </div>
 
-            <div className="space-y-3 border-b border-slate-100 pb-3.5 dark:border-neutral-800">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-brand-navy-500 dark:text-white">
+            <div className="space-y-3">
+              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
                     Portal password
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-neutral-400">
+                  <p className="mt-0.5 ui-card-body text-[var(--color-text-secondary)]">
                     We will email a secure reset link to your registered address.
                   </p>
                 </div>
@@ -971,7 +639,7 @@ export default function OwnerSettingsPage() {
                   type="button"
                   onClick={handleRequestPasswordReset}
                   disabled={sendingReset || resetCooldownActive}
-                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-brand-navy-500 bg-white px-4 py-2 text-sm font-semibold text-brand-navy-500 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto dark:border-brand-teal-400 dark:bg-neutral-900 dark:text-brand-teal-300 dark:hover:bg-neutral-800 cursor-pointer"
+                  className="btn-secondary min-h-11 w-full shrink-0 !normal-case !tracking-normal disabled:cursor-not-allowed sm:w-auto"
                 >
                   {sendingReset ? (
                     <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
@@ -986,10 +654,10 @@ export default function OwnerSettingsPage() {
                 <p
                   role={resetFeedback.type === 'error' ? 'alert' : 'status'}
                   aria-live="polite"
-                  className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+                  className={`flex min-w-0 items-start gap-2 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-[length:var(--font-feedback)] font-medium ${
                     resetFeedback.type === 'success'
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
-                      : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'
+                      ? 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                      : 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
                   }`}
                 >
                   {resetFeedback.type === 'success' ? (
@@ -1003,113 +671,8 @@ export default function OwnerSettingsPage() {
             </div>
           </div>
         </section>
-
-        {/* ── SECTION 4: DELETE BEACH (7-DAY REQUEST) ── */}
-        <section
-          id="delete-beach"
-          aria-labelledby="settings-delete-beach-heading"
-          className="grid grid-cols-1 gap-y-5 border-t border-slate-200 py-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-x-10 dark:border-neutral-800"
-        >
-          <div>
-            <h2
-              id="settings-delete-beach-heading"
-              className="text-base font-semibold text-red-700 dark:text-red-400"
-            >
-              Delete beach
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-neutral-400">
-              Request removal of your beach listing from Dagat Ta Bai. Requests are processed over 7 days.
-            </p>
-          </div>
-
-          <div className="min-w-0 space-y-3.5">
-            {deletionFeedback && (
-              <p
-                role={deletionFeedback.type === 'error' ? 'alert' : 'status'}
-                aria-live="polite"
-                className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
-                  deletionFeedback.type === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
-                    : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'
-                }`}
-              >
-                {deletionFeedback.type === 'success' ? (
-                  <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
-                ) : (
-                  <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
-                )}
-                <span>{deletionFeedback.message}</span>
-              </p>
-            )}
-
-            {deletionRequest ? (
-              <div className="rounded-2xl border border-amber-300 bg-amber-50/70 p-4 dark:border-amber-800/70 dark:bg-amber-950/25">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      On process · {deletionRequest.daysRemaining ?? 7}{' '}
-                      {(deletionRequest.daysRemaining ?? 7) === 1 ? 'day' : 'days'} left
-                    </span>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                      Deletion requested for {deletionRequest.beachName}
-                    </p>
-                    <p className="text-xs leading-relaxed text-slate-600 dark:text-neutral-300">
-                      Submitted on{' '}
-                      {new Date(deletionRequest.requestedAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                      {deletionRequest.scheduledFor
-                        ? ` · Scheduled for ${new Date(deletionRequest.scheduledFor).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                        : ''}. Your request is visible in Admin Manage Beaches and can be cancelled anytime during the 7-day window.
-                    </p>
-                    {deletionRequest.reason && (
-                      <p className="text-xs text-slate-600 dark:text-neutral-400">
-                        Reason: {deletionRequest.reason}
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={cancellingDeletion}
-                    onClick={() => void handleCancelBeachDeletionRequest()}
-                    className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800 cursor-pointer"
-                  >
-                    {cancellingDeletion && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                    <span>Cancel deletion request</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50/50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-red-900/60 dark:bg-red-950/20">
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-red-800 dark:text-red-300">
-                    Request beach deletion
-                  </p>
-                  <p className="text-xs leading-relaxed text-slate-600 dark:text-neutral-300">
-                    Submitting a request starts a <strong>7-day processing period</strong> in Admin Manage Beaches and notifies you while it is on process. After deletion, the beach is archived for <strong>30 days</strong> for admin recovery before permanent removal.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={!beachId}
-                  onClick={() => {
-                    setDeleteReason('');
-                    setDeleteAcknowledged(false);
-                    setDeletionFeedback(null);
-                    setDeleteModalOpen(true);
-                  }}
-                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto dark:border-red-800 dark:bg-neutral-900 dark:text-red-300 dark:hover:bg-red-950/50 cursor-pointer"
-                >
-                  <Trash2 aria-hidden="true" className="h-4 w-4" />
-                  <span>Delete beach</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
+        )}
+        </div>
       </div>
 
       {deleteModalOpen && (

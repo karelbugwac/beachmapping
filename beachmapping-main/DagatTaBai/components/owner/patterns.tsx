@@ -63,6 +63,7 @@ export function TabBar({
     document.getElementById(`owner-tab-${active}`)?.scrollIntoView({
       block: 'nearest',
       inline: 'nearest',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     });
   }, [active]);
 
@@ -79,11 +80,11 @@ export function TabBar({
   };
 
   return (
-    <div className="relative border-b border-[#E8E2D8]">
+    <div className="relative min-w-0 border-b border-[var(--color-border)] bg-[var(--color-bg)]">
       <div
         role="tablist"
         aria-label="Manage information sections"
-        className="flex items-center gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-w-0 snap-x snap-mandatory items-center gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[1024px]:w-full min-[1024px]:gap-0"
       >
         {tabs.map((tab, index) => {
           const isActive = active === tab.key;
@@ -100,15 +101,15 @@ export function TabBar({
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.key)}
               onKeyDown={(event) => handleKeyDown(event, index)}
-              className={`relative inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-0.5 py-2.5 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3A63] focus-visible:rounded-md ${
+              className={`relative inline-flex min-h-11 flex-none snap-start items-center justify-center gap-2 whitespace-nowrap border-b-2 px-1 py-2.5 text-[length:var(--font-button)] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] focus-visible:rounded-md min-[1024px]:min-w-0 min-[1024px]:flex-1 ${
                 isActive
-                  ? 'border-[#0F3A63] text-[#0F3A63]'
-                  : 'border-transparent text-[#6B6558] hover:text-[#0F3A63]'
+                  ? 'border-[var(--field-focus)] text-[var(--color-title)]'
+                  : 'border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
               }`}
             >
               <span>{tab.label}</span>
               {tab.badge && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F5B84A] px-2 text-[11px] font-bold text-[#3B2A00]">
+                <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[var(--btn-primary-bg)] px-2 text-[length:var(--font-label)] font-bold text-[var(--btn-primary-text)]">
                   {tab.badge}
                 </span>
               )}
@@ -179,7 +180,6 @@ export function StickySaveBar({
 export function FloatingSaveBar({
   dirty,
   saving,
-  saved = false,
   error,
   validationErrorCount = 0,
   changedFieldCount = 0,
@@ -188,7 +188,6 @@ export function FloatingSaveBar({
 }: {
   dirty: boolean;
   saving: boolean;
-  saved?: boolean;
   error?: string;
   validationErrorCount?: number;
   changedFieldCount?: number;
@@ -241,55 +240,36 @@ export function FloatingSaveBar({
 
   const statusText = saving
     ? 'Saving...'
-    : saved && !dirty
-      ? 'Changes saved'
-      : showConfirmDiscard
-        ? 'Discard your changes?'
-        : validationErrorCount > 0
-          ? `Fix ${validationErrorCount} highlighted field${validationErrorCount === 1 ? '' : 's'}`
-          : error
-            ? "Couldn't save. Please try again."
-            : dirty
-              ? 'You have unsaved changes'
-              : '';
-  const hasStatus = Boolean(statusText);
+    : showConfirmDiscard
+      ? 'Discard your changes?'
+      : validationErrorCount > 0
+        ? `Fix ${validationErrorCount} highlighted field${validationErrorCount === 1 ? '' : 's'}`
+        : error
+          ? "Couldn't save. Please try again."
+          : 'You have unsaved changes';
 
   return (
-    <div className="pt-4 flex justify-end">
+    <div
+      aria-hidden={!dirty}
+      inert={!dirty}
+      className={`owner-save-bar fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[var(--shadow-soft)] transition-[opacity,transform] duration-200 motion-reduce:transition-none lg:left-[var(--owner-sidebar-w)] ${
+        dirty ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-full opacity-0'
+      }`}
+    >
       <div
         role="group"
         aria-label="Save listing changes"
-        className={`flex w-full sm:w-auto max-w-[560px] flex-wrap items-center ${
-          hasStatus ? 'justify-between' : 'justify-end'
-        } gap-2 rounded-full bg-[#0F3A63] px-3.5 py-2 text-white shadow-[0_12px_32px_rgba(15,58,99,0.22)] transition-colors duration-200 sm:flex-nowrap sm:gap-4 sm:px-5 sm:py-2.5`}
+        className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 md:flex-row md:items-center md:justify-between"
       >
-        {hasStatus && (
-          <div className="flex min-w-0 items-center gap-2.5 pl-1">
-            {saving ? (
-              <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none text-[#F5B84A]" />
-            ) : saved && !dirty ? (
-              <span
-                aria-hidden="true"
-                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E4F5EC] text-[#14653F]"
-              >
-                <Check className="h-3.5 w-3.5" />
-              </span>
-            ) : dirty && !error && validationErrorCount === 0 && !showConfirmDiscard ? (
-              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F5B84A]" />
-            ) : (
-              <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F5B84A]" />
-            )}
-            <p
-              role={error || validationErrorCount > 0 ? 'alert' : 'status'}
-              aria-live="polite"
-              className="truncate text-xs font-medium text-white sm:text-sm"
-            >
-              {statusText}
-            </p>
-          </div>
-        )}
+        <p
+          role={error || validationErrorCount > 0 ? 'alert' : 'status'}
+          aria-live="polite"
+          className={`min-w-0 text-[length:var(--font-body)] font-medium ${error || validationErrorCount > 0 ? 'text-[var(--color-danger)]' : 'text-[var(--color-text)]'}`}
+        >
+          {statusText}
+        </p>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="grid w-full shrink-0 grid-cols-2 gap-2 md:flex md:w-auto">
           {showConfirmDiscard ? (
             <>
               <button
@@ -299,7 +279,7 @@ export function FloatingSaveBar({
                   setConfirmingDiscard(false);
                   window.requestAnimationFrame(() => discardButtonRef.current?.focus());
                 }}
-                className="min-h-[44px] rounded-full border-[1.5px] border-[#6F8DB0] bg-transparent px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#F5B84A] focus-visible:outline-offset-2 sm:px-4 sm:text-sm cursor-pointer"
+                className="btn-secondary min-h-11 w-full !normal-case !tracking-normal !px-4 !py-2.5 text-[length:var(--font-button)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] md:w-auto"
               >
                 Keep editing
               </button>
@@ -309,7 +289,7 @@ export function FloatingSaveBar({
                   setConfirmingDiscard(false);
                   onDiscard();
                 }}
-                className="min-h-[44px] rounded-full bg-[#F5B84A] px-4 text-xs font-bold text-[#3B2A00] transition-colors hover:bg-[#F5B84A]/90 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 sm:px-5 sm:text-sm cursor-pointer"
+                className="btn-secondary min-h-11 w-full !normal-case !tracking-normal !px-4 !py-2.5 text-[length:var(--font-button)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] md:w-auto"
               >
                 Discard
               </button>
@@ -321,7 +301,7 @@ export function FloatingSaveBar({
                 type="button"
                 onClick={handleDiscardClick}
                 disabled={!dirty || saving}
-                className="min-h-[44px] rounded-full border-[1.5px] border-[#6F8DB0] bg-transparent px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#F5B84A] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:border-[#6F8DB0]/55 disabled:text-[#FAF5EE]/70 disabled:hover:bg-transparent sm:px-4 sm:text-sm cursor-pointer"
+                className="btn-secondary min-h-11 w-full !normal-case !tracking-normal !px-4 !py-2.5 text-[length:var(--font-button)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
               >
                 Discard
               </button>
@@ -329,9 +309,8 @@ export function FloatingSaveBar({
                 type="button"
                 onClick={onSave}
                 disabled={!dirty || saving}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#F5B84A] px-4 text-xs font-bold text-[#3B2A00] transition-colors hover:bg-[#F5B84A]/90 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-[#F5B84A]/75 disabled:text-[#3B2A00]/85 disabled:hover:bg-[#F5B84A]/75 sm:px-5 sm:text-sm cursor-pointer"
+                className="btn-primary inline-flex min-h-11 w-full items-center justify-center gap-1.5 !normal-case !tracking-normal !px-4 !py-2.5 text-[length:var(--font-button)] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
               >
-                {saving && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />}
                 <span>{saving ? 'Saving...' : 'Save Changes'}</span>
               </button>
             </>

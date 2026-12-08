@@ -26,7 +26,7 @@ export function FormCardStatus({ state }: { state: FormSaveState }) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${styles[state]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[length:var(--font-label)] font-semibold ${styles[state]}`}
     >
       {state === 'saving' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
       {(state === 'error' || state === 'validation') && <AlertCircle className="h-3.5 w-3.5" />}
@@ -145,7 +145,7 @@ export function FormCardFooter({
           <p
             aria-live="polite"
             role={state === 'error' || state === 'validation' ? 'alert' : undefined}
-            className={`flex items-center gap-2 text-sm font-semibold ${state === 'clean' && !confirmingDiscard
+            className={`flex items-center gap-2 text-[length:var(--font-body)] font-semibold ${state === 'clean' && !confirmingDiscard
                 ? 'text-emerald-700 dark:text-emerald-300'
                 : state === 'dirty' || confirmingDiscard
                   ? 'text-amber-800 dark:text-brand-sun-300'
@@ -172,7 +172,7 @@ export function FormCardFooter({
                 setConfirmingDiscard(false);
                 window.requestAnimationFrame(() => discardButtonRef.current?.focus());
               }}
-              className="min-h-11 flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 sm:flex-none dark:border-neutral-700 dark:bg-neutral-950 dark:text-brand-teal-200 dark:hover:bg-neutral-800 cursor-pointer"
+              className="min-h-11 flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-[length:var(--font-body)] font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 sm:flex-none dark:border-neutral-700 dark:bg-neutral-950 dark:text-brand-teal-200 dark:hover:bg-neutral-800 cursor-pointer"
             >
               Keep editing
             </button>
@@ -182,7 +182,7 @@ export function FormCardFooter({
                 setConfirmingDiscard(false);
                 onDiscard();
               }}
-              className="min-h-11 flex-1 rounded-xl bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 sm:flex-none cursor-pointer"
+              className="min-h-11 flex-1 rounded-xl bg-red-700 px-4 py-2.5 text-[length:var(--font-body)] font-semibold text-white hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 sm:flex-none cursor-pointer"
             >
               Discard
             </button>
@@ -195,7 +195,7 @@ export function FormCardFooter({
               onClick={requestDiscard}
               disabled={disabled}
               aria-disabled={disabled}
-              className={`min-h-11 flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none cursor-pointer ${settingsAppearance
+              className={`min-h-11 flex-1 rounded-xl border px-4 py-2.5 text-[length:var(--font-body)] font-semibold focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none cursor-pointer ${settingsAppearance
                   ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-teal-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800'
                   : 'border-brand-navy-500 bg-white text-brand-navy-700 hover:bg-brand-navy-50 focus-visible:ring-2 focus-visible:ring-brand-sun-500 dark:bg-neutral-950 dark:text-brand-teal-200 dark:hover:bg-neutral-800'
                 }`}
@@ -208,7 +208,7 @@ export function FormCardFooter({
               disabled={disabled}
               aria-disabled={disabled}
               title="Save changes (Ctrl+S)"
-              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none cursor-pointer ${settingsAppearance
+              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[length:var(--font-body)] font-bold focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none cursor-pointer ${settingsAppearance
                   ? 'bg-brand-navy-500 text-white hover:bg-brand-navy-600 focus-visible:ring-2 focus-visible:ring-brand-teal-400'
                   : basicAppearance
                     ? 'bg-[#124067] text-white hover:bg-[#0F375A] focus-visible:ring-2 focus-visible:ring-brand-sun-500'
