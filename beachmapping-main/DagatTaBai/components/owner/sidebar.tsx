@@ -155,7 +155,7 @@ export function Sidebar({
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
           <div
             className={`relative border-b border-[var(--navbar-border)] flex flex-col items-center ${
-              collapsed && !mobileOpen ? 'px-2 py-3.5 justify-center' : 'px-5 py-6'
+              collapsed && !mobileOpen ? 'px-2 py-3 justify-center' : 'px-4 py-5'
             }`}
           >
             {!collapsed && !mobileOpen ? (
@@ -181,7 +181,7 @@ export function Sidebar({
                 >
                   <Image
                     alt="Dagat Ta Bai Logo"
-                    className="h-14 w-14 shrink-0 object-contain"
+                    className="h-12 w-12 shrink-0 object-contain"
                     height={56}
                     src="/logo.png"
                     width={56}
@@ -234,8 +234,8 @@ export function Sidebar({
                   aria-current={active ? 'page' : undefined}
                   aria-label={collapsed && !mobileOpen ? item.label : undefined}
                   aria-describedby={collapsed && !mobileOpen ? 'owner-sidebar-tooltip' : undefined}
-                  className={`group relative flex min-h-12 items-center rounded-xl text-[length:var(--font-nav-link)] transition-colors ${
-                    collapsed && !mobileOpen ? 'justify-center px-3 py-3' : 'justify-between px-4 py-3'
+                  className={`group relative flex min-h-11 items-center rounded-xl text-[length:var(--font-nav-link)] transition-colors ${
+                    collapsed && !mobileOpen ? 'justify-center px-2 py-2' : 'justify-between px-3 py-2'
                   } ${
                     active
                       ? 'bg-[var(--color-surface)] text-[var(--color-title)] font-semibold border-l-[3px] border-[var(--field-focus)] shadow-2xs'
@@ -256,7 +256,7 @@ export function Sidebar({
                   }}
                   prefetch={false}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <Icon
                       aria-hidden="true"
                       className={`h-5 w-5 shrink-0 ${active ? 'text-[var(--field-focus)]' : ''}`}
@@ -288,8 +288,8 @@ export function Sidebar({
 
             <button
               aria-label={collapsed && !mobileOpen ? 'Log out' : undefined}
-              className={`flex min-h-11 items-center rounded-xl border border-[#E5B8B0] bg-[#FFF4F2] text-sm font-bold text-[#9F2D22] transition-colors hover:bg-[#FCE9E5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C98A12] dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/60 ${
-                collapsed && !mobileOpen ? 'w-12 mx-auto justify-center' : 'w-full justify-center gap-2 px-3'
+              className={`flex min-h-11 items-center rounded-xl border border-[#E5B8B0] bg-[#FFF4F2] text-[length:var(--font-button)] font-bold text-[#9F2D22] transition-colors hover:bg-[#FCE9E5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C98A12] dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/60 ${
+                collapsed && !mobileOpen ? 'w-11 mx-auto justify-center' : 'w-full justify-center gap-2 px-3 py-1.5'
               }`}
               onClick={() => {
                 setLogoutError('');
