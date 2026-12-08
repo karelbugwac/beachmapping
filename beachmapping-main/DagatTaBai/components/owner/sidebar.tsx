@@ -154,7 +154,7 @@ export function Sidebar({
       >
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
           {/* Header */}
-          <div className={`px-5 py-6 border-b border-[var(--navbar-border)] flex flex-col items-center`}>
+          <div className={`relative px-5 py-6 border-b border-[var(--navbar-border)] flex flex-col items-center`}>
             {collapsed && !mobileOpen ? (
               <Link
                 aria-label={`${beachName} dashboard`}
@@ -214,18 +214,17 @@ export function Sidebar({
                   setHoverTooltip(null);
                   onToggleCollapse();
                 }}
-                className="mt-3 hidden lg:inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-title)] cursor-pointer"
+                className="absolute right-3 top-3 hidden lg:flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-title)] cursor-pointer"
                 title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
                 aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
                 aria-expanded={!collapsed}
                 aria-controls="owner-navigation"
               >
                 {collapsed ? (
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 ) : (
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 )}
-                {!collapsed && <span>Collapse</span>}
               </button>
             )}
           </div>
