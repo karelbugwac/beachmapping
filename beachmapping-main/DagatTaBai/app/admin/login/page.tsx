@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
@@ -189,12 +189,6 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
-      {loading && (
-        <div className="fixed top-0 left-0 right-0 h-1 bg-[var(--color-navy)] z-[400] animate-pulse overflow-hidden">
-          <div className="h-full bg-[var(--field-focus)] w-1/2" />
-        </div>
-      )}
-
       <div className="w-full max-w-sm sm:max-w-md py-6">
         <div className="flex flex-col items-center text-center mb-10">
           <Link href="/" className="inline-block transition-transform hover:scale-105 mb-4">
@@ -263,7 +257,14 @@ export default function AdminLoginPage() {
             disabled={loading || pin.length !== 6}
             className="btn-primary w-full rounded-full"
           >
-            <span>Login</span>
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Signing in...</span>
+              </>
+            ) : (
+              <span>Login</span>
+            )}
           </button>
         </form>
       </div>

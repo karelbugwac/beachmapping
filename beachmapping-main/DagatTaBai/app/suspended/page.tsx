@@ -29,7 +29,6 @@ export default async function SuspendedPage() {
     <main className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4 py-12">
       <section className="ui-modal w-full max-w-lg text-center">
         <h1 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">Your account has been disabled.</h1>
-        {effective.statusreasontype && <p className="mt-3 ui-label text-[var(--color-title)]">{effective.statusreasontype}</p>}
         {effective.statusreason && (
           <p className="mt-4 whitespace-pre-wrap text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)]">
             {effective.statusreason}

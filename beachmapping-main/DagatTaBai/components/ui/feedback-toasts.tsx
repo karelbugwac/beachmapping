@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Trash2, X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 
 type ToastKind = 'success' | 'error' | 'destructive';
 type ToastItem = { id: number; kind: ToastKind; message: string; mobileMessage: string };
@@ -124,13 +124,12 @@ export function FeedbackToasts() {
       {toasts.map((toast) => {
         const isError = toast.kind === 'error';
         const isSuccess = toast.kind === 'success';
-        const isDestructive = toast.kind === 'destructive';
 
         return (
           <div
             key={toast.id}
             role={isError ? 'alert' : 'status'}
-            className={`pointer-events-auto flex w-full items-center justify-between gap-3 rounded-none p-3 sm:py-3.5 sm:px-4 shadow-xl animate-in fade-in slide-in-from-top-3 duration-200 transition-all ${
+            className={`pointer-events-auto flex w-full items-center justify-between gap-2.5 rounded-none p-2.5 sm:gap-3 sm:p-3.5 sm:px-4 shadow-xl animate-in fade-in slide-in-from-top-3 duration-200 transition-all ${
               isError
                 ? 'bg-[#D32F2F] border border-red-700/60 text-white shadow-red-950/30'
                 : isSuccess
@@ -138,15 +137,15 @@ export function FeedbackToasts() {
                 : 'bg-rose-600 border border-rose-700/60 text-white shadow-rose-950/25'
             }`}
           >
-            <div className="flex items-center justify-center shrink-0 select-none">
-              {isError ? (
-                <span className="font-black text-xs leading-none text-white">!</span>
-              ) : isSuccess ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-white stroke-[2.5]" />
-              ) : (
-                <Trash2 className="w-3.5 h-3.5 text-white stroke-[2.5]" />
-              )}
-            </div>
+            {!isSuccess && (
+              <div className="flex items-center justify-center shrink-0 select-none">
+                {isError ? (
+                  <span className="font-black text-xs leading-none text-white">!</span>
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5 text-white stroke-[2.5]" />
+                )}
+              </div>
+            )}
 
             <div className="flex-1 text-center text-[length:var(--font-feedback)] font-normal leading-relaxed text-white break-words">
               <span className="sm:hidden">{toast.mobileMessage}</span>

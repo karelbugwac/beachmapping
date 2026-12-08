@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import {
   Mail,
   Loader2,
-  CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -206,9 +205,7 @@ export default function OwnerLoginPage() {
             toast.type === 'success' ? 'bg-emerald-700' : 'bg-rose-700'
           }`}
         >
-          {toast.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-white flex-shrink-0" aria-hidden="true" />
-          ) : (
+          {toast.type === 'error' && (
             <AlertCircle className="w-4 h-4 text-white flex-shrink-0" aria-hidden="true" />
           )}
           <span className="min-w-0">{toast.message}</span>
@@ -277,14 +274,13 @@ export default function OwnerLoginPage() {
                 )}
 
                 {suspensionInfo && (
-                  <div role="alert" className="mt-3 rounded-xl ui-feedback-error p-3">
+                  <div role="alert" className="ui-feedback-error mt-2 space-y-1">
                     <p className="font-semibold">Your account has been suspended.</p>
-                    {suspensionInfo.reasontype && <p className="mt-1 font-medium">Category: {suspensionInfo.reasontype}</p>}
-                    {suspensionInfo.reason && <p className="mt-1 whitespace-pre-wrap">Reason: {suspensionInfo.reason}</p>}
-                    <p className="mt-1">
+                    {suspensionInfo.reason && <p className="whitespace-pre-wrap">Reason: {suspensionInfo.reason}</p>}
+                    <p>
                       This restriction is in effect {suspensionInfo.suspendeduntil ? `until ${new Date(suspensionInfo.suspendeduntil).toLocaleDateString()}` : 'until further notice'}.
                     </p>
-                    <Link href="/contact" className="mt-2 inline-block font-semibold underline">Contact us</Link>
+                    <Link href="/contact" className="inline-block font-semibold underline">Contact us</Link>
                   </div>
                 )}
               </div>
@@ -324,14 +320,13 @@ export default function OwnerLoginPage() {
                   </p>
                 )}
                 {suspensionInfo && (
-                  <div role="alert" className="mt-3 rounded-xl ui-feedback-error p-3">
+                  <div role="alert" className="ui-feedback-error mt-2 space-y-1">
                     <p className="font-semibold">Your account has been suspended.</p>
-                    {suspensionInfo.reasontype && <p className="mt-1 font-medium">Category: {suspensionInfo.reasontype}</p>}
-                    {suspensionInfo.reason && <p className="mt-1 whitespace-pre-wrap">Reason: {suspensionInfo.reason}</p>}
-                    <p className="mt-1">
+                    {suspensionInfo.reason && <p className="whitespace-pre-wrap">Reason: {suspensionInfo.reason}</p>}
+                    <p>
                       This restriction is in effect {suspensionInfo.suspendeduntil ? `until ${new Date(suspensionInfo.suspendeduntil).toLocaleDateString()}` : 'until further notice'}.
                     </p>
-                    <Link href="/contact" className="mt-2 inline-block font-semibold underline">Contact us</Link>
+                    <Link href="/contact" className="inline-block font-semibold underline">Contact us</Link>
                   </div>
                 )}
               </div>
