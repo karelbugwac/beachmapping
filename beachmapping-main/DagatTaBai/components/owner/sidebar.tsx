@@ -152,26 +152,6 @@ export function Sidebar({
           mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'
         }`}
       >
-        {/* Collapse toggle */}
-        <button
-          type="button"
-          onClick={() => {
-            setHoverTooltip(null);
-            if (mobileOpen) {
-              onCloseMobile();
-            } else {
-              onToggleCollapse();
-            }
-          }}
-          className="absolute -right-[22px] top-1/2 z-[60] hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[14px] border-[1.5px] border-[#EADFC6] bg-white text-[#124067] shadow-[0_3px_12px_rgba(18,64,103,0.14)] transition-colors hover:bg-[#124067] hover:text-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#C98A12] lg:flex cursor-pointer"
-          title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
-          aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
-          aria-expanded={!collapsed}
-          aria-controls="owner-navigation"
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" aria-hidden="true" /> : <ChevronLeft className="h-4 w-4" aria-hidden="true" />}
-        </button>
-
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
           {/* Header */}
           <div className={`px-5 py-6 border-b border-[var(--navbar-border)] flex flex-col items-center`}>
@@ -225,6 +205,28 @@ export function Sidebar({
                   Owner Portal
                 </span>
               </>
+            )}
+
+            {!mobileOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHoverTooltip(null);
+                  onToggleCollapse();
+                }}
+                className="mt-3 hidden lg:inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-title)] cursor-pointer"
+                title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+                aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+                aria-expanded={!collapsed}
+                aria-controls="owner-navigation"
+              >
+                {collapsed ? (
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                )}
+                {!collapsed && <span>Collapse</span>}
+              </button>
             )}
           </div>
 
