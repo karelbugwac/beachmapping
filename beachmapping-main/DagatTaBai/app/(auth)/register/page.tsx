@@ -64,7 +64,6 @@ export default function UserRegisterPage() {
     } catch {}
   }, []);
 
-  // Tick the lockout countdown every second
   useEffect(() => {
     if (lockoutSeconds <= 0) return;
     const timer = setInterval(() => {
@@ -89,7 +88,6 @@ export default function UserRegisterPage() {
     return () => clearInterval(timer);
   }, [lockoutSeconds > 0]);
 
-  // ── Validation ──────────────────────────────────────────────
   const nameValidation = validateFullName(formData.name);
   const nameValid = nameValidation.ok && !nameInputError;
   const nameError = touched.name
@@ -123,7 +121,6 @@ export default function UserRegisterPage() {
     formData.confirmPassword.length > 0 &&
     formData.password === formData.confirmPassword;
 
-  // Registration
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -224,7 +221,6 @@ export default function UserRegisterPage() {
     }
   };
 
-  // Google Sign In
   const handleGoogleSignIn = async () => {
     if (lockoutSeconds > 0) {
       return;
@@ -264,14 +260,12 @@ export default function UserRegisterPage() {
     }
   };
 
-  // Input Styling
   const inputCls = (hasError: boolean, rightPadClass = '') =>
     `field-underline ${rightPadClass} ${hasError ? 'error' : ''}`.trim();
 
   return (
     <div className="auth-page min-h-screen flex flex-col justify-between items-center py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
 
-      {/* Top Navigation */}
       <div className="w-full px-5 md:px-8 lg:px-12 flex items-center justify-start">
         <Link
           href="/"
@@ -282,10 +276,8 @@ export default function UserRegisterPage() {
         </Link>
       </div>
 
-      {/* Main Registration Area */}
       <div className="auth-container my-auto py-4">
 
-        {/* Header */}
         <div className="flex flex-col items-center text-center mb-8 sm:mb-9">
           <Link
             href="/"
@@ -316,10 +308,8 @@ export default function UserRegisterPage() {
           </p>
         </div>
 
-        {/* Registration Form */}
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
 
-          {/* Full Name */}
           <div>
             <label
               htmlFor="register-full-name"
@@ -401,7 +391,6 @@ export default function UserRegisterPage() {
             )}
           </div>
 
-          {/* Email Address */}
           <div>
             <label
               htmlFor="register-email"
@@ -469,7 +458,6 @@ export default function UserRegisterPage() {
             )}
           </div>
 
-          {/* Password */}
           <div>
             <label
               htmlFor="register-password"
@@ -539,7 +527,6 @@ export default function UserRegisterPage() {
               </div>
             </div>
 
-            {/* Password Requirements */}
             {touched.password && formData.password && !passwordValid && (
               <div
                 id="register-password-requirements"
@@ -588,7 +575,6 @@ export default function UserRegisterPage() {
             )}
           </div>
 
-          {/* Confirm Password */}
           <div>
             <label
               htmlFor="register-confirm-password"
@@ -672,7 +658,6 @@ export default function UserRegisterPage() {
               )}
           </div>
 
-          {/* Privacy Policy and Terms */}
           <div className="pt-1">
             <label className="auth-consent-label flex items-start gap-2.5 cursor-pointer select-none">
               <input
@@ -709,7 +694,6 @@ export default function UserRegisterPage() {
             </label>
           </div>
 
-          {/* Create Account Button */}
           <button
             type="submit"
             disabled={loading}
@@ -746,7 +730,6 @@ export default function UserRegisterPage() {
           </button>
         </form>
 
-        {/* Divider */}
         <div className="relative flex items-center gap-3 my-4">
           <div className="flex-1 h-px bg-[var(--color-border)]" />
 
@@ -757,7 +740,6 @@ export default function UserRegisterPage() {
           <div className="flex-1 h-px bg-[var(--color-border)]" />
         </div>
 
-        {/* Google OAuth Button */}
         <button
           type="button"
           onClick={handleGoogleSignIn}
@@ -813,7 +795,6 @@ export default function UserRegisterPage() {
         </p>
       </div>
 
-      {/* Empty Bottom Anchor */}
       <div className="w-full max-w-sm sm:max-w-md" />
     </div>
   );

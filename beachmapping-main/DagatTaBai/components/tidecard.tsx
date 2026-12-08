@@ -45,10 +45,8 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
     );
   }
 
-  // Sort extremes by time
   const sorted = [...extremes].sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
 
-  // Get today's extremes in Manila timezone
   const manilaNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
   const manilaToday = new Date(manilaNow.getFullYear(), manilaNow.getMonth(), manilaNow.getDate());
   const todayExtremes = sorted.filter((extreme) => {
@@ -57,13 +55,10 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
     return extremeDay.getTime() === manilaToday.getTime();
   });
 
-  // Find next tide (can be today or tomorrow)
   const nextTide = sorted.find((extreme) => new Date(extreme.time).getTime() > now.getTime());
 
-  // Calculate current tide state
   const currentTide = calculateCurrentTide(sorted, now);
 
-  // Format time in Manila timezone (12-hour with AM/PM)
   const formatTime = (isoString: string) => {
     const date = new Date(isoString);
     const manilaDate = new Date(date.toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
@@ -74,7 +69,6 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
     return `${h12}:${minutes.toString().padStart(2, '0')} ${ampm}`;
   };
 
-  // Calculate countdown to next tide
   const getCountdown = (isoString: string) => {
     const diff = new Date(isoString).getTime() - now.getTime();
     if (diff <= 0) return 'now';
@@ -88,7 +82,6 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
   const isFalling = currentTide?.status === 'Falling' || (!currentTide && nextTide?.type === 'low');
   const tideLabel = isRising ? 'Rising Tide (Gataob)' : isFalling ? 'Falling Tide (Gahunas)' : 'Turning Tide';
 
-  // Sample tide every 10 minutes from 00:00 to 24:00 Manila time
   const samples: { time: Date; height: number }[] = [];
   for (let i = 0; i <= 1440; i += 10) {
     const sampleTime = new Date(manilaToday);
@@ -97,12 +90,10 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
     samples.push({ time: sampleTime, height: sampleHeight });
   }
 
-  // Calculate min/max for scaling
   const allHeights = [...samples.map((s) => s.height), ...todayExtremes.map((e) => e.height)];
   const lo = Math.min(...allHeights);
   const hi = Math.max(...allHeights);
 
-  // SVG constants
   const W = 720;
   const H = 100;
   const TOP = 16;
@@ -123,13 +114,11 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
 
   return (
     <div className="ui-card container-box space-y-3">
-      {/* Top Header: Waves icon removed, arrow removed from status pill */}
       <div className="flex items-center justify-between gap-3">
         <h3 className="ui-card-title uppercase tracking-wider">
           Tide Status
         </h3>
 
-        {/* Clean status pill without arrow */}
         <span
           className="inline-flex items-center px-3 py-1 rounded-full ui-feedback border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]"
         >
@@ -137,7 +126,6 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
         </span>
       </div>
 
-      {/* Current Water Level & Next Tide */}
       <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
         <div>
           <span className="ui-feedback text-[var(--color-text-secondary)]">Estimated Tide Height</span>
@@ -162,7 +150,6 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
         </div>
       </div>
 
-      {/* 24-Hour Wave Cycle Curve (Compact height) */}
       <div className="relative h-[90px] pt-1">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
           <defs>
@@ -172,10 +159,8 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
             </linearGradient>
           </defs>
 
-          {/* Area fill */}
           <path d={areaPath} fill={`url(#grad-dive-${clipId})`} />
 
-          {/* Stroke curve line */}
           <path
             d={linePath}
             fill="none"
@@ -185,7 +170,6 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
           />
         </svg>
 
-        {/* High / Low Tide Marker Dots on Curve */}
         {todayExtremes.map((extreme, i) => {
           const extremeDate = new Date(new Date(extreme.time).toLocaleString('en-US', { timeZone: 'Asia/Manila' }));
           const minutes = extremeDate.getHours() * 60 + extremeDate.getMinutes();
@@ -208,7 +192,6 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
           );
         })}
 
-        {/* Current Time ("Now") Marker */}
         <div
           className="absolute inset-y-0 flex -translate-x-1/2 flex-col items-center pointer-events-none"
           style={{ left: `${(nowMinutes / 1440) * 100}%` }}
@@ -219,7 +202,6 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
           <div className="w-px flex-1 border-l border-dashed border-[var(--color-border)]" />
         </div>
 
-        {/* Current Level Dot on curve */}
         <div
           className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--color-brand-navy)] ring-2 ring-[var(--color-surface)] shadow-xs pointer-events-none"
           style={{
@@ -229,7 +211,6 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
         />
       </div>
 
-      {/* 24-Hour Timeline Labels */}
       <div className="flex justify-between text-[11px] text-[var(--color-text-secondary)] font-medium px-1">
         <span>12 AM</span>
         <span>6 AM</span>
@@ -238,7 +219,6 @@ export default function TideCard({ extremes, attribution }: TideCardProps) {
         <span>12 AM</span>
       </div>
 
-      {/* Today's Schedule Row */}
       <div className="pt-2 border-t border-[var(--color-border)]">
         <div className="ui-feedback text-[var(--color-text-secondary)] uppercase tracking-wider mb-1.5">
           Today&apos;s Tide Schedule

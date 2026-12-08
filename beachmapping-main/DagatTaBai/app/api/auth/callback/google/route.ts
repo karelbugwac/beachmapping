@@ -105,7 +105,6 @@ export async function GET(request: NextRequest) {
         }
       }
     } catch {
-      // Best-effort cookie cleanup
     }
 
     // If no cookie redirect, check sessionStorage via a small client-side script
@@ -162,7 +161,6 @@ export async function GET(request: NextRequest) {
           }
         }
       } catch {
-        // Best-effort auth cookie cleanup
       }
       const params = new URLSearchParams({ error: 'account_disabled' });
       if (effective.statusreason) params.set('reason', effective.statusreason);
@@ -203,7 +201,6 @@ export async function GET(request: NextRequest) {
         console.error('Profile creation exception:', err);
       }
     } else if (data.user.user_metadata?.avatar_url && !profile.profileimageurl) {
-      // Update profile if metadata has changed
       try {
         await (adminSupabase.from('profiles') as any).update({
           profileimageurl: data.user.user_metadata.avatar_url,

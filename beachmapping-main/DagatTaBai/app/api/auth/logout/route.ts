@@ -39,7 +39,6 @@ export async function POST() {
         }
       }
     } catch {
-      // Best-effort cookie purge
     }
 
     return NextResponse.json({ success: true }, { headers: {

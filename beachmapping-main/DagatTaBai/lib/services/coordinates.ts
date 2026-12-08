@@ -366,7 +366,6 @@ export async function approveCoordinateRequest(params: {
   const adminSupabase = createAdminClient();
   const now = new Date().toISOString();
 
-  // 1. Get the current request
   const currentReq = await getCoordinateRequestForBeach(beachId);
   if (!currentReq) {
     throw new Error('No pending coordinates request found for this beach.');
@@ -374,7 +373,6 @@ export async function approveCoordinateRequest(params: {
 
   const { requestedlatitude, requestedlongitude, requestedlocation } = currentReq;
 
-  // 2. Update beaches table
   const { error: beachError } = await (adminSupabase.from('beaches') as any)
     .update({
       latitude: requestedlatitude,
@@ -390,7 +388,6 @@ export async function approveCoordinateRequest(params: {
 
   invalidateBeachesCache();
 
-  // 3. Update status in dedicated table or beachinfo
   if (await hasDedicatedTable(adminSupabase)) {
     await (adminSupabase.from('coordinaterequests') as any)
       .update({

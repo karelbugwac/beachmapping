@@ -27,7 +27,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Fetch auth users, profiles, beaches, and reviews in parallel
     const [
       { data: authUsersData, error: authUsersError },
       { data: profilesData, error: profilesError },
@@ -144,7 +143,6 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    // Compute stats
     const stats = {
       total: users.length,
       active: users.filter((u) => u.status === 'active').length,

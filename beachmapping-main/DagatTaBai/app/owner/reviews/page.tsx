@@ -57,7 +57,6 @@ export default function OwnerReviewsPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedRatingFilter, setSelectedRatingFilter] = useState<number | 'all'>('all');
 
-  // Floating Toast State (Centered, green for success, red for error, 5s duration, NO "x")
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
@@ -67,14 +66,12 @@ export default function OwnerReviewsPage() {
     }
   }, [toast]);
 
-  // Reporting State
   const [reportingReview, setReportingReview] = useState<OwnerReviewItem | null>(null);
   const [reportCategory, setReportCategory] = useState('False or misleading information');
   const [reportReason, setReportReason] = useState('');
   const [reportError, setReportError] = useState('');
   const [submittingReport, setSubmittingReport] = useState(false);
 
-  // Automatic data loader (No manual refresh button)
   const fetchAnalytics = (showLoader = false) => {
     if (showLoader) setLoading(true);
     fetch('/api/owner/reviews', { cache: 'no-store' })
@@ -199,7 +196,6 @@ export default function OwnerReviewsPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-16">
       
-      {/* ── Floating Message Banner (Centered, solid green/red, white text, 5s duration, NO "x") ── */}
       {toast && (
         <div
           className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-6 py-3.5 rounded-full shadow-2xl max-w-[90vw] animate-in fade-in slide-in-from-top-4 duration-300 text-white font-medium text-[length:var(--font-feedback)] tracking-wide ${
@@ -215,7 +211,6 @@ export default function OwnerReviewsPage() {
         </div>
       )}
 
-      {/* ── Top Header ── */}
       <div className="pb-3 border-b border-[var(--color-border)]">
         <div>
           <h1 className="tracking-tight">
@@ -233,9 +228,7 @@ export default function OwnerReviewsPage() {
         </div>
       )}
 
-      {/* ── 1. Top Analytics KPI Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        {/* Average Rating Card */}
         <div className="ui-card p-6 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="ui-label">Average Rating</span>
@@ -267,7 +260,6 @@ export default function OwnerReviewsPage() {
           </div>
         </div>
 
-        {/* Total Reviews Card */}
         <div className="ui-card p-6 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="ui-label">Verified Reviews</span>
@@ -286,7 +278,6 @@ export default function OwnerReviewsPage() {
           </p>
         </div>
 
-        {/* Recommendation Rate Card */}
         <div className="ui-card p-6 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="ui-label">Recommendation</span>
@@ -306,7 +297,6 @@ export default function OwnerReviewsPage() {
         </div>
       </div>
 
-      {/* ── 2. Rating Breakdown Bar Chart & Filter Pills ── */}
       <div className="ui-card p-6 sm:p-8 space-y-6 shadow-2xs">
         <div>
           <h2 className="ui-card-title">
@@ -317,7 +307,6 @@ export default function OwnerReviewsPage() {
           </p>
         </div>
 
-        {/* Rating Breakdown Bars */}
         <div className="space-y-2 w-full">
           {[5, 4, 3, 2, 1].map((star) => {
             const count = (dist as any)[star] || 0;
@@ -342,7 +331,6 @@ export default function OwnerReviewsPage() {
           })}
         </div>
 
-        {/* Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2">
           <button
             type="button"
@@ -374,7 +362,6 @@ export default function OwnerReviewsPage() {
         </div>
       </div>
 
-      {/* ── 3. Reviews Feed List ── */}
       <div className="space-y-4">
         <h2 className="ui-card-title">
           Visitor Submissions ({filteredReviews.length})
@@ -443,7 +430,6 @@ export default function OwnerReviewsPage() {
         )}
       </div>
 
-      {/* ── MODAL: REPORT REVIEW TO ADMIN ── */}
       {reportingReview && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="ui-modal p-6 sm:p-8 max-w-lg w-full space-y-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="report-review-title">

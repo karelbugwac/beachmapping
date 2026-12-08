@@ -28,7 +28,6 @@ export async function POST(request: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // Upload to Supabase Storage
     const adminSupabase = createAdminClient();
     const objectPath = `${session.id}/general/avatar-${Date.now()}.webp`;
 
@@ -54,7 +53,6 @@ export async function POST(request: Request) {
 
     const publicUrl = publicData.publicUrl;
 
-    // Save ONLY the public URL in PostgreSQL
     const updated = await updateSessionUser({
       profileimageurl: publicUrl,
     });

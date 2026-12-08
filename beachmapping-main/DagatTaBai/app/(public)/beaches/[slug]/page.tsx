@@ -110,7 +110,6 @@ export default function BeachProfilePage({
   const [selectedDetail, setSelectedDetail] = useState<PhotoViewerItem | null>(null);
   const [showFullDescription, setShowFullDescription] = useState(false);
 
-  // Review System State (Matches Feedback Page Architecture)
   const [beachReviews, setBeachReviews] = useState<any[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [userRating, setUserRating] = useState<number>(5);
@@ -253,7 +252,6 @@ export default function BeachProfilePage({
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      {/* ── 1. FULL-WIDTH HERO COVER ── */}
       <div className="relative w-full h-72 sm:h-84 md:h-96 rounded-none overflow-hidden bg-slate-950">
         {beach.cover_image || galleryImages[0] ? (
           <Image
@@ -274,7 +272,6 @@ export default function BeachProfilePage({
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/30" />
 
-        {/* Top Floating Control */}
         <div className="absolute top-4 left-3 right-3 sm:top-5 sm:left-6 sm:right-6 flex items-center justify-between z-20">
           <Link
             href="/map"
@@ -285,7 +282,6 @@ export default function BeachProfilePage({
           </Link>
         </div>
 
-        {/* Clean Hero Bottom */}
         <div className="absolute bottom-5 left-4 right-4 sm:bottom-6 sm:left-8 sm:right-8 flex items-end justify-between gap-3 text-white z-20">
           <div className="min-w-0 space-y-1">
             <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-white drop-shadow-md break-words">
@@ -306,7 +302,6 @@ export default function BeachProfilePage({
         </div>
       </div>
 
-      {/* ── 2. CATEGORY TABS ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4">
         <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto pb-2 border-b border-[var(--color-border)] no-scrollbar">
           {[
@@ -339,14 +334,11 @@ export default function BeachProfilePage({
         </div>
       </div>
 
-      {/* ── 3. MAIN CONTENT ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <div className={`grid grid-cols-1 w-full ${activeTab === 'general' ? 'lg:grid-cols-3 gap-6 lg:gap-8' : 'lg:grid-cols-1'}`}>
           
-          {/* RIGHT COLUMN: Sidebar */}
           {activeTab === 'general' && (
           <div className="space-y-4 sm:space-y-6 order-1 lg:order-2 min-w-0">
-            {/* Operating Schedule */}
             <div className="ui-card p-4 sm:p-5 space-y-3">
               <h3 className="ui-card-title">Operating Hours</h3>
               <div className="space-y-2">
@@ -359,7 +351,6 @@ export default function BeachProfilePage({
               </div>
             </div>
 
-            {/* Entrance Fees */}
             <div className="ui-card p-4 sm:p-5 space-y-3">
               <h3 className="ui-card-title">Entrance Fees</h3>
               <div className="space-y-2">
@@ -374,7 +365,6 @@ export default function BeachProfilePage({
               </div>
             </div>
 
-            {/* Contact & Social */}
             <div className="ui-card p-4 sm:p-5 space-y-3 sm:space-y-4">
               <h3 className="ui-card-title">Contact &amp; Social</h3>
               
@@ -437,7 +427,6 @@ export default function BeachProfilePage({
               )}
             </div>
 
-            {/* Plan Your Visit - Desktop Only */}
             <div className="hidden lg:block ui-card p-5 space-y-3">
               <h3 className="ui-card-title">Plan Your Visit</h3>
               <div className="space-y-3">
@@ -461,13 +450,10 @@ export default function BeachProfilePage({
           </div>
           )}
 
-          {/* LEFT COLUMN: Main Content */}
           <div className={`w-full min-w-0 space-y-8 order-2 ${activeTab === 'general' ? 'lg:col-span-2' : 'lg:col-span-1'}`}>
           
-          {/* ── TAB 1: GENERAL INFO ── */}
           {activeTab === 'general' && (
             <div className="space-y-8">
-              {/* About Section */}
               <div className="space-y-3">
                 <h2 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">
                   About {beach.name}
@@ -510,7 +496,6 @@ export default function BeachProfilePage({
                 </div>
               </div>
 
-              {/* 360 Virtual Tour */}
               <div className="space-y-3">
                 <h2 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">
                   360° Virtual Tour
@@ -538,7 +523,6 @@ export default function BeachProfilePage({
                 )}
               </div>
 
-              {/* Quick Facts */}
               <div className="space-y-3">
                 <h2 className="text-[length:var(--font-h2)] font-semibold text-[var(--color-title)]">
                   Quick Facts
@@ -563,7 +547,6 @@ export default function BeachProfilePage({
                 </div>
               </div>
 
-              {/* Plan Your Visit - Mobile Only */}
               <div className="lg:hidden space-y-3 pt-4 border-t border-[var(--color-border)]">
                 <h3 className="ui-card-title">Plan Your Visit</h3>
                 <div className="space-y-3">
@@ -587,7 +570,6 @@ export default function BeachProfilePage({
             </div>
           )}
 
-          {/* ── TAB 2: POSTS ── */}
             {activeTab === 'posts' && (
               <div className="space-y-6">
                 <div className="space-y-5">
@@ -632,7 +614,6 @@ export default function BeachProfilePage({
               </div>
             )}
 
-            {/* ── TAB 3: COTTAGE ── */}
             {activeTab === 'cottages' && (
               <div className="space-y-6">
                 {beach.cottagefee && (
@@ -687,7 +668,6 @@ export default function BeachProfilePage({
               </div>
             )}
 
-            {/* ── TAB 4: FACILITIES ── */}
             {activeTab === 'facilities' && (
               <div className="space-y-6">
                 {beach.facility_items && beach.facility_items.length > 0 ? (
@@ -727,7 +707,6 @@ export default function BeachProfilePage({
               </div>
             )}
 
-            {/* ── TAB 5: DO'S & DON'TS ── */}
             {activeTab === 'dos' && (
               <div className="space-y-6">
                 {resortRules.length > 0 ? (
@@ -768,7 +747,6 @@ export default function BeachProfilePage({
               </div>
             )}
 
-            {/* ── TAB 6: REVIEWS ── */}
             {activeTab === 'reviews' && (
               <div className="w-full space-y-6">
                 <div className="ui-card p-4 sm:p-6 w-full space-y-4">
@@ -864,7 +842,6 @@ export default function BeachProfilePage({
                   )}
                 </div>
 
-                {/* Rating Filter Categories */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 w-full">
                   <button
                     type="button"
@@ -893,7 +870,6 @@ export default function BeachProfilePage({
                   ))}
                 </div>
 
-                {/* Reviews List */}
                 {reviewsLoading ? (
                   <div className="flex items-center justify-center py-8">
                     <div className="animate-spin rounded-full h-8 w-8 border-2 border-[var(--color-title)] border-t-transparent" />
@@ -939,7 +915,6 @@ export default function BeachProfilePage({
         </div>
       </div>
 
-      {/* ── Fullscreen Virtual Tour Viewer Modal ── */}
       <VirtualTourModal
         isOpen={showTourModal}
         onClose={() => setShowTourModal(false)}

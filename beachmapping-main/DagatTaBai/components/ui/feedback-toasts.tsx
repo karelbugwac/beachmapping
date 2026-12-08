@@ -75,7 +75,6 @@ export function FeedbackToasts() {
         },
       ]);
 
-      // Auto-dismiss after exactly 3 seconds
       timers.set(
         id,
         setTimeout(() => {
@@ -139,7 +138,6 @@ export function FeedbackToasts() {
                 : 'bg-rose-600 border border-rose-700/60 text-white shadow-rose-950/25'
             }`}
           >
-            {/* Left Badge: Icon with white color, no container */}
             <div className="flex items-center justify-center shrink-0 select-none">
               {isError ? (
                 <span className="font-black text-xs leading-none text-white">!</span>
@@ -150,13 +148,11 @@ export function FeedbackToasts() {
               )}
             </div>
 
-            {/* Message Text: White, clean, not bold, center-aligned */}
             <div className="flex-1 text-center text-[length:var(--font-feedback)] font-normal leading-relaxed text-white break-words">
               <span className="sm:hidden">{toast.mobileMessage}</span>
               <span className="hidden sm:inline">{toast.message}</span>
             </div>
 
-            {/* Dismiss Button: White X */}
             <button
               type="button"
               onClick={() => dismiss(toast.id)}

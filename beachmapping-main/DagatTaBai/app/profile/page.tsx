@@ -121,13 +121,11 @@ export default function ProfilePage() {
 
   const [activeCategory, setActiveCategory] = useState<'personal' | 'appearance' | 'reviews' | 'rate' | 'legal' | 'contact' | null>(null);
 
-  // Rate Us (Platform Feedback) State
   const [platformRating, setPlatformRating] = useState<number>(5);
   const [platformHoverRating, setPlatformHoverRating] = useState<number | null>(null);
   const [platformComment, setPlatformComment] = useState('');
   const [submittingPlatformRating, setSubmittingPlatformRating] = useState(false);
 
-  // Personal Info Edit State
   const [name, setName] = useState('');
   const [nameInputError, setNameInputError] = useState<string | null>(null);
   const [email, setEmail] = useState('');
@@ -135,7 +133,6 @@ export default function ProfilePage() {
   const savedProfileRef = useRef<{ name: string; location: string } | null>(null);
   const locationLookupStartedRef = useRef(false);
 
-  // Avatar selection and confirmation state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
@@ -155,11 +152,9 @@ export default function ProfilePage() {
   const showProfileSkeleton = useDelayedLoading(loading, 300);
   const showReviewsSkeleton = useDelayedLoading(reviewsLoading, 300);
 
-  // Password Reset Link State
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
 
-  // Account Deletion Request State (7-day processing window)
   const [deletionRequest, setDeletionRequest] = useState<DeletionRequestState | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteReason, setDeleteReason] = useState('');
@@ -232,7 +227,6 @@ export default function ProfilePage() {
     }
   };
 
-  // Fetch session user.
   useEffect(() => {
     let isMounted = true;
 
@@ -666,7 +660,6 @@ export default function ProfilePage() {
     }
   };
 
-  // Password Reset Link via Supabase Auth
   const handleSendPasswordResetEmail = async () => {
     if (!user?.email) {
       showToast('No email address associated with this account.', 'error');
@@ -692,7 +685,6 @@ export default function ProfilePage() {
     }
   };
 
-  // Submit Platform Rating (Rate Us)
   const handleSubmitPlatformRating = async (event: React.FormEvent) => {
     event.preventDefault();
     setSubmittingPlatformRating(true);
@@ -717,7 +709,6 @@ export default function ProfilePage() {
     }
   };
 
-  // Delete User Review
   const handleSignOut = async () => {
     try {
       await signOutAndClearClientState(user?.id);
@@ -761,7 +752,6 @@ export default function ProfilePage() {
   return (
     <div className="min-h-[calc(100dvh-var(--navbar-height))] bg-[var(--color-bg)] text-[var(--color-text)]">
       <div className="mx-auto w-full min-w-0 max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-        {/* Hidden File Input for Avatar */}
         <input
           type="file"
           ref={fileInputRef}
@@ -770,7 +760,6 @@ export default function ProfilePage() {
           className="hidden"
         />
 
-        {/* Profile hero (hidden when viewing a category so it feels like a dedicated sub-page) */}
         {!activeCategory && (
           <div className="text-center space-y-3 pt-4">
             <div className="relative inline-block group">
@@ -893,9 +882,7 @@ export default function ProfilePage() {
           </nav>
         )}
 
-        {/* Settings content */}
         <div className="pt-2 pb-12 mx-auto max-w-full sm:max-w-2xl">
-          {/* Personal information */}
           {activeCategory === 'personal' && (
             <div id="personal-settings" role="tabpanel" aria-labelledby="personal-tab" className="space-y-8">
               <div className="border-b border-[var(--color-border)] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1130,7 +1117,6 @@ export default function ProfilePage() {
             </div>
           )}
 
-          {/* Preferences */}
           {activeCategory === 'appearance' && (
             <div id="appearance-settings" role="tabpanel" aria-labelledby="appearance-tab" className="space-y-6">
               <div className="border-b border-[var(--color-border)] pb-4">

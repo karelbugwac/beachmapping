@@ -30,7 +30,6 @@ export async function GET() {
       }, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
     }
 
-    // 2. Fetch live reviews for this beach
     const { data: dbReviews, error: reviewsError } = await (adminSupabase.from('beachreviews') as any)
       .select('id, rating, comment, createdat, userid, profiles:userid(fullname)')
       .eq('beachid', beach.id)
@@ -44,7 +43,6 @@ export async function GET() {
     const reviews = Array.isArray(dbReviews) ? dbReviews : [];
     const totalReviews = reviews.length;
 
-    // 3. Compute live analytics dynamically
     const dist = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
     let ratingSum = 0;
     let positiveCount = 0;

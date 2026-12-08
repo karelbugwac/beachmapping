@@ -6,9 +6,6 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   MapPin,
-  CheckCircle,
-  XCircle,
-  Clock,
   ArrowRight,
   Search,
 } from 'lucide-react';
@@ -50,7 +47,7 @@ interface TideApiResponse {
 }
 
 interface ApplicationStatus {
-  status: 'pending' | 'under_review' | 'for_approval' | 'approved' | 'rejected' | 'none';
+  status: 'pending' | 'under_review' | 'for_approval' | 'approved' | 'rejected' | 'needs_changes' | 'none';
   submittedAt?: string;
   applicationId?: string;
   statusUpdatedAt?: string;
@@ -126,7 +123,6 @@ function buildSimpleCoastalReminders(
   );
   const roughSea = Boolean((wave !== null && wave >= 1.2) || (wind !== null && wind >= 25));
 
-  // 1. Weather & Sky condition tip
   const weatherIcon = isStorm ? (
     <StormVectorIcon />
   ) : isRainy ? (
@@ -151,7 +147,6 @@ function buildSimpleCoastalReminders(
             ? `${weather.conditionLabel} skies at ${temp}°C. Great visibility for swimming and coastal walks.`
             : 'Check today\u2019s live sky condition before heading to the shore.';
 
-  // 2. Sea, Wind & Tide condition tip
   const nextExtreme = currentTide?.nextExtreme ?? tides?.current?.nextExtreme;
   const nextTideTime = formatTideTime(nextExtreme?.time);
   const seaIcon = roughSea ? <WaveTideVectorIcon /> : wind !== null && wind >= 18 ? <WindVectorIcon /> : <LifeVestVectorIcon />;
@@ -168,7 +163,6 @@ function buildSimpleCoastalReminders(
         ? `Light ${wind} km/h wind${wave !== null ? ` with ${wave.toFixed(1)} m waves` : ''}. Stay inside resort swim zones.`
         : 'Observe resort boundary buoys and tide depth before entering the water.';
 
-  // 3. Shoreline & Footing / Reef tip
   const isNearLowTide = Boolean(
     currentTide &&
       ((currentTide.previousExtreme.type === 'low' && currentTide.percentageBetween < 45) ||
@@ -182,7 +176,6 @@ function buildSimpleCoastalReminders(
         ? 'Midday sand and pebbles heat up quickly. Wear sandals and use reef-safe sunscreen before wading.'
         : 'Binongkalan shores mix sand and pebbles. Wear aqua shoes for rocky coves and keep the shore litter-free.';
 
-  // 4. Smart Packing Essentials tip
   const essentialsIcon = isRainy || isStorm
     ? <UmbrellaRainVectorIcon />
     : isHotOrHighUv
@@ -347,7 +340,6 @@ export default function AuthenticatedHomePage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
-      {/* ═══ 1. HERO SECTION ═══ */}
       <section className="relative w-full min-h-[460px] sm:min-h-[520px] flex items-center justify-center overflow-hidden">
         <Image
           src="/homecover.jpg"
@@ -369,7 +361,6 @@ export default function AuthenticatedHomePage() {
             Search for a beach below, or click Explore Beaches to discover spots in Binongkalan.
           </p>
 
-          {/* Search Bar */}
           <form onSubmit={handleSearchSubmit} className="relative max-w-lg mx-auto">
             <div className="flex items-center rounded-full bg-[var(--field-bg)] shadow-lg border border-[var(--field-border)] pl-4 pr-1.5 py-1.5 transition-[border-color,box-shadow] focus-within:border-[var(--field-focus)] focus-within:ring-2 focus-within:ring-[var(--field-focus)]/20">
               <input
@@ -405,7 +396,6 @@ export default function AuthenticatedHomePage() {
             )}
           </form>
 
-          {/* Explore Beaches CTA below Search Bar */}
           <div className="pt-1">
             <Link
               href="/beaches"
@@ -418,19 +408,15 @@ export default function AuthenticatedHomePage() {
         </div>
       </section>
 
-      {/* ═══ MAIN DASHBOARD CONTAINER ═══ */}
       <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-8 py-8 sm:py-10 space-y-8 sm:space-y-10">
-        {/* ═══ 2. WEATHER CARD WITH LAYERED OCEAN WAVES ═══ */}
         <section aria-label="Coastal weather">
           <div
             className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${getWeatherBackdropClass(
               weather?.weatherCode
             )} text-white p-5 sm:p-8 shadow-lg`}
           >
-            {/* Soft sky glow */}
             <div className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/15 blur-3xl" />
 
-            {/* Layered Ocean Waves Vector at Bottom */}
             <svg
               viewBox="0 0 1200 120"
               preserveAspectRatio="none"
@@ -447,7 +433,6 @@ export default function AuthenticatedHomePage() {
               />
             </svg>
 
-            {/* Top Bar */}
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 sm:pb-5 border-b border-white/15">
               <div className="flex items-center gap-2 text-[length:var(--font-label)] text-white/95">
                 <MapPin className="w-4 h-4 text-white shrink-0" />
@@ -463,7 +448,6 @@ export default function AuthenticatedHomePage() {
               </Link>
             </div>
 
-            {/* Weather Hero */}
             <div className="relative z-10 pt-5 sm:pt-6 pb-2 flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-7">
               <div className="flex items-center gap-4 sm:gap-5 min-w-0">
                 <WeatherIcon
@@ -501,7 +485,6 @@ export default function AuthenticatedHomePage() {
                 </div>
               </div>
 
-              {/* Clean Metric Columns with Accurate Icons */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 lg:min-w-[440px] divide-y-0 sm:divide-x divide-white/20">
                 <div className="px-3 py-2 text-center">
                   <div className="flex justify-center mb-1">
@@ -567,7 +550,6 @@ export default function AuthenticatedHomePage() {
           </div>
         </section>
 
-        {/* ═══ 3. WEATHER ALERT (BEACH ACTIVITY FEASIBILITY) ═══ */}
         <section aria-label="Weather Alert">
           <div className="ui-surface overflow-hidden">
             <div className="px-4 sm:px-6 py-4 border-b border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -621,10 +603,8 @@ export default function AuthenticatedHomePage() {
           </div>
         </section>
 
-        {/* ═══ 4. INTERACTIVE 4-DAY BEACH PLANNER ═══ */}
         <HomeBeachPlanner weather={weather} />
 
-        {/* ═══ 5. BEFORE YOU HIT THE BEACH ═══ */}
         <section aria-label="Before you hit the beach">
           <div className="ui-surface overflow-hidden">
             <div className="px-4 sm:px-6 py-4 border-b border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 text-center sm:text-left">
@@ -650,7 +630,6 @@ export default function AuthenticatedHomePage() {
         </section>
       </div>
 
-      {/* ═══ 5. FULL-WIDTH BEACH OWNER PARTNERSHIP SECTION (CENTERED) ═══ */}
       <section
         aria-label="Partner with Dagat Ta Bai"
         className="relative w-full bg-[#144679] text-white overflow-hidden"
@@ -728,6 +707,7 @@ export default function AuthenticatedHomePage() {
                 submittedAt={applicationStatus.submittedAt}
                 statusUpdatedAt={applicationStatus.statusUpdatedAt}
                 rejectionReason={applicationStatus.rejectionReason}
+                applicationId={applicationStatus.applicationId}
               />
               {applicationStatus.status === 'rejected' && (
                 <div className="mt-4">
@@ -736,6 +716,17 @@ export default function AuthenticatedHomePage() {
                     className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
                   >
                     <span>Apply Again</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              )}
+              {applicationStatus.status === 'needs_changes' && (
+                <div className="mt-4">
+                  <Link
+                    href={`/apply?applicationId=${applicationStatus.applicationId}`}
+                    className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
+                  >
+                    <span>Update Application</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>

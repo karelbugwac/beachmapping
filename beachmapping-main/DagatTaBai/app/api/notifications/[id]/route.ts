@@ -30,11 +30,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       ? { readat: now }
       : { readat: now, response: action, respondedat: now };
 
-  // Handle delete action
   if (action === 'delete') {
     try {
       const supabase = await createServerSupabaseClient();
-      // Try to delete from database
       const { error } = await (supabase.from('usernotifications') as any)
         .delete()
         .eq('id', id)
@@ -47,7 +45,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       console.warn('DB notification delete bypassed:', err);
     }
 
-    // Try to delete from location notifications in metadata
     try {
       const admin = createAdminClient();
       const { data: authUserData } = await admin.auth.admin.getUserById(user.id);
@@ -73,7 +70,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: 'Notification not found.' }, { status: 404 });
   }
 
-  // 1. Try updating database table first
   let dbNotification: any = null;
   try {
     const supabase = await createServerSupabaseClient();
@@ -113,7 +109,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       });
     }
     if (action === 'logout_device') {
-      // Delete the login device associated with this notification
       try {
         const admin = createAdminClient();
         const { data: authUserData } = await admin.auth.admin.getUserById(user.id);
@@ -122,9 +117,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           ? [...metadata.login_devices]
           : [];
         
-        // Find and remove the device that matches this notification
         const filteredDevices = loginDevices.filter((device: any) => {
-          // Match by checking if device login matches notification timestamp
           return !(device.login_at === dbNotification.createdat);
         });
         
@@ -141,7 +134,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ notification: dbNotification });
   }
 
-  // 2. Check and update location notifications in user metadata
   try {
     const admin = createAdminClient();
     const { data: authUserData } = await admin.auth.admin.getUserById(user.id);

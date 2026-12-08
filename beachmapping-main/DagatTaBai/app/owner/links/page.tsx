@@ -94,7 +94,6 @@ export default function ManageOwnerLinksPage() {
           </p>
         </div>
 
-        {/* Existing Links List */}
         <div className="space-y-3">
           <h2 className="ui-card-title">
             Connected Links ({links.length})
@@ -147,7 +146,6 @@ export default function ManageOwnerLinksPage() {
           )}
         </div>
 
-        {/* Add New Link Form */}
         <form onSubmit={handleAddLink} className="border-t border-[var(--color-border)] pt-6 space-y-4">
           <div className="flex items-center gap-2 text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
             <Plus className="w-4 h-4" aria-hidden="true" />

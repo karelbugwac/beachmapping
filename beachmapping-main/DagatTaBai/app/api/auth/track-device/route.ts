@@ -89,7 +89,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Location Security Analysis
   let isNewLocation = false;
   let newLocationStr: string | null = null;
   let previousLocationStr: string | null = null;

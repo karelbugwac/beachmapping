@@ -23,7 +23,6 @@ export function useRealtimeNotifications(beachId?: string) {
 
     console.log('Setting up realtime notifications for beach:', beachId);
 
-    // Subscribe to reviews for the beach
     let reviewsChannel: RealtimeChannel | null = null;
 
     if (beachId) {

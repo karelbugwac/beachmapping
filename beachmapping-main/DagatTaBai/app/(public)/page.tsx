@@ -43,7 +43,6 @@ const PREVIEW_AI_CONVERSATIONS = [
   },
 ];
 
-// Beach data with authentic "about" content
 interface VirtualTourItem {
   id: string;
   name: string;
@@ -133,7 +132,6 @@ const BEACHES: VirtualTourItem[] = [
   },
 ];
 
-// Testimonials and helpers
 interface SystemTestimonial {
   id: string;
   user_name: string;
@@ -168,7 +166,6 @@ function formatRole(role: string | undefined): string {
   return role ? labels[role] || 'Visitor' : 'Visitor';
 }
 
-// Home page — editorial magazine layout
 export default function HomePage() {
   const router = useRouter();
   const [selectedTour, setSelectedTour] = useState<VirtualTourItem | null>(null);
@@ -376,9 +373,7 @@ export default function HomePage() {
   return (
     <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] overflow-x-hidden transition-colors duration-200">
 
-      {/* Hero section */}
       <section className="editorial-hero relative w-full h-[85vh] sm:h-[90vh] lg:h-screen overflow-hidden">
-        {/* Background Image */}
         <Image
           src="/landing.png"
           alt="Binongkalan Coastline"
@@ -388,11 +383,9 @@ export default function HomePage() {
           className="object-cover object-center"
           sizes="(max-width: 767px) 240vw, 100vw"
         />
-        {/* Dark gradient overlay for text readability */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/55" />
         <div className="absolute inset-0 hidden dark:block bg-black/45 pointer-events-none" />
 
-        {/* Hero Text Content */}
         <div className="absolute inset-0 flex flex-col justify-center items-center text-center px-7 sm:px-10 lg:px-20">
           <ScrollReveal direction="up" duration={900}>
             <h1
@@ -409,7 +402,6 @@ export default function HomePage() {
           </ScrollReveal>
           <ScrollReveal direction="up" duration={800} delay={200}>
             <div className="mt-24 sm:mt-28 md:mt-32 flex flex-col items-center justify-center text-center gap-3.5 max-w-xl mx-auto">
-              {/* Single Primary Gold Action */}
               <div>
                 <Link
                   href={isAuthenticated ? '/map' : '/register?redirect=/map'}
@@ -420,7 +412,6 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              {/* Beach Owner Application Anchor Link */}
               <p className="text-[length:var(--font-card-body)] text-white/95 flex items-center justify-center gap-1.5 flex-wrap drop-shadow-md">
                 <span>Are you a beach or resort owner who wants to get featured?</span>
                 <a
@@ -435,7 +426,6 @@ export default function HomePage() {
           </ScrollReveal>
         </div>
 
-        {/* Scroll indicator */}
         <a
           href="#choose-beach"
           aria-label="Scroll down to explore beaches"
@@ -448,7 +438,6 @@ export default function HomePage() {
         </a>
       </section>
 
-      {/* Beach picker section */}
       <section id="choose-beach" className="w-full bg-[var(--color-surface)] pt-8 sm:pt-10 lg:pt-12 pb-4 sm:pb-6 px-7 sm:px-10 lg:px-20 text-center scroll-mt-6">
         <ScrollReveal direction="up" duration={700}>
           <span className="text-[length:var(--font-label)] font-semibold tracking-[0.24em] text-[var(--color-text-secondary)] uppercase block mb-2">
@@ -461,7 +450,6 @@ export default function HomePage() {
         </ScrollReveal>
       </section>
 
-      {/* Alternating beach sections */}
       {visibleBeaches.map((beach, index) => {
         const isEven = index % 2 === 0;
         const number = `${index + 1}.`;
@@ -473,9 +461,7 @@ export default function HomePage() {
             id={`beach-${beach.id}`}
             className="editorial-beach-section relative w-full overflow-hidden bg-[var(--color-bg)]"
           >
-            {/* DESKTOP LAYOUT (lg+) */}
             <div className="hidden lg:grid lg:grid-cols-2 min-h-[70vh] xl:min-h-[75vh]">
-              {/* Image Side */}
               <div className={`relative ${isEven ? 'order-1' : 'order-2'}`}>
                 <div className={`relative w-full h-full min-h-[500px] ${isEven ? 'editorial-clip-right' : 'editorial-clip-left'}`}>
                   <Image
@@ -490,9 +476,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Text Side */}
               <div className={`relative flex items-center ${isEven ? 'order-2 pl-8 xl:pl-16 pr-12 xl:pr-20' : 'order-1 pr-8 xl:pr-16 pl-12 xl:pl-20'} py-16`}>
-                {/* Large Decorative Number */}
                 <span className={`editorial-number absolute ${isEven ? 'right-8 xl:right-16' : 'left-8 xl:left-16'} top-1/2 -translate-y-1/2 text-[12rem] xl:text-[16rem] font-bold text-[var(--color-border)] opacity-60 select-none pointer-events-none leading-none`}>
                   {number}
                 </span>
@@ -505,7 +489,6 @@ export default function HomePage() {
                       {beach.name}
                     </h3>
 
-                    {/* Beach Details */}
                     <div className="mt-5 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)] text-justify">
                       <p>
                         {isExpanded ? beach.fullDescription : beach.shortDescription}
@@ -521,7 +504,6 @@ export default function HomePage() {
                       </p>
                     </div>
 
-                    {/* CTA Links */}
                     <div className="mt-7 flex items-center gap-4">
                       <Link
                         href={isAuthenticated ? `/beaches/${beach.slug}` : `/register?redirect=/beaches/${beach.slug}`}
@@ -551,7 +533,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* MOBILE / TABLET LAYOUT (<lg) */}
             <div className="lg:hidden">
               <div className="relative w-full h-[45vh] sm:h-[50vh] editorial-clip-bottom">
                 <Image
@@ -623,7 +604,6 @@ export default function HomePage() {
         );
       })}
 
-      {/* What to expect previews */}
       <section className="w-full bg-[var(--color-bg)] border-t border-[var(--color-border)] transition-colors duration-200 py-16 sm:py-24 px-7 sm:px-10 lg:px-20 overflow-hidden">
         <div className="max-w-6xl mx-auto space-y-16 sm:space-y-24">
           <ScrollReveal direction="up" duration={700}>
@@ -638,7 +618,6 @@ export default function HomePage() {
             </div>
           </ScrollReveal>
 
-          {/* Row 1: Embedded Interactive Map Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <ScrollReveal direction="left" duration={700} className="lg:col-span-6">
               <div className="relative w-full h-[300px] sm:h-[350px] overflow-hidden rounded-2xl border border-[var(--color-border)] shadow-lg">
@@ -694,7 +673,6 @@ export default function HomePage() {
             </ScrollReveal>
           </div>
 
-          {/* Row 2: Weather & Tide Interactive Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <ScrollReveal direction="left" duration={700} className="lg:col-span-6 order-2 lg:order-1 space-y-4">
               <span className="inline-block text-[length:var(--font-label)] font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)]">
@@ -724,7 +702,6 @@ export default function HomePage() {
                   backgroundImage: 'linear-gradient(180deg, #144679 0%, #1c5a74 100%)',
                 }}
               >
-                {/* Live Weather Header */}
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <WeatherIcon
@@ -773,7 +750,6 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                {/* Real Live TideCard */}
                 <div>
                   <TideCard extremes={liveTides} />
                 </div>
@@ -781,7 +757,6 @@ export default function HomePage() {
             </ScrollReveal>
           </div>
 
-          {/* Row 3: Embedded Interactive Bai AI Chat Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
             <ScrollReveal direction="left" duration={700} className="lg:col-span-6">
               <div className="overflow-hidden rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-lg">
@@ -862,7 +837,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Platform feedback */}
       <section className="w-full bg-[var(--color-bg)] border-t border-[var(--color-border)] transition-colors duration-200 py-16 sm:py-20 lg:py-24 px-7 sm:px-10 lg:px-20">
         <div className="max-w-6xl mx-auto">
           <ScrollReveal direction="up" duration={700}>
@@ -928,7 +902,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Beach owner application callout */}
       <section
         id="apply-section"
         className="relative w-full bg-[#144679] text-white py-24 sm:py-28 lg:py-32 px-7 sm:px-10 lg:px-20 overflow-hidden scroll-mt-12"
@@ -969,7 +942,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 360° virtual tour modal */}
       {selectedTour && (
         <div
           role="dialog"

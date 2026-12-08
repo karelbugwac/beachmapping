@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileCheck,
+  FileText,
   Palmtree,
   ClipboardList,
 } from 'lucide-react';
@@ -20,7 +21,7 @@ import { createClient } from '@/lib/supabase/client';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { signOutAndClearClientState } from '@/lib/client/logout';
 import { useRealtimeSync } from '@/lib/realtime-sync';
-import { ShorelineMarker, VerifiedSanctuary } from '@/components/ui/coastal-icons';
+import { ShorelineMarker } from '@/components/ui/coastal-icons';
 import { ThemeToggle } from '@/components/themetoggle';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
@@ -246,7 +247,6 @@ export default function AdminLayout({
 
   const showAuthSkeleton = useDelayedLoading(!isAuthenticated && !shouldRenderLogin, 300);
 
-  // If on login page, render children directly without dashboard chrome
   if (shouldRenderLogin) {
     return <>{children}</>;
   }
@@ -292,7 +292,7 @@ export default function AdminLayout({
     {
       label: 'Owner Applications',
       href: '/admin/applications',
-      icon: VerifiedSanctuary,
+      icon: FileText,
       count: pendingCount,
     },
     {
@@ -323,7 +323,6 @@ export default function AdminLayout({
 
   return (
     <div className="h-screen h-[100dvh] w-full flex overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
-      {/* Mobile Backdrop */}
       {mobileOpen && (
         <button
           type="button"
@@ -333,7 +332,6 @@ export default function AdminLayout({
         />
       )}
 
-      {/* Admin Sidebar: Fixed height, does NOT scroll with main content */}
       <aside
         ref={sidebarRef}
         className={`ui-sidebar fixed lg:static top-0 h-screen h-[100dvh] flex-shrink-0 flex flex-col justify-between z-50 transition-all duration-300 ease-in-out overflow-visible ${
@@ -361,9 +359,8 @@ export default function AdminLayout({
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
         <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
-          {/* Top Header inside Sidebar */}
           <div
-            className="px-5 py-6 border-b border-[var(--color-border)] flex flex-col items-center justify-center transition-all"
+            className="px-4 py-5 border-b border-[var(--color-border)] flex flex-col items-center justify-center transition-all"
           >
             {collapsed ? (
               <button
@@ -411,9 +408,9 @@ export default function AdminLayout({
                     width={56}
                     height={56}
                     style={{ width: 'auto', height: 'auto' }}
-                    className="rounded-xl bg-[var(--color-surface)] p-1.5 object-contain border border-[var(--color-border)]"
+                    className="h-14 w-14 object-contain"
                   />
-                  <span className="font-heading text-base sm:text-lg font-semibold">
+                  <span className="navbar-brand">
                     <span className="text-[var(--field-focus)]">Dagat Ta</span>{' '}
                     <span className="text-[var(--btn-primary-bg)]">Bai</span>
                   </span>
@@ -431,7 +428,6 @@ export default function AdminLayout({
             )}
           </div>
 
-          {/* Navigation Links */}
           <nav id="admin-navigation" className="p-4 space-y-6 pt-6 flex-1 flex flex-col" aria-label="Primary">
             <div className="space-y-1.5">
               {navItems.map((item) => {
@@ -457,14 +453,14 @@ export default function AdminLayout({
                     }}
                     title={collapsed ? item.label : undefined}
                     className={`group relative flex min-h-11 items-center ${
-                      collapsed ? 'justify-center px-2 py-3' : 'justify-between px-4 py-3'
+                      collapsed ? 'justify-center px-2 py-2' : 'justify-between px-3 py-2'
                     } rounded-xl text-[length:var(--font-btn)] transition-all ${
                       isActive
                         ? 'border-l-2 border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] font-semibold'
                         : 'text-[var(--color-text)] hover:bg-[var(--color-surface)] hover:text-[var(--color-title)] font-medium'
                     }`}
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <Icon
                         className={`w-5 h-5 flex-shrink-0 transition-colors ${
                           isActive
@@ -478,7 +474,7 @@ export default function AdminLayout({
                     </div>
 
                     {item.count > 0 && !collapsed && (
-                      <span className="px-2.5 py-0.5 rounded-full ui-feedback border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex-shrink-0 ml-2">
+                      <span className="px-2 py-0.5 rounded-full ui-feedback border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex-shrink-0 ml-2">
                         {item.count}
                       </span>
                     )}
@@ -498,7 +494,7 @@ export default function AdminLayout({
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-11 w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[length:var(--font-btn)] font-medium text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)] cursor-pointer"
+            className="min-h-11 w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-[length:var(--font-btn)] font-medium text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)] cursor-pointer"
             title={collapsed ? 'Sign out' : undefined}
             aria-label="Sign out"
           >
@@ -511,16 +507,14 @@ export default function AdminLayout({
       {collapsed && sidebarTooltip && (
         <div
           role="tooltip"
-          className="pointer-events-none fixed z-[55] -translate-y-1/2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-sm text-[var(--color-title)] shadow-lg"
+          className="pointer-events-none fixed z-[55] -translate-y-1/2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-[length:var(--font-feedback)] text-[var(--color-title)] shadow-lg"
           style={{ left: sidebarTooltip.left, top: sidebarTooltip.top }}
         >
           <span className="relative">{sidebarTooltip.label}</span>
         </div>
       )}
 
-      {/* Main Content Area: Independent scroll container */}
       <div className="flex-1 flex flex-col h-screen h-[100dvh] min-w-0 overflow-hidden">
-        {/* Mobile Header Toggle */}
         <div className="ui-navbar lg:hidden px-4 py-3 flex items-center justify-between flex-shrink-0">
           <button
             type="button"

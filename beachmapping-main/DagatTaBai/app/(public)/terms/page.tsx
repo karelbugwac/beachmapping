@@ -4,7 +4,6 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      {/* ── Page Header (Placed Higher Up, Frameless) ── */}
       <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-6 sm:pt-8 pb-6 text-center space-y-1.5">
         <h1 className="ui-section-title">
           Terms of Use
@@ -14,10 +13,8 @@ export default function TermsPage() {
         </p>
       </div>
 
-      {/* ── Frameless Content (Justified Paragraph Descriptions) ── */}
       <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-20 space-y-7 ui-body text-[var(--color-text)]">
         
-        {/* Section 1 */}
         <section className="space-y-1.5">
           <h2 className="ui-card-title">
             1. Acceptance of Terms
@@ -27,7 +24,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 2 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             2. User Accounts and Responsibilities
@@ -37,7 +33,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 3 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             3. Establishment Registration and Verification
@@ -47,7 +42,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 4 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             4. Reviews and User-Submitted Content
@@ -57,7 +51,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 5 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             5. Accuracy of Establishment Listings
@@ -67,7 +60,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 6 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             6. Weather and Tidal Information Disclaimer
@@ -77,7 +69,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 7 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             7. Platform Availability and Changes
@@ -87,7 +78,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 8 */}
         <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             8. Prohibited Activities
@@ -105,7 +95,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 9 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             9. Limitation of Liability
@@ -115,7 +104,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 10 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             10. Changes to These Terms
@@ -125,7 +113,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {/* Section 11 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             11. Contact and Concerns

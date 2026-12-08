@@ -47,7 +47,6 @@ export async function compressImageToWebP(
     throw new Error(`File is too large (${(file.size / (1024 * 1024)).toFixed(1)}MB). Maximum allowed is ${maxMB}MB.`);
   }
 
-  // Load image bitmap
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -62,7 +61,6 @@ export async function compressImageToWebP(
     let width = bitmap.width;
     let height = bitmap.height;
 
-    // Calculate aspect-ratio preserved dimensions
     if (width > maxW || height > maxH) {
       if (width / height > maxW / maxH) {
         height = Math.max(1, Math.round((height * maxW) / width));
@@ -83,7 +81,6 @@ export async function compressImageToWebP(
 
     ctx.drawImage(bitmap, 0, 0, width, height);
 
-    // Iteratively adjust quality if needed to ensure file is small (in KB)
     const qualities = [options.quality ?? 0.80, 0.70, 0.60, 0.50];
     let selectedBlob: Blob | null = null;
 
@@ -94,7 +91,6 @@ export async function compressImageToWebP(
 
       if (blob) {
         selectedBlob = blob;
-        // If below 400KB, it is optimal
         if (blob.size <= 400 * 1024) {
           break;
         }

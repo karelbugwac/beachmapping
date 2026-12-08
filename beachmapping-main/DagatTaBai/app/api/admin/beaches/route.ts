@@ -358,7 +358,6 @@ export async function PATCH(request: NextRequest) {
       // Non-fatal if request sync fails
     }
 
-    // Record the successful beach update in the system audit logs.
     await tryWriteSystemAuditEvent(auth.adminClient, {
       actorId: auth.user.id,
       actorName: auth.user.email || 'Administrator',

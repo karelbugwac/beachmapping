@@ -66,13 +66,11 @@ export async function getReviewsForBeach(beachId: string): Promise<ReviewRecord[
 export async function getReviewsByUserId(userId: string): Promise<ReviewRecord[]> {
   const supabase = createAdminClient();
 
-  // 1. Fetch beach reviews
   const { data: beachData } = await (supabase.from('beachreviews') as any)
     .select('*, beaches:beachid(name, slug)')
     .eq('userid', userId)
     .order('createdat', { ascending: false });
 
-  // 2. Fetch platform feedback reviews
   const { data: platformData } = await (supabase.from('platformreviews') as any)
     .select('*')
     .eq('userid', userId)

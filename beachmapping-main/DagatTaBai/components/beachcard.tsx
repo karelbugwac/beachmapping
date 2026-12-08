@@ -24,7 +24,6 @@ export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?:
   return (
     <div className="ui-card shadow-2xs hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col justify-between group">
       <div>
-        {/* Cover Image */}
         <div className="relative h-48 sm:h-52 w-full bg-[var(--color-bg)] overflow-hidden">
           {beach.cover_image ? (
             <Image
@@ -42,14 +41,12 @@ export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?:
             </div>
           )}
 
-          {/* Rating Badge */}
           <div className="absolute top-3 right-3 bg-[var(--color-surface)] border border-[var(--color-border)] px-2.5 py-1 rounded-full text-[length:var(--font-feedback)] font-medium text-[var(--color-title)] flex items-center gap-1 shadow-2xs">
             <Star className="w-3.5 h-3.5 fill-[var(--color-gold)] text-[var(--color-gold)]" aria-hidden="true" />
             <span>{beach.averagerating.toFixed(1)}</span>
           </div>
         </div>
 
-        {/* Card Content */}
         <div className="container-box space-y-3">
           <div>
             <h3 className="ui-card-title line-clamp-1">
@@ -65,7 +62,6 @@ export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?:
             {beach.description}
           </p>
 
-          {/* Amenities & Activities Pills */}
           <div className="flex flex-wrap gap-1.5 pt-1">
             {beach.activities?.slice(0, 2).map((act: string) => (
               <span
@@ -87,7 +83,6 @@ export function BeachCard({ beach }: { beach: BeachRecord | { id: string; slug?:
         </div>
       </div>
 
-      {/* Footer Info & Action */}
       <div className="px-4 md:px-6 lg:px-8 pb-4 md:pb-6 lg:pb-8 pt-3 border-t border-[var(--color-border)] flex items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 text-[length:var(--font-card-body)] text-[var(--color-text-secondary)] min-w-0">
           <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

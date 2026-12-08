@@ -46,7 +46,6 @@ export default function AdminLoginPage() {
     };
 
     void checkOrClearSession();
-    // Focus first PIN input on mount
     setTimeout(() => {
       inputRefs.current[0]?.focus();
     }, 150);
@@ -190,16 +189,13 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
-      {/* ── Top Page Loader Line Indicator ── */}
       {loading && (
         <div className="fixed top-0 left-0 right-0 h-1 bg-[var(--color-navy)] z-[400] animate-pulse overflow-hidden">
           <div className="h-full bg-[var(--field-focus)] w-1/2" />
         </div>
       )}
 
-      {/* ── Main Seamless Form Area ── */}
       <div className="w-full max-w-sm sm:max-w-md py-6">
-        {/* Header: Dagat Ta Bai Logo + Admin Portal */}
         <div className="flex flex-col items-center text-center mb-10">
           <Link href="/" className="inline-block transition-transform hover:scale-105 mb-4">
             <div className="relative w-16 h-16 flex items-center justify-center">
@@ -223,7 +219,6 @@ export default function AdminLoginPage() {
         </div>
 
         <form onSubmit={handleFormSubmit} className="space-y-6">
-          {/* 6-Digit PIN Fields */}
           <div className="space-y-3">
             <div className="flex justify-center items-center gap-2 sm:gap-2.5">
               {pinDigits.map((digit, i) => (
@@ -251,7 +246,6 @@ export default function AdminLoginPage() {
               ))}
             </div>
 
-            {/* Hide/Show PIN Button */}
             <div className="flex justify-center pt-1">
               <button
                 type="button"

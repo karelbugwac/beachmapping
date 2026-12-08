@@ -24,7 +24,6 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
       className="relative rounded-2xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)] transition-all"
       aria-label="Beach Overview and Identity"
     >
-      {/* 1. COVER BANNER */}
       <div className="relative w-full aspect-[21/9] min-h-[180px] sm:min-h-[220px] max-h-[320px] overflow-hidden bg-[var(--color-bg)]">
         {coverImage ? (
           <>
@@ -72,7 +71,6 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
           </div>
         )}
 
-        {/* Floating action on cover */}
         <div className="absolute top-4 right-4 z-10">
           <Link
             href="/owner/beach"
@@ -84,12 +82,9 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
         </div>
       </div>
 
-      {/* 2. IDENTITY BAR */}
       <div className="px-6 sm:px-8 pb-6 pt-0">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 -mt-12 sm:-mt-14">
-          {/* Left: Overlapping round logo + Title */}
           <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 text-center sm:text-left">
-            {/* Round Resort Badge / Logo */}
             <div
               className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-4 border-[var(--color-surface)] bg-[var(--color-bg)] shadow-sm flex-shrink-0 flex items-center justify-center"
             >
@@ -108,7 +103,6 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
               )}
             </div>
 
-            {/* Name, Location & Badge */}
             <div className="pb-1 sm:pb-2 space-y-1.5">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
                 <h2 className="text-[length:var(--font-h1)] font-bold leading-tight text-[var(--color-title)]">
@@ -134,7 +128,6 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
             </div>
           </div>
 
-          {/* Right: Actions */}
           <div className="flex items-center justify-center sm:justify-end gap-3 pb-2">
             <Link
               href="/owner/beach"

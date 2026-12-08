@@ -153,7 +153,6 @@ export function HeroMapSection({
     };
   }, []);
 
-  // Automatic slideshow timer: transitions cleanly every 3 seconds
   useEffect(() => {
     if (isPaused || visibleSlides.length === 0) return;
     const interval = setInterval(() => {
@@ -175,7 +174,6 @@ export function HeroMapSection({
     goToSlide(currentSlide - 1);
   }, [currentSlide, goToSlide]);
 
-  // Touch Swipe handlers for mobile
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
   };
@@ -205,7 +203,6 @@ export function HeroMapSection({
       onTouchEnd={handleTouchEnd}
       className="relative w-full h-[88vh] sm:h-[100vh] lg:h-[108vh] min-h-[600px] overflow-hidden text-white select-none transition-colors duration-200"
     >
-      {/* ── Background Slides: Smooth Crossfade + Subtle Ken-Burns Zoom ── */}
       <div className="absolute inset-0 z-0 bg-black">
         {visibleSlides.map((slide, idx) => {
           const isActive = idx === safeIndex;
@@ -229,11 +226,9 @@ export function HeroMapSection({
           );
         })}
 
-        {/* Light & Clean Gradient Overlay: Keeps middle of photos bright, vivid & crystal clear */}
         <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/70 via-black/10 to-black/20 pointer-events-none sm:from-black/85 sm:via-black/15 sm:to-black/35" />
       </div>
 
-      {/* ── Main Hero Content (Adjusted lower down to emphasize resort scenery, refined sizing) ── */}
       <div className="relative z-30 flex flex-col justify-end items-center md:items-start h-full px-5 sm:px-8 lg:px-12 text-center md:text-left pt-24 pb-32 sm:pb-32 md:pb-36 max-w-7xl mx-auto w-full">
         {bare ? (
           <div className="space-y-3 max-w-xl w-full">
@@ -255,7 +250,6 @@ export function HeroMapSection({
         ) : (
         <div className="space-y-2.5 sm:space-y-3 max-w-xl w-full">
 
-          {/* Dynamic Beach Name Headline */}
           <h1
             key={`title-${activeSlide.id}`}
             className="font-heading tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.85)]"
@@ -263,7 +257,6 @@ export function HeroMapSection({
             {activeSlide.resortName}
           </h1>
 
-          {/* Subtitle: Resort Vibe Description */}
           <p
             key={`desc-${activeSlide.id}`}
             className="text-[length:var(--font-body)] text-white/95 font-normal leading-relaxed max-w-lg mx-auto md:mx-0 drop-shadow-md"
@@ -271,7 +264,6 @@ export function HeroMapSection({
             {activeSlide.subtext}
           </p>
 
-          {/* Call to Action Button Row */}
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center md:justify-start gap-3">
             <Link
               href={resolvedCtaHref}
@@ -292,7 +284,6 @@ export function HeroMapSection({
             )}
           </div>
 
-          {/* Owner feature prompt */}
           <p className="text-[length:var(--font-card-body)] text-white/90 drop-shadow-md pt-0.5">
             Own a beach or resort in Binongkalan and want to get featured?{' '}
             <Link
@@ -307,7 +298,6 @@ export function HeroMapSection({
         )}
       </div>
 
-      {/* Scroll Indicator */}
       <div className="absolute bottom-12 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center gap-1 text-white/90">
         <span className="text-[length:var(--font-feedback)] font-medium uppercase tracking-[0.2em] drop-shadow-md">
           Scroll

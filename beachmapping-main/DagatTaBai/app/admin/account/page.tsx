@@ -64,16 +64,13 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
           Settings
         </h1>
       </div>
 
-      {/* Appearance & Security */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Card 1: Appearance */}
         <section className="ui-card p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div>
             <h2 className="ui-card-title">
@@ -85,7 +82,6 @@ export default function AdminSettingsPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            {/* Light Mode */}
             <button
               type="button"
               onClick={() => setTheme('light')}
@@ -122,7 +118,6 @@ export default function AdminSettingsPage() {
               </div>
             </button>
 
-            {/* Dark Mode */}
             <button
               type="button"
               onClick={() => setTheme('dark')}
@@ -161,7 +156,6 @@ export default function AdminSettingsPage() {
           </div>
         </section>
 
-        {/* Card 2: Security & Password Reset */}
         <section className="ui-card p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div>
             <h2 className="ui-card-title">

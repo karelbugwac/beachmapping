@@ -13,12 +13,10 @@ export function extractTourEmbedUrl(input: string | null | undefined): string | 
     return iframeMatch[1].trim();
   }
 
-  // If already a valid URL
   if (/^https?:\/\//i.test(trimmed)) {
     return trimmed;
   }
 
-  // If a domain without protocol
   if (trimmed.includes('.') && !trimmed.includes('<') && !trimmed.includes(' ')) {
     return `https://${trimmed}`;
   }

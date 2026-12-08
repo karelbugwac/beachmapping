@@ -78,7 +78,7 @@ export default function ApplicationStatusPage() {
 
   const currentStep = application?.status === 'approved'
     ? 2
-    : application?.status === 'pending' || application?.status === 'under_review'
+    : application?.status === 'pending' || application?.status === 'under_review' || application?.status === 'for_approval'
       ? 1
       : 0;
   const isRejected = application?.status === 'rejected';

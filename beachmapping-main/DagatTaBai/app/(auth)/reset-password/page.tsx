@@ -55,7 +55,6 @@ export default function ResetPasswordPage() {
     void verifyRecovery();
   }, []);
 
-  // Auto-dismiss floating error banner after 5 seconds
   useEffect(() => {
     if (errorMessage) {
       const timer = setTimeout(() => {
@@ -66,7 +65,6 @@ export default function ResetPasswordPage() {
     }
   }, [errorMessage]);
 
-  // Password Validation
   const passwordChecks = useMemo(
     () => ({
       minLength: password.length >= 6,
@@ -133,7 +131,6 @@ export default function ResetPasswordPage() {
   return (
     <div className="auth-page min-h-screen flex flex-col justify-between items-center py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
 
-      {/* Floating Error Banner */}
       {errorMessage && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 bg-rose-700 text-white rounded-full shadow-xl max-w-[90vw]">
           <AlertCircle className="w-4 h-4 text-white flex-shrink-0" />
@@ -145,7 +142,6 @@ export default function ResetPasswordPage() {
         </div>
       )}
 
-      {/* Top Navigation */}
       <div className="w-full px-5 md:px-8 lg:px-12 flex items-center justify-start">
         {!success ? (
           <Link
@@ -161,7 +157,6 @@ export default function ResetPasswordPage() {
         )}
       </div>
 
-      {/* Main Area */}
       <div className="auth-container my-auto py-6">
         {success ? (
           /* Success View */
@@ -179,7 +174,6 @@ export default function ResetPasswordPage() {
           </div>
         ) : (
           <>
-            {/* Header: Logo + Title */}
             <div className="flex flex-col items-center text-center mb-8 sm:mb-9">
               <Link
                 href="/"
@@ -211,7 +205,6 @@ export default function ResetPasswordPage() {
 
             <form onSubmit={handleSubmit} noValidate className="space-y-6">
 
-              {/* New Password */}
               <div>
                 <label
                   htmlFor="reset-password"
@@ -279,7 +272,6 @@ export default function ResetPasswordPage() {
                   </div>
                 </div>
 
-                {/* Password Checklist */}
                 {touched.password && password && !passwordValid && (
                   <div className="mt-2 py-1 space-y-1">
                     <p className="ui-feedback text-[var(--color-text-secondary)] mb-1">
@@ -325,7 +317,6 @@ export default function ResetPasswordPage() {
                 )}
               </div>
 
-              {/* Confirm Password */}
               <div>
                 <label
                   htmlFor="reset-confirm-password"
@@ -404,7 +395,6 @@ export default function ResetPasswordPage() {
                   )}
               </div>
 
-              {/* Update Password Button */}
               <button
                 type="submit"
                 disabled={loading}
@@ -437,7 +427,6 @@ export default function ResetPasswordPage() {
         )}
       </div>
 
-      {/* Empty Bottom Anchor */}
       <div className="w-full max-w-sm sm:max-w-md" />
     </div>
   );

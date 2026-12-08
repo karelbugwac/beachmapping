@@ -53,7 +53,6 @@ export async function GET() {
     console.error('Could not load DB notifications:', err);
   }
 
-  // Fetch location notifications from user metadata
   let locationNotifications: NotificationRow[] = [];
   try {
     const admin = createAdminClient();
@@ -97,7 +96,6 @@ export async function PATCH(request: NextRequest) {
   const now = new Date().toISOString();
 
   if (action === 'read') {
-    // Mark all DB notifications as read
     try {
       const supabase = await createServerSupabaseClient();
       await (supabase.from('usernotifications') as any)
@@ -108,7 +106,6 @@ export async function PATCH(request: NextRequest) {
       console.warn('Mark all DB notifications as read failed:', err);
     }
 
-    // Mark all location notifications as read
     try {
       const admin = createAdminClient();
       const { data: authUserData } = await admin.auth.admin.getUserById(user.id);
@@ -132,7 +129,6 @@ export async function PATCH(request: NextRequest) {
       console.error('Mark all location notifications as read failed:', err);
     }
   } else if (action === 'unread') {
-    // Mark all DB notifications as unread
     try {
       const supabase = await createServerSupabaseClient();
       await (supabase.from('usernotifications') as any)
@@ -142,7 +138,6 @@ export async function PATCH(request: NextRequest) {
       console.warn('Mark all DB notifications as unread failed:', err);
     }
 
-    // Mark all location notifications as unread
     try {
       const admin = createAdminClient();
       const { data: authUserData } = await admin.auth.admin.getUserById(user.id);

@@ -264,7 +264,6 @@ export async function getAllBeaches(): Promise<BeachRecord[]> {
       return true;
     })
     .map((b: any) => {
-        // Parse openinghours if it's a JSON string
         let parsedOpeningHours = b.openinghours || '';
         if (typeof b.openinghours === 'string' && b.openinghours.startsWith('{')) {
           try {
@@ -274,7 +273,6 @@ export async function getAllBeaches(): Promise<BeachRecord[]> {
           }
         }
 
-        // Split entrancefee into adults, children, and senior
         let entranceFeeAdults = null;
         let entranceFeeChildren = null;
         let entranceFeeSenior = null;
@@ -456,7 +454,6 @@ export async function getBeachBySlug(slug: string): Promise<BeachRecord | null> 
       }
       const approvedTours = new Map<string, string>(); // Virtual tours are stored directly on beaches table
 
-      // Parse openinghours if it's a JSON string
       let parsedOpeningHours = b.openinghours || '';
       if (typeof b.openinghours === 'string' && b.openinghours.startsWith('{')) {
         try {
@@ -466,7 +463,6 @@ export async function getBeachBySlug(slug: string): Promise<BeachRecord | null> 
         }
       }
 
-      // Split entrancefee into adults, children, and senior
       let entranceFeeAdults = null;
       let entranceFeeChildren = null;
       let entranceFeeSenior = null;

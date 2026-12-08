@@ -92,6 +92,15 @@
   --color-success: #15803D;
   --color-success-bg: #F0FDF4;
   --color-success-border: rgba(21, 128, 61, 0.25);
+  --color-warning: #B45309;
+  --color-warning-bg: #FFFBEB;
+  --color-warning-border: rgba(180, 83, 9, 0.25);
+  --color-info: #1D4ED8;
+  --color-info-bg: #EFF6FF;
+  --color-info-border: rgba(29, 78, 216, 0.25);
+  --color-purple: #6D28D9;
+  --color-purple-bg: #F5F3FF;
+  --color-purple-border: rgba(109, 40, 217, 0.25);
 
   /* === END-USER AUTH UNDERLINE INPUTS === */
   --auth-label: #94A3B8;
@@ -246,6 +255,15 @@
     --color-success: #86EFAC;
     --color-success-bg: rgba(21, 128, 61, 0.18);
     --color-success-border: rgba(134, 239, 172, 0.32);
+    --color-warning: #FCD34D;
+    --color-warning-bg: rgba(180, 83, 9, 0.22);
+    --color-warning-border: rgba(252, 211, 77, 0.32);
+    --color-info: #93C5FD;
+    --color-info-bg: rgba(29, 78, 216, 0.25);
+    --color-info-border: rgba(147, 197, 253, 0.32);
+    --color-purple: #C4B5FD;
+    --color-purple-bg: rgba(109, 40, 217, 0.25);
+    --color-purple-border: rgba(196, 181, 253, 0.32);
 
     --auth-label: #8a8a86;
     --auth-text: #EDEBE6;
@@ -326,6 +344,15 @@
   --color-success: #86EFAC;
   --color-success-bg: rgba(21, 128, 61, 0.18);
   --color-success-border: rgba(134, 239, 172, 0.32);
+  --color-warning: #FCD34D;
+  --color-warning-bg: rgba(180, 83, 9, 0.22);
+  --color-warning-border: rgba(252, 211, 77, 0.32);
+  --color-info: #93C5FD;
+  --color-info-bg: rgba(29, 78, 216, 0.25);
+  --color-info-border: rgba(147, 197, 253, 0.32);
+  --color-purple: #C4B5FD;
+  --color-purple-bg: rgba(109, 40, 217, 0.25);
+  --color-purple-border: rgba(196, 181, 253, 0.32);
 
   --auth-label: #8a8a86;
   --auth-text: #EDEBE6;

@@ -194,7 +194,6 @@ export default function OwnerDashboardPage() {
   const reviewCount = reviews?.totalReviews || 0;
   const hasMapPin = Boolean(getValidBeachCoordinates(beach?.latitude, beach?.longitude));
 
-  // Total visits calculation
   const totalVisits = visitorPoints
     ? visitorPoints.reduce((acc, p) => acc + p.visitors, 0)
     : 0;

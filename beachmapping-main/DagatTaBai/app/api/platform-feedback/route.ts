@@ -21,7 +21,6 @@ export async function GET() {
       .limit(100);
     if (error) throw error;
 
-    // Filter out deleted users or invalid profiles
     const validReviews = (data || []).filter(
       (review: any) => review.profiles && review.profiles.fullname && review.profiles.fullname.trim() !== ''
     );

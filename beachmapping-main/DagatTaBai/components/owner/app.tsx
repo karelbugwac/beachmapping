@@ -16,12 +16,14 @@ interface AppShellProps {
   openingHours?: string;
   reviewCount?: number;
   unreadNotifications?: number;
+  operatorEmail?: string;
 }
 
 export function AppShell({
   children,
   beachName = 'Your Beach',
   reviewCount = 0,
+  operatorEmail = '',
 }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -30,7 +32,6 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
 
-  // Load sidebar collapsed preference
   useEffect(() => {
     let timer: number | undefined;
     try {
@@ -125,6 +126,7 @@ export function AppShell({
         onToggleCollapse={handleToggleCollapse}
         reviewCount={reviewCount}
         beachName={beachName}
+        operatorEmail={operatorEmail}
       />
 
       <div className="flex-1 flex flex-col h-screen supports-[height:100dvh]:h-dvh min-w-0 overflow-hidden bg-[var(--color-bg)]">
@@ -134,7 +136,6 @@ export function AppShell({
           </div>
         )}
 
-        {/* Mobile Header (matches Admin shell & unified navbar tokens) */}
         <div className="lg:hidden px-4 py-3 ui-navbar flex items-center justify-between flex-shrink-0">
           <button
             type="button"

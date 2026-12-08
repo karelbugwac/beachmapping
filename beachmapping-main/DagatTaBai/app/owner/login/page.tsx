@@ -24,7 +24,6 @@ export default function OwnerLoginPage() {
   const [emailTouched, setEmailTouched] = useState(false);
   const [emailError, setEmailError] = useState('');
 
-  // Step 2 PIN state
   const [pinDigits, setPinDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [showPin, setShowPin] = useState(false);
   const [pinError, setPinError] = useState('');
@@ -32,10 +31,8 @@ export default function OwnerLoginPage() {
   const [loading, setLoading] = useState(false);
   const [suspensionInfo, setSuspensionInfo] = useState<{ reason: string | null; reasontype: string | null; suspendeduntil: string | null } | null>(null);
 
-  // Floating toast message state (Centered, solid green/red, white text, 5s duration, NO "x")
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // Auto-dismiss floating toast after 5 seconds
   useEffect(() => {
     if (toast) {
       const timer = setTimeout(() => {
@@ -80,7 +77,6 @@ export default function OwnerLoginPage() {
       });
   }, []);
 
-  // Email validation helper
   const validateEmail = (val: string): boolean => {
     const trimmed = val.trim();
     if (!trimmed) {
@@ -179,7 +175,6 @@ export default function OwnerLoginPage() {
         throw new Error('This account is not authorized for the owner portal.');
       }
 
-      // Success floating toast (Center aligned, green background, white text, 5s duration, NO "x")
       setToast({
         type: 'success',
         message: 'Login successfully!',
@@ -205,7 +200,6 @@ export default function OwnerLoginPage() {
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      {/* ── Floating Message Banner ── */}
       {toast && (
         <div
           className={`fixed top-6 left-1/2 z-50 flex max-w-[90vw] -translate-x-1/2 items-center gap-2 px-4 py-2.5 rounded-full shadow-2xl text-center text-[length:var(--font-feedback)] font-medium text-white ${
@@ -244,7 +238,6 @@ export default function OwnerLoginPage() {
           </p>
         </header>
 
-          {/* ── STEP 1: Application Email ── */}
           {step === 1 && (
             <form onSubmit={handleProceedToPin} className="space-y-6" noValidate>
               <div className="space-y-1.5">
@@ -305,7 +298,6 @@ export default function OwnerLoginPage() {
             </form>
           )}
 
-          {/* ── STEP 2: 6-Digit PIN ── */}
           {step === 2 && (
             <form onSubmit={handleLogin} className="space-y-6" noValidate>
               <div className="space-y-3">

@@ -153,7 +153,6 @@ export default function AdminBeachesPage() {
   const [deletingBeachId, setDeletingBeachId] = useState<string | null>(null);
   const [openBeachMenuId, setOpenBeachMenuId] = useState<string | null>(null);
 
-  // Beach Deletion / Restoration / Request Modals
   const [deleteBeachTarget, setDeleteBeachTarget] = useState<AdminBeachRecord | null>(null);
   const [deleteBeachReason, setDeleteBeachReason] = useState('');
   const [restoreBeachTarget, setRestoreBeachTarget] = useState<AdminBeachRecord | null>(null);
@@ -161,37 +160,29 @@ export default function AdminBeachesPage() {
   const [purgeBeachConfirmText, setPurgeBeachConfirmText] = useState('');
   const [cancelBeachReqTarget, setCancelBeachReqTarget] = useState<AdminBeachRecord | null>(null);
   const [beachLifecycleSubmitting, setBeachLifecycleSubmitting] = useState(false);
-
-  // Filter & Search state
   const [searchQuery, setSearchQuery] = useState('');
   const [searchError, setSearchError] = useState('');
   const [filterMode, setFilterMode] = useState<
     'all' | 'active' | 'suspended' | 'deletion_requests' | 'deleted'
   >('all');
 
-  // Modals state
   const [previewTourUrl, setPreviewTourUrl] = useState<string | null>(null);
   const [previewTourBeachName, setPreviewTourBeachName] = useState<string>('');
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
-  // Admin Direct Coordinates Edit Modal (LocationPickerModal)
   const [selectedBeachForCoords, setSelectedBeachForCoords] = useState<BeachRecord | null>(null);
 
-  // Preview Proposed Coordinates Modal (LocationPickerModal)
   const [previewCoordRequest, setPreviewCoordRequest] = useState<CoordinateRequestWithBeach | null>(null);
 
-  // Reject Tour Request Modal
   const [rejectingRequest, setRejectingRequest] = useState<TourRequestWithBeach | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [isProcessingAction, setIsProcessingAction] = useState(false);
   const tourFetchedAtRef = useRef(0);
 
-  // Reject Coordinate Request Modal
   const [rejectingCoordRequest, setRejectingCoordRequest] = useState<CoordinateRequestWithBeach | null>(null);
   const [coordRejectReason, setCoordRejectReason] = useState('');
   const [isProcessingCoordAction, setIsProcessingCoordAction] = useState(false);
 
-  // Suspend Beach & Owner Account Modal
   const [suspendingBeach, setSuspendingBeach] = useState<BeachRecord | null>(null);
   const [suspendBeachReasonType, setSuspendBeachReasonType] = useState('Violation of community guidelines');
   const [suspendBeachReason, setSuspendBeachReason] = useState('');
@@ -204,7 +195,6 @@ export default function AdminBeachesPage() {
   const suspendTriggerRef = useRef<HTMLElement | null>(null);
   const suspendRequestInFlightRef = useRef(false);
 
-  // Beach Details & Management Modal State
   const [editingBeach, setEditingBeach] = useState<AdminBeachRecord | null>(null);
   const [editTab, setEditTab] = useState<'basic' | 'reviews' | 'tour' | 'coordinates' | 'rates' | 'photos' | 'posts' | 'dos'>('basic');
   const [resortPosts, setResortPosts] = useState<Array<{ id: string; caption: string; imageurl?: string; createdat: string }>>([]);
@@ -1039,7 +1029,6 @@ export default function AdminBeachesPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
-    {/* Header */}
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 className="text-[22px] font-medium leading-tight text-[var(--color-title)]">
@@ -1060,7 +1049,6 @@ export default function AdminBeachesPage() {
       </button>
     </div>
 
-    {/* Filter chips */}
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
       {([
         { mode: 'all', label: 'Total beaches', count: stats.total, countClass: 'text-[var(--color-title)]' },
@@ -1134,8 +1122,6 @@ export default function AdminBeachesPage() {
         </button>
       </div>
     )}
-
-    {/* Search */}
     <div className="relative">
       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--field-focus)]" aria-hidden="true" />
       <input
@@ -1154,7 +1140,6 @@ export default function AdminBeachesPage() {
       {searchError && <p role="alert" className="mt-1 px-2 ui-feedback-error">{searchError}</p>}
     </div>
 
-      {/* Pending Requests Banners */}
       {(tourRequests.length > 0 || pendingCoordRequests.length > 0) && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {tourRequests.length > 0 && (
@@ -1297,7 +1282,6 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* Beaches Grid */}
       {loading ? (
         showSkeleton ? (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3" aria-busy="true" aria-label="Loading beaches">
@@ -1365,11 +1349,9 @@ export default function AdminBeachesPage() {
                 }`}
               >
                 <div className="flex min-h-0 flex-1 flex-col">
-                  {/* Cover Image */}
                   <div className="relative">
                     <BeachCoverImage key={`${beach.id}-${coverImg || 'no-image'}`} src={coverImg} name={beach.name} />
 
-                    {/* Top Badges */}
                     <div className="pointer-events-none absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
                       {isDeleted ? (
                         <span className="rounded-full border border-rose-300 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/80 dark:text-rose-200">
@@ -1398,7 +1380,6 @@ export default function AdminBeachesPage() {
                     </div>
                   </div>
 
-                  {/* Card Details */}
                   <div className="flex flex-1 flex-col gap-3 p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -1425,7 +1406,6 @@ export default function AdminBeachesPage() {
                       </div>
                     </div>
 
-                    {/* Deleted 30-day archive details */}
                     {isDeleted && (
                       <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200 space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-1">
@@ -1447,7 +1427,6 @@ export default function AdminBeachesPage() {
                       </div>
                     )}
 
-                    {/* Pending 7-day beach deletion request box */}
                     {hasDeletionRequest && (
                       <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-2.5 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100 space-y-2">
                         <div className="space-y-0.5">
@@ -1484,8 +1463,6 @@ export default function AdminBeachesPage() {
                         </div>
                       </div>
                     )}
-
-                    {/* Per-Beach Owner Edit Requests (360° Tour & Pin Coordinates) */}
                     {hasPendingRequests && (
                       <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 space-y-2.5">
                         {beachTourReq && (
@@ -1599,7 +1576,6 @@ export default function AdminBeachesPage() {
                   </div>
                 </div>
 
-                {/* Clean Card Footer */}
                 {isDeleted ? (
                   <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--color-border)] px-3 py-2.5">
                     <button
@@ -1714,11 +1690,9 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* Beach details and management modal */}
       {editingBeach && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="ui-modal w-full max-w-3xl !p-0 overflow-hidden flex flex-col max-h-[90vh] shadow-2xl">
-            {/* Modal Header */}
             <div className="px-6 py-4 border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -1784,7 +1758,6 @@ export default function AdminBeachesPage() {
               </div>
             </div>
 
-            {/* Modal Tabs */}
             <div className="px-6 py-2.5 border-b border-[var(--color-border)] flex items-center gap-1.5 overflow-x-auto text-sm font-medium">
               {[
                 { id: 'basic', label: 'Details' },
@@ -1817,9 +1790,7 @@ export default function AdminBeachesPage() {
               ))}
             </div>
 
-            {/* Modal Body */}
             <form onSubmit={handleSaveBeachInfo} className="p-6 overflow-y-auto space-y-5 flex-1">
-              {/* TAB: BASIC DETAILS */}
               {editTab === 'basic' && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1903,10 +1874,8 @@ export default function AdminBeachesPage() {
                 </div>
               )}
 
-              {/* TAB: REVIEWS */}
               {editTab === 'reviews' && (
                 <div className="space-y-4">
-                  {/* Summary Header */}
                   <div className="flex items-center justify-between rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] text-xs font-semibold">
@@ -1930,7 +1899,6 @@ export default function AdminBeachesPage() {
                     )}
                   </div>
 
-                  {/* Reviews List */}
                   {editingBeachReviews.length === 0 ? (
                     <div className="py-12 text-center rounded-xl border border-[var(--color-border)]">
                       <MessageSquare className="w-8 h-8 mx-auto text-[var(--color-text-secondary)] mb-2" />
@@ -1984,7 +1952,6 @@ export default function AdminBeachesPage() {
                 </div>
               )}
 
-              {/* TAB: 360 VIRTUAL TOUR */}
               {editTab === 'tour' && (
                 <div className="space-y-4">
                   {editingBeachTourReq && (
@@ -2076,7 +2043,6 @@ export default function AdminBeachesPage() {
                 </div>
               )}
 
-              {/* TAB: COORDINATES */}
               {editTab === 'coordinates' && (
                 <div className="space-y-4">
                   {editingBeachCoordReq && (
@@ -2179,7 +2145,6 @@ export default function AdminBeachesPage() {
                 </div>
               )}
 
-              {/* TAB: RATES & FEES */}
               {editTab === 'rates' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -2222,7 +2187,6 @@ export default function AdminBeachesPage() {
                 </div>
               )}
 
-              {/* TAB: PHOTOS */}
               {editTab === 'photos' && (
                 <div className="space-y-3">
                   <label className="ui-label">
@@ -2256,7 +2220,6 @@ export default function AdminBeachesPage() {
                 </div>
               )}
 
-              {/* TAB: POSTS */}
               {editTab === 'posts' && (
                 <div className="space-y-4">
                   <div className="p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] space-y-3">
@@ -2343,7 +2306,6 @@ export default function AdminBeachesPage() {
                 </div>
               )}
 
-              {/* TAB: RULES */}
               {editTab === 'dos' && (
                 <div className="space-y-4">
                   <div className="p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] space-y-3">
@@ -2454,7 +2416,6 @@ export default function AdminBeachesPage() {
                 </div>
               )}
 
-              {/* Modal Footer */}
               <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-end gap-2">
                 <button
                   type="button"
@@ -2478,7 +2439,6 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* Request tour changes modal */}
       {rejectingRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4">
@@ -2518,7 +2478,6 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* Reject Coordinate Request Modal */}
       {rejectingCoordRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4">
@@ -2556,7 +2515,6 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* Suspend Beach & Owner Account Modal */}
       {suspendingBeach && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4">
           <div
@@ -2749,7 +2707,6 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* 360 Virtual Tour Fullscreen Modal */}
       <VirtualTourModal
         isOpen={showPreviewModal}
         onClose={() => setShowPreviewModal(false)}
@@ -2757,7 +2714,6 @@ export default function AdminBeachesPage() {
         beachName={previewTourBeachName}
       />
 
-      {/* Map Location Picker Modal */}
       {selectedBeachForCoords && (
         <LocationPickerModal
           isOpen={true}
@@ -2809,7 +2765,6 @@ export default function AdminBeachesPage() {
         />
       )}
 
-      {/* Soft-Delete Beach Modal (30-day archive) */}
       {deleteBeachTarget && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
@@ -2881,7 +2836,6 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* Restore Beach Modal */}
       {restoreBeachTarget && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
@@ -2936,7 +2890,6 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* Permanently Delete Beach Modal */}
       {purgeBeachTarget && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
@@ -3008,7 +2961,6 @@ export default function AdminBeachesPage() {
         </div>
       )}
 
-      {/* Cancel Beach Deletion Request Modal */}
       {cancelBeachReqTarget && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
@@ -3052,8 +3004,6 @@ export default function AdminBeachesPage() {
           </div>
         </div>
       )}
-
-      {/* Map Inspector for Proposed Coordinates */}
       {previewCoordRequest && (
         <LocationPickerModal
           isOpen={true}

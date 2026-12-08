@@ -52,7 +52,6 @@ export default function BeachOwnerApplicationPage() {
   const [pendingApplicationCheck, setPendingApplicationCheck] = useState<'checking' | 'done' | 'error'>('checking');
   const [pendingEmailError, setPendingEmailError] = useState<string | null>(null);
 
-  // Floating 5-Second Red Error State
   const [floatingError, setFloatingError] = useState<string | null>(null);
   const errorTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -70,7 +69,6 @@ export default function BeachOwnerApplicationPage() {
     }, 5000);
   };
 
-  // Form State
   const [formData, setFormData] = useState({
     applicantfullname: '',
     applicantemail: '',
@@ -89,7 +87,6 @@ export default function BeachOwnerApplicationPage() {
     formData.contact_info
   );
 
-  // Track if user attempted to proceed
   const [attemptedStep2, setAttemptedStep2] = useState(false);
   const [attemptedStep3, setAttemptedStep3] = useState(false);
   const [attemptedStep4, setAttemptedStep4] = useState(false);
@@ -113,21 +110,18 @@ export default function BeachOwnerApplicationPage() {
     profileName: authSession.user?.account_full_name,
   });
 
-  // Files and Live Previews
   const [permitPreview, setPermitPreview] = useState<FilePreviewState | null>(null);
   const [ownershipPreview, setOwnershipPreview] = useState<FilePreviewState | null>(null);
   const [idPreview, setIdPreview] = useState<FilePreviewState | null>(null);
 
   const [livenessNonce, setLivenessNonce] = useState<string | null>(null);
 
-  // Input refs for file replacement
   const permitInputRef = useRef<HTMLInputElement>(null);
   const ownershipInputRef = useRef<HTMLInputElement>(null);
   const idCaptureRef = useRef<IdCaptureHandle>(null);
   const addressInputRef = useRef<HTMLInputElement>(null);
   const addressDefaultFocusHandledRef = useRef(false);
 
-  // Load existing application or restore saved draft
   useEffect(() => {
     if (!authSession.loaded) return;
 
@@ -285,7 +279,6 @@ export default function BeachOwnerApplicationPage() {
     authSession.user?.account_full_name,
   ]);
 
-  // Check for an existing pending application
   useEffect(() => {
     if (!authSession.loaded) return;
 
@@ -345,7 +338,6 @@ export default function BeachOwnerApplicationPage() {
     };
   }, [authSession.loaded, authSession.user?.id]);
 
-  // Save application draft
   useEffect(() => {
     if (
       !authSession.loaded ||
@@ -371,7 +363,6 @@ export default function BeachOwnerApplicationPage() {
     currentStep,
   ]);
 
-  // STEP VALIDATION HELPERS
   const isStep2Valid = () => {
     const nameValid =
       validateFullName(formData.applicantfullname).ok &&
@@ -400,7 +391,6 @@ export default function BeachOwnerApplicationPage() {
     return Boolean(businessVal && beachVal);
   };
 
-  // INLINE VALIDATION ERROR CHECKERS
   const getFullNameError = () => {
     return (
       fullNameInputError ||
@@ -475,7 +465,6 @@ export default function BeachOwnerApplicationPage() {
     return null;
   };
 
-  // Cleanup object URLs and error timer on unmount
   useEffect(() => {
     return () => {
       if (permitPreview?.url) URL.revokeObjectURL(permitPreview.url);
@@ -488,7 +477,6 @@ export default function BeachOwnerApplicationPage() {
     };
   }, [permitPreview, ownershipPreview, idPreview]);
 
-  // Handle file uploads with live preview
   const handleFileSelection = async (
     file: File | null,
     type: 'permit' | 'ownership' | 'id'
@@ -600,7 +588,6 @@ export default function BeachOwnerApplicationPage() {
     }
   };
 
-  // Navigation handlers
   const handleNextStep = () => {
     if (currentStep === 1) {
       setCurrentStep(2);
@@ -645,7 +632,6 @@ export default function BeachOwnerApplicationPage() {
     window.scrollTo({ top: 120, behavior: 'smooth' });
   };
 
-  // Submit application
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -782,7 +768,6 @@ export default function BeachOwnerApplicationPage() {
         );
       }
 
-      // Switch to confirmation view
       notifyRealtimeSync('applications');
 
       if (authSession.user) {
@@ -807,7 +792,6 @@ export default function BeachOwnerApplicationPage() {
     }
   };
 
-  // Steps definition for progress stepper UI
   const steps = [
     { num: 1, label: 'Step 1' },
     { num: 2, label: 'Step 2' },
@@ -822,7 +806,6 @@ export default function BeachOwnerApplicationPage() {
         formWasEditedRef.current = true;
       }}
     >
-      {/* FLOATING ERROR BANNER */}
       {floatingError && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center gap-2.5 px-6 py-3 bg-rose-700 text-white rounded-full shadow-xl max-w-[90vw] pointer-events-none">
           <AlertCircle className="w-4 h-4 text-white flex-shrink-0" />
@@ -832,7 +815,6 @@ export default function BeachOwnerApplicationPage() {
         </div>
       )}
 
-      {/* PAGE HEADER */}
       {!submitted && (
         <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-10 sm:pt-14 pb-8 sm:pb-12 text-center">
           <h1 className="ui-section-title">
@@ -899,7 +881,6 @@ export default function BeachOwnerApplicationPage() {
           </div>
         ) : (
           <div>
-            {/* STEPPER PROGRESS BAR */}
             <div className="max-w-xl mx-auto px-7 mb-12 sm:mb-14">
               <div className="relative">
                 <div className="absolute left-[12.5%] right-[12.5%] top-6 -translate-y-1/2 h-1.5 bg-[var(--color-border)] rounded-full z-0">
@@ -977,9 +958,7 @@ export default function BeachOwnerApplicationPage() {
               </div>
             </div>
 
-            {/* STEP CONTENT */}
             <div className="space-y-6 pt-2 sm:pt-4">
-              {/* STEP 1: REQUIREMENTS */}
               {currentStep === 1 && (
                 <div className="space-y-6">
                   <div className="border-b border-[var(--color-border)] pb-3 mb-6 sm:mb-8">
@@ -1053,7 +1032,6 @@ export default function BeachOwnerApplicationPage() {
                 </div>
               )}
 
-              {/* STEP 2: PERSONAL INFORMATION */}
               {currentStep === 2 && (
                 <div className="space-y-6">
                   <div className="border-b border-[var(--color-border)] pb-3 mb-6 sm:mb-8">
@@ -1067,7 +1045,6 @@ export default function BeachOwnerApplicationPage() {
                   </div>
 
                   <div className="space-y-4 max-w-xl mx-auto">
-                    {/* Full Name */}
                     <div>
                       <label
                         htmlFor="application-full-name"
@@ -1167,7 +1144,6 @@ export default function BeachOwnerApplicationPage() {
                       )}
                     </div>
 
-                    {/* Email */}
                     <div>
                       <label htmlFor="application-email" className="ui-label block mb-1.5">
                         Email Address <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -1201,7 +1177,6 @@ export default function BeachOwnerApplicationPage() {
                       )}
                     </div>
 
-                    {/* Mobile Number */}
                     <div>
                       <label htmlFor="application-phone" className="ui-label block mb-1.5">
                         Mobile Phone Number <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -1249,7 +1224,6 @@ export default function BeachOwnerApplicationPage() {
                       )}
                     </div>
 
-                    {/* Beach Resort Address */}
                     <div>
                       <label htmlFor="beach-address" className="ui-label block mb-1.5">
                         Beach Resort Address <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -1337,7 +1311,6 @@ export default function BeachOwnerApplicationPage() {
                     </div>
                   </div>
 
-                  {/* Navigation Buttons */}
                   <div className="pt-6 flex items-center justify-between max-w-xl mx-auto">
                     <button
                       type="button"
@@ -1366,7 +1339,6 @@ export default function BeachOwnerApplicationPage() {
                 </div>
               )}
 
-              {/* STEP 3: ESTABLISHMENT DETAILS */}
               {currentStep === 3 && (
                 <div className="space-y-6">
                   <div className="border-b border-[var(--color-border)] pb-3 mb-6 sm:mb-8">
@@ -1380,7 +1352,6 @@ export default function BeachOwnerApplicationPage() {
                   </div>
 
                   <div className="space-y-4 max-w-xl mx-auto">
-                    {/* Registered Business Name */}
                     <div>
                       <label htmlFor="application-business-name" className="ui-label block mb-1.5">
                         Registered Business Name <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -1411,7 +1382,6 @@ export default function BeachOwnerApplicationPage() {
                       )}
                     </div>
 
-                    {/* Beach / Resort Name */}
                     <div>
                       <label htmlFor="application-beach-name" className="ui-label block mb-1.5">
                         Beach / Resort Name <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -1443,7 +1413,6 @@ export default function BeachOwnerApplicationPage() {
                     </div>
                   </div>
 
-                  {/* Navigation Buttons */}
                   <div className="pt-6 flex items-center justify-between max-w-xl mx-auto">
                     <button
                       type="button"
@@ -1468,7 +1437,6 @@ export default function BeachOwnerApplicationPage() {
                 </div>
               )}
 
-              {/* STEP 4: PERMITS & VERIFICATION */}
               {currentStep === 4 && (
                 <form
                   onSubmit={handleSubmit}
@@ -1484,9 +1452,7 @@ export default function BeachOwnerApplicationPage() {
                     </p>
                   </div>
 
-                  {/* Upload Dropzones */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {/* Document 1: Mayor's / Business Permit */}
                     <div className="space-y-1.5">
                       <label className="ui-label block">
                         Mayor&apos;s / Business Permit <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -1594,7 +1560,6 @@ export default function BeachOwnerApplicationPage() {
                       />
                     </div>
 
-                    {/* Document 2: Proof of Ownership / Lease */}
                     <div className="space-y-1.5">
                       <label className="ui-label block">
                         Proof of Ownership / Lease <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -1702,7 +1667,6 @@ export default function BeachOwnerApplicationPage() {
                       />
                     </div>
 
-                    {/* Document 3: Valid ID */}
                     <div className="space-y-1.5">
                       <label className="ui-label block">
                         Valid ID <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -1789,7 +1753,6 @@ export default function BeachOwnerApplicationPage() {
 
                   <LiveVerification onVerified={setLivenessNonce} />
 
-                  {/* Legal Certification Checkbox */}
                   <div className="pt-1 px-1">
                     <label className="flex items-start gap-3 cursor-pointer">
                       <input
@@ -1837,7 +1800,6 @@ export default function BeachOwnerApplicationPage() {
                     )}
                   </div>
 
-                  {/* Navigation Buttons */}
                   <div className="pt-6 flex items-center justify-between">
                     <button
                       type="button"

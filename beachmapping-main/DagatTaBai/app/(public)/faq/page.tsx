@@ -79,7 +79,6 @@ export default function FaqPage() {
   return (
     <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      {/* Page Header */}
       <section className="pt-12 sm:pt-16 pb-8 px-7 sm:px-8 lg:px-8 max-w-4xl mx-auto text-center space-y-3">
         <ScrollReveal direction="up" duration={650}>
           <h1 className="ui-section-title">
@@ -93,7 +92,6 @@ export default function FaqPage() {
 
       <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pb-20 space-y-8 flex-1 w-full">
         
-        {/* Scrollable Category Filter Pills */}
         <div className="overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex w-max min-w-full items-center justify-start gap-2 pt-1 sm:justify-center">
             {categories.map((cat) => {
@@ -124,7 +122,6 @@ export default function FaqPage() {
           </div>
         </div>
 
-        {/* FAQ Accordion List */}
         <div className="divide-y divide-[var(--color-border)] pt-2">
           {filteredFaqs.length === 0 ? (
             <div className="py-10">
@@ -167,7 +164,6 @@ export default function FaqPage() {
           )}
         </div>
 
-        {/* Bottom Help Direct Link */}
         <div className="pt-8 border-t border-[var(--color-border)] text-center space-y-3">
           <h2 className="ui-card-title">
             Still Have Questions?

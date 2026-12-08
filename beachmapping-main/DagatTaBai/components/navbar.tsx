@@ -44,7 +44,6 @@ interface NavbarNotificationItem {
   response?: 'confirmed' | 'unrecognized' | null;
 }
 
-// Helper function to get display name from AuthUser
 function getDisplayName(user: AuthUser): string {
   return user.fullname || user.email?.split('@')[0] || 'User';
 }
@@ -108,7 +107,6 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Shared info pages — same categories on desktop and mobile drawer
   const infoLinks = [
     { id: 'about', label: 'About Us', shortLabel: 'About Us', href: '/about' },
     { id: 'feedback', label: 'Feedback', shortLabel: 'Feedback', href: '/feedback' },
@@ -131,21 +129,18 @@ export function Navbar() {
   // Simplified nav pages show: Home, My application (if user), Weather, Map
   const visibleInfoLinks = isSimplifiedNav ? mapLinks : infoLinks;
 
-  // Desktop navigation links with strictly unique IDs
   const desktopLinks = [
     { id: 'desk-home', label: 'Home', href: user ? '/home' : '/' },
     ...(user ? [{ id: 'desk-status', label: 'My application', href: '/apply/status' }] : []),
     ...visibleInfoLinks.map((link) => ({ id: `desk-${link.id}`, label: link.shortLabel, href: link.href })),
   ];
 
-  // Mobile drawer links — same categories as desktop
   const mobileDrawerLinks = [
     { id: 'mob-home', label: 'Home', href: user ? '/home' : '/' },
     ...(user ? [{ id: 'mob-status', label: 'My application', href: '/apply/status' }] : []),
     ...visibleInfoLinks.map((link) => ({ id: `mob-${link.id}`, label: link.label, href: link.href })),
   ];
 
-  // Fetch session user once on mount
   useEffect(() => {
     if (isDedicatedPortal) return;
     let isMounted = true;
@@ -418,7 +413,6 @@ export function Navbar() {
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-8">
           <div className="flex items-center justify-between h-16 md:h-[72px]">
             
-            {/* ── LEFT: On /home or public pages Logo + Name; on signed-in subpages Back to Home ── */}
             {user && !isHomePage ? (
               <Link
                 href="/home"
@@ -447,12 +441,10 @@ export function Navbar() {
                   />
                 </div>
 
-                {/* Signature Brand Typography */}
                 <BrandWordmark isOnTransparentHero={isTransparent} className="transition-colors duration-200" />
               </Link>
             )}
 
-            {/* ── CENTER: Desktop Navigation Links (Only for non-authenticated public browsing) ── */}
             {!user && (
               <nav
                 aria-label="Main Navigation"
@@ -489,7 +481,6 @@ export function Navbar() {
                   );
                 })}
 
-                {/* Weather Forecast in Navbar */}
                 {weather && (
                   <Link
                     href="/weather"
@@ -506,9 +497,7 @@ export function Navbar() {
               </nav>
             )}
 
-            {/* ── RIGHT: Notifications + Profile Icon (and Theme Toggle / Sign Up for public) ── */}
             <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 pointer-events-auto">
-              {/* Theme Toggle visible only on non-/home desktop */}
               {!isHomePage && (
                 <div className="hidden md:block">
                   <ThemeToggle isTransparent={isTransparent} />
@@ -517,7 +506,6 @@ export function Navbar() {
 
               {user ? (
                 <div className="flex items-center gap-2 sm:gap-2.5">
-                  {/* Notifications Bell with In-Place Popover (Desktop) / Direct Redirect (Mobile) */}
                   <div
                     ref={notificationContainerRef}
                     className="relative"
@@ -565,7 +553,6 @@ export function Navbar() {
                       )}
                     </button>
 
-                    {/* Notifications Popover (Desktop only; mobile redirects to /notifications) */}
                     {isNotificationOpen && user && (
                       <div
                         role="dialog"
@@ -718,7 +705,6 @@ export function Navbar() {
                     )}
                   </div>
 
-                  {/* Circular Profile Avatar with explicit dimensions */}
                   <Link
                     href="/profile"
                     title={`Account Settings (${getDisplayName(user)})`}
@@ -752,7 +738,6 @@ export function Navbar() {
                     </div>
                   </Link>
 
-                  {/* Sign Out Button (Hidden on /home where only Notifications + Profile remain) */}
                   {!isHomePage && (
                     <button
                       type="button"
@@ -787,7 +772,6 @@ export function Navbar() {
                 )
               )}
 
-              {/* Mobile Menu Hamburger Toggle */}
               {!user && (
                 <button
                   type="button"
@@ -808,17 +792,14 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* ── MOBILE SLIDE-OVER NAVIGATION DRAWER ── */}
       {mobileMenuOpen && (
         <>
-          {/* Backdrop */}
           <div
             className="fixed inset-0 z-[10000] bg-black/60 transition-opacity duration-200"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
 
-          {/* Drawer Panel: Same background as page, separated by soft shadow */}
           <aside
             data-site-chrome="true"
             className="fixed inset-y-0 right-0 z-[10001] w-full max-w-xs sm:max-w-sm ui-sidebar flex flex-col justify-between overflow-y-auto transition-colors duration-200"
@@ -826,7 +807,6 @@ export function Navbar() {
             aria-modal="true"
             aria-label="Mobile Navigation Menu"
           >
-            {/* Drawer Header */}
             <div className="p-5 border-b border-[var(--navbar-border)] flex items-center justify-between">
               <Link
                 href={user ? '/home' : '/'}
@@ -855,7 +835,6 @@ export function Navbar() {
               </button>
             </div>
 
-            {/* Navigation Links */}
             <div className="p-4 space-y-1.5 flex-1 overflow-y-auto">
               {mobileDrawerLinks.map((link) => {
                 const isActive = pathname === link.href;
@@ -877,7 +856,6 @@ export function Navbar() {
                 );
               })}
 
-              {/* Weather Forecast in Mobile Drawer */}
               {weather && (
                 <Link
                   href="/weather"
@@ -893,7 +871,6 @@ export function Navbar() {
               )}
             </div>
 
-            {/* Drawer Footer */}
             <div className="p-5 border-t border-[var(--navbar-border)] space-y-4">
               <ThemeToggle variant="drawer" />
 
