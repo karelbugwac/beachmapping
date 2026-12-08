@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Check, Clock, FileText, Shield, AlertCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, Clock, FileText, Shield } from 'lucide-react';
 
 export type ApplicationStatusType =
   | 'pending'
@@ -9,6 +9,7 @@ export type ApplicationStatusType =
   | 'for_approval'
   | 'approved'
   | 'rejected'
+  | 'needs_changes'
   | 'none';
 
 interface ApplicationStatusTrackerProps {
@@ -16,55 +17,40 @@ interface ApplicationStatusTrackerProps {
   submittedAt?: string;
   statusUpdatedAt?: string;
   rejectionReason?: string;
+  applicationId?: string;
   loading?: boolean;
 }
 
 interface StepConfig {
-  id: string;
+  id: 'pending' | 'under_review' | 'for_approval';
   label: string;
   description: string;
   icon: React.ReactNode;
+  historyStatus: string;
 }
 
-const STEPS_CONFIG: StepConfig[] = [
+const BASE_STEPS: StepConfig[] = [
   {
     id: 'pending',
     label: 'Pending',
-    description: 'Application submitted, awaiting review',
+    description: 'The application has not been reviewed yet',
     icon: <Clock className="h-4 w-4" />,
+    historyStatus: 'pending',
   },
   {
     id: 'under_review',
     label: 'Under Review',
-    description: 'Admin is reviewing your application',
+    description: 'The admin is checking the documents',
     icon: <FileText className="h-4 w-4" />,
+    historyStatus: 'under_review',
   },
   {
     id: 'for_approval',
     label: 'For Approval',
-    description: 'Waiting for final decision',
+    description: 'Waiting for the final decision',
     icon: <Shield className="h-4 w-4" />,
+    historyStatus: 'for_approval',
   },
-  {
-    id: 'approved',
-    label: 'Approved',
-    description: 'Application approved successfully',
-    icon: <Check className="h-4 w-4" />,
-  },
-  {
-    id: 'rejected',
-    label: 'Rejected',
-    description: 'Application was not approved',
-    icon: <AlertCircle className="h-4 w-4" />,
-  },
-];
-
-const STATUS_ORDER: ApplicationStatusType[] = [
-  'pending',
-  'under_review',
-  'for_approval',
-  'approved',
-  'rejected',
 ];
 
 function formatDate(iso?: string): string {
@@ -80,30 +66,28 @@ function formatDate(iso?: string): string {
   });
 }
 
-function getStepState(
-  stepId: string,
-  currentStatus: ApplicationStatusType
-): 'completed' | 'current' | 'upcoming' | 'final' {
-  if (currentStatus === 'none') return 'upcoming';
-
-  const currentIndex = STATUS_ORDER.indexOf(currentStatus);
-  const stepIndex = STATUS_ORDER.indexOf(stepId as ApplicationStatusType);
-
-  if (currentStatus === 'rejected') {
-    if (stepId === 'rejected') return 'final';
-    if (stepIndex < currentIndex) return 'completed';
-    return 'upcoming';
+function getCurrentStepIndex(status: ApplicationStatusType): number {
+  switch (status) {
+    case 'pending': return 0;
+    case 'under_review': return 1;
+    case 'for_approval':
+    case 'needs_changes': return 2;
+    default: return 3;
   }
+}
 
-  if (currentStatus === 'approved') {
-    if (stepId === 'approved') return 'final';
-    if (stepIndex < currentIndex) return 'completed';
-    return 'upcoming';
+function getDecisionInfo(status: ApplicationStatusType): {
+  label: string;
+  description: string;
+  tone: 'success' | 'danger' | 'neutral';
+} {
+  if (status === 'approved') {
+    return { label: 'Approved', description: 'Application approved successfully', tone: 'success' };
   }
-
-  if (stepIndex < currentIndex) return 'completed';
-  if (stepIndex === currentIndex) return 'current';
-  return 'upcoming';
+  if (status === 'rejected') {
+    return { label: 'Rejected', description: 'Application was not approved', tone: 'danger' };
+  }
+  return { label: 'Decision', description: 'Waiting for the final decision', tone: 'neutral' };
 }
 
 export function ApplicationStatusTracker({
@@ -111,8 +95,41 @@ export function ApplicationStatusTracker({
   submittedAt,
   statusUpdatedAt,
   rejectionReason,
+  applicationId,
   loading = false,
 }: ApplicationStatusTrackerProps) {
+  const [stepTimes, setStepTimes] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!applicationId) return;
+    let cancelled = false;
+    fetch(`/api/applications/status/history?applicationId=${encodeURIComponent(applicationId)}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !Array.isArray(data?.history)) return;
+        const times: Record<string, string> = {};
+        for (const row of data.history as Array<{ tostatus?: string; createdat?: string }>) {
+          if (row.tostatus && row.createdat && !times[row.tostatus]) {
+            times[row.tostatus] = row.createdat;
+          }
+        }
+        setStepTimes(times);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [applicationId]);
+
+  const timestamps = useMemo(() => {
+    const resolved: Record<string, string | undefined> = {};
+    for (const step of BASE_STEPS) {
+      resolved[step.id] = stepTimes[step.historyStatus] || (step.id === 'pending' ? submittedAt : undefined);
+    }
+    resolved.decision = stepTimes[status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : ''] || statusUpdatedAt;
+    return resolved;
+  }, [stepTimes, submittedAt, statusUpdatedAt, status]);
+
   if (loading) {
     return (
       <div className="space-y-4" aria-busy="true" aria-label="Loading application status">
@@ -136,12 +153,53 @@ export function ApplicationStatusTracker({
     return null;
   }
 
+  const currentIndex = getCurrentStepIndex(status);
   const isFinal = status === 'approved' || status === 'rejected';
-  const currentStep = STEPS_CONFIG.find((s) => s.id === status);
+  const needsChanges = status === 'needs_changes';
+  const decision = getDecisionInfo(status);
+
+  const baseStepState = (index: number): 'completed' | 'current' | 'upcoming' => {
+    if (needsChanges) return index <= currentIndex ? 'completed' : 'upcoming';
+    if (index < currentIndex) return 'completed';
+    if (index === currentIndex) return 'current';
+    return 'upcoming';
+  };
+
+  const circleClass = (state: 'completed' | 'current' | 'upcoming' | 'final', tone?: 'success' | 'danger' | 'neutral') => {
+    if (state === 'upcoming') {
+      return 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)]';
+    }
+    if (tone === 'danger') {
+      return 'border-[var(--color-danger)] bg-[var(--color-danger)] text-white';
+    }
+    if (tone === 'neutral') {
+      return 'border-[var(--color-text-secondary)] bg-[var(--color-text-secondary)] text-white';
+    }
+    return 'border-[var(--color-success)] bg-[var(--color-success)] text-white';
+  };
+
+  const connectorFilled = (index: number) => {
+    if (needsChanges) return index < BASE_STEPS.length;
+    if (isFinal) return true;
+    return index < currentIndex;
+  };
+
+  const renderStepLabel = (label: string, state: string, description?: string, time?: string) => (
+    <div className="mt-3 text-center">
+      <p className={`text-sm font-semibold ${state === 'upcoming' ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-title)]'}`}>
+        {label}
+      </p>
+      {state === 'current' && description && (
+        <p className="mt-1 text-xs text-[var(--color-text-secondary)] max-w-[120px]">{description}</p>
+      )}
+      {time && state !== 'upcoming' && state !== 'current' && (
+        <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{formatDate(time)}</p>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="space-y-2">
         <h3 className="ui-card-title text-[var(--color-title)]">
           Your Beach Owner Application
@@ -153,160 +211,124 @@ export function ApplicationStatusTracker({
         )}
       </div>
 
-      {/* Desktop/Tablet: Horizontal Stepper */}
       <div className="hidden md:block">
-        <div className="flex items-start justify-between gap-2">
-          {STEPS_CONFIG.map((step, index) => {
-            const stepState = getStepState(step.id, status);
-            const isCompleted = stepState === 'completed';
-            const isCurrent = stepState === 'current';
-            const isFinalState = stepState === 'final';
-            const isUpcoming = stepState === 'upcoming';
-
-            const isSuccess = isFinalState && status === 'approved';
-            const isError = isFinalState && status === 'rejected';
-
+        <div className="flex items-start">
+          {BASE_STEPS.map((step, index) => {
+            const state = baseStepState(index);
+            const time = timestamps[step.id];
             return (
               <div key={step.id} className="flex-1 flex flex-col items-center relative">
-                {/* Connecting line */}
                 {index > 0 && (
                   <div
-                    className={`absolute top-5 left-0 right-1/2 h-0.5 -translate-y-1/2 ${
-                      isCompleted || isCurrent || isFinalState
-                        ? 'bg-[var(--color-success)]'
-                        : 'bg-[var(--color-border)]'
-                    }`}
+                    className={`absolute top-5 right-1/2 left-0 h-0.5 -translate-y-1/2 ${connectorFilled(index - 1) ? 'bg-[var(--color-success)]' : 'bg-[var(--color-border)]'}`}
                   />
                 )}
-                {index < STEPS_CONFIG.length - 1 && (
+                {index < BASE_STEPS.length - 1 && (
                   <div
-                    className={`absolute top-5 left-1/2 right-0 h-0.5 -translate-y-1/2 ${
-                      isCompleted || isCurrent || isFinalState
-                        ? 'bg-[var(--color-success)]'
-                        : 'bg-[var(--color-border)]'
-                    }`}
+                    className={`absolute top-5 left-1/2 right-0 h-0.5 -translate-y-1/2 ${connectorFilled(index) ? 'bg-[var(--color-success)]' : 'bg-[var(--color-border)]'}`}
                   />
                 )}
-
-                {/* Step circle */}
                 <div
-                  className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all ${
-                    isCompleted || isCurrent || isFinalState
-                      ? isSuccess
-                        ? 'border-[var(--color-success)] bg-[var(--color-success)] text-white'
-                        : isError
-                        ? 'border-[var(--color-danger)] bg-[var(--color-danger)] text-white'
-                        : 'border-[var(--color-success)] bg-[var(--color-success)] text-white'
-                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
-                  } ${isCurrent ? 'ring-4 ring-[var(--color-success)]/20' : ''}`}
+                  className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all ${circleClass(state)} ${state === 'current' ? 'ring-4 ring-[var(--color-success)]/20' : ''}`}
                 >
-                  {isCompleted || isFinalState ? (
-                    <Check className="h-5 w-5" />
-                  ) : (
-                    step.icon
-                  )}
+                  {state === 'completed' ? <Check className="h-5 w-5" /> : step.icon}
                 </div>
-
-                {/* Step label */}
-                <div className="mt-3 text-center">
-                  <p
-                    className={`text-sm font-semibold ${
-                      isCompleted || isCurrent || isFinalState
-                        ? 'text-[var(--color-title)]'
-                        : 'text-[var(--color-text-secondary)]'
-                    }`}
-                  >
-                    {step.label}
-                  </p>
-                  {isCurrent && step.description && (
-                    <p className="mt-1 text-xs text-[var(--color-text-secondary)] max-w-[120px]">
-                      {step.description}
-                    </p>
-                  )}
-                  {statusUpdatedAt && (isCompleted || isFinalState) && (
-                    <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                      {formatDate(statusUpdatedAt)}
-                    </p>
-                  )}
-                </div>
+                {renderStepLabel(step.label, state, state === 'current' ? step.description : undefined, time)}
               </div>
             );
           })}
+
+          <div className="flex-1 flex flex-col items-center relative">
+            <div
+              className={`absolute top-5 right-0 left-1/2 h-0.5 -translate-y-1/2 ${connectorFilled(BASE_STEPS.length - 1) ? 'bg-[var(--color-success)]' : 'bg-[var(--color-border)]'}`}
+            />
+            <div
+              className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all ${
+                isFinal
+                  ? decision.tone === 'danger'
+                    ? 'border-[var(--color-danger)] bg-[var(--color-danger)] text-white'
+                    : 'border-[var(--color-success)] bg-[var(--color-success)] text-white'
+                  : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
+              } ${!isFinal && !needsChanges ? 'ring-4 ring-[var(--color-text-secondary)]/15' : ''}`}
+            >
+              {isFinal ? <Check className="h-5 w-5" /> : <Shield className="h-4 w-4" />}
+            </div>
+            {renderStepLabel(
+              decision.label,
+              isFinal ? 'final' : 'upcoming',
+              !isFinal ? decision.description : undefined,
+              timestamps.decision
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Mobile: Vertical Timeline */}
       <div className="md:hidden space-y-4">
-        {STEPS_CONFIG.map((step, index) => {
-          const stepState = getStepState(step.id, status);
-          const isCompleted = stepState === 'completed';
-          const isCurrent = stepState === 'current';
-          const isFinalState = stepState === 'final';
-          const isUpcoming = stepState === 'upcoming';
-
-          const isSuccess = isFinalState && status === 'approved';
-          const isError = isFinalState && status === 'rejected';
-
+        {BASE_STEPS.map((step, index) => {
+          const state = baseStepState(index);
+          const time = timestamps[step.id];
           return (
             <div key={step.id} className="flex gap-4">
-              {/* Timeline line */}
               <div className="flex flex-col items-center">
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all ${
-                    isCompleted || isCurrent || isFinalState
-                      ? isSuccess
-                        ? 'border-[var(--color-success)] bg-[var(--color-success)] text-white'
-                        : isError
-                        ? 'border-[var(--color-danger)] bg-[var(--color-danger)] text-white'
-                        : 'border-[var(--color-success)] bg-[var(--color-success)] text-white'
-                      : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
-                  } ${isCurrent ? 'ring-4 ring-[var(--color-success)]/20' : ''}`}
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all ${circleClass(state)} ${state === 'current' ? 'ring-4 ring-[var(--color-success)]/20' : ''}`}
                 >
-                  {isCompleted || isFinalState ? (
-                    <Check className="h-5 w-5" />
-                  ) : (
-                    step.icon
-                  )}
+                  {state === 'completed' ? <Check className="h-5 w-5" /> : step.icon}
                 </div>
-                {index < STEPS_CONFIG.length - 1 && (
-                  <div
-                    className={`w-0.5 flex-1 min-h-[40px] ${
-                      isCompleted || isCurrent || isFinalState
-                        ? 'bg-[var(--color-success)]'
-                        : 'bg-[var(--color-border)]'
-                    }`}
-                  />
+                {index < BASE_STEPS.length - 1 && (
+                  <div className={`w-0.5 flex-1 min-h-[40px] ${connectorFilled(index) ? 'bg-[var(--color-success)]' : 'bg-[var(--color-border)]'}`} />
                 )}
               </div>
-
-              {/* Step content */}
               <div className="flex-1 pb-6">
-                <p
-                  className={`text-sm font-semibold ${
-                    isCompleted || isCurrent || isFinalState
-                      ? 'text-[var(--color-title)]'
-                      : 'text-[var(--color-text-secondary)]'
-                  }`}
-                >
+                <p className={`text-sm font-semibold ${state === 'upcoming' ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-title)]'}`}>
                   {step.label}
                 </p>
-                {isCurrent && step.description && (
-                  <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                    {step.description}
-                  </p>
+                {state === 'current' && (
+                  <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{step.description}</p>
                 )}
-                {statusUpdatedAt && (isCompleted || isFinalState) && (
-                  <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
-                    {formatDate(statusUpdatedAt)}
-                  </p>
+                {time && state !== 'upcoming' && state !== 'current' && (
+                  <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{formatDate(time)}</p>
                 )}
               </div>
             </div>
           );
         })}
+
+        <div className="flex gap-4">
+          <div className="flex flex-col items-center">
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all ${
+                isFinal
+                  ? decision.tone === 'danger'
+                    ? 'border-[var(--color-danger)] bg-[var(--color-danger)] text-white'
+                    : 'border-[var(--color-success)] bg-[var(--color-success)] text-white'
+                  : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
+              }`}
+            >
+              {isFinal ? <Check className="h-5 w-5" /> : <Shield className="h-4 w-4" />}
+            </div>
+          </div>
+          <div className="flex-1">
+            <p className={`text-sm font-semibold ${isFinal ? 'text-[var(--color-title)]' : 'text-[var(--color-text-secondary)]'}`}>
+              {decision.label}
+            </p>
+            {!isFinal && (
+              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{decision.description}</p>
+            )}
+            {timestamps.decision && isFinal && (
+              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{formatDate(timestamps.decision)}</p>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* Status message */}
+      {needsChanges && (
+        <div className="rounded-lg border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] p-4">
+          <p className="text-sm font-medium text-[var(--color-warning)]">
+            Your application needs changes. Please check your email and resubmit the requested documents.
+          </p>
+        </div>
+      )}
       {isFinal && (
         <div
           className={`rounded-lg p-4 ${

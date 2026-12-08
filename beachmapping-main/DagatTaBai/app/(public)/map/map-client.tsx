@@ -98,7 +98,6 @@ export default function MapPageClient() {
   const [travelMode, setTravelMode] = useState<'car' | 'motorcycle' | 'commute' | 'walking'>('car');
   const [showFullAbout, setShowFullAbout] = useState(false);
 
-  // Route calculation states
   const [routeActive, setRouteActive] = useState(false);
   const [routeData, setRouteData] = useState<RouteResult | null>(null);
   const [routingLoading, setRoutingLoading] = useState(false);
@@ -107,7 +106,6 @@ export default function MapPageClient() {
   const routeSessionTokenRef = useRef(0);
   const pendingLocateCallbackRef = useRef<((loc: { lat: number; lng: number }) => void) | null>(null);
 
-  // Auth session check
   useEffect(() => {
     fetch('/api/auth/session', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
@@ -202,7 +200,6 @@ export default function MapPageClient() {
     };
   }, [searchQuery]);
 
-  // 2. Geolocation with Real-time GPS Watching
   const handleLocateMe = (onSuccess?: (loc: { lat: number; lng: number }) => void) => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
       setLocationError('Geolocation is not supported by your browser.');
@@ -264,7 +261,6 @@ export default function MapPageClient() {
     };
   }, [watchId]);
 
-  // 3. Real road route calculation using OSRM engine
   // STRICT RULE: Only executed when user explicitly clicks "Calculate Route"! NEVER AUTOMATICALLY!
   const executeRouteCalculation = async (
     originLoc: { lat: number; lng: number },
@@ -310,7 +306,6 @@ export default function MapPageClient() {
     }
   };
 
-  // Explicit User Action: Calculate Route
   const handleCalculateRoute = () => {
     if (signedIn === false) {
       const redirectTarget = selectedBeach
@@ -397,10 +392,8 @@ export default function MapPageClient() {
 
   return (
     <div className="relative isolate z-0 w-full h-[calc(100dvh-var(--navbar-height))] overflow-hidden flex flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
-      {/* 1. TOP FLOATING SEARCH & ACTION BAR */}
       <div className={`absolute top-3 sm:top-4 left-3 right-3 transition-all duration-300 ${selectedBeach && !routeActive ? 'sm:left-[445px]' : 'sm:left-6'} sm:right-6 z-30 pointer-events-none`}>
         <div className="max-w-2xl mx-auto flex items-center gap-2">
-          {/* Search Input Box */}
           <div className="relative flex-1 pointer-events-auto bg-[var(--field-bg)] rounded-full shadow-md border border-[var(--field-border)] focus-within:border-[var(--field-focus)] focus-within:ring-2 focus-within:ring-[var(--field-focus)]/20 flex items-center px-4 min-h-11">
             <Search className="w-4 h-4 text-[var(--color-text-secondary)] mr-2.5 flex-shrink-0" />
             <input
@@ -427,7 +420,6 @@ export default function MapPageClient() {
             )}
           </div>
 
-          {/* Locate Me (GPS) Button */}
           <button
             type="button"
             onClick={() => handleLocateMe()}
@@ -495,7 +487,6 @@ export default function MapPageClient() {
         )}
       </div>
 
-      {/* Geolocation Notice if Error */}
       {beachLoadError && (
         <div className="absolute top-20 left-1/2 z-30 flex w-[90%] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-xl bg-rose-700 px-4 py-3 text-[length:var(--font-feedback)] font-medium text-white shadow-lg pointer-events-auto">
           <span>Beach listings could not be loaded: {beachLoadError}</span>
@@ -520,7 +511,6 @@ export default function MapPageClient() {
         </div>
       )}
 
-      {/* 2. ACTIVE ROUTE BANNER */}
       {routeActive && selectedBeach && routeData && (
         <div className="absolute top-20 left-3 right-3 sm:left-6 sm:right-6 z-30 pointer-events-none">
           <div className="max-w-2xl mx-auto pointer-events-auto ui-surface p-4 rounded-xl shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -562,7 +552,6 @@ export default function MapPageClient() {
         </div>
       )}
 
-      {/* 3. FULL-VIEWPORT INTERACTIVE MAP */}
       <div className="w-full h-full">
         <MapView
           beaches={filteredBeaches}
@@ -580,13 +569,11 @@ export default function MapPageClient() {
         />
       </div>
 
-      {/* 4. DOCKED SIDEBAR (Desktop) & BOTTOM-SHEET DRAWER (Mobile) FOR BEACH DETAILS */}
       {selectedBeach && !routeActive && (
         <aside
           aria-label={`${selectedBeach.name} beach details`}
           className="ui-sidebar fixed inset-x-0 bottom-0 z-40 max-h-[85vh] rounded-t-3xl flex flex-col pointer-events-auto overflow-hidden sm:absolute sm:inset-auto sm:top-0 sm:left-0 sm:bottom-0 sm:h-full sm:max-h-full sm:w-[410px] md:w-[430px] sm:rounded-none"
         >
-          {/* Mobile Drag Indicator Handle */}
           <button
             type="button"
             onClick={() => setSelectedBeach(null)}
@@ -594,7 +581,6 @@ export default function MapPageClient() {
             aria-label="Close beach details"
           />
 
-          {/* Sidebar Top Header */}
           <div className="px-4 pt-3 pb-2 sm:px-5 sm:pt-4 sm:pb-2.5 flex items-start justify-between gap-3 flex-shrink-0">
             <div className="min-w-0 flex-1">
               <h3 className="ui-card-title truncate">
@@ -615,9 +601,7 @@ export default function MapPageClient() {
             </button>
           </div>
 
-          {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 no-scrollbar">
-            {/* 360 Virtual Tour / Cover Image Preview Banner */}
             <div className="relative w-full h-48 sm:h-52 rounded-xl overflow-hidden bg-neutral-900 shadow-sm border border-[var(--color-border)] flex-shrink-0">
               {selectedBeach.virtualtoururl ? (
                 <div className="relative w-full h-full">
@@ -651,7 +635,6 @@ export default function MapPageClient() {
                 </div>
               )}
 
-              {/* Floating Rating Pill Top-Right */}
               {selectedBeach.averagerating > 0 && (
                 <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white px-2.5 py-1 rounded-full text-[length:var(--font-label)] font-semibold flex items-center gap-1 border border-white/15 shadow-sm z-10 pointer-events-none">
                   <Star className="w-3.5 h-3.5 fill-[var(--color-gold)] text-[var(--color-gold)]" />
@@ -660,7 +643,6 @@ export default function MapPageClient() {
               )}
             </div>
 
-            {/* 1. About Description */}
             {selectedBeach.description && (
               <div className="pt-1">
                 <span className="block text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
@@ -681,7 +663,6 @@ export default function MapPageClient() {
               </div>
             )}
 
-            {/* 2. Official Contact Information */}
             {(selectedBeach.contactphone || selectedBeach.contactemail) && (
               <div className="space-y-1.5 pt-0.5 ui-card-body">
                 <span className="block text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">
@@ -702,7 +683,6 @@ export default function MapPageClient() {
               </div>
             )}
 
-            {/* 3. Operating Hours */}
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 ui-card-body">
               <span className="font-semibold text-[var(--color-title)] flex items-center gap-2 shrink-0">
                 <Clock className="w-4 h-4 text-[var(--color-title)]" />
@@ -713,7 +693,6 @@ export default function MapPageClient() {
               </span>
             </div>
 
-            {/* 4. Entrance Fee */}
             {selectedBeach.entrancefee && (
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 ui-card-body">
                 <span className="font-semibold text-[var(--color-title)] shrink-0">
@@ -725,7 +704,6 @@ export default function MapPageClient() {
               </div>
             )}
 
-            {/* 5. Travel Mode Selector */}
             <div className="space-y-2 pt-1">
               <span className="block text-[length:var(--font-label)] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Travel Mode
@@ -778,7 +756,6 @@ export default function MapPageClient() {
             )}
           </div>
 
-          {/* Sticky Bottom Action Bar */}
           <div className="p-4 sm:p-5 bg-[var(--sidebar-bg)] border-t border-[var(--color-border)] flex items-center gap-2.5 flex-shrink-0">
             <Link
               href={`/beaches/${selectedBeach.slug}`}

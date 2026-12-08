@@ -288,7 +288,6 @@ export default function AdminApplicationDetailPage({
       </Link>
 
       <div className="ui-surface overflow-hidden">
-        {/* Header */}
         <div className="p-6 border-b border-[var(--color-border)] flex items-start justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-12 h-12 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
@@ -327,7 +326,6 @@ export default function AdminApplicationDetailPage({
           </div>
         </div>
 
-        {/* Body */}
         <div className="p-6 space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-[var(--color-bg)] p-4 rounded-2xl border border-[var(--color-border)]">
             <div>
@@ -390,7 +388,6 @@ export default function AdminApplicationDetailPage({
             </div>
           </div>
 
-          {/* Documents */}
           <div className="space-y-2.5">
             <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
               Documents
@@ -564,7 +561,6 @@ export default function AdminApplicationDetailPage({
           )}
         </div>
 
-        {/* Footer Actions */}
         {(status === 'pending' || status === 'approved') && (
           <div className="px-6 py-4 bg-[var(--color-bg)] border-t border-[var(--color-border)] flex items-center justify-end gap-2.5">
             {status === 'pending' && (
@@ -594,7 +590,6 @@ export default function AdminApplicationDetailPage({
         )}
       </div>
 
-      {/* Document Preview Modal */}
       {previewDocument && (
         <div
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"

@@ -65,7 +65,6 @@ function createTeardropPinSvg(color: string, isSelected: boolean, pinNumber?: nu
   `;
 }
 
-// Profile image pin for route destination
 function createProfilePinSvg(profileImageUrl: string): string {
   const width = 48;
   const height = 56;
@@ -128,7 +127,6 @@ export function MapView({
   const [RL, setRL] = useState<any>(null);
   const mapRef = useRef<any>(null);
 
-  // Traveling marker animation state
   const [travelIndex, setTravelIndex] = useState(0);
 
   useEffect(() => {
@@ -139,7 +137,6 @@ export function MapView({
     });
   }, []);
 
-  // Animate the traveling vehicle / walker along the route coordinates
   useEffect(() => {
     if (!routeActive || !routeCoordinates || routeCoordinates.length < 2) {
       setTravelIndex(0);
@@ -347,10 +344,8 @@ export function MapView({
 
         {!previewOnly && <ZoomControl position="bottomright" />}
 
-        {/* Real SOLID Road Route Polyline (No Broken Lines) */}
         {routeActive && routeCoordinates && routeCoordinates.length > 0 && (
           <>
-            {/* Ambient Shadow Layer */}
             <Polyline
               positions={routeCoordinates}
               pathOptions={{
@@ -361,7 +356,6 @@ export function MapView({
                 lineCap: 'round',
               }}
             />
-            {/* Solid Main Road Line */}
             <Polyline
               positions={routeCoordinates}
               pathOptions={{
@@ -375,7 +369,6 @@ export function MapView({
           </>
         )}
 
-        {/* User GPS location marker with profile picture */}
         {userLocation && userLocationIcon && (
           <Marker
             position={[userLocation.lat, userLocation.lng]}
@@ -396,7 +389,6 @@ export function MapView({
           </Marker>
         )}
 
-        {/* Strictly Alternating Beach Pin Markers with matching text color */}
         {beachMarkersData.map((markerData) => markerData && (
           <Marker
             key={markerData.beach.id}

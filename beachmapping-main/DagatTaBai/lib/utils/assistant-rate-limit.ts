@@ -262,7 +262,6 @@ export function formatAssistantRateLimitMessage(
     return `You've reached your limit of **${ASSISTANT_RATE_LIMITS.hourlyMax} messages per hour**. Please wait about **${waitText}** before chatting with Bai again.`;
   }
 
-  // Burst limit
   if (lang === 'ceb') {
     return `Paspas ra kaayo imong pag-send og messages! Kutob ra sa **${ASSISTANT_RATE_LIMITS.burstMax} messages kada minuto**. Palihug huwat og mga **${waitText}** usa ka mangutana balik.`;
   }

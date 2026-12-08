@@ -222,7 +222,6 @@ export default function AdminLayout({
 
   const showAuthSkeleton = useDelayedLoading(!isAuthenticated && !shouldRenderLogin, 300);
 
-  // If on login page, render children directly without dashboard chrome
   if (shouldRenderLogin) {
     return <>{children}</>;
   }
@@ -299,7 +298,6 @@ export default function AdminLayout({
 
   return (
     <div className="h-screen h-[100dvh] w-full flex overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
-      {/* Mobile Backdrop */}
       {mobileOpen && (
         <button
           type="button"
@@ -309,7 +307,6 @@ export default function AdminLayout({
         />
       )}
 
-      {/* Admin Sidebar: Fixed height, does NOT scroll with main content */}
       <aside
         ref={sidebarRef}
         className={`ui-sidebar fixed lg:static top-0 h-screen h-[100dvh] flex-shrink-0 flex flex-col justify-between z-50 transition-all duration-300 ease-in-out overflow-visible ${
@@ -337,7 +334,6 @@ export default function AdminLayout({
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
         <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
-          {/* Top Header inside Sidebar */}
           <div
             className="px-5 py-6 border-b border-[var(--color-border)] flex flex-col items-center justify-center transition-all"
           >
@@ -407,7 +403,6 @@ export default function AdminLayout({
             )}
           </div>
 
-          {/* Navigation Links */}
           <nav id="admin-navigation" className="p-4 space-y-6 pt-6 flex-1 flex flex-col" aria-label="Primary">
             <div className="space-y-1.5">
               {navItems.map((item) => {
@@ -494,9 +489,7 @@ export default function AdminLayout({
         </div>
       )}
 
-      {/* Main Content Area: Independent scroll container */}
       <div className="flex-1 flex flex-col h-screen h-[100dvh] min-w-0 overflow-hidden">
-        {/* Mobile Header Toggle */}
         <div className="ui-navbar lg:hidden px-4 py-3 flex items-center justify-between flex-shrink-0">
           <button
             type="button"

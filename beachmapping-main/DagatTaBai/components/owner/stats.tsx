@@ -29,7 +29,6 @@ export function StatLedger({
       aria-label="Resort Performance Ledger"
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--color-border)]">
-        {/* SEGMENT 1: RATING */}
         <Link
           href="/owner/reviews"
           prefetch={false}
@@ -72,7 +71,6 @@ export function StatLedger({
           </p>
         </Link>
 
-        {/* SEGMENT 2: PHOTOS */}
         <Link
           href="/owner/beach"
           prefetch={false}
@@ -105,7 +103,6 @@ export function StatLedger({
           </p>
         </Link>
 
-        {/* SEGMENT 3: HOURS */}
         <Link
           href="/owner/beach"
           prefetch={false}
@@ -129,7 +126,6 @@ export function StatLedger({
           </p>
         </Link>
 
-        {/* SEGMENT 4: RECOMMENDATION */}
         <Link
           href="/owner/reviews"
           prefetch={false}

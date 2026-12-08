@@ -18,7 +18,6 @@ export function SearchBar({
 }: SearchBarProps) {
   return (
     <div className="bg-white dark:bg-zinc-900 p-3 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-2xs space-y-3 transition-colors duration-200">
-      {/* Search Input */}
       <div className="relative flex-1">
         <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
         <input
@@ -40,7 +39,6 @@ export function SearchBar({
         )}
       </div>
 
-      {/* Star Rating Pills */}
       <div className="flex flex-wrap items-center gap-2 text-[length:var(--font-label)]">
         <span className="text-slate-500 dark:text-zinc-400 font-semibold mr-1">Minimum Rating:</span>
         {[5, 4, 3].map((stars) => {

@@ -75,7 +75,6 @@ export async function POST(
     const body = await request.json();
     const action = body?.action;
 
-    // Validate the target user ID.
     if (
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         id
@@ -90,7 +89,6 @@ export async function POST(
       );
     }
 
-    // Validate the requested reset action.
     if (
       action !== 'reset_password' &&
       action !== 'reset_pin'
@@ -104,7 +102,6 @@ export async function POST(
       );
     }
 
-    // Retrieve the target account.
     const { data: target, error: targetError } =
       await (auth.adminClient.from('profiles') as any)
         .select('id, email, fullname, role, pinresetrequired')
@@ -136,7 +133,6 @@ export async function POST(
       );
     }
 
-    // Apply rate limiting.
     const retryAfter = await checkRateLimit(
       auth.adminClient,
       auth.user.id,
@@ -158,7 +154,6 @@ export async function POST(
       );
     }
 
-    // PASSWORD RESET
     if (action === 'reset_password') {
       if (!target.email) {
         return NextResponse.json(
@@ -170,7 +165,6 @@ export async function POST(
         );
       }
 
-      // Verify that the authentication account exists.
       const {
         data: authUserData,
         error: authUserError,
@@ -209,7 +203,6 @@ export async function POST(
         );
       }
 
-      // Verify the configured application URL.
       const configuredSiteUrl =
         process.env.SITE_URL ||
         process.env.NEXT_PUBLIC_SITE_URL;
@@ -232,7 +225,6 @@ export async function POST(
 
       const siteUrl = new URL(configuredSiteUrl);
 
-      // Send the password reset email.
       const { error: resetError } =
         await auth.adminClient.auth.resetPasswordForEmail(
           registeredEmail,
@@ -261,7 +253,6 @@ export async function POST(
         );
       }
     } else {
-      // PIN RESET
       const { error: resetError } =
         await (auth.adminClient.from('profiles') as any)
           .update({
@@ -275,7 +266,6 @@ export async function POST(
         throw resetError;
       }
 
-      // Notify the account owner.
       const { error: notificationError } =
         await (auth.adminClient.from('usernotifications') as any)
           .insert({
@@ -293,7 +283,6 @@ export async function POST(
       }
     }
 
-    // Save the action to the existing admin activity log.
     const { error: auditError } =
       await (auth.adminClient.from('adminlog') as any)
         .insert({
@@ -312,7 +301,6 @@ export async function POST(
         ? 'Password reset requested'
         : 'PIN reset';
 
-    // Save the action to the system audit logs.
     await tryWriteSystemAuditEvent(auth.adminClient, {
       actorId: auth.user.id,
       actorName: auth.user.email || 'Administrator',

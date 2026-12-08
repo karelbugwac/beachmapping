@@ -30,7 +30,6 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
 
-  // Load sidebar collapsed preference
   useEffect(() => {
     let timer: number | undefined;
     try {
@@ -134,7 +133,6 @@ export function AppShell({
           </div>
         )}
 
-        {/* Mobile Header (matches Admin shell & unified navbar tokens) */}
         <div className="lg:hidden px-4 py-3 ui-navbar flex items-center justify-between flex-shrink-0">
           <button
             type="button"

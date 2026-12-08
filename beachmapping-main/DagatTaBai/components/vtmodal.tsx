@@ -25,14 +25,12 @@ export function VirtualTourModal({
 
   const embedUrl = extractTourEmbedUrl(tourUrl);
 
-  // Reset loading when tourUrl changes
   useEffect(() => {
     if (isOpen) {
       setLoading(true);
     }
   }, [isOpen, tourUrl]);
 
-  // Handle ESC key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -56,7 +54,6 @@ export function VirtualTourModal({
     };
   }, [isOpen, isFullscreen, onClose]);
 
-  // Toggle fullscreen mode
   const toggleFullscreen = async () => {
     try {
       if (!document.fullscreenElement) {
@@ -98,7 +95,6 @@ export function VirtualTourModal({
             : 'w-full max-w-6xl h-[92vh] sm:h-[88vh]'
         }`}
       >
-        {/* Top Header Bar */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-zinc-900/90 border-b border-zinc-800/80 backdrop-blur-md z-10 flex-shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-brand-navy-600/20 border border-brand-navy-500/30 flex items-center justify-center text-brand-navy-400 flex-shrink-0">
@@ -153,7 +149,6 @@ export function VirtualTourModal({
           </div>
         </div>
 
-        {/* Tour Viewer Area */}
         <div className="relative flex-1 w-full bg-black overflow-hidden flex items-center justify-center">
           {embedUrl ? (
             <>
@@ -186,7 +181,6 @@ export function VirtualTourModal({
           )}
         </div>
 
-        {/* Bottom Helper Bar */}
         <div className="px-4 sm:px-6 py-2.5 bg-zinc-900/90 border-t border-zinc-800/80 flex flex-wrap items-center justify-between text-[length:var(--font-label)] text-zinc-400 gap-2 flex-shrink-0">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />

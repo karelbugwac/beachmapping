@@ -130,7 +130,6 @@ export default function AboutPage() {
   return (
     <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200 overflow-x-hidden">
       
-      {/* Hero banner */}
       <section className="relative w-full h-[40vh] sm:h-[46vh] lg:h-[50vh] min-h-[300px] flex items-center justify-center overflow-hidden bg-neutral-900 text-white">
         <Image
           src="/apply.jpg"
@@ -153,7 +152,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Editorial section: About Dagat Ta Bai & Why Dagat Ta Bai */}
       <section className="w-full bg-[var(--color-bg)] py-16 sm:py-24 px-7 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-start">
 
@@ -195,7 +193,6 @@ export default function AboutPage() {
                 We believe coastal travel should be authentic, transparent, and respectful of local communities. Every resort on our system is physically inspected, photographed, and verified for road accessibility and accurate cottage prices.
               </p>
 
-              {/* Two Statistical Counters */}
               <div className="grid grid-cols-2 gap-6 pt-2 pb-2">
                 <div className="border-l-2 border-[var(--color-border)] pl-4">
                   <div className="text-[length:var(--font-h1)] font-bold text-[var(--color-title)]">
@@ -222,7 +219,6 @@ export default function AboutPage() {
                 </div>
               </div>
 
-              {/* Telemetry Progress Meters */}
               <div className="space-y-4 pt-2">
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[length:var(--font-label)] font-semibold text-[var(--color-title)]">
@@ -250,7 +246,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* What sets us apart */}
       <section className="w-full bg-[var(--color-surface)] py-16 sm:py-24 px-7 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
         <div className="max-w-6xl mx-auto space-y-12">
           
@@ -269,7 +264,6 @@ export default function AboutPage() {
             </div>
           </ScrollReveal>
 
-          {/* 3 Pillars Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
             
             <ScrollReveal direction="up" delay={100} duration={600} className="flex flex-col">
@@ -352,7 +346,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Team section */}
       <section className="w-full bg-[var(--color-bg)] py-16 sm:py-24 px-7 sm:px-10 lg:px-20 relative overflow-hidden transition-colors border-b border-[var(--color-border)]">
         <div className="max-w-5xl mx-auto space-y-10">
           
@@ -371,7 +364,6 @@ export default function AboutPage() {
             </div>
           </ScrollReveal>
 
-          {/* Frameless 3-Member Stage */}
           <div className="w-full">
             <div
               onTouchStart={handleTouchStart}
@@ -379,7 +371,6 @@ export default function AboutPage() {
               className="relative mx-auto flex min-h-36 w-full max-w-2xl select-none items-center justify-center touch-pan-y py-4 sm:min-h-48 sm:max-w-3xl"
             >
 
-              {/* 1. LEFT SIDE PROFILE */}
               <div
                 onClick={handlePrev}
                 className="group absolute left-0 top-1/2 z-10 flex w-[72px] -translate-y-1/2 cursor-pointer flex-col items-center justify-center px-0.5 text-center opacity-55 transition-opacity duration-300 hover:opacity-90 sm:left-4 sm:w-28"
@@ -397,7 +388,6 @@ export default function AboutPage() {
                 </span>
               </div>
 
-              {/* 2. CENTER ACTIVE PROFILE */}
               <div className="relative z-20 flex w-28 flex-shrink-0 flex-col items-center px-0 text-center sm:w-40">
                 <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-full border-4 border-[var(--color-border)] bg-[var(--color-surface)] shadow-xl sm:h-36 sm:w-36">
                   {currentMember.image ? (
@@ -408,7 +398,6 @@ export default function AboutPage() {
                 </div>
               </div>
 
-              {/* 3. RIGHT SIDE PROFILE */}
               <div
                 onClick={handleNext}
                 className="group absolute right-0 top-1/2 z-10 flex w-[72px] -translate-y-1/2 cursor-pointer flex-col items-center justify-center px-0.5 text-center opacity-55 transition-opacity duration-300 hover:opacity-90 sm:right-4 sm:w-28"
@@ -428,7 +417,6 @@ export default function AboutPage() {
 
             </div>
 
-            {/* Active Member Name */}
             <div className="text-center mt-3 sm:mt-5">
               <p
                 aria-live="polite"
@@ -438,7 +426,6 @@ export default function AboutPage() {
               </p>
             </div>
 
-            {/* Navigation Controls */}
             <div className="flex items-center justify-center gap-4 mt-6">
               <button
                 type="button"
@@ -464,7 +451,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Contact call to action */}
       <section className="w-full bg-[var(--color-bg)] py-16 sm:py-20 px-7 sm:px-10 lg:px-20 text-center transition-colors">
         <div className="max-w-2xl mx-auto space-y-4">
           <ScrollReveal direction="up" duration={600}>

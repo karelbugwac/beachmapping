@@ -13,16 +13,23 @@ import {
   Hash,
   MapPin,
   Maximize2,
-  RefreshCw,
   Search,
   Send,
   X,
 } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { filterAdminSearchInput, SAFE_TEXT_MESSAGES } from '@/lib/validation/safe-text';
+import {
+  APPLICATION_STATUSES,
+  APPLICATION_STATUS_BADGE_CLASSES,
+  APPLICATION_STATUS_LABELS,
+  type ApplicationStatus,
+} from '@/lib/constants/application-status';
+import { getAdminStatusPath } from '@/lib/utils/application-progress';
+import { StatusBadgeDropdown, StatusFilterDropdown } from '@/components/admin/application-status-dropdowns';
 
-type ApplicationStatus = 'pending' | 'under_review' | 'for_approval' | 'approved' | 'rejected';
-type ProcessedStatus = Exclude<ApplicationStatus, 'pending' | 'under_review' | 'for_approval'>;
+type DecisionStatus = 'approved' | 'rejected';
+type StatusFilterValue = 'all' | ApplicationStatus;
 type DocumentReviewStatus = 'unreviewed' | 'verified' | 'flagged';
 type InlineFeedbackTone = 'amber' | 'green' | 'red';
 
@@ -57,8 +64,7 @@ function stringValue(value: unknown): string {
 
 function mapApplicationRecord(record: Record<string, unknown>): OwnerApplication {
   const rawStatus = stringValue(record.status);
-  const validStatuses: ApplicationStatus[] = ['pending', 'under_review', 'for_approval', 'approved', 'rejected'];
-  const status: ApplicationStatus = validStatuses.includes(rawStatus as ApplicationStatus)
+  const status: ApplicationStatus = APPLICATION_STATUSES.includes(rawStatus as ApplicationStatus)
     ? (rawStatus as ApplicationStatus)
     : 'pending';
   const submittedAt = stringValue(record.createdat) || null;
@@ -89,65 +95,48 @@ async function loadApplications(): Promise<OwnerApplication[]> {
   return data.applications.map((record: unknown) => mapApplicationRecord(record as Record<string, unknown>));
 }
 
+const STATUS_ACTIONS: Record<string, string> = {
+  under_review: 'start_review',
+  for_approval: 'move_to_approval',
+  approved: 'approve',
+  rejected: 'reject',
+};
+
 async function updateApplicationStatus(
   application: OwnerApplication,
   status: ApplicationStatus,
   reason?: string
 ): Promise<OwnerApplication> {
-  let currentStatus = application.serverStatus;
-  let statusUpdatedAt = application.statusUpdatedAt;
-
-  // Handle workflow progression
-  if (currentStatus === 'pending' && status === 'under_review') {
-    const reviewResponse = await fetch(`/api/admin/applications/${application.id}/review`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'start_review', expected_status_updated_at: statusUpdatedAt }),
-    });
-    const reviewData = await reviewResponse.json();
-    if (!reviewResponse.ok) throw new Error(reviewData.error || 'Could not start application review.');
-    currentStatus = 'under_review';
-    statusUpdatedAt = stringValue(reviewData.application?.statusupdatedat) || statusUpdatedAt;
+  const path = getAdminStatusPath(application.serverStatus, status);
+  if (!path) {
+    throw new Error('This status change is not allowed for this application.');
   }
 
-  if (currentStatus === 'under_review' && status === 'for_approval') {
+  let statusUpdatedAt = application.statusUpdatedAt;
+  for (const step of path) {
     const response = await fetch(`/api/admin/applications/${application.id}/review`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        action: 'move_to_approval',
+        action: STATUS_ACTIONS[step],
+        note: step === 'rejected' ? reason?.trim() || '' : '',
         expected_status_updated_at: statusUpdatedAt,
       }),
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Could not move to approval.');
-    return {
-      ...application,
-      status,
-      serverStatus: status,
-      statusUpdatedAt: stringValue(data.application?.statusupdatedat) || statusUpdatedAt,
-    };
+    if (!response.ok) {
+      throw new Error(data.error || 'Could not update application status.');
+    }
+    statusUpdatedAt = stringValue(data.application?.statusupdatedat) || statusUpdatedAt;
   }
 
-  // Final decision (approve/reject)
-  const response = await fetch(`/api/admin/applications/${application.id}/review`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      action: status === 'approved' ? 'approve' : 'reject',
-      note: status === 'rejected' ? reason || 'Application rejected by administrator.' : '',
-      expected_status_updated_at: statusUpdatedAt,
-    }),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || `Could not ${status} application.`);
   return {
     ...application,
     status,
     serverStatus: status,
-    statusUpdatedAt: stringValue(data.application?.statusupdatedat) || statusUpdatedAt,
-    accountActive: status === 'approved',
-    decisionReason: status === 'rejected' ? reason : undefined,
+    statusUpdatedAt,
+    accountActive: status === 'approved' ? true : application.accountActive,
+    decisionReason: status === 'rejected' ? reason : application.decisionReason,
   };
 }
 
@@ -278,27 +267,40 @@ function useDialog(open: boolean, close: () => void, paused = false) {
 function ApplicationTable({
   applications,
   onView,
-  pending = false,
-  onDecision,
+  onStatusSelect,
+  busyApplicationId,
 }: {
   applications: OwnerApplication[];
   onView: (application: OwnerApplication, trigger: HTMLButtonElement) => void;
-  pending?: boolean;
-  onDecision?: (application: OwnerApplication, status: ProcessedStatus) => void;
+  onStatusSelect: (application: OwnerApplication, status: ApplicationStatus) => void;
+  busyApplicationId: string | null;
 }) {
+  const isStatusSelectable = (application: OwnerApplication) =>
+    APPLICATION_STATUSES.includes(application.serverStatus as ApplicationStatus);
+
+  const renderStatusDropdown = (application: OwnerApplication) => (
+    <StatusBadgeDropdown
+      status={application.status}
+      busy={busyApplicationId === application.id}
+      disabled={!isStatusSelectable(application)}
+      onSelect={(status) => onStatusSelect(application, status)}
+    />
+  );
+
   if (!applications.length) {
-    return <p className="px-5 py-10 text-center text-sm text-[var(--color-text-secondary)]">No applications found</p>;
+    return <p className="px-5 py-10 text-center text-sm text-[var(--color-text-secondary)]">No applications match this filter.</p>;
   }
 
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[700px] text-left">
+        <table className="w-full min-w-[720px] text-left">
           <thead className="border-b border-[var(--color-border)] bg-[var(--color-bg)] text-[11px] font-semibold tracking-[0.08em] text-[var(--color-text-secondary)]">
             <tr>
               <th className="px-5 py-3">APPLICANT</th>
               <th className="px-4 py-3">BEACH</th>
               <th className="px-4 py-3">SUBMITTED</th>
+              <th className="px-4 py-3">STATUS</th>
               <th className="px-5 py-3 text-right">ACTIONS</th>
             </tr>
           </thead>
@@ -311,7 +313,7 @@ function ApplicationTable({
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[var(--color-title)]">{displayValue(application.name, '[Applicant name]')}</p>
                       <p className="truncate text-xs text-[var(--color-text-secondary)]">{displayValue(application.email, '[email]')}</p>
-                      {!pending && application.accountActive && (
+                      {application.accountActive && (
                         <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-success)]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]" aria-hidden="true" />Account active
                         </span>
@@ -321,18 +323,9 @@ function ApplicationTable({
                 </td>
                 <td className="max-w-56 truncate px-4 py-3.5 text-sm font-medium text-[var(--color-title)]" title={application.beach}>{displayValue(application.beach, '[Beach name]')}</td>
                 <td className="whitespace-nowrap px-4 py-3.5 text-sm text-[var(--color-text-secondary)]">{formatSubmittedDate(application.submittedAt)}</td>
+                <td className="px-4 py-3.5">{renderStatusDropdown(application)}</td>
                 <td className="px-5 py-3.5">
                   <div className="flex items-center justify-end gap-2">
-                    {pending && onDecision && (
-                      <>
-                        <button type="button" onClick={() => onDecision(application, 'rejected')} className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]">
-                          <X className="h-4 w-4" aria-hidden="true" />Reject
-                        </button>
-                        <button type="button" onClick={() => onDecision(application, 'approved')} className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] bg-[var(--color-success)] px-3 text-sm font-semibold text-[var(--color-surface)] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]">
-                          <Check className="h-4 w-4" aria-hidden="true" />Approve
-                        </button>
-                      </>
-                    )}
                     <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-11 gap-1.5 px-3">
                       <Eye className="h-4 w-4" aria-hidden="true" />View
                     </button>
@@ -353,16 +346,21 @@ function ApplicationTable({
                 <p className="truncate text-xs text-[var(--color-text-secondary)]">{displayValue(application.email, '[email]')}</p>
               </div>
             </div>
-            <p className="mt-3 truncate text-sm font-medium text-[var(--color-title)]">{displayValue(application.beach, '[Beach name]')}</p>
-            <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{formatSubmittedDate(application.submittedAt)}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {pending && onDecision && (
-                <>
-                  <button type="button" onClick={() => onDecision(application, 'rejected')} className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"><X className="h-4 w-4" aria-hidden="true" />Reject</button>
-                  <button type="button" onClick={() => onDecision(application, 'approved')} className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] bg-[var(--color-success)] px-3 text-sm font-semibold text-[var(--color-surface)]"><Check className="h-4 w-4" aria-hidden="true" />Approve</button>
-                </>
-              )}
-              <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-11 gap-1.5 px-3"><Eye className="h-4 w-4" aria-hidden="true" />View</button>
+            <dl className="mt-3 space-y-1.5 text-sm">
+              <div className="flex gap-2">
+                <dt className="w-20 shrink-0 text-xs font-medium text-[var(--color-text-secondary)]">Beach</dt>
+                <dd className="min-w-0 truncate font-medium text-[var(--color-title)]">{displayValue(application.beach, '[Beach name]')}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="w-20 shrink-0 text-xs font-medium text-[var(--color-text-secondary)]">Submitted</dt>
+                <dd className="text-[var(--color-text-secondary)]">{formatSubmittedDate(application.submittedAt)}</dd>
+              </div>
+            </dl>
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
+              {renderStatusDropdown(application)}
+              <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-11 gap-1.5 px-3">
+                <Eye className="h-4 w-4" aria-hidden="true" />View
+              </button>
             </div>
           </article>
         ))}
@@ -375,11 +373,11 @@ export default function OwnerApplicationsWorkspace() {
   const [applications, setApplications] = useState<OwnerApplication[]>([]);
   const [search, setSearch] = useState('');
   const [searchError, setSearchError] = useState('');
-  const [activeTab, setActiveTab] = useState<ApplicationStatus>('approved');
+  const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('all');
   const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [decision, setDecision] = useState<{ application: OwnerApplication; status: ProcessedStatus } | null>(null);
+  const [statusBusyId, setStatusBusyId] = useState<string | null>(null);
+  const [decision, setDecision] = useState<{ application: OwnerApplication; status: DecisionStatus } | null>(null);
   const [reason, setReason] = useState('');
   const [decisionBusy, setDecisionBusy] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState<OwnerApplication | null>(null);
@@ -391,7 +389,6 @@ export default function OwnerApplicationsWorkspace() {
   const [inlineFeedback, setInlineFeedback] = useState<{ tone: InlineFeedbackTone; text: string } | null>(null);
   const [copiedAppId, setCopiedAppId] = useState(false);
   const [requestingDocId, setRequestingDocId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState('');
   const lastTrigger = useRef<HTMLElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeDetails = () => {
@@ -420,33 +417,34 @@ export default function OwnerApplicationsWorkspace() {
 
   useEffect(() => {
     void loadApplications().then((items) => {
+      const param = new URLSearchParams(window.location.search).get('status');
+      if (param === 'all' || (param && APPLICATION_STATUSES.includes(param as ApplicationStatus))) {
+        setStatusFilter(param as StatusFilterValue);
+      }
       setApplications(items);
       setLoading(false);
     });
   }, []);
 
   const stats = useMemo(() => ({
+    all: applications.length,
     pending: applications.filter((item) => item.status === 'pending').length,
     under_review: applications.filter((item) => item.status === 'under_review').length,
     for_approval: applications.filter((item) => item.status === 'for_approval').length,
     approved: applications.filter((item) => item.status === 'approved').length,
     rejected: applications.filter((item) => item.status === 'rejected').length,
-    total: applications.length,
   }), [applications]);
 
   const filtered = useMemo(() => {
     const normalized = search.trim().toLowerCase();
     return applications.filter((application) =>
-      !normalized || [application.name, application.email, application.beach]
-        .some((value) => value.toLowerCase().includes(normalized))
+      (statusFilter === 'all' || application.status === statusFilter) &&
+      (!normalized || [application.name, application.email, application.beach]
+        .some((value) => value.toLowerCase().includes(normalized)))
     );
-  }, [applications, search]);
+  }, [applications, search, statusFilter]);
 
-  const pendingApplications = filtered.filter((application) => application.status === 'pending');
-  const underReviewApplications = filtered.filter((application) => application.status === 'under_review');
-  const forApprovalApplications = filtered.filter((application) => application.status === 'for_approval');
-  const processedApplications = filtered.filter((application) => application.status === activeTab);
-  const displayedProcessed = showAll ? processedApplications : processedApplications.slice(0, 5);
+  const displayedApplications = showAll ? filtered : filtered.slice(0, 5);
 
   const handleSearch = (value: string) => {
     const safeValue = filterAdminSearchInput(value);
@@ -454,39 +452,72 @@ export default function OwnerApplicationsWorkspace() {
     setSearchError(safeValue.rejected ? SAFE_TEXT_MESSAGES.invalid : '');
   };
 
-  const refresh = async () => {
-    setRefreshing(true);
-    const items = await loadApplications();
-    setApplications(items);
-    setRefreshing(false);
-    showToast('Applications refreshed.', 'success');
+  const handleFilterChange = (value: StatusFilterValue) => {
+    setStatusFilter(value);
+    setShowAll(false);
+    const url = new URL(window.location.href);
+    if (value === 'all') {
+      url.searchParams.delete('status');
+    } else {
+      url.searchParams.set('status', value);
+    }
+    window.history.replaceState(null, '', url);
   };
 
-  const openDecision = (application: OwnerApplication, status: ProcessedStatus) => {
+  const openDecision = (application: OwnerApplication, status: DecisionStatus) => {
     setReason('');
     setDecision({ application, status });
   };
 
+  const applyStatusChange = async (
+    application: OwnerApplication,
+    status: ApplicationStatus,
+    reason?: string
+  ): Promise<boolean> => {
+    const previous = application;
+    setStatusBusyId(application.id);
+    setApplications((current) => current.map((item) =>
+      item.id === application.id ? { ...item, status } : item
+    ));
+    setSelectedApplication((current) =>
+      current?.id === application.id ? { ...current, status } : current
+    );
+    try {
+      const updated = await updateApplicationStatus(application, status, reason);
+      setApplications((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setSelectedApplication((current) => current?.id === updated.id ? updated : current);
+      setInlineFeedback(null);
+      showToast(`${displayValue(updated.name, 'Application')} moved to ${APPLICATION_STATUS_LABELS[status]}.`, 'success');
+      return true;
+    } catch (error: unknown) {
+      setApplications((current) => current.map((item) => item.id === previous.id ? previous : item));
+      setSelectedApplication((current) => current?.id === previous.id ? previous : current);
+      const message = error instanceof Error ? error.message : 'Could not update application.';
+      showToast(message, 'error');
+      return false;
+    } finally {
+      setStatusBusyId(null);
+    }
+  };
+
+  const handleStatusSelect = (application: OwnerApplication, status: ApplicationStatus) => {
+    if (status === application.status) return;
+    if (status === 'approved' || status === 'rejected') {
+      openDecision(application, status);
+      return;
+    }
+    void applyStatusChange(application, status);
+  };
+
   const confirmDecision = async () => {
     if (!decision) return;
+    if (decision.status === 'rejected' && !reason.trim()) return;
     setDecisionBusy(true);
-    try {
-      const updated = await updateApplicationStatus(decision.application, decision.status, reason.trim());
-      setApplications((current) => current.map((item) => item.id === updated.id ? updated : item));
-      setSelectedApplication((current) => current?.id === updated.id ? null : current);
-      setSelectedDocument(null);
-      setInlineFeedback(null);
+    const succeeded = await applyStatusChange(decision.application, decision.status, reason.trim() || undefined);
+    setDecisionBusy(false);
+    if (succeeded) {
       setDecision(null);
       setShowAll(false);
-      setToastMessage(`${displayValue(updated.name, 'Application')} ${updated.status}.`);
-      showToast(`${displayValue(updated.name, 'Application')} ${updated.status}.`, 'success');
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Could not update application.';
-      setInlineFeedback({ tone: 'red', text: message });
-      setDecision(null);
-      showToast(message, 'error');
-    } finally {
-      setDecisionBusy(false);
     }
   };
 
@@ -638,136 +669,45 @@ export default function OwnerApplicationsWorkspace() {
         (doc) => doc.uploaded && (selectedDocReviews[doc.id] === 'verified' || selectedDocReviews[doc.id] === 'flagged')
       ).length
     : 0;
-  const allDocumentsVerified = selectedApplication
-    ? selectedApplication.documents.length > 0 &&
-      selectedApplication.documents.every((doc) => doc.uploaded && selectedDocReviews[doc.id] === 'verified')
-    : false;
-
-  const handleApproveFromModal = () => {
-    if (!selectedApplication) return;
-    if (!allDocumentsVerified) {
-      const remaining = selectedApplication.documents.filter(
-        (doc) => !doc.uploaded || selectedDocReviews[doc.id] !== 'verified'
-      );
-      const flaggedOnly = remaining.length > 0 && remaining.every(
-        (doc) => doc.uploaded && selectedDocReviews[doc.id] === 'flagged'
-      );
-      setInlineFeedback({
-        tone: 'amber',
-        text: flaggedOnly
-          ? `${remaining.length} flagged ${remaining.length === 1 ? 'document needs' : 'documents need'} review before you can approve.`
-          : `${remaining.length} ${remaining.length === 1 ? 'document' : 'documents'} left to verify before you can approve.`,
-      });
-      return;
-    }
-    setInlineFeedback(null);
-    openDecision(selectedApplication, 'approved');
-  };
-
-  const getActiveTabCount = () => {
-    switch (activeTab) {
-      case 'pending': return stats.pending;
-      case 'under_review': return stats.under_review;
-      case 'for_approval': return stats.for_approval;
-      case 'approved': return stats.approved;
-      case 'rejected': return stats.rejected;
-      default: return 0;
-    }
-  };
-  const activeTabCount = getActiveTabCount();
-
   return (
     <main className="mx-auto max-w-[68.75rem] space-y-6">
-      <header className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+      <header className="flex flex-col gap-4">
         <div>
           <h1 className="ui-page-title text-[length:var(--font-h1)]">Owner Applications</h1>
           <p className="mt-1 text-[length:var(--font-body)] text-[var(--color-text-secondary)]">Review permits and manage beach owner applications.</p>
         </div>
-        <div className="flex w-full items-center gap-3 md:max-w-[31rem]">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search applicant or beach</span>
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" strokeWidth={2} aria-hidden="true" />
             <input type="search" value={search} onChange={(event) => handleSearch(event.target.value)} placeholder="Search applicant or beach..." aria-label="Search applicant or beach" className="ui-field h-12 !min-h-12 !rounded-full !pl-11" />
             {searchError && <span role="alert" className="absolute left-4 top-full mt-1 text-xs text-[var(--color-danger)]">{searchError}</span>}
           </label>
-          <button type="button" onClick={() => void refresh()} disabled={refreshing} className="btn-secondary min-h-12 shrink-0 gap-2 !rounded-full px-4" aria-label="Refresh applications">
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={2} aria-hidden="true" />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
+          <StatusFilterDropdown value={statusFilter} counts={stats} onChange={handleFilterChange} />
         </div>
       </header>
 
-      <section aria-label="Application status overview">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-          <button
-            type="button"
-            onClick={() => { setActiveTab('pending'); setShowAll(false); }}
-            className={`ui-card p-4 text-left transition-all ${activeTab === 'pending' ? 'ring-2 ring-[var(--field-focus)]' : 'hover:bg-[var(--color-bg)]'}`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[var(--color-text-secondary)]">Pending</span>
-              <span className="text-2xl font-bold text-[var(--color-title)]">{stats.pending}</span>
+      <section aria-label="Applications">
+        <div className="ui-surface overflow-hidden">
+          {loading ? (
+            <div className="space-y-3 p-5" role="status" aria-label="Loading applications">
+              <div className="skeleton h-12 w-full" />
+              <div className="skeleton h-12 w-full" />
             </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('under_review'); setShowAll(false); }}
-            className={`ui-card p-4 text-left transition-all ${activeTab === 'under_review' ? 'ring-2 ring-[var(--field-focus)]' : 'hover:bg-[var(--color-bg)]'}`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[var(--color-text-secondary)]">Under Review</span>
-              <span className="text-2xl font-bold text-[var(--color-title)]">{stats.under_review}</span>
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('for_approval'); setShowAll(false); }}
-            className={`ui-card p-4 text-left transition-all ${activeTab === 'for_approval' ? 'ring-2 ring-[var(--field-focus)]' : 'hover:bg-[var(--color-bg)]'}`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[var(--color-text-secondary)]">For Approval</span>
-              <span className="text-2xl font-bold text-[var(--color-title)]">{stats.for_approval}</span>
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('approved'); setShowAll(false); }}
-            className={`ui-card p-4 text-left transition-all ${activeTab === 'approved' ? 'ring-2 ring-[var(--field-focus)]' : 'hover:bg-[var(--color-bg)]'}`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[var(--color-text-secondary)]">Approved</span>
-              <span className="text-2xl font-bold text-[var(--color-success)]">{stats.approved}</span>
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('rejected'); setShowAll(false); }}
-            className={`ui-card p-4 text-left transition-all ${activeTab === 'rejected' ? 'ring-2 ring-[var(--field-focus)]' : 'hover:bg-[var(--color-bg)]'}`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[var(--color-text-secondary)]">Rejected</span>
-              <span className="text-2xl font-bold text-[var(--color-danger)]">{stats.rejected}</span>
-            </div>
-          </button>
-        </div>
-
-        <div className="ui-surface mt-4 overflow-hidden">
-          <div role="tabpanel" aria-label={`${activeTab} applications`}>
-            {loading ? (
-              <div className="space-y-3 p-5" role="status" aria-label="Loading applications">
-                <div className="skeleton h-12 w-full" />
-                <div className="skeleton h-12 w-full" />
-              </div>
-            ) : (
-              <ApplicationTable applications={displayedProcessed} onView={openDetails} />
-            )}
-          </div>
-          {processedApplications.length > 0 && (
+          ) : (
+            <ApplicationTable
+              applications={displayedApplications}
+              onView={openDetails}
+              onStatusSelect={handleStatusSelect}
+              busyApplicationId={statusBusyId}
+            />
+          )}
+          {!loading && filtered.length > 0 && (
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-3">
-              <p className="text-sm text-[var(--color-text-secondary)]">Showing {displayedProcessed.length} of {activeTabCount}</p>
-              {processedApplications.length > 5 && (
+              <p className="text-sm text-[var(--color-text-secondary)]">Showing {displayedApplications.length} of {filtered.length}</p>
+              {filtered.length > 5 && (
                 <button type="button" onClick={() => setShowAll((value) => !value)} className="btn-secondary min-h-11">
-                  {showAll ? 'Show fewer' : `Show all ${activeTabCount}`}
+                  {showAll ? 'Show fewer' : `Show all ${filtered.length}`}
                 </button>
               )}
             </footer>
@@ -775,28 +715,43 @@ export default function OwnerApplicationsWorkspace() {
         </div>
       </section>
 
-      {toastMessage && (
-        <div role="status" aria-live="polite" className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-4 py-3 text-sm font-medium text-[var(--color-success)] shadow-[var(--shadow-soft)]">
-          <span>{toastMessage}</span>
-          <button type="button" onClick={() => setToastMessage('')} className="min-h-11 min-w-11" aria-label="Dismiss message"><X className="mx-auto h-4 w-4" /></button>
-        </div>
-      )}
-
       {decision && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--color-title)]/50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setDecision(null); }}>
           <div ref={decisionDialogRef} role="dialog" aria-modal="true" aria-labelledby="decision-title" className="ui-modal w-full max-w-md p-5">
-            <h2 id="decision-title" className="ui-card-title text-lg">{decision.status === 'approved' ? 'Approve application?' : 'Reject application?'}</h2>
-            <p className="mt-2 text-sm text-[var(--color-text-secondary)]">{displayValue(decision.application.name, '[Applicant name]')} - {displayValue(decision.application.beach, '[Beach name]')}</p>
-            {decision.status === 'rejected' && (
+            <h2 id="decision-title" className="ui-card-title text-lg">
+              {decision.status === 'approved' ? 'Approve this application?' : 'Reject this application?'}
+            </h2>
+            <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
+              {displayValue(decision.application.name, '[Applicant name]')} - {displayValue(decision.application.beach, '[Beach name]')}
+            </p>
+            {decision.status === 'approved' ? (
+              <p className="mt-3 text-sm text-[var(--color-text-secondary)]">
+                An approval email will be sent to {displayValue(decision.application.email, 'the applicant')} and they can sign in to the owner portal.
+              </p>
+            ) : (
               <label className="mt-4 block text-sm font-medium text-[var(--color-title)]">
-                Optional reason
-                <textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} rows={3} className="ui-field mt-2 block w-full resize-y" placeholder="Add a reason for the applicant..." />
+                Reason for rejection <span className="text-[var(--color-danger)]" aria-hidden="true">*</span>
+                <span className="sr-only">(required)</span>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  required
+                  className="ui-field mt-2 block w-full resize-y"
+                  placeholder="This reason will be included in the email to the applicant..."
+                />
               </label>
             )}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setDecision(null)} className="btn-secondary min-h-11">Cancel</button>
-              <button type="button" onClick={() => void confirmDecision()} disabled={decisionBusy} className={`inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-4 text-sm font-semibold text-[var(--color-surface)] disabled:opacity-50 ${decision.status === 'approved' ? 'bg-[var(--color-success)]' : 'bg-[var(--color-danger)]'}`}>
-                {decisionBusy ? 'Saving...' : `Confirm ${decision.status}`}
+              <button
+                type="button"
+                onClick={() => void confirmDecision()}
+                disabled={decisionBusy || (decision.status === 'rejected' && !reason.trim())}
+                className={`inline-flex min-h-11 items-center rounded-[var(--radius-md)] px-4 text-sm font-semibold text-[var(--color-surface)] disabled:opacity-50 ${decision.status === 'approved' ? 'bg-[var(--color-success)]' : 'bg-[var(--color-danger)]'}`}
+              >
+                {decisionBusy ? 'Saving...' : decision.status === 'approved' ? 'Approve' : 'Reject'}
               </button>
             </div>
           </div>
@@ -804,31 +759,8 @@ export default function OwnerApplicationsWorkspace() {
       )}
 
       {selectedApplication && (() => {
-        const getStatusPillClass = (status: ApplicationStatus) => {
-          switch (status) {
-            case 'approved':
-              return 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]';
-            case 'rejected':
-              return 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]';
-            case 'under_review':
-              return 'border-brand-sun-300 bg-brand-sun-100 text-amber-800 dark:border-brand-sun-500/40 dark:bg-brand-sun-700/20 dark:text-brand-sun-200';
-            case 'for_approval':
-              return 'border-brand-sun-300 bg-brand-sun-100 text-amber-800 dark:border-brand-sun-500/40 dark:bg-brand-sun-700/20 dark:text-brand-sun-200';
-            default:
-              return 'border-brand-sun-300 bg-brand-sun-100 text-amber-800 dark:border-brand-sun-500/40 dark:bg-brand-sun-700/20 dark:text-brand-sun-200';
-          }
-        };
-        const getStatusPillLabel = (status: ApplicationStatus) => {
-          switch (status) {
-            case 'approved': return 'Approved';
-            case 'rejected': return 'Rejected';
-            case 'under_review': return 'Under Review';
-            case 'for_approval': return 'For Approval';
-            default: return 'Pending';
-          }
-        };
-        const statusPillClass = getStatusPillClass(selectedApplication.status);
-        const statusPillLabel = getStatusPillLabel(selectedApplication.status);
+        const statusPillClass = APPLICATION_STATUS_BADGE_CLASSES[selectedApplication.status];
+        const statusPillLabel = APPLICATION_STATUS_LABELS[selectedApplication.status];
         const daysAgoLabel = formatDaysAgo(selectedApplication.submittedAt);
         const shortApplicationId = selectedApplication.id ? `${selectedApplication.id.slice(0, 8)}…` : '—';
 
@@ -844,7 +776,6 @@ export default function OwnerApplicationsWorkspace() {
               aria-labelledby="application-details-title"
               className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[var(--shadow-soft)] sm:max-h-[90dvh] sm:max-w-[560px] sm:rounded-2xl"
             >
-              {/* 1. Header */}
               <header className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-3 sm:pt-5">
                 <div className="flex min-w-0 items-center gap-3">
                   <ApplicantAvatar name={selectedApplication.name} weightClass="font-medium" />
@@ -875,7 +806,6 @@ export default function OwnerApplicationsWorkspace() {
                 </button>
               </header>
 
-              {/* 2. Meta line */}
               <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-5 pb-3.5 text-[13px] font-normal text-[var(--color-text-secondary)]">
                 <span className="inline-flex min-w-0 items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--field-focus)]" aria-hidden="true" />
@@ -910,7 +840,6 @@ export default function OwnerApplicationsWorkspace() {
                 )}
               </div>
 
-              {/* 3. Progress strip */}
               <div className="shrink-0 border-y border-[var(--color-border)] bg-[var(--color-bg)] px-5 py-3">
                 <div className="flex items-center justify-between gap-2 text-[13px]">
                   <span className="font-medium text-[var(--color-title)]">Documents</span>
@@ -937,7 +866,6 @@ export default function OwnerApplicationsWorkspace() {
                 </div>
               </div>
 
-              {/* 4. Document list (accordion, single expanded row) */}
               <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overflow-x-hidden px-5 py-4">
                 {detailsLoading && (
                   <p className="text-xs font-normal text-[var(--color-text-secondary)]" role="status">
@@ -1111,7 +1039,6 @@ export default function OwnerApplicationsWorkspace() {
                 })}
               </div>
 
-              {/* 5. Inline message area */}
               {inlineFeedback && (
                 <div className="shrink-0 px-5 pb-3">
                   <div
@@ -1134,85 +1061,22 @@ export default function OwnerApplicationsWorkspace() {
                 </div>
               )}
 
-              {/* 6. Sticky footer */}
               <footer className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-bg)] px-5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pb-3.5">
-                {selectedApplication.status === 'pending' ? (
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => openDecision(selectedApplication, 'rejected')}
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-4 text-sm font-medium text-[var(--color-danger)] transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
-                    >
-                      Reject
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleApproveFromModal}
-                      className={`inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[var(--color-success)] px-4 text-sm font-medium text-[var(--color-surface)] transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer ${
-                        allDocumentsVerified ? '' : 'opacity-50'
-                      }`}
-                    >
-                      Approve application
-                    </button>
-                  </div>
-                ) : selectedApplication.status === 'under_review' ? (
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => openDecision(selectedApplication, 'rejected')}
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-4 text-sm font-medium text-[var(--color-danger)] transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
-                    >
-                      Reject
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        // Move to for_approval
-                        void updateApplicationStatus(selectedApplication, 'for_approval' as ProcessedStatus).then((updated) => {
-                          setApplications((current) => current.map((item) => item.id === updated.id ? updated : item));
-                          setSelectedApplication(null);
-                          showToast(`${displayValue(updated.name, 'Application')} moved to For Approval.`, 'success');
-                        }).catch((error) => {
-                          const message = error instanceof Error ? error.message : 'Could not update status.';
-                          showToast(message, 'error');
-                        });
-                      }}
-                      className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[var(--color-success)] px-4 text-sm font-medium text-[var(--color-surface)] transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
-                    >
-                      Move to For Approval
-                    </button>
-                  </div>
-                ) : selectedApplication.status === 'for_approval' ? (
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => openDecision(selectedApplication, 'rejected')}
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-4 text-sm font-medium text-[var(--color-danger)] transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
-                    >
-                      Reject
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openDecision(selectedApplication, 'approved')}
-                      className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[var(--color-success)] px-4 text-sm font-medium text-[var(--color-surface)] transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
-                    >
-                      Approve application
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-normal text-[var(--color-text-secondary)]">
-                      This application has already been {selectedApplication.status}.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={closeDetails}
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
-                    >
-                      Close
-                    </button>
-                  </div>
-                )}
+                <div className="flex items-center justify-between gap-3">
+                  <StatusBadgeDropdown
+                    status={selectedApplication.status}
+                    busy={statusBusyId === selectedApplication.id}
+                    disabled={!APPLICATION_STATUSES.includes(selectedApplication.serverStatus as ApplicationStatus)}
+                    onSelect={(status) => handleStatusSelect(selectedApplication, status)}
+                  />
+                  <button
+                    type="button"
+                    onClick={closeDetails}
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
               </footer>
             </div>
           </div>

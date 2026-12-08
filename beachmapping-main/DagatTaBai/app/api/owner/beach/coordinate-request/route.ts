@@ -25,7 +25,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Verify ownership if not admin
     if (auth.role !== 'admin') {
       const { data: beach } = await (auth.adminClient.from('beaches') as any)
         .select('id, ownerid')
@@ -73,7 +72,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verify ownership if not admin
     if (auth.role !== 'admin') {
       const { data: beach } = await (auth.adminClient.from('beaches') as any)
         .select('id, ownerid')
@@ -128,7 +126,6 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // Verify ownership if not admin
     if (auth.role !== 'admin') {
       const { data: beach } = await (auth.adminClient.from('beaches') as any)
         .select('id, ownerid')

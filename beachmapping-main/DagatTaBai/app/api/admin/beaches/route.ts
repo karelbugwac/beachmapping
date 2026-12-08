@@ -267,7 +267,6 @@ export async function PATCH(request: NextRequest) {
       // Non-fatal if request sync fails
     }
 
-    // Record the successful beach update in the system audit logs.
     await tryWriteSystemAuditEvent(auth.adminClient, {
       actorId: auth.user.id,
       actorName: auth.user.email || 'Administrator',
@@ -304,7 +303,6 @@ export async function DELETE(request: NextRequest) {
 
     const adminClient = auth.adminClient;
 
-    // 1. Fetch beach details to identify associated beach owner
     const { data: beach, error: fetchError } = await (adminClient.from('beaches') as any)
       .select('id, name, ownerid, contactemail')
       .eq('id', id)
@@ -370,7 +368,6 @@ export async function DELETE(request: NextRequest) {
       )
     );
 
-    // 3. Delete the beach record itself
     const { error: deleteBeachError } = await (adminClient.from('beaches') as any)
       .delete()
       .eq('id', id);
@@ -408,7 +405,6 @@ export async function DELETE(request: NextRequest) {
     invalidateBeachesCache();
     revalidatePath('/', 'layout');
 
-    // Record the successful beach deletion in the system audit logs.
     await tryWriteSystemAuditEvent(adminClient, {
       actorId: auth.user.id,
       actorName: auth.user.email || 'Administrator',

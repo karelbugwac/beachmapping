@@ -292,7 +292,6 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
         </div>
       </div>
 
-      {/* ── EXPANDABLE CALENDAR + DAY SPOTLIGHT ── */}
       {calendarOpen && (
         <div className="border-t border-[var(--color-border)] p-4 sm:p-6 bg-[var(--color-bg)]">
           {fourDays.length === 0 ? (
@@ -305,7 +304,6 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-              {/* Left: Interactive Month Calendar */}
               <div className="lg:col-span-5 ui-card p-4 sm:p-5 shadow-xs">
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
@@ -333,7 +331,6 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                   </div>
                 </div>
 
-                {/* Weekday headers */}
                 <div className="grid grid-cols-7 gap-1.5 text-center mb-2">
                   {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((wd) => (
                     <span
@@ -345,7 +342,6 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                   ))}
                 </div>
 
-                {/* Month Grid */}
                 <div className="grid grid-cols-7 gap-1.5">
                   {calendarModel.cells.map((cell) => {
                     if (cell.dayNum === null) {
@@ -392,7 +388,6 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                 </p>
               </div>
 
-              {/* Right: Day Spotlight */}
               <div className="lg:col-span-7 space-y-4">
                 {selectedDay && verdict ? (
                   <>
@@ -430,7 +425,6 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                         {verdict.summary}
                       </p>
 
-                      {/* Weather Metric Chips */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                         <div className="rounded-xl bg-[var(--color-bg)] p-3 border border-[var(--color-border)]">
                           <div className="flex items-center gap-1.5 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
@@ -478,7 +472,6 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                       </div>
                     </div>
 
-                    {/* Trip Tips */}
                     <div className="ui-card p-5 shadow-xs space-y-3">
                       <div className="flex items-center gap-2 text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-title)]">
                         <span>Trip Tips</span>

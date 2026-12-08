@@ -59,7 +59,6 @@ export function QuickActions() {
         </h3>
       </div>
 
-      {/* List Rows with icon, title, description, and chevron */}
       <div className="divide-y divide-[var(--color-border)]">
         {actions.map((action, idx) => {
           const Icon = action.icon;

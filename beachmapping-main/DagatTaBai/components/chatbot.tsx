@@ -239,7 +239,6 @@ export function AiChatWidget() {
   const [signedIn, setSignedIn] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-  // Saved conversation history state
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -358,7 +357,6 @@ export function AiChatWidget() {
     }
   };
 
-  // Check auth session on mount and listen to auth events
   useEffect(() => {
     const checkAuth = () => {
       fetch('/api/auth/session', { cache: 'no-store' })
@@ -713,7 +711,6 @@ export function AiChatWidget() {
       style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
       className="fixed z-[60] bottom-3 right-3 sm:bottom-5 sm:right-5"
     >
-      {/* ── DRAGGABLE FLOATING TRIGGER BUTTON ── */}
       {!isOpen && (
         <div
           onPointerDown={handleTriggerPointerDown}
@@ -741,13 +738,11 @@ export function AiChatWidget() {
         </div>
       )}
 
-      {/* ── ENHANCED MOVABLE CHAT PANEL ── */}
       {isOpen && (
         <section
           aria-label="Chat with Bai"
           className="relative flex h-[min(550px,calc(100dvh-5rem))] max-h-[calc(100dvh-2rem)] w-[min(370px,calc(100vw-1.5rem))] sm:w-[380px] sm:max-h-[80vh] flex-col overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl"
         >
-          {/* Draggable Branded Header */}
           <div
             onPointerDown={handleDragPointerDown}
             onPointerMove={handleDragPointerMove}
@@ -838,7 +833,6 @@ export function AiChatWidget() {
               </div>
             </div>
 
-            {/* Wavy bottom curve */}
             <svg
               viewBox="0 0 400 24"
               preserveAspectRatio="none"
@@ -857,7 +851,6 @@ export function AiChatWidget() {
             </svg>
           </div>
 
-          {/* ── CHAT HISTORY DRAWER VIEW ── */}
           {historyOpen && signedIn ? (
             <div className="flex-1 flex flex-col overflow-hidden bg-[var(--color-bg)]">
               <div className="px-4 py-3 border-b border-[var(--color-border)] flex items-center justify-between gap-2">
@@ -976,7 +969,6 @@ export function AiChatWidget() {
             </div>
           ) : (
             <>
-              {/* ── CONVERSATION STREAM ── */}
               <div className="relative flex-1 overflow-hidden bg-[var(--color-bg)]">
                 <div
                   role="log"
@@ -1148,7 +1140,6 @@ export function AiChatWidget() {
                 </div>
               </div>
 
-              {/* Subtle Low-Quota Notice */}
               {signedIn &&
                 quotaInfo &&
                 (quotaInfo.remainingHour <= 5 || quotaInfo.remainingDay <= 10) && (
@@ -1168,7 +1159,6 @@ export function AiChatWidget() {
                   </div>
                 )}
 
-              {/* Message Composer */}
               {signedIn && (
                 <form
                   onSubmit={handleSend}
@@ -1199,7 +1189,6 @@ export function AiChatWidget() {
             </>
           )}
 
-          {/* ── CONFIRMATION POPUP MODAL ── */}
           {confirmAction && (
             <div
               className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"

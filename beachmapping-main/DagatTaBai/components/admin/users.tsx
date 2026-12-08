@@ -69,18 +69,15 @@ interface UserModerationHubProps {
 }
 
 export function UserModerationHub(_props: UserModerationHubProps) {
-  // Data States
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [currentAdminId, setCurrentAdminId] = useState<string | null>(null);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // User Filter States
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'user' | 'beach_owner' | 'admin'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'deactivated' | 'suspended'>('all');
 
-  // Modal States
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [statusModalUser, setStatusModalUser] = useState<AdminUser | null>(null);
@@ -103,7 +100,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
   const [submitting, setSubmitting] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
 
-  // Edit form state
   const [editFormData, setEditFormData] = useState({
     name: '',
     email: '',
@@ -129,7 +125,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
   const suspensionDateMax = new Date();
   suspensionDateMax.setFullYear(suspensionDateMax.getFullYear() + 1);
 
-  // Fetch Users
   const loadUsers = async () => {
     try {
       const response = await fetch('/api/admin/users', { cache: 'no-store' });
@@ -188,7 +183,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     void loadUsers();
   });
 
-  // Copy ID
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedId(true);
@@ -196,7 +190,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     showToast('User ID copied to clipboard.');
   };
 
-  // Filter Users
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
       const q = userSearch.toLowerCase().trim();
@@ -214,7 +207,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     });
   }, [users, userSearch, roleFilter, statusFilter]);
 
-  // Open Edit Modal
   const openEditModal = (user: AdminUser) => {
     setEditingUser(user);
     setEditNameInputError(null);
@@ -226,7 +218,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     });
   };
 
-  // Submit Edit User
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
@@ -298,7 +289,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     }
   };
 
-  // Open Status Modal
   const openStatusModal = (user: AdminUser, defaultStatus?: 'active' | 'deactivated' | 'suspended') => {
     if (statusSuccessTimeoutRef.current !== null) {
       window.clearTimeout(statusSuccessTimeoutRef.current);
@@ -323,7 +313,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     setStatusModalSuccess('');
   };
 
-  // Submit Status Change (Activate, Deactivate, Suspend)
   const handleSaveStatus = async () => {
     if (!statusModalUser) return;
 
@@ -556,7 +545,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     setStatusModalError('');
     setStatusModalSuccess('');
   };
-  // Open Delete Modal
   const openDeleteModal = (user: AdminUser) => {
     if (user.id === currentAdminId) {
       showToast('You cannot delete your own active administrator account.', 'error');
@@ -567,7 +555,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     setDeletePolicyAccepted(false);
   };
 
-  // Submit Delete Account
   const handleDeleteUser = async () => {
     if (!deleteModalUser) return;
 
@@ -611,7 +598,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     }
   };
 
-  // Reset PIN
   const handleResetPin = async () => {
     if (!resetPinUser) return;
     if (!newPin || !/^\d{6}$/.test(newPin)) {
@@ -649,7 +635,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
     }
   };
 
-  // Summary counts
   const stats = useMemo(() => {
     return {
       total: users.length,
@@ -673,7 +658,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] tracking-tight text-[var(--color-title)]">
@@ -757,9 +741,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </button>
       </div>
 
-      {/* Main Content Container */}
       <div className="ui-surface overflow-hidden">
-        {/* Search & Filters Bar */}
         <div className="p-4 border-b border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-[var(--color-text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -773,7 +755,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
           </div>
 
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-            {/* Role Filter */}
             <div className="relative">
               <Shield className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
               <select
@@ -790,7 +771,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
             </div>
 
-            {/* Status Filter */}
             <div className="relative">
               <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-secondary)] pointer-events-none" />
               <select
@@ -823,7 +803,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
           </div>
         </div>
 
-        {/* User Table */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[800px] table-fixed border-collapse text-left text-sm">
             <colgroup>
@@ -872,7 +851,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                       key={u.id}
                       className="hover:bg-[var(--color-bg)]/60 transition-colors"
                     >
-                      {/* User */}
                       <td className="py-3.5 px-5">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center font-semibold text-xs uppercase shrink-0">
@@ -896,14 +874,12 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                         </div>
                       </td>
 
-                      {/* Role */}
                       <td className="py-3.5 px-5 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ui-feedback border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                           <span>{getRoleLabel(u.role)}</span>
                         </span>
                       </td>
 
-                      {/* Status */}
                       <td className="py-3.5 px-5 text-center whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ui-feedback border capitalize ${
@@ -927,7 +903,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                         </span>
                       </td>
 
-                      {/* Joined Date */}
                       <td className="py-3.5 px-5 text-center whitespace-nowrap ui-card-body tabular-nums">
                         {new Date(u.joined).toLocaleDateString(undefined, {
                           year: 'numeric',
@@ -936,7 +911,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                         })}
                       </td>
 
-                      {/* Single View Action Button */}
                       <td className="py-3.5 px-5 text-right whitespace-nowrap">
                         <button
                           type="button"
@@ -955,11 +929,9 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       </div>
 
-      {/* User details modal */}
       {selectedUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8">
-            {/* Modal Header */}
             <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-11 h-11 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center text-base font-bold uppercase shrink-0">
@@ -1004,7 +976,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
             </div>
 
             <div className="p-6 space-y-5">
-              {/* Badges Bar */}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full ui-feedback border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)]">
                   <Shield className="w-3.5 h-3.5" />
@@ -1038,7 +1009,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                 )}
               </div>
 
-              {/* Details Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-[var(--color-bg)] p-4 rounded-xl border border-[var(--color-border)]">
                 <div>
                   <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
@@ -1078,7 +1048,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                 </div>
               </div>
 
-              {/* Status Reason Notice */}
               {selectedUser.status !== 'active' && (
                 <div className="p-3.5 bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] rounded-xl space-y-1">
                   <span className="ui-label text-[var(--color-danger)] capitalize block">
@@ -1090,7 +1059,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                 </div>
               )}
 
-              {/* Associated Beaches if any */}
               {selectedUser.beaches.length > 0 && (
                 <div className="space-y-2">
                   <span className="ui-label uppercase tracking-wider text-[var(--color-text-secondary)] block">
@@ -1111,7 +1079,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
               )}
             </div>
 
-            {/* Modal Footer Actions */}
             <div className="px-6 py-4 bg-[var(--color-bg)] border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -1194,7 +1161,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       )}
 
-      {/* Edit user modal */}
       {editingUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="ui-modal max-w-lg w-full !p-0 overflow-hidden my-8">
@@ -1324,7 +1290,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       )}
 
-      {/* Account status modal */}
       {statusModalUser && targetStatus === 'suspended' && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-xs">
           <div
@@ -1603,7 +1568,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       )}
 
-      {/* Delete account modal */}
       {deleteModalUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="ui-modal max-w-md w-full space-y-4 my-8">
@@ -1684,7 +1648,6 @@ export function UserModerationHub(_props: UserModerationHubProps) {
         </div>
       )}
 
-      {/* Reset PIN modal */}
       {resetPinUser && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
           <div className="ui-modal max-w-md w-full space-y-4">

@@ -79,7 +79,6 @@ export function CookieConsent() {
 
   return (
     <>
-      {/* Full-Width Bottom Cookie Banner: Light Mode White, Dark Mode Navy Blue */}
       <aside
         ref={bannerRef}
         data-site-chrome="true"
@@ -91,7 +90,6 @@ export function CookieConsent() {
         <div className="w-full bg-[var(--color-surface)] text-[var(--color-text)] border-t border-[var(--color-border)] shadow-[0_-12px_40px_rgba(0,0,0,0.12)]">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-10 py-4 sm:py-6 lg:py-7 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 sm:gap-6 lg:gap-8">
             
-            {/* Left: Legal & Transparency Text */}
             <div className="flex-1 max-w-4xl">
               <p className="text-justify text-[length:var(--font-feedback)] sm:text-[length:var(--font-card-body)] leading-relaxed text-[var(--color-text)]">
                 This site uses essential cookies to keep you signed in and remember your theme mode, plus count daily beach visits for resort operators. In compliance with the Philippine Data Privacy Act (RA 10173), we do not sell your personal data or track you across third-party websites. To manage what is stored, click on &ldquo;Cookies Settings&rdquo;. By clicking &ldquo;Accept All Cookies&rdquo;, you agree to our{' '}
@@ -112,7 +110,6 @@ export function CookieConsent() {
               </p>
             </div>
 
-            {/* Right: Actions Row */}
             <div className="w-full lg:w-auto flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3.5 shrink-0">
               <button
                 type="button"
@@ -145,7 +142,6 @@ export function CookieConsent() {
         </div>
       </aside>
 
-      {/* Cookies Settings Modal */}
       {showSettingsModal && (
         <div
           role="dialog"

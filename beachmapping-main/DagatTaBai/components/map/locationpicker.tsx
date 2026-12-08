@@ -146,7 +146,6 @@ export function LocationPickerModal({
     };
   }, [isOpen, mapLoaded, databaseBeaches]);
 
-  // Sync state whenever modal opens or props change
   useEffect(() => {
     if (isOpen) {
       const hasCoordinates = Boolean(getValidBeachCoordinates(latitude, longitude));
@@ -158,7 +157,6 @@ export function LocationPickerModal({
     }
   }, [isOpen, location, latitude, longitude]);
 
-  // Initialize or update Leaflet map when modal is open
   useEffect(() => {
     if (!isOpen) {
       if (leafletMapRef.current) {
@@ -185,14 +183,12 @@ export function LocationPickerModal({
 
       if (!mapContainerRef.current) return;
 
-      // Clean up previous map if exists
       if (leafletMapRef.current) {
         leafletMapRef.current.remove();
         leafletMapRef.current = null;
         leafletMarkerRef.current = null;
       }
 
-      // Create SVG beach pin icon
       const pinIcon = L.divIcon({
         className: 'owner-picker-pin',
         html: `
@@ -222,7 +218,6 @@ export function LocationPickerModal({
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles style by <a href="https://www.hotosm.org/">Humanitarian OpenStreetMap Team</a>',
       }).addTo(map);
 
-      // Add draggable marker
       const marker = L.marker([initialLat, initialLng], {
         draggable: true,
         icon: pinIcon,
@@ -232,7 +227,6 @@ export function LocationPickerModal({
 
       marker.bindPopup(`<b>${beachName || 'Your Beach'}</b><br/>Drag pin or click map to move`).openPopup();
 
-      // On Drag End
       marker.on('dragend', (e: any) => {
         const pos = e.target.getLatLng();
         setTempLat(pos.lat.toFixed(6));
@@ -240,7 +234,6 @@ export function LocationPickerModal({
         setPinConfirmed(true);
       });
 
-      // On Click anywhere on map
       map.on('click', (e: any) => {
         marker.setLatLng(e.latlng);
         setTempLat(e.latlng.lat.toFixed(6));
@@ -322,7 +315,6 @@ export function LocationPickerModal({
     };
   }, [isOpen, beachName, latitude, longitude]);
 
-  // Update map pin when inputs change manually
   const updateMapMarker = (latStr: string, lngStr: string, zoom?: number) => {
     const coordinates = getValidBeachCoordinates(latStr, lngStr);
     if (coordinates && leafletMapRef.current && leafletMarkerRef.current) {
@@ -337,7 +329,6 @@ export function LocationPickerModal({
     }
   };
 
-  // 1. Get GPS Location
   const handleUseCurrentGps = () => {
     if (!navigator.geolocation) {
       showToast('Geolocation is not supported by your browser.', 'error');
@@ -363,7 +354,6 @@ export function LocationPickerModal({
     );
   };
 
-  // 2. Geocode from Address
   const handleGeocodeAddress = async () => {
     if (!tempLocation.trim()) {
       showToast('Please type an address or location name first.', 'error');
@@ -441,7 +431,6 @@ export function LocationPickerModal({
     }
   };
 
-  // 3. Save Coordinates & Location
   const handleSave = async () => {
     const parsedLat = parseFloat(tempLat);
     const parsedLng = parseFloat(tempLng);
@@ -489,7 +478,6 @@ export function LocationPickerModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
-        {/* Modal Header */}
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
           <div>
             <h2 className="text-[length:var(--font-h2)] font-bold text-gray-900 dark:text-white">
@@ -511,9 +499,7 @@ export function LocationPickerModal({
           </button>
         </div>
 
-        {/* Modal Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {/* Interactive Leaflet Map Box */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[length:var(--font-label)] gap-2">
               <span className="font-semibold text-gray-700 dark:text-gray-300">
@@ -549,7 +535,6 @@ export function LocationPickerModal({
             </div>
           </div>
 
-          {/* Coordinates Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="ui-label mb-1">
@@ -598,7 +583,6 @@ export function LocationPickerModal({
             </div>
           </div>
 
-          {/* Location Address & Positioning Actions */}
           <div className="space-y-1.5">
             <label className="ui-label">
               Location Address
@@ -650,7 +634,6 @@ export function LocationPickerModal({
           )}
         </div>
 
-        {/* Modal Footer */}
         <div className="px-6 py-4 border-t border-[var(--color-border)] flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="ui-feedback text-[var(--color-text-secondary)]">
             <span>Coordinates: </span>

@@ -20,7 +20,6 @@ const BINONGKALAN_LONGITUDE = 124.0152;
 const LUNAR_CYCLE_DAYS = 29.530588853;
 const KNOWN_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
 
-// Authentic 4-pointed sparkle star component
 function StarSparkle({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -92,7 +91,6 @@ function WeatherIcon({ code, className, isNight = false }: { code: number; class
   );
 }
 
-// Helper to convert wind direction degrees to compass direction
 function getWindDirection(degrees: number): string {
   const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   const index = Math.round(degrees / 22.5) % 16;
@@ -499,7 +497,6 @@ export default function WeatherPage() {
         </div>
       )}
       
-      {/* Main Dashboard Body */}
       <div className="relative z-10 mx-auto max-w-7xl space-y-6 px-7 pb-12 pt-6 sm:space-y-7 sm:px-8 sm:pt-8 lg:px-8">
         
         <div className="flex flex-col items-center gap-2 text-center">
@@ -530,7 +527,6 @@ export default function WeatherPage() {
           </div>
         )}
 
-        {/* HERO OVERVIEW */}
         <div className="relative overflow-hidden rounded-3xl border border-white/25 bg-neutral-950/35 p-5 text-white shadow-2xl backdrop-blur-xl sm:p-7">
           <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${heroBackground}`} />
           <div className="pointer-events-none absolute -right-20 -top-32 h-80 w-80 rounded-full border border-white/15 bg-white/10 blur-2xl" />
@@ -566,7 +562,6 @@ export default function WeatherPage() {
 
             <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5 lg:w-auto lg:gap-3">
               
-              {/* Feels like */}
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
                 <div className="flex items-center gap-1.5 text-white/80 text-[length:var(--font-label)]">
                   <Thermometer className="w-3.5 h-3.5" />
@@ -578,7 +573,6 @@ export default function WeatherPage() {
                 <div className="text-[length:var(--font-feedback)] text-white/75">Heat index</div>
               </div>
 
-              {/* Wind Speed & Direction */}
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
                 <div className="flex items-center gap-1.5 text-white/80 text-[length:var(--font-label)]">
                   <Wind className="w-3.5 h-3.5" />
@@ -590,7 +584,6 @@ export default function WeatherPage() {
                 <div className="text-[length:var(--font-feedback)] text-white/75">Current conditions</div>
               </div>
 
-              {/* Humidity */}
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
                 <div className="flex items-center gap-1.5 text-white/80 text-[length:var(--font-label)]">
                   <Droplets className="w-3.5 h-3.5" />
@@ -602,7 +595,6 @@ export default function WeatherPage() {
                 <div className="text-[length:var(--font-feedback)] text-white/75">Relative humidity</div>
               </div>
 
-              {/* UV Index */}
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
                 <div className="text-[length:var(--font-label)] text-white/80">UV Index</div>
                 <div className="text-[length:var(--font-h3)] font-bold text-white mt-1">

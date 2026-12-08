@@ -508,7 +508,6 @@ function formatLiveDateWeatherAndTidesBlock(snapshot: SystemScanSnapshot): strin
     `• Current Date & Time (Philippines / Asia/Manila): ${readableNow} (${todayKey})`,
   ];
 
-  // Weather & exact 4-day forecast (matching /weather page)
   if (snapshot.weather) {
     const w = snapshot.weather;
     const windDir = getWindCompassDirection(w.windDirection);
@@ -556,7 +555,6 @@ function formatLiveDateWeatherAndTidesBlock(snapshot: SystemScanSnapshot): strin
     );
   }
 
-  // Live Tide Status & Schedule (matching TideCard on /weather page)
   if (snapshot.tides && snapshot.tides.extremes.length > 0) {
     const sorted = [...snapshot.tides.extremes].sort(
       (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime()
@@ -762,7 +760,6 @@ export function scanSystemForDirectAnswer(
       ? snapshot.beaches.filter((b) => b.key && targetKeys.includes(b.key))
       : snapshot.beaches;
 
-  // 1. LIVE "OPEN RIGHT NOW" / "ABLI BA KARON"
   if (
     /\b(open\s+right\s+now|open\s+now|open\s+today|still\s+open|currently\s+open|is\s+it\s+open\s+now|which\s+beaches?\s+are\s+open\s+now|abli\s+(ba\s+)?karon|abre\s+(ba\s+)?karon|sirado\s+(ba\s+)?karon|abli\s+pa\s+ba)\b/i.test(
       lower
@@ -780,7 +777,6 @@ export function scanSystemForDirectAnswer(
     }
   }
 
-  // 2. LIVE TIDE STATUS & SCHEDULE
   if (/\b(taob|hunas|gataob|gahunas|tide|tides|high\s*tide|low\s*tide|water\s*level)\b/i.test(lower)) {
     const isTl = lang === 'tl';
     const asksBeyondTideWindow =
@@ -859,7 +855,6 @@ export function scanSystemForDirectAnswer(
     return `Here is the **live tide status and schedule** in **Barangay Binongkalan, Catmon**:\n\n${body}\n\n💡 **Note:** **Lite Bay Resort** and **Majestique View Resort** stay relatively deep even during low tide, whereas **Rañola Beach** and **Hinagdan Beach** have noticeably exposed shorelines at low tide. You can also view [Weather & Tides](/weather).`;
   }
 
-  // 3. RATINGS & VISITOR REVIEWS
   if (
     /\b(rating|ratings|rated|highest\s+rated|top\s+rated|stars|star\s+rating|review|reviews|feedback|unsay\s+review|pila\s+ang\s+rating|unsay\s+rating|komento)\b/i.test(
       lower
@@ -886,7 +881,6 @@ export function scanSystemForDirectAnswer(
     }
   }
 
-  // 4. 360° VIRTUAL TOUR
   if (/\b(virtual\s+tour|360|360\s*view|360\s*degree|panorama|street\s*view)\b/i.test(lower)) {
     const withTour = snapshot.beaches.filter((b) => Boolean(b.record.virtualtoururl));
     if (withTour.length > 0) {
@@ -897,7 +891,6 @@ export function scanSystemForDirectAnswer(
     }
   }
 
-  // 5. PEAK HOURS / CROWD / BEST TIME TO VISIT
   if (
     /\b(peak\s+hour|peak\s+hours|peak\s+day|peak\s+days|best\s+time\s+to\s+(visit|go|swim)|crowded|busy\s+hours|daghan\s+tawo|daghang\s+tawo|kanus-a\s+nindot\s+iadto|kanus-a\s+mingaw)\b/i.test(
       lower
@@ -924,7 +917,6 @@ export function scanSystemForDirectAnswer(
       : `In Barangay Binongkalan, the beaches are typically busiest on **weekends (Saturdays and Sundays) and holidays** between **9:00 AM and 3:00 PM**. For a quieter experience and cooler sun, the best time to visit is on **weekdays** or early in the morning (**6:00 AM – 8:00 AM**).`;
   }
 
-  // 6. BEACH RULES & POLICIES
   if (/\b(rule|rules|policy|policies|regulations|bawal|gidili|balaod|guidelines\s+at)\b/i.test(lower)) {
     const lines = targetBeaches
       .map((b) => (b.record.rules ? `• **${b.record.name}:** ${b.record.rules}` : null))
@@ -936,7 +928,6 @@ export function scanSystemForDirectAnswer(
     }
   }
 
-  // 7. RECENT POSTS / ANNOUNCEMENTS
   if (/\b(post|posts|announcement|announcements|latest\s+update|updates\s+from|news\s+from|bag-ong\s+post)\b/i.test(lower)) {
     const allPosts = targetBeaches.flatMap((b) =>
       b.posts.map((p) => `• **${b.record.name}:** "${p.caption}"`)
@@ -948,7 +939,6 @@ export function scanSystemForDirectAnswer(
     }
   }
 
-  // 8. LIVE WEATHER & 4-DAY FORECAST
   if (
     /\b(weather\s+now|current\s+weather|weather\s+today|weather|temperature|forecast|rain\s+today|rain|wind\s+speed|uv\s+index|heat\s+index|panahon\s+karon|panahon|ulan|uwan|init\s+ba)\b/i.test(
       lower
@@ -1007,7 +997,6 @@ export function scanSystemForDirectAnswer(
     return `Here is the **Live Weather Status in Barangay Binongkalan, Catmon** right now:\n• **Temperature:** **${w.temperature.toFixed(1)}°C (${w.conditionLabel})**\n• **Wind Speed:** **${Math.round(w.windSpeed)} km/h ${getWindCompassDirection(w.windDirection)}**\n• **Humidity:** **${w.relativeHumidity}%**${wave}${uv}${heat}${forecastLines}\n\nYou can also view the full details on [Weather & Tides](/weather).`;
   }
 
-  // 9. SYSTEM WEBSITE PAGES, FEATURES, ACCOUNT, MAP, CONTACT, TEAM & OWNER APPLICATION
   if (
     /\b(apply\s+as\s+(an?\s+)?owner|register\s+(a\s+|my\s+)?(beach|resort)|beach\s+owner\s+application|kyc|business\s+permit|owner\s+requirements|is\s+dagat\s+ta\s+bai\s+free|unsaon\s+pag\s*apply\s+sa\s+owner|unsaon\s+pag\s*rehistro\s+og\s+beach)\b/i.test(
       lower
@@ -1049,7 +1038,6 @@ export function scanSystemForDirectAnswer(
       : `**Dagat Ta Bai** is a 100% free coastal beach mapping and travel guide website for **Barangay Binongkalan, Catmon, Cebu**. Here is what you can do on the system:\n• **[Beaches Directory](/beaches):** Browse verified entrance fees, cottage & room rates, real-time open/closed status, 360° virtual tours, and visitor reviews.\n• **[Interactive Map](/map):** View GPS-verified beach pins and plan routes by car, motorcycle, commute, or walking.\n• **[Weather & Tides](/weather):** Check live weather, wave height, 4-day forecast, and live high/low tide status and schedules.\n• **User Accounts ([Login](/login) & [Register](/register)):** Sign in to save AI chat history and post beach reviews.\n• **[Beach Owner Application](/apply):** Resort owners can apply to list and manage their beach.`;
   }
 
-  // 10. DYNAMIC FULL-TEXT MATCH ACROSS DATABASE DESCRIPTIONS, COTTAGES, FACILITIES & AMENITIES
   const stopWords = new Set([
     'what', 'which', 'where', 'when', 'who', 'whom', 'whose', 'why', 'how',
     'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
@@ -1076,7 +1064,6 @@ export function scanSystemForDirectAnswer(
     for (const b of targetBeaches) {
       const beachSnippets: string[] = [];
 
-      // Check cottages in DB
       for (const c of b.cottages) {
         const hay = `${c.name} ${c.description} ${c.capacity || ''}`.toLowerCase();
         if (queryKeywords.some((kw) => hay.includes(kw))) {
@@ -1086,7 +1073,6 @@ export function scanSystemForDirectAnswer(
         }
       }
 
-      // Check facilities in DB
       for (const f of b.facilities) {
         const hay = `${f.name} ${f.category} ${f.description} ${f.ratesText}`.toLowerCase();
         if (queryKeywords.some((kw) => hay.includes(kw))) {
@@ -1096,7 +1082,6 @@ export function scanSystemForDirectAnswer(
         }
       }
 
-      // Check activities & amenities arrays
       const matchedActs = b.record.activities.filter((act) =>
         queryKeywords.some((kw) => act.toLowerCase().includes(kw))
       );

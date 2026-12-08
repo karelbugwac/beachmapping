@@ -18,7 +18,6 @@ export default function ForgotPasswordPage() {
 
   const requestInProgress = useRef(false);
 
-  // Auto-dismiss floating error banner after 5 seconds
   useEffect(() => {
     if (errorMessage) {
       const timer = setTimeout(() => {
@@ -86,7 +85,6 @@ export default function ForgotPasswordPage() {
   return (
     <div className="auth-page min-h-screen flex flex-col justify-between items-center py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
 
-      {/* Floating Error Banner */}
       {errorMessage && (
         <div
           role="alert"
@@ -101,7 +99,6 @@ export default function ForgotPasswordPage() {
         </div>
       )}
 
-      {/* Top Navigation */}
       <div className="w-full px-5 md:px-8 lg:px-12 flex items-center justify-start">
         {!sent ? (
           <Link
@@ -116,7 +113,6 @@ export default function ForgotPasswordPage() {
         )}
       </div>
 
-      {/* Main Area */}
       <div className="auth-container my-auto py-6">
         {sent ? (
 
@@ -136,7 +132,6 @@ export default function ForgotPasswordPage() {
               </p>
             </div>
 
-            {/* Return Button */}
             <div className="pt-3">
               <Link
                 href="/login"
@@ -151,7 +146,6 @@ export default function ForgotPasswordPage() {
 
           /* Initial Form View */
           <>
-            {/* Header: Logo + Title */}
             <div className="flex flex-col items-center text-center mb-8 sm:mb-9">
 
               <Link
@@ -183,7 +177,6 @@ export default function ForgotPasswordPage() {
               </p>
             </div>
 
-            {/* Forgot Password Form */}
             <form onSubmit={handleSubmit} noValidate className="space-y-6">
 
               <div>
@@ -240,7 +233,6 @@ export default function ForgotPasswordPage() {
                 )}
               </div>
 
-              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={loading || sent}
@@ -261,7 +253,6 @@ export default function ForgotPasswordPage() {
 
             </form>
 
-            {/* Sign In Link */}
             <p className="text-center ui-card-body pt-5">
               Remember your password?{' '}
 
@@ -276,7 +267,6 @@ export default function ForgotPasswordPage() {
         )}
       </div>
 
-      {/* Empty Bottom Anchor */}
       <div className="w-full max-w-sm sm:max-w-md" />
 
     </div>

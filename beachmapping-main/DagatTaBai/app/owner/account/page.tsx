@@ -75,7 +75,6 @@ export default function OwnerSettingsPage() {
   const [loading, setLoading] = useState(true);
   const showSkeleton = useDelayedLoading(loading, 300);
 
-  // Section 2: Contact Admin Form State (inline feedback only)
   const [adminCategory, setAdminCategory] = useState('Listing Verification & Permits');
   const [adminSubject, setAdminSubject] = useState('');
   const [adminMessage, setAdminMessage] = useState('');
@@ -86,7 +85,6 @@ export default function OwnerSettingsPage() {
   } | null>(null);
   const [inquiryFieldError, setInquiryFieldError] = useState('');
 
-  // Section 3: Account & Security (inline feedback only)
   const [sendingReset, setSendingReset] = useState(false);
   const [resetCooldownActive, setResetCooldownActive] = useState(false);
   const [resetFeedback, setResetFeedback] = useState<{
@@ -247,7 +245,6 @@ export default function OwnerSettingsPage() {
     setResortFieldErrors({});
   };
 
-  // Password Reset Link Request (Powered by Supabase Auth, inline feedback only)
   const handleRequestPasswordReset = async () => {
     if (!email) {
       setResetFeedback({
@@ -310,7 +307,6 @@ export default function OwnerSettingsPage() {
     adminMessage.trim().length >= INQUIRY_MESSAGE_MIN &&
     formattedComment.length <= INQUIRY_MESSAGE_MAX;
 
-  // Contact Admin Submission (existing endpoint & validation, inline feedback only)
   const handleSendAdminMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminSubject.trim() || !adminMessage.trim()) {
@@ -408,7 +404,6 @@ export default function OwnerSettingsPage() {
   return (
     <div data-owner-dashboard className={fullBleedShellClass}>
       <div className="mx-auto w-full min-w-0 max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
-        {/* ── Header ── */}
         <header className="pb-5">
           <h1 className="text-3xl font-bold tracking-tight text-brand-navy-500 dark:text-white">
             Settings
@@ -418,7 +413,6 @@ export default function OwnerSettingsPage() {
           </p>
         </header>
 
-        {/* ── SECTION 1: RESORT DETAILS ── */}
         <section
           aria-labelledby="settings-resort-heading"
           aria-busy={savingResort}
@@ -597,7 +591,6 @@ export default function OwnerSettingsPage() {
           </div>
         </section>
 
-        {/* ── SECTION 2: CONTACT THE DAGAT TA BAI TEAM ── */}
         <section
           aria-labelledby="settings-contact-heading"
           aria-busy={sendingAdminMsg}
@@ -769,7 +762,6 @@ export default function OwnerSettingsPage() {
           </div>
         </section>
 
-        {/* ── SECTION 3: ACCOUNT & SECURITY ── */}
         <section
           aria-labelledby="settings-security-heading"
           className="grid grid-cols-1 gap-y-5 border-t border-slate-200 py-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-x-10 dark:border-neutral-800"

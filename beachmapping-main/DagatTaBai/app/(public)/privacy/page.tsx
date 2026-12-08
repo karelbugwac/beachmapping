@@ -4,7 +4,6 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      {/* ── Page Header (Placed Higher Up, Frameless) ── */}
       <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-6 sm:pt-8 pb-6 text-center space-y-1.5">
         <h1 className="ui-section-title">
           Privacy Policy
@@ -14,10 +13,8 @@ export default function PrivacyPolicyPage() {
         </p>
       </div>
 
-      {/* ── Frameless Content (Justified Descriptions) ── */}
       <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-20 space-y-7 ui-body text-[var(--color-text)]">
         
-        {/* Section 1 */}
         <section className="space-y-1.5">
           <h2 className="ui-card-title">
             1. Personal Information Controller
@@ -30,7 +27,6 @@ export default function PrivacyPolicyPage() {
           </p>
         </section>
 
-        {/* Section 2 */}
         <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             2. Personal Information We Collect
@@ -76,7 +72,6 @@ export default function PrivacyPolicyPage() {
           </div>
         </section>
 
-        {/* Section 3 */}
         <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             3. Purpose of Data Collection
@@ -96,7 +91,6 @@ export default function PrivacyPolicyPage() {
           </ul>
         </section>
 
-        {/* Section 4 */}
         <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             4. Legal Basis for Processing
@@ -121,7 +115,6 @@ export default function PrivacyPolicyPage() {
           </ul>
         </section>
 
-        {/* Section 5 */}
         <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             5. Third-Party Services and Information Sharing
@@ -166,7 +159,6 @@ export default function PrivacyPolicyPage() {
           </p>
         </section>
 
-        {/* Section 6 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             6. Data Storage and Retention
@@ -191,7 +183,6 @@ export default function PrivacyPolicyPage() {
           </p>
         </section>
 
-        {/* Section 7 */}
         <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             7. Data Security and Protection
@@ -213,7 +204,6 @@ export default function PrivacyPolicyPage() {
           </p>
         </section>
 
-        {/* Section 8 */}
         <section className="space-y-2 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             8. Your Rights as a Data Subject
@@ -257,7 +247,6 @@ export default function PrivacyPolicyPage() {
           </div>
         </section>
 
-        {/* Section 9 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             9. Cookies and Website Technologies
@@ -273,7 +262,6 @@ export default function PrivacyPolicyPage() {
           </p>
         </section>
 
-        {/* Section 10 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             10. Protection of Children&apos;s Information
@@ -286,7 +274,6 @@ export default function PrivacyPolicyPage() {
           </p>
         </section>
 
-        {/* Section 11 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             11. Data Breach and Security Incidents
@@ -299,7 +286,6 @@ export default function PrivacyPolicyPage() {
           </p>
         </section>
 
-        {/* Section 12 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             12. Changes to This Privacy Policy
@@ -312,7 +298,6 @@ export default function PrivacyPolicyPage() {
           </p>
         </section>
 
-        {/* Section 13 */}
         <section className="space-y-1.5 border-t border-[var(--color-border)] pt-5">
           <h2 className="ui-card-title">
             13. Contact Us

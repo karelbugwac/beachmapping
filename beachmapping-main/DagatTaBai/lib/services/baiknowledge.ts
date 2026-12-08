@@ -2075,7 +2075,6 @@ export function matchBaiInstantAnswer(
     return `All 4 verified beaches (**Rañola Beach, Lite Bay Resort, Majestique View Resort, and Hinagdan Beach**) are located in **Barangay Binongkalan, Catmon, Cebu**, right along the **Cebu North National Highway**.`;
   }
 
-  // 6W. LIST ALL BEACHES / RECOMMENDATIONS
   if (
     lower.includes('which beach') ||
     lower.includes('what beach') ||

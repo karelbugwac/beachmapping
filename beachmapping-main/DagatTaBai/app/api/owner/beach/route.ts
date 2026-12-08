@@ -136,7 +136,6 @@ export async function GET(request: Request) {
 
     const adminSupabase = createAdminClient();
 
-    // If a specific beach is requested by id or slug:
     if (requestedBeachId || requestedSlug) {
       let query = (adminSupabase.from('beaches') as any).select('*');
       if (requestedBeachId) {
@@ -155,7 +154,6 @@ export async function GET(request: Request) {
       );
     }
 
-    // Otherwise, fetch all beaches belonging to this owner (or all beaches if admin)
     let query = (adminSupabase.from('beaches') as any).select('*');
     if (auth.role !== 'admin') {
       query = query.eq('ownerid', ownerId);

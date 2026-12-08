@@ -74,7 +74,6 @@ export function SetupChecklist({ beach, reviewCount = 0 }: SetupChecklistProps) 
       className="ui-card p-6 sm:p-7 shadow-2xs"
       aria-label="Resort Setup Progress"
     >
-      {/* Header & Progress Status */}
       <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b pb-4 mb-5 border-[var(--color-border)]">
         <div>
           <span className="text-[length:var(--font-label)] font-medium uppercase tracking-wider text-[var(--color-text-secondary)] block mb-0.5">
@@ -91,7 +90,6 @@ export function SetupChecklist({ beach, reviewCount = 0 }: SetupChecklistProps) 
             {steps.length} completed
           </span>
 
-          {/* Progress Pill */}
           <div className="w-24 h-2 rounded-full overflow-hidden bg-[var(--color-bg)] border border-[var(--color-border)]">
             <div
               className="h-full rounded-full transition-all duration-300 ease-out"
@@ -104,7 +102,6 @@ export function SetupChecklist({ beach, reviewCount = 0 }: SetupChecklistProps) 
         </div>
       </div>
 
-      {/* Step Rows */}
       <div className="space-y-3">
         {steps.map((step) => {
           return (

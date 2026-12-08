@@ -37,7 +37,6 @@ function UserLoginForm() {
   const [loginErrorMessage, setLoginErrorMessage] = useState<string | null>(null);
   const handledQueryRef = useRef<string | null>(null);
 
-  // Helper to persist lockout in localStorage
   const updateLockout = (seconds: number) => {
     if (seconds > 0) {
       const until = Date.now() + seconds * 1000;
@@ -54,7 +53,6 @@ function UserLoginForm() {
     }
   };
 
-  // Restore lockout on mount or page refresh
   useEffect(() => {
     try {
       const stored = localStorage.getItem('dtb_login_lockout_until');
@@ -71,7 +69,6 @@ function UserLoginForm() {
     } catch {}
   }, []);
 
-  // Tick the countdown every second using absolute timestamp
   useEffect(() => {
     if (lockoutSeconds <= 0) return;
     const timer = setInterval(() => {
@@ -196,7 +193,6 @@ function UserLoginForm() {
     }
   }, [emailConfirmed, authError, router, searchParams]);
 
-  // ── Validation ──────────────────────────────────────────────
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const loginEmailError =
     touched.email && email && !emailValid
@@ -316,7 +312,6 @@ function UserLoginForm() {
 
   return (
     <div className="auth-page min-h-screen flex flex-col justify-between items-center py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
-      {/* ── Floating Temporary Security Lockout ── */}
       {lockoutSeconds > 0 && !dismissedLockout && (
         <div
           role="alert"
@@ -346,7 +341,6 @@ function UserLoginForm() {
         </div>
       )}
 
-      {/* ── Top Navigation (Left-aligned) ─────────────────── */}
       <div className="w-full px-5 md:px-8 lg:px-12 flex items-center justify-start">
         <Link
           href="/"
@@ -357,10 +351,8 @@ function UserLoginForm() {
         </Link>
       </div>
 
-      {/* ── Main Seamless Form Area ─────── */}
       <div className="auth-container my-auto py-4">
         
-        {/* Header: Logo + Welcome back + Subheader */}
         <div className="flex flex-col items-center text-center mb-8 sm:mb-9">
           <Link href="/" className="inline-block transition-transform hover:scale-105 mb-3.5">
             <div className="relative w-16 h-16 flex items-center justify-center">
@@ -383,9 +375,7 @@ function UserLoginForm() {
           </p>
         </div>
 
-        {/* ── Form (Credentials First) ────────────────────── */}
         <form onSubmit={handleEmailLogin} noValidate className="space-y-6">
-          {/* Email Category */}
           <div>
             <label
               htmlFor="login-email"
@@ -422,7 +412,6 @@ function UserLoginForm() {
             )}
           </div>
 
-          {/* Password Category */}
           <div>
             <div className="flex items-center justify-between gap-2 mb-1">
               <label
@@ -570,7 +559,6 @@ function UserLoginForm() {
         </p>
       </div>
 
-      {/* Empty bottom anchor */}
       <div className="w-full max-w-sm sm:max-w-md" />
     </div>
   );

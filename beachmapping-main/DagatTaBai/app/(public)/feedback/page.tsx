@@ -93,7 +93,6 @@ export default function PlatformFeedbackPage() {
     }
   };
 
-  // Filtered reviews by rating category
   const filteredReviews = useMemo(() => {
     if (activeCategory === 'all') return reviews;
     return reviews.filter((r) => Math.round(r.rating) === activeCategory);
@@ -180,7 +179,6 @@ export default function PlatformFeedbackPage() {
           </form>
         ) : null}
 
-        {/* Platform Feedback Categories & Feed */}
         <section className="space-y-6" aria-label="Platform feedback list">
           <div className="flex w-full gap-2 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {(['all', 5, 4, 3, 2, 1] as const).map((cat) => {

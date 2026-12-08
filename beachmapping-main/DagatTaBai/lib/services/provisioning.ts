@@ -102,7 +102,6 @@ export async function provisionBeachOwner(
 
     let userId: string;
 
-    // 1. Create or update Supabase Auth User with the randomized 6-digit PIN
     const ownerAuthPassword = pinToAuthPassword(randomizedPin);
     const { data: authData, error: authError } = await adminSupabase.auth.admin.createUser({
       email,
@@ -112,7 +111,6 @@ export async function provisionBeachOwner(
     });
 
     if (authError || !authData?.user) {
-      // If user already exists, update their password with the new 6-digit PIN
       const { data: existingUser } = await adminSupabase.auth.admin.listUsers();
       const matched = existingUser?.users?.find((u) => u.email?.toLowerCase() === email.toLowerCase());
 
@@ -130,7 +128,6 @@ export async function provisionBeachOwner(
       userId = authData.user.id;
     }
 
-    // 2. Insert or update public.profiles with role = 'beach_owner' and pin
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error: profileError } = await (adminSupabase.from('profiles') as any).upsert({
       id: userId,
@@ -142,7 +139,6 @@ export async function provisionBeachOwner(
     });
     if (profileError) throw profileError;
 
-    // 3. Link application to created user and mark as approved (if valid UUID)
     if (isUuid) {
       const reviewedAt = new Date().toISOString();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -227,7 +223,6 @@ export async function provisionBeachOwner(
       }
     }
 
-    // 4. Send the approval email with the PIN and application details
     await sendOwnerApplicationStatusEmail({
       status: 'approved',
       recipientEmail: email,

@@ -13,7 +13,6 @@ export async function GET() {
 
     const adminClient = auth.adminClient;
 
-    // Fetch reviews, profiles, beaches in parallel safely
     const [
       beachReviewsRes,
       platformReviewsRes,

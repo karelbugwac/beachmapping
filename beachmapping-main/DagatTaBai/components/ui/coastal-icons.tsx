@@ -25,11 +25,8 @@ export function DtbMotif({ size = 24, className = '', strokeWidth = 1.75, ...pro
       className={className}
       {...props}
     >
-      {/* Horizon base line */}
       <path d="M2 17h20" />
-      {/* Gentle coastal swell */}
       <path d="M4 14c3-2 6-2 9 0s6 2 7-1" />
-      {/* Beacon / navigational sun node */}
       <circle cx="12" cy="7" r="2.5" />
       <path d="M12 2v1.5M7 7H5.5M18.5 7H17" />
     </svg>
@@ -56,7 +53,6 @@ export function CoastalCompass({ size = 20, className = '', strokeWidth = 1.75, 
     >
       <circle cx="12" cy="12" r="9.5" />
       <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
-      {/* Internal diamond needle */}
       <polygon points="12,7 14.5,12 12,17 9.5,12" strokeWidth={strokeWidth} fill="currentColor" fillOpacity="0.12" />
     </svg>
   );
@@ -229,13 +225,9 @@ export function BeachCottage({ size = 20, className = '', strokeWidth = 1.75, ..
       className={className}
       {...props}
     >
-      {/* Roof */}
       <path d="M3 11 12 4l9 7" />
-      {/* Walls */}
       <path d="M5 11v6h14v-6" />
-      {/* Stilt posts */}
       <path d="M6 17v4M12 17v4M18 17v4" />
-      {/* Native doorway */}
       <path d="M10 17v-3h4v3" />
     </svg>
   );

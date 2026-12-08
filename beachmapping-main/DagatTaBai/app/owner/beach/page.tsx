@@ -240,7 +240,6 @@ export default function ManageInformationPage() {
     };
   }, []);
 
-  // Floating Toast State (Centered, green for success, red for error/delete, 5s duration, NO "x")
   const [toast, setToast] = useState<{ type: 'success' | 'error' | 'delete'; message: string } | null>(null);
 
   useEffect(() => {
@@ -250,7 +249,6 @@ export default function ManageInformationPage() {
     }
   }, [toast]);
 
-  // Form Fields State
   const [formData, setFormData] = useState({
     id: '',
     name: '',
@@ -276,7 +274,6 @@ export default function ManageInformationPage() {
     images: [] as Array<BeachPhoto | string>,
   });
 
-  // Operating Hours State: day -> { isOpen: boolean, openTime: string, closeTime: string }
   const [schedule, setSchedule] = useState<Record<string, { isOpen: boolean; openTime: string; closeTime: string }>>({
     Mon: { isOpen: false, openTime: '', closeTime: '' },
     Tue: { isOpen: false, openTime: '', closeTime: '' },
@@ -291,20 +288,16 @@ export default function ManageInformationPage() {
     schedule: typeof schedule;
   } | null>(null);
 
-  // Cottages State
   const [cottages, setCottages] = useState<CottageItem[]>([]);
   const [catalogLoadError, setCatalogLoadError] = useState(false);
 
-  // Facilities & Equipment State
   const [facilities, setFacilities] = useState<FacilityItem[]>([]);
 
-  // Facebook-Style Posts / Feed State
   const [resortPosts, setResortPosts] = useState<ResortPost[]>([]);
   const [newPostCaption, setNewPostCaption] = useState('');
   const [newPostImage, setNewPostImage] = useState<string | null>(null);
   const [uploadingPostImage, setUploadingPostImage] = useState(false);
 
-  // Modals for adding cottage / facility
   const [showAddCottage, setShowAddCottage] = useState(false);
   const [editingCottageId, setEditingCottageId] = useState<string | null>(null);
   const [uploadingCottageImage, setUploadingCottageImage] = useState(false);
@@ -368,7 +361,6 @@ export default function ManageInformationPage() {
     imageurl: '',
   });
 
-  // Do's & Don'ts Rules State
   const [rules, setRules] = useState<ResortRuleItem[]>([]);
   const [showAddRule, setShowAddRule] = useState(false);
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
@@ -384,7 +376,6 @@ export default function ManageInformationPage() {
     category: 'Safety',
   });
 
-  // Photo upload state
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingProfile, setUploadingProfile] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -422,10 +413,8 @@ export default function ManageInformationPage() {
   const tourCacheRef = useRef(new Map<string, { request: TourRequestData | null; fetchedAt: number }>());
   const tourHistoryCacheRef = useRef(new Map<string, TourHistoryItem[]>());
 
-  // Photos Sub-Category: 'branding' | 'posts'
   const [photoSubTab, setPhotoSubTab] = useState<'branding' | 'posts'>('branding');
 
-  // Validation Errors
   const [errors, setErrors] = useState<Record<string, string>>({});
   const hasMapPin = Boolean(getValidBeachCoordinates(formData.latitude, formData.longitude));
   const locationParts = formData.location.split(',').map((part) => part.trim()).filter(Boolean);
@@ -436,7 +425,6 @@ export default function ManageInformationPage() {
   );
   const validFacilities = facilities.filter((facility) => facility != null);
 
-  // Load existing beach data
   useEffect(() => {
     fetch('/api/owner/beach', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : []))
@@ -672,7 +660,6 @@ export default function ManageInformationPage() {
     notifyRealtimeSync('beaches');
   };
 
-  // Validation
   const validateForm = () => {
     const errs: Record<string, string> = {};
     if (!formData.name.trim()) errs.name = 'Resort establishment name is required.';
@@ -717,7 +704,6 @@ export default function ManageInformationPage() {
     setTourValidationAttempted(false);
   };
 
-  // Convert schedule to save payload
   const formatSchedulePayload = () => {
     const hours: Record<string, string> = {};
     DEFAULT_DAYS.forEach((day) => {
@@ -759,7 +745,6 @@ export default function ManageInformationPage() {
     }
   };
 
-  // Save changes handler
   const handleSave = async (
     rulesToSave: ResortRuleItem[] = rules,
     options: { keepCurrentTab?: boolean } = {},
@@ -846,7 +831,6 @@ export default function ManageInformationPage() {
     }
   };
 
-  // Upload helper for PNG / JPG only
   const uploadImageFile = async (
     file: File,
     onCompressed?: (summary: string) => void
@@ -1746,7 +1730,6 @@ export default function ManageInformationPage() {
     }
   };
 
-  // Profile Upload Handler
   const handleProfileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1767,7 +1750,6 @@ export default function ManageInformationPage() {
     }
   };
 
-  // Cover Upload Handler
   const handleCoverPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!coverImageSrc || !coverNaturalSize.width || !coverNaturalSize.height) return;
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -1853,7 +1835,6 @@ export default function ManageInformationPage() {
     }
   };
 
-  // Create Facebook-Style Resort Post
   const handlePublishPost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPostCaption.trim() && !newPostImage) {
@@ -1875,7 +1856,6 @@ export default function ManageInformationPage() {
     }
   };
 
-  // Photo Delete Handler
   const handleDeletePhoto = async (index: number) => {
     if (!await confirmAction({ title: 'Delete Photo', message: 'Are you sure you want to delete this photo?' })) return;
     const updated = formData.images.filter((_, i) => i !== index);
@@ -2164,7 +2144,6 @@ export default function ManageInformationPage() {
     >
       <div className="mx-auto flex min-h-full max-w-6xl flex-col space-y-6 pb-8">
       
-      {/* ── Floating Message Banner (Centered, slim, standard production level) ── */}
       {toast && (
         <div
           className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-1.5 sm:px-5 sm:py-2 rounded-full shadow-lg max-w-[90vw] animate-in fade-in slide-in-from-top-3 duration-300 text-white font-semibold text-[length:var(--font-feedback)] tracking-wide text-center pointer-events-none ${
@@ -2186,7 +2165,6 @@ export default function ManageInformationPage() {
         </div>
       )}
 
-      {/* ── Header: Manage information ── */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-[#6B6558]">
@@ -2239,7 +2217,6 @@ export default function ManageInformationPage() {
         }}
       />
 
-      {/* ── TAB 1: BASIC INFO ── */}
       {activeTab === 'basic' && (
         <section
           id="owner-panel-basic"
@@ -2248,7 +2225,6 @@ export default function ManageInformationPage() {
           aria-busy={saving}
           className="flex flex-1 flex-col gap-5"
         >
-          {/* Live Cover Banner Preview */}
           <article
             aria-label="Live public listing cover preview"
             className="relative flex min-h-[260px] w-full flex-col justify-end overflow-hidden rounded-[28px] border border-[#E8E2D8] bg-[#0F3A63]"
@@ -2310,10 +2286,8 @@ export default function ManageInformationPage() {
             </div>
           </article>
 
-          {/* Bento Grid of White Tiles */}
           <fieldset disabled={saving} className="contents">
             <div className="grid grid-cols-1 gap-4 md:grid-flow-dense md:grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))]">
-              {/* 1. Resort details (wide) */}
               <section className="rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6 md:col-span-2">
                 <header>
                   <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
@@ -2378,7 +2352,6 @@ export default function ManageInformationPage() {
                 </div>
               </section>
 
-              {/* 2. Location */}
               <section className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6">
                 <div>
                   <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
@@ -2474,7 +2447,6 @@ export default function ManageInformationPage() {
                 </div>
               </section>
 
-              {/* 3. Admission rates (wide) */}
               <section className="rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6 md:col-span-2">
                 <header>
                   <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
@@ -2590,7 +2562,6 @@ export default function ManageInformationPage() {
                 </div>
               </section>
 
-              {/* 4. Online presence [OPTIONAL] */}
               <section className="rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6">
                 <header className="flex flex-wrap items-center gap-2">
                   <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
@@ -2640,7 +2611,6 @@ export default function ManageInformationPage() {
                 </div>
               </section>
 
-              {/* 5. Contact */}
               <section className="col-span-full rounded-[24px] border border-[#E8E2D8] bg-[#FFFFFF] p-5 sm:p-6">
                 <header>
                   <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F3A63]">
@@ -2740,7 +2710,6 @@ export default function ManageInformationPage() {
         </section>
       )}
 
-      {/* ── TAB 2: COTTAGES & TABLES (Built-in Peso ₱ sign, PNG/JPG upload only) ── */}
       {activeTab === 'cottages' && (
         <div className="space-y-6">
           <div className="space-y-4">
@@ -2765,7 +2734,6 @@ export default function ManageInformationPage() {
               </button>
             </div>
 
-            {/* Cottage Cards Grid */}
             {catalogErrorState || (cottages.length === 0 ? (
               <EmptyState
                 icon={<Camera aria-hidden="true" className="h-8 w-8" />}
@@ -2849,7 +2817,6 @@ export default function ManageInformationPage() {
         </div>
       )}
 
-      {/* ── TAB 3: FACILITIES & PARKINGS (With Price and PNG/JPG upload) ── */}
       {activeTab === 'facilities' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-3">
@@ -2922,7 +2889,6 @@ export default function ManageInformationPage() {
         </div>
       )}
 
-      {/* ── TAB 4: OPERATING HOURS & PEAK VISITING TIMES ── */}
       {activeTab === 'hours' && (
         <section aria-busy={saving} className="owner-form-card overflow-clip rounded-2xl border border-brand-sand-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
           <div className="flex items-center justify-between gap-3 border-b border-brand-sand-200 px-4 py-4 sm:px-5 dark:border-neutral-700">
@@ -2934,7 +2900,6 @@ export default function ManageInformationPage() {
           </div>
           <fieldset disabled={saving} className="contents">
           <div className="space-y-8 p-4 sm:p-5">
-          {/* Peak Days & Visiting Hours Section */}
           <div className="space-y-4 pb-8 border-b border-[var(--color-border)]">
             <div>
               <h2 className="ui-card-title">
@@ -2990,7 +2955,6 @@ export default function ManageInformationPage() {
             </div>
           </div>
 
-          {/* Daily Schedule */}
           <div className="space-y-4">
             <div>
               <h2 className="ui-card-title">
@@ -3104,10 +3068,8 @@ export default function ManageInformationPage() {
         </section>
       )}
 
-      {/* ── TAB 5: PHOTOS, UPDATES & FB-STYLE FEED ── */}
       {activeTab === 'photos' && (
         <div className="space-y-6">
-          {/* Sub-Tabs: Cover Banner, Resort Updates */}
           <div className="flex items-center gap-2 border-b border-[var(--color-border)] pb-3">
             {[
               { key: 'branding', label: 'Cover Banner' },
@@ -3140,7 +3102,6 @@ export default function ManageInformationPage() {
             ))}
           </div>
 
-          {/* 1. Profile Picture & Cover Photo */}
           {photoSubTab === 'branding' && (
             <section
               aria-busy={saving || uploadingCover}
@@ -3282,7 +3243,6 @@ export default function ManageInformationPage() {
             </section>
           )}
 
-          {/* 2. Resort Feed & Post Updates */}
           {photoSubTab === 'posts' && (
             <div className="space-y-6">
               <div className="ui-card p-5 shadow-2xs space-y-3">
@@ -3358,7 +3318,6 @@ export default function ManageInformationPage() {
                 </div>
               </div>
 
-              {/* Feed of Posts */}
               <div className="space-y-4">
                 {resortPosts.map((post) => (
                   <div
@@ -3421,7 +3380,6 @@ export default function ManageInformationPage() {
         </div>
       )}
 
-      {/* ── TAB: DO'S & DON'TS ── */}
       {activeTab === 'dos' && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -3450,9 +3408,7 @@ export default function ManageInformationPage() {
             </button>
           </div>
 
-          {/* Dual Columns: Do's vs Dont's */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-            {/* DO'S COLUMN */}
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)]">
                 <div className="flex items-center gap-2">
@@ -3536,7 +3492,6 @@ export default function ManageInformationPage() {
               </div>
             </div>
 
-            {/* DONT'S COLUMN */}
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-[var(--color-danger-border)]">
                 <div className="flex items-center gap-2">
@@ -3623,7 +3578,6 @@ export default function ManageInformationPage() {
         </div>
       )}
 
-      {/* ── TAB 6: 360° VIRTUAL TOUR ── */}
       {activeTab === 'tour' && (
         <section aria-busy={tourBusy} className="owner-form-card space-y-5 overflow-clip rounded-2xl border border-brand-sand-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
           <fieldset disabled={tourBusy} className="contents">
@@ -3877,7 +3831,6 @@ export default function ManageInformationPage() {
         />
       )}
 
-      {/* ── MODAL: ADD COTTAGE (PNG/JPG Upload Only, Built-in ₱) ── */}
       {showAddCottage && (
         <OwnerModalPortal>
           <div
@@ -4161,7 +4114,6 @@ export default function ManageInformationPage() {
         </OwnerModalPortal>
       )}
 
-      {/* ── MODAL: ADD FACILITY (PNG/JPG Upload Only, Built-in ₱) ── */}
       {showAddFacility && (
         <OwnerModalPortal>
           <div
@@ -4579,7 +4531,6 @@ export default function ManageInformationPage() {
         </OwnerModalPortal>
       )}
 
-      {/* ── MODAL: ADD RESORT GUIDELINE / RULE ── */}
       {showAddRule && (
         <OwnerModalPortal>
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-xs sm:p-6">
@@ -4631,7 +4582,6 @@ export default function ManageInformationPage() {
               }}
               className="space-y-4"
             >
-              {/* Type Switcher: Do's vs Dont's */}
               <div className="space-y-1.5">
                 <label className="ui-label">
                   Rule Type *
@@ -4664,7 +4614,6 @@ export default function ManageInformationPage() {
                 </div>
               </div>
 
-              {/* Title Input */}
               <div className="space-y-1">
                 <label className="ui-label">
                   Rule Headline *
@@ -4679,7 +4628,6 @@ export default function ManageInformationPage() {
                 />
               </div>
 
-              {/* Description */}
               <div className="space-y-1">
                 <label className="ui-label">
                   Explanation / Details
@@ -4717,7 +4665,6 @@ export default function ManageInformationPage() {
         </OwnerModalPortal>
       )}
 
-      {/* ── MODAL: TOUR PREVIEW ── */}
       {showTourPreview && (
         <VirtualTourModal
           isOpen={showTourPreview}

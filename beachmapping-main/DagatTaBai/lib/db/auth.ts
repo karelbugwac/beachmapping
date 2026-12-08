@@ -226,7 +226,6 @@ export async function registerLocalUser(
     const userId = adminCreated.user.id;
     const createdAt = adminCreated.user.created_at;
 
-    // Ensure profile record exists in public.profiles
     try {
       await (adminSupabase.from('profiles') as any).upsert(
         {
@@ -345,7 +344,6 @@ export async function loginLocalUser(
       if (profData) {
         profile = profData;
       } else if (!profData) {
-        // Ensure a profile row exists for this user
         const metadata = (data.user.user_metadata || {}) as Record<string, any>;
         const fallbackName = metadata.full_name || metadata.name || cleanEmail.split('@')[0];
         const { data: insertedProfile } = await (adminSupabase.from('profiles') as any)

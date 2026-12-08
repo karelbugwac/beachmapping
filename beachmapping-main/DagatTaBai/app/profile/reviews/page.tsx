@@ -12,7 +12,6 @@ export default function MyReviewsPage() {
   const showSkeleton = useDelayedLoading(loading, 300);
 
   useEffect(() => {
-    // 1. Get current session
     fetch('/api/auth/session')
       .then((res) => res.json())
       .then((data) => {
@@ -21,7 +20,6 @@ export default function MyReviewsPage() {
           return;
         }
 
-        // Fetch user reviews
         return fetch(`/api/profile/reviews?userId=${encodeURIComponent(data.user.id)}`);
       })
       .then((res) => (res ? res.json() : []))
@@ -31,7 +29,6 @@ export default function MyReviewsPage() {
         }
       })
       .catch(() => {
-        // Safe fallback
       })
       .finally(() => {
         setLoading(false);
@@ -42,7 +39,6 @@ export default function MyReviewsPage() {
     try {
       await fetch(`/api/profile/reviews?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     } catch {
-      // Offline fallback
     }
     setReviews((prev) => prev.filter((r) => r.id !== id));
   };

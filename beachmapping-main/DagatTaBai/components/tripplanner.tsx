@@ -103,7 +103,6 @@ export function BeachTripPlanner({ beachName, latitude, longitude }: BeachTripPl
       aria-label="Beach Day Planner"
       className="mt-6 rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 sm:p-6 shadow-sm transition-all"
     >
-      {/* Header */}
       <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap pb-4 border-b border-[var(--color-border)]">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
@@ -119,7 +118,6 @@ export function BeachTripPlanner({ beachName, latitude, longitude }: BeachTripPl
           </p>
         </div>
 
-        {/* 4-Day Notice Badge */}
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)] text-[length:var(--font-feedback)] font-medium">
           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
           <span>4-Day Forecast Window</span>
@@ -138,7 +136,6 @@ export function BeachTripPlanner({ beachName, latitude, longitude }: BeachTripPl
       ) : (
         <div className="pt-4 space-y-4">
           
-          {/* Day Selector Pills */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {fourDays.map((day, idx) => {
               const isActive = selectedDayIndex === idx;
@@ -171,7 +168,6 @@ export function BeachTripPlanner({ beachName, latitude, longitude }: BeachTripPl
             })}
           </div>
 
-          {/* Selected Day Detailed Breakdown */}
           {selectedDay && (
             <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 space-y-3">
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -210,7 +206,6 @@ export function BeachTripPlanner({ beachName, latitude, longitude }: BeachTripPl
             </div>
           )}
 
-          {/* 4-Day Strict Boundary Disclaimer */}
           <div className="p-3 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[length:var(--font-feedback)] text-[var(--color-text)] flex items-start gap-2 leading-relaxed">
             <Compass className="w-4 h-4 text-[var(--color-title)] shrink-0 mt-0.5" aria-hidden="true" />
             <span>

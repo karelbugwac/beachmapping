@@ -36,7 +36,6 @@ export function TestimonialCard({
       className={`testimonial-card flex flex-col justify-between gap-4 ${className}`.trim()}
     >
       <div className="relative z-10 space-y-4">
-        {/* Header: Avatar + Name + Badge + Optional Action */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="testimonial-avatar">
@@ -68,7 +67,6 @@ export function TestimonialCard({
           {actionSlot && <div className="shrink-0">{actionSlot}</div>}
         </div>
 
-        {/* 5-Star Rating Row */}
         <div
           className="testimonial-stars"
           aria-label={`${clampedRating} out of 5 stars`}
@@ -86,7 +84,6 @@ export function TestimonialCard({
           ))}
         </div>
 
-        {/* Quote Copy */}
         {comment && (
           <p className="testimonial-quote break-words [overflow-wrap:anywhere]">
             {comment}

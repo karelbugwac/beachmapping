@@ -31,7 +31,6 @@ export function AnalyticsBarChart({
   const total = points.reduce((sum, point) => sum + point.visitors, 0);
   const avg = total / Math.max(1, points.length);
 
-  // Find peak day
   const peakPoint = points.reduce(
     (max, p) => (p.visitors > max.visitors ? p : max),
     points[0] || { date: '', visitors: 0 }

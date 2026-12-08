@@ -22,7 +22,6 @@ export async function GET(req: NextRequest) {
 
     const adminClient = createAdminClient();
 
-    // 1. Fetch active beaches
     const { data: beachesData, error: beachError } = await adminClient
       .from('beaches')
       .select('id, name, latitude, longitude')
@@ -40,7 +39,6 @@ export async function GET(req: NextRequest) {
 
     const results = [];
 
-    // 2. Fetch & Cache tides per beach
     for (const beach of beaches) {
       const coordinates = getValidBeachCoordinates(beach.latitude, beach.longitude);
       if (!coordinates) {
@@ -59,7 +57,6 @@ export async function GET(req: NextRequest) {
         coordinates.longitude
       );
 
-      // Upsert into weathersnapshots
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error: upsertError } = await (adminClient.from('weathersnapshots') as any)
         .upsert(

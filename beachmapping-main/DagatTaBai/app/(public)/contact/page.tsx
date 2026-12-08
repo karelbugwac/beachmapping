@@ -32,7 +32,6 @@ export default function ContactPage() {
   }>({});
   const [nameInputError, setNameInputError] = useState<string | null>(null);
 
-  // Auto-dismiss floating error message after 5 seconds
   useEffect(() => {
     if (errorMessage) {
       const timer = setTimeout(() => {
@@ -108,7 +107,6 @@ export default function ContactPage() {
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
-      {/* Floating Error Alert */}
       {errorMessage && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center gap-2 px-6 py-3 bg-rose-700 text-white rounded-full shadow-xl max-w-[90vw] pointer-events-none">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -118,7 +116,6 @@ export default function ContactPage() {
         </div>
       )}
 
-      {/* Page Header */}
       <div className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-10 sm:pt-16 pb-8 text-center space-y-2">
         <ScrollReveal direction="up" duration={650}>
           <h1 className="ui-section-title">
@@ -137,7 +134,6 @@ export default function ContactPage() {
         </ScrollReveal>
       </div>
 
-      {/* Form Layout */}
       <div className="max-w-xl mx-auto px-7 sm:px-8 lg:px-8 pb-20">
 
         {submitted ? (
@@ -177,7 +173,6 @@ export default function ContactPage() {
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
               
-              {/* Full Legal Name */}
               <div className="space-y-1.5">
                 <label htmlFor="contact-full-name" className="ui-label block">
                   Full Legal Name <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -221,7 +216,6 @@ export default function ContactPage() {
                 )}
               </div>
 
-              {/* Email Address */}
               <div className="space-y-1.5">
                 <label htmlFor="contact-email" className="ui-label block">
                   Email Address <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -248,7 +242,6 @@ export default function ContactPage() {
 
             </div>
 
-            {/* Subject Line */}
             <div className="space-y-1.5">
               <label htmlFor="contact-subject" className="ui-label block">
                 Subject Line
@@ -263,7 +256,6 @@ export default function ContactPage() {
               />
             </div>
 
-            {/* Message Details */}
             <div className="space-y-1.5">
               <label htmlFor="contact-message" className="ui-label block">
                 Message Details <span className="text-rose-600 dark:text-rose-400">*</span>
@@ -288,7 +280,6 @@ export default function ContactPage() {
               )}
             </div>
 
-            {/* Submit Button */}
             <div className="pt-2">
               <button
                 type="submit"

@@ -71,7 +71,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Warm live system snapshot in parallel with auth session check
     void scanLiveSystemSnapshot().catch(() => null);
     const user = await getCurrentSession().catch(() => null);
     const adminClient = user ? createAdminClient() : null;
@@ -165,7 +164,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Record accepted message hit before streaming
     const postSendLimit = recordAssistantMessageHit(rateLimitSubjectKey, persistedUserTimestampsMs);
 
     // Create a new conversation only after rate-limit check passes
@@ -203,7 +201,6 @@ export async function POST(req: NextRequest) {
 
     const stream = await askGeminiAssistantStream(message, userLocation, history, userName);
 
-    // Collect the full response for saving to database
     let fullReply = '';
     const encoder = new TextEncoder();
 
