@@ -4,7 +4,13 @@ import { matchBaiInstantAnswer, getBaiApologyFallback } from '@/lib/services/bai
 import { scanLiveSystemSnapshot } from '@/lib/services/scanner';
 import { getCurrentSession } from '@/lib/db/auth';
 import { createAdminClient } from '@/lib/supabase/server';
-import { checkRateLimit } from '@/lib/utils/rate-limit';
+import { checkRateLimit, getClientIp } from '@/lib/utils/rate-limit';
+import {
+  ASSISTANT_RATE_LIMITS,
+  evaluateAssistantRateLimit,
+  recordAssistantMessageHit,
+  formatAssistantRateLimitMessage,
+} from '@/lib/utils/assistant-rate-limit';
 
 type UntypedTableClient = {
   from: (table: string) => ReturnType<ReturnType<typeof createAdminClient>['from']>;
@@ -25,20 +31,20 @@ function formatConversationTitle(text: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const rateLimit = checkRateLimit(req, {
-    keyPrefix: 'api-assistant',
-    maxRequests: 40,
-    windowMs: 10 * 60 * 1000, // 40 messages per 10 minutes per client for normal conversations
+  // Light IP-level flood shield before auth/DB queries (generous for shared campus/public Wi-Fi)
+  const ipFloodGuard = checkRateLimit(req, {
+    keyPrefix: 'api-assistant-ip-flood',
+    maxRequests: 60,
+    windowMs: 60 * 1000,
   });
-  if (!rateLimit.allowed) {
-    const minutesLeft = Math.max(1, Math.ceil(rateLimit.resetInSeconds / 60));
+  if (!ipFloodGuard.allowed) {
     return new Response(
-      `Sorry, you have reached the limit of 40 messages per 10 minutes. Please wait about ${minutesLeft} minute${minutesLeft > 1 ? 's' : ''} before asking another question.`,
+      'Too many requests from this network right now. Please wait a moment and try again.',
       {
         status: 429,
         headers: {
           'Content-Type': 'text/plain; charset=utf-8',
-          ...rateLimit.headers,
+          ...ipFloodGuard.headers,
         },
       }
     );
@@ -65,70 +71,117 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Warm live system/database snapshot in parallel with auth session check
+    // Warm live system snapshot in parallel with auth session check
     void scanLiveSystemSnapshot().catch(() => null);
     const user = await getCurrentSession().catch(() => null);
     const adminClient = user ? createAdminClient() : null;
     const userName = user?.fullname || null;
+    const rateLimitSubjectKey = user ? `user:${user.id}` : `ip:${getClientIp(req)}`;
+    const dayAgoIso = new Date(Date.now() - ASSISTANT_RATE_LIMITS.dailyWindowMs).toISOString();
 
     let activeConversationId: string | null = null;
     let currentConversationTitle = 'New chat';
     let history: { role: 'user' | 'assistant'; text: string }[] = [];
+    let persistedUserTimestampsMs: number[] = [];
 
-    if (user && adminClient) {
-      if (requestedConversationId) {
-        // Verify ownership and load recent conversation turns in parallel
-        const [convResult, msgsResult] = await Promise.all([
-          untypedFrom(adminClient, 'chatconversations')
-            .select('id, userid, title')
-            .eq('id', requestedConversationId)
+    const fetchPersistedUsage = () =>
+      adminClient && user
+        ? untypedFrom(adminClient, 'chatmessages')
+            .select('createdat')
             .eq('userid', user.id)
-            .maybeSingle(),
-          untypedFrom(adminClient, 'chatmessages')
-            .select('role, content')
-            .eq('userid', user.id)
-            .eq('conversationid', requestedConversationId)
-            .order('createdat', { ascending: false })
-            .limit(16),
-        ]);
+            .eq('role', 'user')
+            .gte('createdat', dayAgoIso)
+            .order('createdat', { ascending: true })
+            .limit(ASSISTANT_RATE_LIMITS.dailyMax + 10)
+        : Promise.resolve({ data: [] });
 
-        const { data: existingConv, error: convErr } = convResult;
-        if (convErr || !existingConv) {
-          return new Response(JSON.stringify({ error: 'Conversation not found or unauthorized.' }), {
-            status: 403,
-            headers: { 'Content-Type': 'application/json' },
-          });
-        }
-        activeConversationId = existingConv.id;
-        currentConversationTitle = existingConv.title || 'New chat';
+    if (user && adminClient && requestedConversationId) {
+      // Verify ownership, load recent turns, and fetch 24-hour per-user usage in parallel
+      const [convResult, msgsResult, usageResult] = await Promise.all([
+        untypedFrom(adminClient, 'chatconversations')
+          .select('id, userid, title')
+          .eq('id', requestedConversationId)
+          .eq('userid', user.id)
+          .maybeSingle(),
+        untypedFrom(adminClient, 'chatmessages')
+          .select('role, content')
+          .eq('userid', user.id)
+          .eq('conversationid', requestedConversationId)
+          .order('createdat', { ascending: false })
+          .limit(16),
+        fetchPersistedUsage(),
+      ]);
 
-        const convMsgs = msgsResult?.data;
-        if (Array.isArray(convMsgs)) {
-          history = convMsgs
-            .reverse()
-            .filter(
-              (entry: { role?: unknown }) => entry.role === 'user' || entry.role === 'assistant'
-            )
-            .map((entry: { role: 'user' | 'assistant'; content?: unknown }) => ({
-              role: entry.role,
-              text: String(entry.content || '').slice(0, 1000),
-            }));
-        }
-      } else {
-        // Create a new conversation owned by the authenticated user
-        const newTitle = formatConversationTitle(message);
-        const { data: createdConv, error: createErr } = await untypedFrom(adminClient, 'chatconversations')
-          .insert({
-            userid: user.id,
-            title: newTitle,
-          })
-          .select('id, title')
-          .single();
+      const { data: existingConv, error: convErr } = convResult;
+      if (convErr || !existingConv) {
+        return new Response(JSON.stringify({ error: 'Conversation not found or unauthorized.' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      activeConversationId = existingConv.id;
+      currentConversationTitle = existingConv.title || 'New chat';
 
-        if (!createErr && createdConv) {
-          activeConversationId = createdConv.id;
-          currentConversationTitle = createdConv.title || newTitle;
-        }
+      const convMsgs = msgsResult?.data;
+      if (Array.isArray(convMsgs)) {
+        history = convMsgs
+          .reverse()
+          .filter(
+            (entry: { role?: unknown }) => entry.role === 'user' || entry.role === 'assistant'
+          )
+          .map((entry: { role: 'user' | 'assistant'; content?: unknown }) => ({
+            role: entry.role,
+            text: String(entry.content || '').slice(0, 1500),
+          }));
+      }
+
+      if (Array.isArray(usageResult?.data)) {
+        persistedUserTimestampsMs = usageResult.data
+          .map((row: { createdat?: unknown }) =>
+            typeof row?.createdat === 'string' ? Date.parse(row.createdat) : NaN
+          )
+          .filter((ts: number) => Number.isFinite(ts));
+      }
+    } else if (user && adminClient) {
+      const usageResult = await fetchPersistedUsage();
+      if (Array.isArray(usageResult?.data)) {
+        persistedUserTimestampsMs = usageResult.data
+          .map((row: { createdat?: unknown }) =>
+            typeof row?.createdat === 'string' ? Date.parse(row.createdat) : NaN
+          )
+          .filter((ts: number) => Number.isFinite(ts));
+      }
+    }
+
+    // Enforce per-user rate limits: 6/min burst, 30/hour, and 60/24 hours
+    const limitCheck = evaluateAssistantRateLimit(rateLimitSubjectKey, persistedUserTimestampsMs);
+    if (!limitCheck.allowed) {
+      return new Response(formatAssistantRateLimitMessage(limitCheck, message), {
+        status: 429,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          ...limitCheck.headers,
+        },
+      });
+    }
+
+    // Record accepted message hit before streaming
+    const postSendLimit = recordAssistantMessageHit(rateLimitSubjectKey, persistedUserTimestampsMs);
+
+    // Create a new conversation only after rate-limit check passes
+    if (user && adminClient && !activeConversationId) {
+      const newTitle = formatConversationTitle(message);
+      const { data: createdConv, error: createErr } = await untypedFrom(adminClient, 'chatconversations')
+        .insert({
+          userid: user.id,
+          title: newTitle,
+        })
+        .select('id, title')
+        .single();
+
+      if (!createErr && createdConv) {
+        activeConversationId = createdConv.id;
+        currentConversationTitle = createdConv.title || newTitle;
       }
     }
 
@@ -144,7 +197,7 @@ export async function POST(req: NextRequest) {
         )
         .map((entry: { role: 'user' | 'assistant'; text: string }) => ({
           role: entry.role,
-          text: entry.text.trim().slice(0, 1000),
+          text: entry.text.trim().slice(0, 1500),
         }));
     }
 
@@ -216,7 +269,7 @@ export async function POST(req: NextRequest) {
         'Cache-Control': 'no-cache, no-transform',
         'X-Accel-Buffering': 'no',
         ...(activeConversationId ? { 'X-Conversation-Id': activeConversationId } : {}),
-        ...rateLimit.headers,
+        ...postSendLimit.headers,
       },
     });
   } catch (error: unknown) {
