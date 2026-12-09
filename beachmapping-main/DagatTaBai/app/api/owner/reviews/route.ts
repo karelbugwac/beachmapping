@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { authorizeRoles } from '@/lib/supabase/authorization';
-import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 
 export async function GET() {
   try {
@@ -31,7 +30,7 @@ export async function GET() {
     }
 
     const { data: dbReviews, error: reviewsError } = await (adminSupabase.from('beachreviews') as any)
-      .select('id, rating, comment, createdat, userid, profiles:userid(fullname)')
+      .select('id, rating, comment, createdat, userid, profiles:userid(fullname, profileimageurl)')
       .eq('beachid', beach.id)
       .order('createdat', { ascending: false });
 
@@ -74,7 +73,8 @@ export async function GET() {
       rating: Number(r.rating),
       comment: r.comment,
       createdat: r.createdat,
-      user_name: maskReviewerName((r.profiles as any)?.fullname),
+      user_name: (r.profiles as any)?.fullname || 'Verified Visitor',
+      user_avatar_url: (r.profiles as any)?.profileimageurl || null,
     }));
 
     return NextResponse.json({

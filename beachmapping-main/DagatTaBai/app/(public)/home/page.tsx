@@ -15,6 +15,7 @@ import type { WeatherData } from '@/lib/services/weather';
 import type { TideExtreme } from '@/lib/services/tideinterpolation';
 import { calculateCurrentTide, type CurrentTideState } from '@/lib/services/tideinterpolation';
 import { getActivityAssessments } from '@/lib/services/coastal-guidance';
+import { getSharedWeather } from '@/lib/weather-cache';
 import { HomeBeachPlanner } from '@/components/homebeachplanner';
 import { WeatherIcon } from '@/components/weathericon';
 import {
@@ -237,9 +238,9 @@ export default function AuthenticatedHomePage() {
 
   const loadContent = async () => {
     try {
-      const [bRes, wRes, tRes, aRes] = await Promise.all([
+      const [bRes, weatherData, tRes, aRes] = await Promise.all([
         fetch('/api/beaches', { cache: 'no-store' }),
-        fetch('/api/weather', { cache: 'no-store' }),
+        getSharedWeather().catch(() => null),
         fetch('/api/tides', { cache: 'no-store' }),
         fetch('/api/applications/status', { cache: 'no-store' }),
       ]);
@@ -247,9 +248,8 @@ export default function AuthenticatedHomePage() {
         const bData = await bRes.json();
         if (Array.isArray(bData)) setBeaches(bData);
       }
-      if (wRes.ok) {
-        const wData = await wRes.json();
-        if (wData) setWeather(wData);
+      if (weatherData) {
+        setWeather(weatherData);
       }
       if (tRes.ok) {
         const tData = await tRes.json();

@@ -16,6 +16,11 @@ import type { WeatherData } from '@/lib/services/weather';
 import type { TideExtreme } from '@/lib/services/tideinterpolation';
 import TideCard from '@/components/tidecard';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
+import {
+  WEATHER_CACHE_TTL_MS,
+  readCachedWeather,
+  fetchBinongkalanWeather,
+} from '@/lib/weather-cache';
 
 const BINONGKALAN_LATITUDE = 10.6865;
 const BINONGKALAN_LONGITUDE = 124.0152;
@@ -179,8 +184,7 @@ export default function WeatherPage() {
 
   useEffect(() => {
     let active = true;
-    const FIVE_MINUTES_MS = 5 * 60 * 1000;
-    const WEATHER_STORAGE_KEY = 'dagat_weather_cache_v1';
+    const FIVE_MINUTES_MS = WEATHER_CACHE_TTL_MS;
     const TIDE_STORAGE_KEY = 'dagat_tide_cache_v1';
 
     let refreshTimeout: number | undefined;
@@ -188,18 +192,11 @@ export default function WeatherPage() {
 
     const loadConditions = async (forceFetch = false) => {
       const now = Date.now();
-      let cachedWeather: { data: WeatherData; fetchedAt: number } | null = null;
+      const cachedWeather = forceFetch ? null : readCachedWeather(now);
       let cachedTide: { data: { extremes: TideExtreme[]; copyright?: string | null }; fetchedAt: number } | null = null;
 
       if (!forceFetch) {
         try {
-          const rawW = window.localStorage.getItem(WEATHER_STORAGE_KEY);
-          if (rawW) {
-            const parsed = JSON.parse(rawW);
-            if (parsed?.data && typeof parsed.fetchedAt === 'number' && now - parsed.fetchedAt < FIVE_MINUTES_MS) {
-              cachedWeather = parsed;
-            }
-          }
           const rawT = window.localStorage.getItem(TIDE_STORAGE_KEY);
           if (rawT) {
             const parsed = JSON.parse(rawT);
@@ -225,20 +222,7 @@ export default function WeatherPage() {
       const [weatherResult, tideResult] = await Promise.allSettled([
         cachedWeather
           ? Promise.resolve(cachedWeather.data)
-          : fetch(`/api/weather?lat=${BINONGKALAN_LATITUDE}&lon=${BINONGKALAN_LONGITUDE}`).then(async (response) => {
-              if (!response.ok) {
-                const result = await response.json().catch(() => null);
-                throw new Error(result?.error || 'Weather data is unavailable.');
-              }
-              const data = (await response.json()) as WeatherData;
-              try {
-                window.localStorage.setItem(
-                  WEATHER_STORAGE_KEY,
-                  JSON.stringify({ data, fetchedAt: Date.now() })
-                );
-              } catch {}
-              return data;
-            }),
+          : fetchBinongkalanWeather(),
         cachedTide
           ? Promise.resolve(cachedTide.data)
           : fetch(`/api/tides?lat=${BINONGKALAN_LATITUDE}&lon=${BINONGKALAN_LONGITUDE}`).then(async (response) => {
