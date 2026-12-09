@@ -7,10 +7,11 @@ export function maskReviewerName(name?: string | null): string {
     return 'Community member';
   }
 
+  const maskPart = (part: string) => `${part[0]}${'*'.repeat(Math.max(part.length - 1, 1))}`;
   const parts = trimmed.replace(/,/g, '').split(/\s+/);
   if (parts.length === 1) {
-    return `${parts[0][0]}***`;
+    return maskPart(parts[0]);
   }
 
-  return `${parts[0][0]}*** ${parts[parts.length - 1][0]}***`;
+  return `${maskPart(parts[0])} ${maskPart(parts[parts.length - 1])}`;
 }
