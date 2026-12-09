@@ -79,10 +79,8 @@ export function Footer() {
                 <div className="flex items-start gap-2.5">
                   <Mail className="w-4 h-4 text-[var(--color-title)] flex-shrink-0 mt-0.5" aria-hidden="true" />
                   <a
-                    href="https://mail.google.com/mail/?view=cm&fs=1&to=support.dagattabai@gmail.com&su=Inquiry%20-%20Dagat%20Ta%20Bai&body=Hello%20Dagat%20Ta%20Bai%20Support,%0A%0AMy%20concern%20is:%20"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Compose email directly in Gmail"
+                    href="mailto:support.dagattabai@gmail.com?subject=Inquiry%20-%20Dagat%20Ta%20Bai&body=Hello%20Dagat%20Ta%20Bai%20Support,%0A%0AMy%20concern%20is:%20"
+                    title="Compose email"
                     className="footer-link hover:underline"
                   >
                     support.dagattabai@gmail.com

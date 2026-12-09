@@ -134,17 +134,6 @@ export default function AboutPage() {
     <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200 overflow-x-hidden">
       
       <section className="relative w-full h-[40vh] sm:h-[46vh] lg:h-[50vh] min-h-[300px] flex items-center justify-center overflow-hidden bg-neutral-900 text-white">
-        <Image
-          src="/apply.jpg"
-          alt="Binongkalan Coastline Aerial"
-          fill
-          priority
-          quality={100}
-          className="object-cover object-center pointer-events-none opacity-55"
-          sizes="(max-width: 767px) 200vw, 100vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80" />
-
         <div className="relative z-10 text-center px-7 space-y-3 max-w-3xl mx-auto">
           <ScrollReveal direction="up" duration={700}>
             <h1 className="ui-page-title !text-white uppercase tracking-tight drop-shadow-md">
@@ -473,6 +462,24 @@ export default function AboutPage() {
             </div>
           </ScrollReveal>
         </div>
+      </section>
+
+      <section className="w-full bg-[var(--color-bg)] border-t border-[var(--color-border)] py-8 px-7 sm:px-10 lg:px-20 transition-colors">
+        <nav className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+          {[
+            { label: 'Contact Us', href: '/contact' },
+            { label: 'Apply as Beach Owner', href: '/register?redirect=/apply' },
+            { label: 'Platform Feedback', href: '/feedback' },
+            { label: 'Terms of Use', href: '/terms' },
+            { label: 'Privacy Policy', href: '/privacy' },
+            { label: 'Community Guidelines', href: '/community-guidelines' },
+            { label: 'Environmental Policy', href: '/environmental-policy' },
+          ].map((link) => (
+            <Link key={link.href + link.label} href={link.href} className="footer-link">
+              {link.label}
+            </Link>
+          ))}
+        </nav>
       </section>
 
     </div>

@@ -203,6 +203,7 @@ export default function HomePage() {
   const [loadVirtualTour, setLoadVirtualTour] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [systemTestimonials, setSystemTestimonials] = useState<SystemTestimonial[]>([]);
+  const [testimonialOffset, setTestimonialOffset] = useState(0);
   const [expandedAbout, setExpandedAbout] = useState<Record<string, boolean>>({});
 
   const toggleAbout = (id: string) => {
@@ -229,10 +230,10 @@ export default function HomePage() {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {
-          const highRated = data.filter(
-            (item: SystemTestimonial) => item.rating >= 4 && item.rating <= 5
+          const fiveStar = data.filter(
+            (item: SystemTestimonial) => item.rating === 5
           );
-          setSystemTestimonials(highRated);
+          setSystemTestimonials(fiveStar);
         }
       }
     } catch {
@@ -250,6 +251,21 @@ export default function HomePage() {
     void fetchSystemTestimonials();
     void fetchActiveBeaches();
   });
+
+  const visibleTestimonials =
+    systemTestimonials.length <= 3
+      ? systemTestimonials
+      : Array.from({ length: 3 }, (_, i) =>
+          systemTestimonials[(testimonialOffset + i) % systemTestimonials.length]
+        );
+
+  useEffect(() => {
+    if (systemTestimonials.length <= 3) return;
+    const id = setInterval(() => {
+      setTestimonialOffset((offset) => offset + 3);
+    }, 6000);
+    return () => clearInterval(id);
+  }, [systemTestimonials.length]);
 
   /* Gyroscope forwarding to tour iframe */
   const normalizeBeachKey = (value: string) =>
@@ -839,9 +855,9 @@ export default function HomePage() {
             </div>
           </ScrollReveal>
 
-          {systemTestimonials.length > 0 ? (
+          {visibleTestimonials.length > 0 ? (
             <div className="flex overflow-x-auto pb-4 pt-1 snap-x snap-mandatory gap-5 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              {systemTestimonials.map((item, index) => (
+              {visibleTestimonials.map((item, index) => (
                 <div
                   key={item.id}
                   className="w-[82vw] max-w-[320px] flex-shrink-0 snap-center sm:w-auto sm:max-w-none sm:flex-shrink"
