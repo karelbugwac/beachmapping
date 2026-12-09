@@ -64,7 +64,7 @@ export async function GET() {
     const [{ data: profiles, error: profilesError }, { data: authUsersData }] = applicantIds.length
       ? await Promise.all([
           auth.adminClient.from('profiles')
-            .select('id, accountstatus, suspendeduntil, statusreason, statusreasontype, statuschangedat')
+            .select('id, accountstatus, suspendeduntil, statusreason, statusreasontype, statuschangedat, profileimageurl')
             .in('id', applicantIds),
           auth.adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 }),
         ])
@@ -79,7 +79,7 @@ export async function GET() {
       authUserById.set(u.id, u);
     }
 
-    const profileById = new Map<string, { accountstatus: AccountStatus; statusreason: string | null }>(
+    const profileById = new Map<string, { accountstatus: AccountStatus; statusreason: string | null; profileimageurl: string | null }>(
       (profiles || []).map((profile: any) => {
         const effective = resolveEffectiveAccountStatus(profile, authUserById.get(profile.id));
         return [
@@ -87,6 +87,7 @@ export async function GET() {
           {
             accountstatus: effective.accountstatus,
             statusreason: effective.statusreason,
+            profileimageurl: typeof profile.profileimageurl === 'string' ? profile.profileimageurl : null,
           },
         ];
       })
@@ -98,6 +99,9 @@ export async function GET() {
         : null,
       account_status_reason: application.applicantuserid
         ? profileById.get(application.applicantuserid)?.statusreason || null
+        : null,
+      applicantprofileimageurl: application.applicantuserid
+        ? profileById.get(application.applicantuserid)?.profileimageurl || null
         : null,
     }));
 

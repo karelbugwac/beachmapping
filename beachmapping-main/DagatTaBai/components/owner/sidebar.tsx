@@ -350,7 +350,7 @@ export function Sidebar({
               Log out?
             </h2>
             <p className="mt-2 ui-modal-body">
-              You will be signed out of your resort owner account.
+              Are you sure you want to log out? You will be signed out of your resort owner account.
             </p>
             {logoutError && (
               <p className="mt-3 ui-feedback-error rounded-lg px-3 py-2" role="alert">

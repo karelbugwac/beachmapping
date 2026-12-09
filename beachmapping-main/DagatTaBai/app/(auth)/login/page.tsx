@@ -315,7 +315,7 @@ function UserLoginForm() {
       {lockoutSeconds > 0 && !dismissedLockout && (
         <div
           role="alert"
-          className="fixed left-1/2 top-5 z-[9999] flex w-[min(94vw,440px)] -translate-x-1/2 items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] px-4 py-3 shadow-xl pointer-events-auto"
+          className="fixed left-1/2 top-5 z-[9999] flex w-[min(94vw,440px)] -translate-x-1/2 items-center justify-between gap-3 rounded-none border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] px-4 py-3 shadow-xl pointer-events-auto"
         >
           <div className="w-6 h-6 bg-[var(--color-danger-bg)] text-[var(--color-danger)] rounded-md flex items-center justify-center shrink-0 select-none">
             <span className="font-bold text-xs leading-none">!</span>

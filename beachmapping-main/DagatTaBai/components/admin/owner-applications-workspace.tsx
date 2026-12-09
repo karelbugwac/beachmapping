@@ -56,6 +56,7 @@ interface OwnerApplication {
   id: string;
   name: string;
   email: string;
+  photoUrl: string | null;
   beach: string;
   submittedAt: string | null;
   status: ApplicationStatus;
@@ -80,6 +81,7 @@ function mapApplicationRecord(record: Record<string, unknown>): OwnerApplication
     id: stringValue(record.id),
     name: stringValue(record.applicantfullname || record.applicant_name),
     email: stringValue(record.applicantemail),
+    photoUrl: stringValue(record.applicantprofileimageurl) || null,
     beach: stringValue(record.beachname || record.businessname),
     submittedAt,
     status,
@@ -233,10 +235,21 @@ function DetailField({
   );
 }
 
-function ApplicantAvatar({ name, weightClass = 'font-bold' }: { name: string; weightClass?: 'font-bold' | 'font-medium' }) {
+function ApplicantAvatar({ name, photoUrl, weightClass = 'font-bold' }: { name: string; photoUrl?: string | null; weightClass?: 'font-bold' | 'font-medium' }) {
   const initial = name.trim().charAt(0).toUpperCase() || '?';
+  const label = `${displayValue(name, 'Applicant name')} initial: ${initial}`;
+  if (photoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photoUrl}
+        alt={label}
+        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] object-cover text-sm ${weightClass} text-[var(--color-title)]`}
+      />
+    );
+  }
   return (
-    <span aria-label={`${displayValue(name, 'Applicant name')} initial: ${initial}`} className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-sm ${weightClass} text-[var(--color-title)]`}>
+    <span aria-label={label} className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-sm ${weightClass} text-[var(--color-title)]`}>
       {initial}
     </span>
   );
@@ -337,7 +350,7 @@ function ApplicationTable({
               <tr key={application.id} className="transition-colors hover:bg-[var(--color-bg)] focus-within:bg-[var(--color-bg)]">
                 <td className="px-5 py-3.5">
                   <div className="flex items-center gap-3">
-                    <ApplicantAvatar name={application.name} />
+                    <ApplicantAvatar name={application.name} photoUrl={application.photoUrl} />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[var(--color-title)]">{displayValue(application.name, '[Applicant name]')}</p>
                       <p className="truncate text-xs text-[var(--color-text-secondary)]">{displayValue(application.email, '[email]')}</p>
@@ -368,7 +381,7 @@ function ApplicationTable({
         {applications.map((application) => (
           <article key={application.id} className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
             <div className="flex min-w-0 items-center gap-3">
-              <ApplicantAvatar name={application.name} />
+              <ApplicantAvatar name={application.name} photoUrl={application.photoUrl} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[var(--color-title)]">{displayValue(application.name, '[Applicant name]')}</p>
                 <p className="truncate text-xs text-[var(--color-text-secondary)]">{displayValue(application.email, '[email]')}</p>
@@ -829,12 +842,21 @@ export default function OwnerApplicationsWorkspace() {
               <header className="shrink-0 border-b border-[var(--color-border)] px-5 pb-4 pt-5 sm:px-6">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3.5">
-                    <span
-                      aria-label={`${displayValue(selectedApplication.name, 'Applicant name')} initial`}
-                      className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-navy)] text-xl font-bold text-white"
-                    >
-                      {selectedApplication.name.trim().charAt(0).toUpperCase() || '?'}
-                    </span>
+                    {selectedApplication.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={selectedApplication.photoUrl}
+                        alt={`${displayValue(selectedApplication.name, 'Applicant name')} profile photo`}
+                        className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-navy)] object-cover"
+                      />
+                    ) : (
+                      <span
+                        aria-label={`${displayValue(selectedApplication.name, 'Applicant name')} initial`}
+                        className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-navy)] text-xl font-bold text-white"
+                      >
+                        {selectedApplication.name.trim().charAt(0).toUpperCase() || '?'}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-secondary)]">
                         Beach Owner Application

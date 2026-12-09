@@ -423,7 +423,7 @@ export function LocationPickerModal({
       showToast(
         error instanceof Error
           ? error.message
-          : 'OpenStreetMap search failed. You can still place the pin directly on the map.',
+          : 'Map search failed. You can still place the pin manually.',
         'error'
       );
     } finally {
@@ -448,7 +448,7 @@ export function LocationPickerModal({
       return;
     }
     if (!pinConfirmed) {
-      showToast('Move the pin to your actual beach or resort entrance before saving.', 'error');
+      showToast('Move the pin to your beach or resort entrance.', 'error');
       return;
     }
 

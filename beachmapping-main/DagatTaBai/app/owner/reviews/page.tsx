@@ -8,8 +8,6 @@ import {
   ThumbsUp,
   ExternalLink,
   Flag,
-  AlertCircle,
-  CheckCircle2,
 } from 'lucide-react';
 import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 import { useRealtimeSync, notifyRealtimeSync } from '@/lib/realtime-sync';
@@ -198,16 +196,11 @@ export default function OwnerReviewsPage() {
       
       {toast && (
         <div
-          className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-6 py-3.5 rounded-full shadow-2xl max-w-[90vw] animate-in fade-in slide-in-from-top-4 duration-300 text-white font-medium text-[length:var(--font-feedback)] tracking-wide ${
-            toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'
+          className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[min(94vw,420px)] rounded-none border border-white/20 px-4 py-3 shadow-2xl text-center font-medium text-[length:var(--font-feedback)] leading-relaxed text-white break-words ${
+            toast.type === 'success' ? 'bg-[#15803D]' : 'bg-[#B91C1C]'
           }`}
         >
-          {toast.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-white flex-shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-white flex-shrink-0" />
-          )}
-          <span>{toast.message}</span>
+          <span className="block">{toast.message}</span>
         </div>
       )}
 

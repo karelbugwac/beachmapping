@@ -599,7 +599,7 @@ export default function ProfilePage() {
       const { error: cleanupError } = await supabase.storage.from('avatars').remove(oldAvatarPaths);
       if (cleanupError) {
         console.error('Failed to remove a replaced avatar file:', cleanupError);
-        showToast('Profile photo updated, but the previous file could not be removed.', 'error');
+        showToast('Photo updated. Old file could not be removed.', 'error');
       } else {
         showToast(
           `Profile photo updated (${formatImageSize(prepared.originalSize)} → ${formatImageSize(prepared.compressedSize)}).`,
@@ -677,7 +677,7 @@ export default function ProfilePage() {
 
       if (error) throw error;
 
-      showToast('Password reset link sent to your email! Please check your inbox.', 'success');
+      showToast('Reset link sent. Check your inbox.', 'success');
     } catch (err: any) {
       showToast(err.message || 'Could not send password reset email.', 'error');
     } finally {
@@ -710,6 +710,12 @@ export default function ProfilePage() {
   };
 
   const handleSignOut = async () => {
+    const confirmed = await confirmAction({
+      title: 'Log out',
+      message: 'Are you sure you want to log out?',
+      confirmLabel: 'Log out',
+    });
+    if (!confirmed) return;
     try {
       await signOutAndClearClientState(user?.id);
     } catch (error: unknown) {
