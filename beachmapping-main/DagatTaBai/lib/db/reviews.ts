@@ -118,7 +118,7 @@ export async function createReview(payload: {
 }): Promise<ReviewRecord> {
   const rating = Math.max(1, Math.min(5, Math.round(payload.rating)));
   const comment = payload.comment.trim();
-  const supabase = await createServerSupabaseClient();
+  const supabase = createAdminClient();
   const { data, error } = await (supabase.from('beachreviews') as any)
     .insert({
       beachid: payload.beachId,
@@ -126,7 +126,7 @@ export async function createReview(payload: {
       rating,
       comment,
     })
-    .select('*, beaches:beachid(name, slug)')
+    .select()
     .single();
   if (error) throw error;
 
@@ -137,8 +137,8 @@ export async function createReview(payload: {
     beachid: data.beachid,
     userid: data.userid,
     user_name: payload.userName,
-    beachname: data.beaches?.name || payload.beachName,
-    beach_slug: data.beaches?.slug,
+    beachname: payload.beachName,
+    beach_slug: undefined,
     rating: Number(data.rating),
     comment: data.comment,
     createdat: data.createdat,
