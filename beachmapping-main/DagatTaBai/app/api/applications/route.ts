@@ -19,6 +19,7 @@ import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 
 const DOCUMENT_BUCKET = 'owner-application-documents';
 const SNAPSHOT_BUCKET = 'owner-verification-snapshots';
+const VERIFICATION_BUCKET = 'owner-verification';
 const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
 const ALLOWED_DOCUMENT_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/webp']);
 
@@ -291,9 +292,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: LIVE_VERIFICATION_MESSAGES.serverRejected }, { status: 400 });
     }
 
-    const snapshotValidation = await validateVerificationSnapshot(
-      Buffer.from(await snapshotFile.arrayBuffer())
-    );
+    const snapshotBytes = Buffer.from(await snapshotFile.arrayBuffer());
+    const snapshotValidation = await validateVerificationSnapshot(snapshotBytes);
     if (snapshotValidation.reasons.length) {
       const recorded = await recordFailedLiveness(
         adminClient,
@@ -308,28 +308,58 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: snapshotValidation.message }, { status: 400 });
     }
 
+    // New applications get a pre-generated ID so verification documents can be
+    // stored under {ownerId}/{applicationId}/{documentType}.{extension}.
+    const documentApplicationId = applicationId || randomUUID();
+    const documentOwnerId = user?.id || randomUUID();
+
     const uploadDocument = async (file: File, label: string) => {
       const extension = file.type === 'application/pdf'
         ? 'pdf'
         : file.type === 'image/webp'
           ? 'webp'
           : 'jpg';
-      const path = `${randomUUID()}/${label}.${extension}`;
-      const { error } = await adminClient.storage
-        .from(DOCUMENT_BUCKET)
-        .upload(path, new Uint8Array(await file.arrayBuffer()), {
-          cacheControl: '3600',
-          contentType: file.type,
-          upsert: false,
-        });
+      const path = `${documentOwnerId}/${documentApplicationId}/${label}.${extension}`;
+      const body = new Uint8Array(await file.arrayBuffer());
+      const options = {
+        cacheControl: '3600',
+        contentType: file.type,
+        upsert: false,
+      };
+      // Authenticated applicants upload through their own session so the
+      // bucket RLS policy (first path segment must be their user UUID) applies.
+      // Anonymous submissions have no session, so the server writes with the
+      // admin client instead of exposing any public upload.
+      const { error } = user
+        ? await userSupabase.storage.from(VERIFICATION_BUCKET).upload(path, body, options)
+        : await adminClient.storage.from(VERIFICATION_BUCKET).upload(path, body, options);
       if (error) throw error;
       uploadedPaths.push(path);
       return path;
     };
 
     const businessPermitPath = await uploadDocument(permit, 'business-permit');
-    const ownershipProofPath = await uploadDocument(ownershipProof, 'ownership-proof');
+    const ownershipProofPath = await uploadDocument(ownershipProof, 'proof-of-ownership');
     const validIdPath = await uploadDocument(validId, 'valid-id');
+
+    // Copy the verified live-capture image into the verification bucket so all
+    // four documents live under the same {ownerId}/{applicationId}/ prefix.
+    let verificationSnapshotPath: string | null = null;
+    const liveCapturePath = `${documentOwnerId}/${documentApplicationId}/liveness-capture.jpg`;
+    const { error: liveCaptureError } = await adminClient.storage
+      .from(VERIFICATION_BUCKET)
+      .upload(liveCapturePath, snapshotBytes, {
+        cacheControl: '3600',
+        contentType: 'image/jpeg',
+        upsert: false,
+      });
+    if (liveCaptureError) {
+      console.error('Unable to copy owner verification capture:', liveCaptureError.message);
+    } else {
+      verificationSnapshotPath = liveCapturePath;
+      uploadedPaths.push(liveCapturePath);
+    }
+    const storedSnapshotPath = verificationSnapshotPath || livenessSession.snapshotpath;
 
     const submittedAt = new Date().toISOString();
     const applicationValues = {
@@ -347,9 +377,9 @@ export async function POST(request: Request) {
       livenessstatus: 'passed',
       livenesscheckedat: submittedAt,
       livenessattempts: livenessSession.attempts,
-      livenesssnapshotpath: livenessSession.snapshotpath,
+      livenesssnapshotpath: storedSnapshotPath,
       livenessflaggedreasons: livenessSession.flaggedreasons,
-      liveselfiepath: livenessSession.snapshotpath,
+      liveselfiepath: storedSnapshotPath,
       liveselfiecapturedat: livenessSession.completedat,
       status: 'pending',
       statusnote: null,
@@ -374,7 +404,7 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (consumeError || !consumedSession) {
         if (consumeError) console.error('Unable to consume owner application liveness session:', consumeError);
-        const { error: cleanupError } = await adminClient.storage.from(DOCUMENT_BUCKET).remove(uploadedPaths);
+        const { error: cleanupError } = await adminClient.storage.from(VERIFICATION_BUCKET).remove(uploadedPaths);
         if (cleanupError) console.error('Unable to remove documents after liveness conflict:', cleanupError);
         uploadedPaths.length = 0;
         return NextResponse.json({ error: "We couldn't verify you yet. Please try again." }, { status: 400 });
@@ -390,7 +420,7 @@ export async function POST(request: Request) {
         .select('id, status, livenessstatus')
         .maybeSingle();
       if (updateError || !updatedApplication) {
-        const { error: cleanupError } = await adminClient.storage.from(DOCUMENT_BUCKET).remove(uploadedPaths);
+        const { error: cleanupError } = await adminClient.storage.from(VERIFICATION_BUCKET).remove(uploadedPaths);
         if (cleanupError) console.error('Unable to remove documents after failed application update:', cleanupError);
         uploadedPaths.length = 0;
         if (updateError && isPendingApplicationConflict(updateError)) {
@@ -403,10 +433,23 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'We could not submit your application. Please try again.' }, { status: 500 });
       }
       uploadedPaths.length = 0;
-      const { error: oldDocumentsError } = await adminClient.storage
-        .from(DOCUMENT_BUCKET)
-        .remove(previousDocumentPaths);
-      if (oldDocumentsError) console.error('Unable to remove replaced application documents:', oldDocumentsError);
+      const legacyDocumentPaths = previousDocumentPaths.filter(
+        (path) => path.split('/').filter(Boolean).length < 3
+      );
+      const verificationDocumentPaths = previousDocumentPaths.filter(
+        (path) => path.split('/').filter(Boolean).length >= 3
+      );
+      const oldDocumentsResults = await Promise.all([
+        legacyDocumentPaths.length
+          ? adminClient.storage.from(DOCUMENT_BUCKET).remove(legacyDocumentPaths)
+          : Promise.resolve({ error: null }),
+        verificationDocumentPaths.length
+          ? adminClient.storage.from(VERIFICATION_BUCKET).remove(verificationDocumentPaths)
+          : Promise.resolve({ error: null }),
+      ]);
+      for (const result of oldDocumentsResults) {
+        if (result.error) console.error('Unable to remove replaced application documents:', result.error);
+      }
       await tryWriteSystemAuditEvent(adminClient, {
         actorId: user.id,
         actorName: parsed.data.applicantfullname,
@@ -424,12 +467,12 @@ export async function POST(request: Request) {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (adminClient.from('ownerapplications') as any)
-      .insert(applicationValues)
+      .insert({ ...applicationValues, id: documentApplicationId })
       .select()
       .single();
 
     if (error) {
-      const { error: cleanupError } = await adminClient.storage.from(DOCUMENT_BUCKET).remove(uploadedPaths);
+      const { error: cleanupError } = await adminClient.storage.from(VERIFICATION_BUCKET).remove(uploadedPaths);
       if (cleanupError) console.error('Unable to remove application documents after failed insert:', cleanupError);
       if (isPendingApplicationConflict(error)) {
         return NextResponse.json({ error: PENDING_APPLICATION_MESSAGE }, { status: 409 });
@@ -452,7 +495,7 @@ export async function POST(request: Request) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error: deleteError } = await (adminClient.from('ownerapplications') as any).delete().eq('id', data.id);
       if (deleteError) console.error('Unable to remove application after liveness session conflict:', deleteError);
-      const { error: cleanupError } = await adminClient.storage.from(DOCUMENT_BUCKET).remove(uploadedPaths);
+      const { error: cleanupError } = await adminClient.storage.from(VERIFICATION_BUCKET).remove(uploadedPaths);
       if (cleanupError) console.error('Unable to remove documents after liveness session conflict:', cleanupError);
       uploadedPaths.length = 0;
       return NextResponse.json({ error: "We couldn't verify you yet. Please try again." }, { status: 400 });
@@ -478,7 +521,7 @@ export async function POST(request: Request) {
   } catch (err: unknown) {
     console.error('Application submission error:', err);
     if (uploadedPaths.length && adminSupabase) {
-      const { error: cleanupError } = await adminSupabase.storage.from(DOCUMENT_BUCKET).remove(uploadedPaths);
+      const { error: cleanupError } = await adminSupabase.storage.from(VERIFICATION_BUCKET).remove(uploadedPaths);
       if (cleanupError) console.error('Unable to clean up application documents:', cleanupError);
     }
     return NextResponse.json(

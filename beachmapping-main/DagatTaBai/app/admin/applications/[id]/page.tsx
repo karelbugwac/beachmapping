@@ -400,91 +400,71 @@ export default function AdminApplicationDetailPage({
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <button
-                type="button"
-                onClick={() =>
-                  openDocument(
-                    application.business_permit_url || application.businesspermitpath,
-                    "Mayor's Business Permit"
-                  )
-                }
-                className="min-h-11 p-3.5 rounded-xl border border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)] flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
-                    <FileText className="w-4 h-4" />
-                  </div>
-                  <span className="ui-card-title text-sm truncate">
-                    Permit
-                  </span>
-                </div>
-                <Eye className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] flex-shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  openDocument(
-                    application.proof_of_ownership_url ||
-                      application.proofofownershippath ||
-                      application.ownership_proof_path,
-                    'Proof of Ownership'
-                  )
-                }
-                className="min-h-11 p-3.5 rounded-xl border border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)] flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
-                    <FileText className="w-4 h-4" />
-                  </div>
-                  <span className="ui-card-title text-sm truncate">
-                    Ownership
-                  </span>
-                </div>
-                <Eye className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] flex-shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  openDocument(
-                    application.liveness_snapshot_url || application.live_selfie_url || application.liveselfiepath || '/logo.png',
-                    'Live verification snapshot'
-                  )
-                }
-                className="min-h-11 p-3.5 rounded-xl border border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)] flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
-                    <Camera className="w-4 h-4" />
-                  </div>
-                  <span className="ui-card-title text-sm truncate">
-                    Live snapshot
-                  </span>
-                </div>
-                <Eye className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] flex-shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  openDocument(
-                    application.valid_id_url || application.valididpath,
-                    'Valid ID'
-                  )
-                }
-                className="min-h-11 p-3.5 rounded-xl border border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)] flex items-center justify-between gap-2 text-left transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
-                    <IdCard className="w-4 h-4" />
-                  </div>
-                  <span className="ui-card-title text-sm truncate">
-                    Valid ID
-                  </span>
-                </div>
-                <Eye className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] flex-shrink-0" />
-              </button>
+              {([
+                {
+                  key: 'permit',
+                  label: 'Business permit',
+                  icon: FileText,
+                  url: application.business_permit_url,
+                },
+                {
+                  key: 'ownership',
+                  label: 'Proof of ownership',
+                  icon: FileText,
+                  url: application.proof_of_ownership_url,
+                },
+                {
+                  key: 'validid',
+                  label: 'Valid ID',
+                  icon: IdCard,
+                  url: application.valid_id_url,
+                },
+                {
+                  key: 'livecapture',
+                  label: 'Live verification capture',
+                  icon: Camera,
+                  url: application.liveness_snapshot_url || application.live_selfie_url,
+                },
+              ] as const).map((doc) => {
+                const Icon = doc.icon;
+                const hasDocument = Boolean(doc.url);
+                return (
+                  <button
+                    key={doc.key}
+                    type="button"
+                    disabled={!hasDocument}
+                    onClick={() =>
+                      hasDocument
+                        ? openDocument(doc.url, doc.label)
+                        : setDocumentMessage(`${doc.label} was not uploaded with this application.`)
+                    }
+                    className={`min-h-11 p-3.5 rounded-xl border bg-[var(--color-surface)] flex items-center justify-between gap-2 text-left transition-all ${
+                      hasDocument
+                        ? 'border-[var(--color-border)] hover:border-[var(--field-focus)] cursor-pointer group'
+                        : 'border-[var(--color-border)] opacity-60 cursor-default'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-title)] flex items-center justify-center flex-shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <span className="min-w-0">
+                        <span className="ui-card-title text-sm truncate block">
+                          {doc.label}
+                        </span>
+                        {!hasDocument && (
+                          <span className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
+                            Not uploaded
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    {hasDocument && (
+                      <Eye className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:text-[var(--color-title)] flex-shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
             <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -638,20 +618,28 @@ export default function AdminApplicationDetailPage({
               </div>
             </div>
             <div className="flex-1 overflow-auto p-6 bg-[var(--color-bg)] flex justify-center items-start">
-              {previewDocument.url.toLowerCase().endsWith('.pdf') ? (
-                <iframe
-                  src={previewDocument.url}
-                  className="border border-[var(--color-border)] bg-white rounded-2xl shadow-lg w-full max-w-4xl min-h-[800px]"
-                  title={`Preview ${previewDocument.title}`}
-                />
-              ) : (
-                <img
-                  src={previewDocument.url}
-                  alt={previewDocument.title}
-                  className="max-w-full object-contain bg-white rounded-2xl shadow-lg transition-transform duration-200"
-                  style={{ transform: `scale(${zoomLevel})` }}
-                />
-              )}
+              {(() => {
+                let isPdf = false;
+                try {
+                  isPdf = new URL(previewDocument.url, window.location.origin).pathname.toLowerCase().endsWith('.pdf');
+                } catch {
+                  isPdf = previewDocument.url.toLowerCase().includes('.pdf');
+                }
+                return isPdf ? (
+                  <iframe
+                    src={previewDocument.url}
+                    className="border border-[var(--color-border)] bg-white rounded-2xl shadow-lg w-full max-w-4xl min-h-[800px]"
+                    title={`Preview ${previewDocument.title}`}
+                  />
+                ) : (
+                  <img
+                    src={previewDocument.url}
+                    alt={previewDocument.title}
+                    className="max-w-full object-contain bg-white rounded-2xl shadow-lg transition-transform duration-200"
+                    style={{ transform: `scale(${zoomLevel})` }}
+                  />
+                );
+              })()}
             </div>
             <div className="flex flex-shrink-0 justify-end border-t border-[var(--color-border)] px-6 py-3">
               <button type="button" onClick={() => setPreviewDocument(null)} className="btn-secondary">

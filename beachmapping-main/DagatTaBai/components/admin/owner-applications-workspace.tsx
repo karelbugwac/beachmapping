@@ -10,7 +10,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  ExternalLink,
   Eye,
   FileText,
   Hash,
@@ -48,7 +47,6 @@ interface ApplicationDocumentItem {
   uploaded: boolean;
   sizeLabel?: string | null;
   url?: string | null;
-  downloadUrl?: string | null;
   fileType?: 'image' | 'pdf' | 'unknown' | null;
 }
 
@@ -91,7 +89,8 @@ function mapApplicationRecord(record: Record<string, unknown>): OwnerApplication
     documents: [
       { id: 'permit', name: 'Business permit', filename: stringValue(record.businesspermitpath).split('/').pop() || 'Business permit', uploaded: Boolean(record.businesspermitpath) },
       { id: 'ownership', name: 'Proof of ownership', filename: stringValue(record.proofofownershippath).split('/').pop() || 'Proof of ownership', uploaded: Boolean(record.proofofownershippath) },
-      { id: 'id_photo', name: 'ID photo', filename: stringValue(record.livenesssnapshotpath).split('/').pop() || 'ID photo', uploaded: Boolean(record.livenesssnapshotpath) },
+      { id: 'valid_id', name: 'Valid ID', filename: stringValue(record.valididpath).split('/').pop() || 'Valid ID', uploaded: Boolean(record.valididpath) },
+      { id: 'live_capture', name: 'Live verification capture', filename: (stringValue(record.livenesssnapshotpath) || stringValue(record.liveselfiepath)).split('/').pop() || 'Live verification capture', uploaded: Boolean(record.livenesssnapshotpath || record.liveselfiepath) },
     ],
   };
 }
@@ -623,7 +622,8 @@ export default function OwnerApplicationsWorkspace() {
       const documentFields = [
         { id: 'permit', name: 'Business permit', asset: signedDocuments.permit },
         { id: 'ownership', name: 'Proof of ownership', asset: signedDocuments.ownership },
-        { id: 'id_photo', name: 'ID photo', asset: signedDocuments.id_photo || signedDocuments.valid_id },
+        { id: 'valid_id', name: 'Valid ID', asset: signedDocuments.valid_id },
+        { id: 'live_capture', name: 'Live verification capture', asset: signedDocuments.live_capture },
       ];
       setSelectedApplication((current) => current?.id === application.id ? {
         ...current,
@@ -637,7 +637,6 @@ export default function OwnerApplicationsWorkspace() {
             uploaded: Boolean(asset?.full_url),
             sizeLabel: typeof asset?.size_label === 'string' ? asset.size_label : null,
             url: asset?.full_url || null,
-            downloadUrl: asset?.download_url || null,
             fileType: asset?.file_type || null,
           };
         }),
@@ -1231,12 +1230,6 @@ export default function OwnerApplicationsWorkspace() {
               )}
             </div>
             <div className="mt-4 flex shrink-0 flex-wrap gap-2.5">
-              {selectedDocument.downloadUrl && (
-                <a href={selectedDocument.downloadUrl} download className="btn-secondary inline-flex min-h-11 flex-1 items-center justify-center gap-2 font-medium">
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  Open or download
-                </a>
-              )}
               <button type="button" onClick={() => setSelectedDocument(null)} className="btn-secondary min-h-11 flex-1 font-medium">Close Preview</button>
             </div>
           </div>
