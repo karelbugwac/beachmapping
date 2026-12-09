@@ -13,6 +13,7 @@ import { createClient } from '@/lib/supabase/client';
 import { clearToasts } from '@/components/ui/feedback-toasts';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
 import { PinInput, PinVisibilityToggle } from '@/components/auth/pin-input';
+import { isApprovedOwnerRole, isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 export default function OwnerLoginPage() {
   const router = useRouter();
@@ -45,11 +46,16 @@ export default function OwnerLoginPage() {
   // Check URL params if redirected because account is disabled, or enforce portal role if already signed in
   useEffect(() => {
     let active = true;
+    const publicDeployment = isPublicPortalDeployment();
     const params = new URLSearchParams(window.location.search);
     const err = params.get('error');
     if (err === 'account_disabled' || err === 'account_suspended') {
       clearToasts();
       void createClient().auth.signOut({ scope: 'local' }).catch(() => {});
+      if (publicDeployment) {
+        window.location.replace(`/login?${params.toString()}`);
+        return;
+      }
       window.setTimeout(() => {
         if (!active) return;
         setSuspensionInfo({
@@ -68,13 +74,19 @@ export default function OwnerLoginPage() {
     fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!active) return;
         if (!data?.user) {
-          setCheckingSession(false);
+          if (publicDeployment) {
+            window.location.replace('/403');
+            return;
+          }
+          if (active) setCheckingSession(false);
           return;
         }
         const role = data.user.role;
-        if (role === 'admin' || role === 'beach_owner' || role === 'beach_manager') {
+        const canAccessOwner = publicDeployment
+          ? isApprovedOwnerRole(role)
+          : (isApprovedOwnerRole(role) || role === 'admin');
+        if (canAccessOwner) {
           window.location.replace('/owner/dashboard');
           return;
         }
@@ -82,6 +94,10 @@ export default function OwnerLoginPage() {
       })
       .catch((error) => {
         console.error('Error checking session on owner login:', error);
+        if (publicDeployment) {
+          window.location.replace('/403');
+          return;
+        }
         if (active) setCheckingSession(false);
       });
 
@@ -154,7 +170,7 @@ export default function OwnerLoginPage() {
       if (data.code === 'ACCOUNT_SUSPENDED' || data.code === 'ACCOUNT_DISABLED') {
         clearToasts();
         setToast(null);
-        void createClient().auth.signOut({ scope: 'local' }).catch(() => {});
+        void createClient().auth.signOut().catch(() => {});
         setSuspensionInfo({ reason: data.reason || null, reasontype: data.reasontype || null, suspendeduntil: data.suspendeduntil || null });
         setPinError('');
         return;
@@ -211,7 +227,9 @@ export default function OwnerLoginPage() {
   };
 
   if (checkingSession) {
-    return <div className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" />;
+    return (
+      <div className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" aria-label="Checking session" />
+    );
   }
 
   return (

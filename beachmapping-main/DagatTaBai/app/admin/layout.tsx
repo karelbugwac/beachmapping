@@ -23,6 +23,7 @@ import { signOutAndClearClientState } from '@/lib/client/logout';
 import { useRealtimeSync } from '@/lib/realtime-sync';
 import { ThemeToggle } from '@/components/themetoggle';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 export default function AdminLayout({
   children,
@@ -53,6 +54,12 @@ export default function AdminLayout({
 
   // Check authentication once on client side (do not re-query DB on every internal admin page click)
   useEffect(() => {
+    if (isPublicPortalDeployment()) {
+      setIsAuthenticated(false);
+      window.location.replace('/403');
+      return;
+    }
+
     if (shouldRenderLogin) {
       setIsAuthenticated(true);
       return;

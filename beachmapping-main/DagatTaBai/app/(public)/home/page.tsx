@@ -693,7 +693,7 @@ export default function AuthenticatedHomePage() {
           ) : applicationStatus.status === 'approved' ? (
             <div>
               <Link
-                href="/owner/login"
+                href="/owner/dashboard"
                 className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
               >
                 <span>Manage Your Resort</span>

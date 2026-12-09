@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 import { ArrowRight, FileCheck, FileText, Mail, MapPin, Phone } from 'lucide-react';
 
 const requirements = [
@@ -36,7 +37,7 @@ export default function OwnerRequirementsPage() {
             <li>Your application is stored with a pending status.</li>
             <li>An administrator verifies your business and ownership documents.</li>
             <li>If approved, an owner account is created and a one-time six-digit PIN is emailed to the application address.</li>
-            <li>Sign in at the <Link className="font-semibold text-[var(--color-title)] underline" href="/owner/login">Owner Portal</Link> using that same email and PIN.</li>
+            <li>Sign in at the <Link className="font-semibold text-[var(--color-title)] underline" href={isPublicPortalDeployment() ? '/login' : '/owner/login'}>Owner Portal</Link> using that same email and PIN.</li>
           </ol>
           <p className="flex items-start gap-2 ui-card-body text-[var(--color-text-secondary)]"><Mail className="mt-0.5 h-4 w-4 shrink-0" />Make sure you can receive email at the address you provide. An application is not an owner account until it is approved.</p>
           <p className="flex items-start gap-2 ui-card-body text-[var(--color-text-secondary)]"><Phone className="mt-0.5 h-4 w-4 shrink-0" />Use a phone number where the administrator can reach you if the documents need clarification.</p>

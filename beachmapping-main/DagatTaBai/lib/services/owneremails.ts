@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { join } from 'node:path';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 type OwnerApplicationEmailDecision =
   | { status: 'approved'; pin: string }
@@ -39,7 +40,7 @@ export function buildOwnerApplicationEmailHtml({
 }: OwnerApplicationEmailTemplateInput): string {
   // Inline styles and Arial keep the email client-safe; status colors follow the supplied samples.
   const baseUrl = siteUrl.replace(/\/+$/, '');
-  const loginUrl = `${baseUrl}/owner/login`;
+  const loginUrl = isPublicPortalDeployment() ? `${baseUrl}/login` : `${baseUrl}/owner/login`;
   const isApproved = decision.status === 'approved';
   const heading = isApproved ? 'Application Approved' : 'Application Not Approved';
   const headingColor = isApproved ? '#007a4d' : '#b42318';

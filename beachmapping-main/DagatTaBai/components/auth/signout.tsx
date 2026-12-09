@@ -6,6 +6,7 @@ import { confirmAction } from '@/components/ui/confirm-dialog';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { signOutAndClearClientState } from '@/lib/client/logout';
 import { broadcastDeviceRevoked } from '@/lib/client/device';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 const PENDING_TOAST_KEY = 'dtb:pending-toast';
 
@@ -61,7 +62,9 @@ export function SignOutAllDevicesButton({
         showToast('Signed out of all devices');
         await new Promise((resolve) => setTimeout(resolve, 700));
       }
-      window.location.replace(loginPath);
+      const resolvedLoginPath =
+        loginPath === '/owner/login' && isPublicPortalDeployment() ? '/login' : loginPath;
+      window.location.replace(resolvedLoginPath);
     } catch (error: unknown) {
       showToast(
         error instanceof Error ? error.message : 'Could not sign out of all devices. Please try again.',

@@ -7,6 +7,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 export default function AdminLoginPage() {
   const username = 'Administrator';
@@ -18,10 +19,15 @@ export default function AdminLoginPage() {
   const submittingRef = useRef(false);
 
   useEffect(() => {
+    if (isPublicPortalDeployment()) {
+      window.location.replace('/403');
+      return;
+    }
+
     let active = true;
     // Check existing session when visiting login page:
     // If already an admin, redirect straight to the dashboard;
-    // otherwise deny access via /403 without logging out their user session.
+    // otherwise deny access via /403 without logging out their current session.
     const checkOrClearSession = async () => {
       try {
         const response = await fetch('/api/auth/session', {
@@ -199,7 +205,9 @@ export default function AdminLoginPage() {
   };
 
   if (checkingSession) {
-    return <div className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" />;
+    return (
+      <div className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" aria-label="Checking session" />
+    );
   }
 
   return (

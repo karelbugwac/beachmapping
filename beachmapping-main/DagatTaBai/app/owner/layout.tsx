@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { AppShell } from '@/components/owner/app';
 import type { BeachRecord } from '@/lib/db/beaches';
 import { useRealtimeSync } from '@/lib/realtime-sync';
+import { isApprovedOwnerRole, isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 function parseOpeningHours(hours: any): string {
   if (!hours) return 'Hours not provided';
@@ -25,6 +26,7 @@ export default function OwnerLayout({
   const [beach, setBeach] = useState<BeachRecord | null>(null);
   const [reviewCount, setReviewCount] = useState(0);
   const [operatorEmail, setOperatorEmail] = useState('');
+  const [roleVerified, setRoleVerified] = useState(false);
 
   // If on login page, render plain full-screen login card without sidebar
   const isLoginPage = pathname === '/owner/login';
@@ -32,27 +34,35 @@ export default function OwnerLayout({
   const fetchShellData = () => {
     if (isLoginPage) return;
 
+    const publicDeployment = isPublicPortalDeployment();
+
     Promise.all([
       fetch('/api/owner/beach').then((res) => (res.ok ? res.json() : [])),
       fetch('/api/owner/reviews').then((res) => (res.ok ? res.json() : null)),
       fetch('/api/auth/session', { cache: 'no-store' }).then((res) => (res.ok ? res.json() : null)),
     ])
       .then(([beaches, reviews, session]) => {
+        const user = session?.user;
+        if (!user) {
+          window.location.replace(publicDeployment ? '/403' : '/owner/login');
+          return;
+        }
+        const canAccessOwner = publicDeployment
+          ? isApprovedOwnerRole(user.role)
+          : (isApprovedOwnerRole(user.role) || user.role === 'admin');
+        if (!canAccessOwner) {
+          window.location.replace('/403');
+          return;
+        }
+        setRoleVerified(true);
         if (Array.isArray(beaches) && beaches.length > 0) {
           setBeach(beaches[0]);
         }
         if (reviews && typeof reviews.totalReviews === 'number') {
           setReviewCount(reviews.totalReviews);
         }
-        if (session?.user) {
-          const role = session.user.role;
-          if (role !== 'beach_owner' && role !== 'beach_manager' && role !== 'admin') {
-            window.location.replace('/403');
-            return;
-          }
-          if (session.user.email) {
-            setOperatorEmail(session.user.email);
-          }
+        if (user.email) {
+          setOperatorEmail(user.email);
         }
       })
       .catch(() => {
@@ -70,6 +80,10 @@ export default function OwnerLayout({
 
   if (isLoginPage) {
     return <>{children}</>;
+  }
+
+  if (!roleVerified) {
+    return <div className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" aria-label="Verifying access" />;
   }
 
   return (

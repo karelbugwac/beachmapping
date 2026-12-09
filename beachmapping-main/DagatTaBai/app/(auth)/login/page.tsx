@@ -16,6 +16,12 @@ import {
 } from 'lucide-react';
 import { clearToasts, showToast } from '@/components/ui/feedback-toasts';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
+import {
+  isAdminPortalPagePath,
+  isApprovedOwnerRole,
+  isOwnerPortalPagePath,
+  isPublicPortalDeployment,
+} from '@/lib/security/portal-mode';
 
 function UserLoginForm() {
   const router = useRouter();
@@ -263,13 +269,20 @@ function UserLoginForm() {
       window.dispatchEvent(new CustomEvent('dtb_login_completed', {
         detail: { userId: data.user.id },
       }));
+      const publicDeployment = isPublicPortalDeployment();
+      const userRole = data.user?.role;
       const defaultRedirect =
-        data.user?.role === 'admin'
+        !publicDeployment && userRole === 'admin'
           ? '/admin/dashboard'
-          : data.user?.role === 'beach_owner' || data.user?.role === 'beach_manager'
+          : isApprovedOwnerRole(userRole)
           ? '/owner/dashboard'
           : '/home';
-      const redirectUrl = getSafeInternalRedirect(searchParams.get('redirect'), defaultRedirect);
+      const candidateRedirect = getSafeInternalRedirect(searchParams.get('redirect'), defaultRedirect);
+      const isForbiddenRedirect =
+        (isAdminPortalPagePath(candidateRedirect) && (publicDeployment || userRole !== 'admin')) ||
+        (isOwnerPortalPagePath(candidateRedirect) &&
+          !(isApprovedOwnerRole(userRole) || (!publicDeployment && userRole === 'admin')));
+      const redirectUrl = isForbiddenRedirect ? defaultRedirect : candidateRedirect;
       router.push(redirectUrl);
       router.refresh();
     } catch (err: unknown) {

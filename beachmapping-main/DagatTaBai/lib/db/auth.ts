@@ -9,6 +9,7 @@ import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { EMAIL_TAKEN_MESSAGE, isDuplicateAuthEmailError } from '@/lib/validation/registration';
 import { PASSWORD_STRENGTH_MESSAGE, PASSWORD_STRENGTH_REGEX } from '@/lib/validation/auth';
 import { resolveProfileRole, type AuthRole } from '@/lib/db/auth-role';
+import { hashPin, pinToAuthPassword } from '@/lib/services/pin';
 import {
   DEVICE_COOKIE_NAME,
   extractSessionIdFromJwt,
@@ -325,6 +326,33 @@ export async function loginLocalUser(
   try {
     const supabase = await createServerSupabaseClient();
     let { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+
+    // Allow approved beach owners/managers to sign in via user-side /login using their 6-digit owner PIN.
+    if (error && /^\d{6}$/.test(password.trim())) {
+      try {
+        const cleanPin = password.trim();
+        const adminSupabase = createAdminClient();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { data: ownerPinProfile } = await (adminSupabase.from('profiles') as any)
+          .select('id, role, pin')
+          .eq('email', cleanEmail)
+          .in('role', ['beach_owner', 'beach_manager'])
+          .maybeSingle();
+
+        if (ownerPinProfile?.pin && ownerPinProfile.pin === hashPin(cleanPin)) {
+          const pinRetry = await supabase.auth.signInWithPassword({
+            email: cleanEmail,
+            password: pinToAuthPassword(cleanPin),
+          });
+          if (!pinRetry.error && pinRetry.data.user) {
+            data = pinRetry.data;
+            error = pinRetry.error;
+          }
+        }
+      } catch {
+        // Fall through to standard auth error handling
+      }
+    }
 
     // If login failed because the account was created before email auto-confirmation (e.g., "Email not confirmed"),
     // auto-confirm the account via Admin API and retry signing in.
