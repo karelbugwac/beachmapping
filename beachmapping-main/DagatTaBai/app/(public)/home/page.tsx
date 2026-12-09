@@ -33,7 +33,6 @@ import {
   COASTAL_ACTIVITY_ICONS,
 } from '@/components/coastal-tip-icons';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
-import { ApplicationStatusTracker } from '@/components/owner/application-status-tracker';
 
 interface TideApiResponse {
   extremes?: TideExtreme[];
@@ -50,10 +49,6 @@ interface TideApiResponse {
 
 interface ApplicationStatus {
   status: 'pending' | 'under_review' | 'for_approval' | 'approved' | 'rejected' | 'needs_changes' | 'none';
-  submittedAt?: string;
-  applicationId?: string;
-  statusUpdatedAt?: string;
-  rejectionReason?: string;
 }
 
 function formatFirstName(fullname?: string | null, email?: string | null): string {
@@ -260,11 +255,9 @@ export default function AuthenticatedHomePage() {
         if (aData?.application) {
           setApplicationStatus({
             status: aData.application.status || 'none',
-            submittedAt: aData.application.createdat,
-            applicationId: aData.application.id,
-            statusUpdatedAt: aData.application.statusupdatedat,
-            rejectionReason: aData.application.rejectionreason,
           });
+        } else {
+          setApplicationStatus({ status: 'none' });
         }
       }
     } catch (err) {
@@ -687,7 +680,7 @@ export default function AuthenticatedHomePage() {
                   Your Beach Owner Application
                 </h2>
                 <p className="text-[length:var(--font-body)] text-white/90 leading-[1.6] max-w-xl mx-auto">
-                  Track the progress of your application below.
+                  Check the progress and latest updates on your beach owner application.
                 </p>
               </>
             )}
@@ -714,36 +707,14 @@ export default function AuthenticatedHomePage() {
               </Link>
             </div>
           ) : (
-            <div className="w-full max-w-2xl">
-              <ApplicationStatusTracker
-                status={applicationStatus.status}
-                submittedAt={applicationStatus.submittedAt}
-                statusUpdatedAt={applicationStatus.statusUpdatedAt}
-                rejectionReason={applicationStatus.rejectionReason}
-                applicationId={applicationStatus.applicationId}
-              />
-              {applicationStatus.status === 'rejected' && (
-                <div className="mt-4">
-                  <Link
-                    href="/apply"
-                    className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
-                  >
-                    <span>Apply Again</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              )}
-              {applicationStatus.status === 'needs_changes' && (
-                <div className="mt-4">
-                  <Link
-                    href={`/apply?applicationId=${applicationStatus.applicationId}`}
-                    className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
-                  >
-                    <span>Update Application</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              )}
+            <div>
+              <Link
+                href="/apply/status"
+                className="btn-secondary !border-white !text-white hover:!bg-white/15 rounded-full !px-7 gap-2"
+              >
+                <span>View Application Status</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           )}
         </div>

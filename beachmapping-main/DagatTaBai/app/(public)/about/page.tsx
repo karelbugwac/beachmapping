@@ -133,18 +133,18 @@ export default function AboutPage() {
   return (
     <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200 overflow-x-hidden">
       
-      <section className="relative w-full h-[40vh] sm:h-[46vh] lg:h-[50vh] min-h-[300px] flex items-center justify-center overflow-hidden bg-neutral-900 text-white">
-        <div className="relative z-10 text-center px-7 space-y-3 max-w-3xl mx-auto">
-          <ScrollReveal direction="up" duration={700}>
-            <h1 className="ui-page-title !text-white uppercase tracking-tight drop-shadow-md">
-              About Us
-            </h1>
-            <div className="w-14 h-0.5 bg-white/70 mx-auto mt-3" />
-          </ScrollReveal>
-        </div>
-      </section>
+      <header className="max-w-4xl mx-auto px-7 sm:px-8 lg:px-8 pt-10 sm:pt-14 pb-6 text-center space-y-2">
+        <ScrollReveal direction="up" duration={650}>
+          <h1 className="ui-section-title">
+            About Us
+          </h1>
+          <p className="ui-body text-[var(--color-text-secondary)] max-w-xl mx-auto mt-2">
+            Learn about our mission to bring verified coastal mapping and transparent beach discovery to Barangay Binongkalan, Catmon, Cebu.
+          </p>
+        </ScrollReveal>
+      </header>
 
-      <section className="w-full bg-[var(--color-bg)] py-16 sm:py-24 px-7 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
+      <section className="w-full bg-[var(--color-bg)] pt-6 sm:pt-10 pb-16 sm:pb-24 px-7 sm:px-10 lg:px-20 border-b border-[var(--color-border)] transition-colors">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-start">
 
           <ScrollReveal direction="up" duration={700}>

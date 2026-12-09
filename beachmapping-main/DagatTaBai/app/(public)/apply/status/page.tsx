@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Loader2, RotateCcw, XCircle } from 'lucide-react';
+import { Loader2, RotateCcw, XCircle } from 'lucide-react';
 
 interface ApplicationStatus {
   id: string;
@@ -141,17 +141,41 @@ export default function ApplicationStatusPage() {
                 <p className="mt-2 whitespace-pre-wrap text-[length:var(--font-card-body)] text-rose-900 dark:text-rose-100">
                   {application.rejectionreason || application.statusnote || 'Your application was not approved.'}
                 </p>
+                <Link href="/apply" className="btn-primary mt-4 rounded-full">
+                  Apply again
+                </Link>
               </div>
             ) : (
               <>
-                <ol aria-label="Application progress" className="relative flex items-center justify-between gap-4">
+                <ol aria-label="Application progress" className="relative flex items-start justify-between">
                   {steps.map((step, index) => {
                     const complete = index <= currentStep;
                     const current = index === currentStep;
+                    const isFirst = index === 0;
                     const isLast = index === steps.length - 1;
                     return (
-                      <li key={step.status} className="relative flex flex-col items-center text-center flex-1">
-                        <div className={`flex h-10 w-10 items-center justify-center rounded-full ${
+                      <li key={step.status} className="relative flex flex-1 flex-col items-center px-1 sm:px-2 text-center">
+                        {!isFirst && (
+                          <div
+                            aria-hidden="true"
+                            className={`absolute top-5 left-0 right-[calc(50%+1.25rem)] h-0.5 -translate-y-1/2 ${
+                              index <= currentStep
+                                ? 'bg-[var(--field-focus)]'
+                                : 'bg-[var(--color-border)]'
+                            }`}
+                          />
+                        )}
+                        {!isLast && (
+                          <div
+                            aria-hidden="true"
+                            className={`absolute top-5 left-[calc(50%+1.25rem)] right-0 h-0.5 -translate-y-1/2 ${
+                              index < currentStep
+                                ? 'bg-[var(--field-focus)]'
+                                : 'bg-[var(--color-border)]'
+                            }`}
+                          />
+                        )}
+                        <div className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full ${
                           complete
                             ? 'bg-[var(--field-focus)] text-white'
                             : 'bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text-secondary)]'
@@ -160,13 +184,6 @@ export default function ApplicationStatusPage() {
                             {index + 1}
                           </span>
                         </div>
-                        {!isLast && (
-                          <div className={`absolute top-5 left-1/2 w-full h-0.5 -translate-y-1/2 ${
-                            complete && index < currentStep
-                              ? 'bg-[var(--field-focus)]'
-                              : 'bg-[var(--color-border)]'
-                          }`} />
-                        )}
                         <span className={`mt-2 text-[length:var(--font-label)] font-semibold ${current ? 'text-[var(--color-title)]' : 'text-[var(--color-text-secondary)]'}`}>
                           {step.label}
                         </span>

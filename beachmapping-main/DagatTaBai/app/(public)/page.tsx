@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { X, ExternalLink, ArrowRight, Star, ChevronDown } from 'lucide-react';
+import { X, ExternalLink, ArrowRight, ChevronDown } from 'lucide-react';
 import { ScrollReveal } from '@/components/ui/scroll-reveal';
 import { useRealtimeSync } from '@/lib/realtime-sync';
 import type { BeachRecord } from '@/lib/db/beaches';
@@ -15,6 +15,7 @@ import { WeatherIcon } from '@/components/weathericon';
 import TideCard from '@/components/tidecard';
 import { TestimonialCard } from '@/components/ui/testimonial-card';
 import { getSharedWeather } from '@/lib/weather-cache';
+import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 
 const LandingMapPreview = dynamic(
   () => import('@/components/map/map').then((mod) => mod.MapView),
@@ -138,8 +139,6 @@ interface SystemTestimonial {
   user_name: string;
   profileimageurl?: string | null;
   user_role?: string;
-  review_type?: 'beach' | 'platform';
-  beachname?: string | null;
   rating: number;
   comment: string;
   createdat: string;
@@ -203,7 +202,7 @@ export default function HomePage() {
   const [loadVirtualTour, setLoadVirtualTour] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [systemTestimonials, setSystemTestimonials] = useState<SystemTestimonial[]>([]);
-  const [testimonialIndex, setTestimonialIndex] = useState(0);
+  const [testimonialOffset, setTestimonialOffset] = useState(0);
 
   /* Redirect authenticated users */
   useEffect(() => {
@@ -218,14 +217,17 @@ export default function HomePage() {
       .catch(() => {});
   }, [router]);
 
-  /* Fetch system testimonials */
+  /* Fetch system testimonials (Dagat Ta Bai platform reviews only) */
   const fetchSystemTestimonials = async () => {
     try {
-      const res = await fetch('/api/reviews/public');
+      const res = await fetch('/api/platform-feedback', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {
-          setSystemTestimonials(data);
+          const highRated = data.filter(
+            (item: SystemTestimonial) => item.rating >= 4 && item.rating <= 5
+          );
+          setSystemTestimonials(highRated.length >= 3 ? highRated : data);
         }
       }
     } catch {
@@ -234,9 +236,11 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    void fetchSystemTestimonials();
-    void fetchActiveBeaches();
-    void fetchLiveWeatherAndTides();
+    void Promise.resolve().then(() => {
+      void fetchSystemTestimonials();
+      void fetchActiveBeaches();
+      void fetchLiveWeatherAndTides();
+    });
   }, []);
 
   useRealtimeSync(() => {
@@ -244,14 +248,17 @@ export default function HomePage() {
     void fetchActiveBeaches();
   });
 
-  const currentTestimonial = systemTestimonials.length > 0
-    ? systemTestimonials[testimonialIndex % systemTestimonials.length]
-    : null;
+  const visibleTestimonials =
+    systemTestimonials.length <= 3
+      ? systemTestimonials
+      : Array.from({ length: 3 }, (_, i) =>
+          systemTestimonials[(testimonialOffset + i) % systemTestimonials.length]
+        );
 
   useEffect(() => {
-    if (systemTestimonials.length <= 1) return;
+    if (systemTestimonials.length <= 3) return;
     const id = setInterval(() => {
-      setTestimonialIndex((idx) => idx + 1);
+      setTestimonialOffset((offset) => offset + 3);
     }, 6000);
     return () => clearInterval(id);
   }, [systemTestimonials.length]);
@@ -821,30 +828,47 @@ export default function HomePage() {
             </div>
           </ScrollReveal>
 
-          {currentTestimonial ? (
-            <div className="max-w-md mx-auto">
-              <ScrollReveal direction="up" duration={600} className="h-full">
-                <TestimonialCard
-                  authorName={currentTestimonial.user_name || 'Community member'}
-                  badgeLabel={
-                    currentTestimonial.beachname
-                      ? currentTestimonial.beachname
-                      : !currentTestimonial.user_role || currentTestimonial.user_role === 'user'
-                        ? 'Visitor'
-                        : formatRole(currentTestimonial.user_role)
+          {visibleTestimonials.length > 0 ? (
+            <div
+              className={
+                visibleTestimonials.length === 1
+                  ? 'max-w-md mx-auto'
+                  : visibleTestimonials.length === 2
+                    ? 'flex overflow-x-auto pb-4 pt-1 snap-x snap-mandatory gap-5 -mx-4 px-4 sm:mx-auto sm:px-0 sm:grid sm:grid-cols-2 sm:max-w-4xl sm:gap-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden'
+                    : 'flex overflow-x-auto pb-4 pt-1 snap-x snap-mandatory gap-5 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden'
+              }
+            >
+              {visibleTestimonials.map((item, index) => (
+                <div
+                  key={index}
+                  className={
+                    visibleTestimonials.length === 1
+                      ? 'w-full'
+                      : 'w-[82vw] max-w-[320px] flex-shrink-0 snap-center sm:w-auto sm:max-w-none sm:flex-shrink'
                   }
-                  rating={currentTestimonial.rating}
-                  comment={currentTestimonial.comment}
-                  avatarUrl={currentTestimonial.profileimageurl}
-                  dateLabel={new Date(currentTestimonial.createdat).toLocaleDateString(undefined, {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                  dateTime={currentTestimonial.createdat}
-                  className="h-full min-h-[200px]"
-                />
-              </ScrollReveal>
+                >
+                  <ScrollReveal direction="up" delay={index * 100} duration={600} className="h-full">
+                    <TestimonialCard
+                      authorName={maskReviewerName(item.user_name)}
+                      badgeLabel={
+                        !item.user_role || item.user_role === 'user'
+                          ? 'Visitor'
+                          : formatRole(item.user_role)
+                      }
+                      rating={item.rating}
+                      comment={item.comment}
+                      avatarUrl={item.profileimageurl}
+                      dateLabel={new Date(item.createdat).toLocaleDateString(undefined, {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                      dateTime={item.createdat}
+                      className="h-full min-h-[200px]"
+                    />
+                  </ScrollReveal>
+                </div>
+              ))}
             </div>
           ) : (
             <ScrollReveal direction="up" duration={600}>

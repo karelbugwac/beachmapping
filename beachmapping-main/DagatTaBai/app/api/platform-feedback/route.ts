@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/server';
 import { getCurrentSession } from '@/lib/db/auth';
+import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 
 interface PlatformReviewRow {
   id: string;
@@ -21,13 +22,13 @@ export async function GET() {
       .limit(100);
     if (error) throw error;
 
-    const validReviews = (data || []).filter(
-      (review: any) => review.profiles && review.profiles.fullname && review.profiles.fullname.trim() !== ''
+    const validReviews = ((data || []) as PlatformReviewRow[]).filter(
+      (review) => review.profiles && review.profiles.fullname && review.profiles.fullname.trim() !== ''
     );
 
-    return NextResponse.json(validReviews.map((review: any) => ({
+    return NextResponse.json(validReviews.map((review) => ({
       id: review.id,
-      user_name: review.profiles?.fullname || 'Dagat Ta Bai user',
+      user_name: maskReviewerName(review.profiles?.fullname),
       profileimageurl: review.profiles?.profileimageurl || null,
       user_role: review.profiles?.role || 'user',
       rating: Number(review.rating),
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
     if (error) throw error;
     return NextResponse.json({
       ...data,
-      user_name: user.fullname,
+      user_name: maskReviewerName(user.fullname),
       profileimageurl: user.profileimageurl || null,
       user_role: user.role,
     }, { status: 201 });
