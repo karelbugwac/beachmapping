@@ -10,35 +10,11 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import type { DailyForecast, WeatherData } from '@/lib/services/weather';
-import { getBeachDayPlan, type BeachDayVerdict, type BeachTipIconKey } from '@/lib/services/beach-day-rules';
+import { getBeachDayPlan, type BeachDayVerdict } from '@/lib/services/beach-day-rules';
 import { WeatherIcon } from '@/components/weathericon';
-import {
-  SunVectorIcon,
-  StormVectorIcon,
-  UmbrellaRainVectorIcon,
-  PartlyCloudyVectorIcon,
-  NightMoonVectorIcon,
-  LifeVestVectorIcon,
-  WaveTideVectorIcon,
-  WindVectorIcon,
-  WaterBottleVectorIcon,
-  SunscreenSunglassesVectorIcon,
-  SlipperCoralVectorIcon,
-} from '@/components/coastal-tip-icons';
+import { COASTAL_TIP_ICONS } from '@/components/coastal-tip-icons';
 
-const TIP_ICONS: Record<BeachTipIconKey, React.ComponentType<{ className?: string }>> = {
-  sun: SunVectorIcon,
-  storm: StormVectorIcon,
-  umbrella: UmbrellaRainVectorIcon,
-  cloud: PartlyCloudyVectorIcon,
-  moon: NightMoonVectorIcon,
-  lifevest: LifeVestVectorIcon,
-  wave: WaveTideVectorIcon,
-  wind: WindVectorIcon,
-  water: WaterBottleVectorIcon,
-  sunscreen: SunscreenSunglassesVectorIcon,
-  slippers: SlipperCoralVectorIcon,
-};
+const TIP_ICONS = COASTAL_TIP_ICONS;
 
 const VERDICT_STYLES: Record<BeachDayVerdict, { badgeClass: string }> = {
   good: {

@@ -9,24 +9,15 @@ import {
   X,
   LogOut,
   Bell,
-  Map,
   CloudSun,
-  CircleCheck,
-  Check,
-  CircleAlert,
   ChevronRight,
   ChevronLeft,
-  MonitorSmartphone,
-  MapPin,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/themetoggle';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import type { AuthUser } from '@/lib/db/auth';
 import { publishAuthSession, updateAuthSessionUser } from '@/lib/client/session';
 import { signOutAndClearClientState } from '@/lib/client/logout';
-import { broadcastDeviceRevoked, getOrCreateDeviceId } from '@/lib/client/device';
-import { confirmAction } from '@/components/ui/confirm-dialog';
-import { showToast } from '@/components/ui/feedback-toasts';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface NavbarNotificationItem {
@@ -60,8 +51,8 @@ export function Navbar() {
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const showDelayedNotifications = useDelayedLoading(loadingNotifications, 300);
   const showDelayedAuth = useDelayedLoading(authLoading, 300);
-  const [busyNotificationId, setBusyNotificationId] = useState<string | null>(null);
   const notificationContainerRef = useRef<HTMLDivElement | null>(null);
+  const notificationCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [weather, setWeather] = useState<{ temp: number; condition: string; icon: string } | null>(null);
 
   const pathname = usePathname();
@@ -83,6 +74,27 @@ export function Navbar() {
   const hasTransparentHero = pathname === '/';
   const isHomePage = pathname === '/home';
   const isTransparent = hasTransparentHero && !isScrolled;
+
+  const [chromeHidden, setChromeHidden] = useState(false);
+  useEffect(() => {
+    const handleChromeVisibility = (event: Event) => {
+      setChromeHidden(Boolean((event as CustomEvent<boolean>).detail));
+    };
+    window.addEventListener('dtb_chrome_visibility', handleChromeVisibility);
+    return () => window.removeEventListener('dtb_chrome_visibility', handleChromeVisibility);
+  }, []);
+
+  const isLegalPage =
+    pathname === '/terms' ||
+    pathname === '/privacy' ||
+    pathname?.startsWith('/privacy/') ||
+    pathname === '/environmental-policy';
+  const isContactPage = pathname === '/contact';
+  const backLink = isLegalPage
+    ? { href: '/profile?category=legal', label: 'Back to Legal' }
+    : isContactPage
+      ? { href: '/profile', label: 'Back to Profile' }
+      : { href: '/home', label: 'Back to Home' };
 
   // Ultra-efficient passive scroll listener with RAF throttling to prevent long tasks
   useEffect(() => {
@@ -151,13 +163,15 @@ export function Navbar() {
         const res = await fetch('/api/auth/session', { cache: 'no-store' });
         const data = await res.json();
         if (!isMounted || requestGeneration !== authGeneration) return;
-        const sessionUser = res.ok && data.user ? (data.user as AuthUser) : null;
-        setUser(sessionUser);
-        publishAuthSession(sessionUser);
+        if (res.ok) {
+          const sessionUser = data.user ? (data.user as AuthUser) : null;
+          setUser(sessionUser);
+          publishAuthSession(sessionUser);
+        }
       } catch {
-        if (!isMounted || requestGeneration !== authGeneration) return;
-        setUser(null);
-        publishAuthSession(null);
+        // Transient network/server failure: keep the current session state
+        // instead of wiping the navbar icons. The next checkSession() call
+        // (route change, focus, or auth event) will revalidate.
       } finally {
         if (isMounted && requestGeneration === authGeneration) {
           setAuthLoading(false);
@@ -196,8 +210,9 @@ export function Navbar() {
           } else if (event === 'SIGNED_OUT') {
             if (isMounted) {
               authGeneration += 1;
-              setUser(null);
-              publishAuthSession(null);
+              // Revalidate against the server: a transient token-refresh
+              // failure can fire SIGNED_OUT while the session is still valid.
+              void checkSession();
               setUnreadNotifications(0);
               setAuthLoading(false);
             }
@@ -245,7 +260,7 @@ export function Navbar() {
       window.removeEventListener('dtb_user_updated', handleUserUpdate);
       window.removeEventListener('dtb_login_completed', handleLoginCompleted);
     };
-  }, [isDedicatedPortal]);
+  }, [isDedicatedPortal, pathname]);
 
   useEffect(() => {
     if (!user || isDedicatedPortal) return;
@@ -283,6 +298,23 @@ export function Navbar() {
 
   const isNotificationOpen = notificationHoverOpen || notificationPinnedOpen;
 
+  const cancelNotificationClose = () => {
+    if (notificationCloseTimerRef.current) {
+      clearTimeout(notificationCloseTimerRef.current);
+      notificationCloseTimerRef.current = null;
+    }
+  };
+
+  const scheduleNotificationClose = () => {
+    cancelNotificationClose();
+    notificationCloseTimerRef.current = setTimeout(() => {
+      notificationCloseTimerRef.current = null;
+      setNotificationHoverOpen(false);
+    }, 180);
+  };
+
+  useEffect(() => () => cancelNotificationClose(), []);
+
   const loadNotifications = async (force = false) => {
     if (loadingNotifications || (!force && notifications.length > 0)) return;
     setLoadingNotifications(true);
@@ -300,109 +332,6 @@ export function Navbar() {
     }
   };
 
-  const handleNotificationAction = async (
-    notif: NavbarNotificationItem,
-    action: 'read' | 'confirmed' | 'unrecognized'
-  ) => {
-    if (busyNotificationId === notif.id) return;
-    if (action === 'read' && notif.readat) return;
-
-    setBusyNotificationId(notif.id);
-    try {
-      const response = await fetch(`/api/notifications/${notif.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action }),
-      });
-      const result = await response.json();
-      if (result.notification) {
-        setNotifications((current) => {
-          const updated = current.map((item) =>
-            item.id === notif.id ? result.notification : item
-          );
-          setUnreadNotifications(updated.filter((item) => !item.readat).length);
-          return updated;
-        });
-        window.dispatchEvent(new Event('dtb_notifications_updated'));
-      }
-    } catch (error) {
-      console.error('Failed to update notification:', error);
-    } finally {
-      setBusyNotificationId(null);
-    }
-  };
-
-  const handleLogoutNotificationDevice = async (notif: NavbarNotificationItem) => {
-    if (busyNotificationId === notif.id) return;
-    setNotificationHoverOpen(false);
-    setNotificationPinnedOpen(false);
-
-    const currentDeviceId = getOrCreateDeviceId();
-    const isSameDevice = Boolean(notif.deviceid && notif.deviceid === currentDeviceId);
-    const deviceLabel = `${notif.browser || 'Browser'} (${notif.platform || 'Unknown device'})`;
-    const confirmed = await confirmAction({
-      title: 'Log Out From This Device',
-      message: isSameDevice
-        ? 'This will sign you out on this device. Your other signed-in devices will remain active.'
-        : `This will sign out the session on ${deviceLabel}. Your other signed-in devices will remain active.`,
-      confirmLabel: 'Log Out This Device',
-      cancelLabel: 'Cancel',
-      danger: true,
-    });
-    if (!confirmed) return;
-
-    setBusyNotificationId(notif.id);
-    try {
-      const response = await fetch(`/api/notifications/${notif.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'logout_device', currentDeviceId }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        throw new Error(result?.error || 'Could not sign out from this device.');
-      }
-
-      if (result?.notification) {
-        setNotifications((current) => {
-          const updated = current.map((item) =>
-            item.id === notif.id ? result.notification : item
-          );
-          setUnreadNotifications(updated.filter((item) => !item.readat).length);
-          return updated;
-        });
-        window.dispatchEvent(new Event('dtb_notifications_updated'));
-      }
-
-      if (result?.loggedOutCurrentDevice) {
-        await signOutAndClearClientState(user?.id).catch(() => {});
-        try {
-          window.sessionStorage.setItem('dtb:pending-toast', 'Signed out from this device.');
-        } catch {
-          showToast('Signed out from this device.');
-        }
-        window.location.replace('/login');
-        return;
-      }
-
-      const targetUserId = result?.userId || user?.id;
-      if (targetUserId) {
-        broadcastDeviceRevoked(targetUserId, { deviceId: result?.revokedDeviceId });
-      }
-      showToast(
-        result?.deviceLabel
-          ? `Signed out ${result.deviceLabel}.`
-          : 'Signed out from this device successfully.'
-      );
-    } catch (error: unknown) {
-      showToast(
-        error instanceof Error ? error.message : 'Could not sign out from this device.',
-        'error'
-      );
-    } finally {
-      setBusyNotificationId(null);
-    }
-  };
 
   useEffect(() => {
     if (!isNotificationOpen) return;
@@ -462,7 +391,7 @@ export function Navbar() {
     }
   };
 
-  if (isDedicatedPortal) return null;
+  if (isDedicatedPortal || chromeHidden) return null;
 
   // On /home: sticky navbar with Logo + Name on left, Notifications + Profile on right (no category links).
   // On signed-in sub-pages: show clean Back to Home + Notifications + Profile icon.
@@ -485,11 +414,11 @@ export function Navbar() {
             
             {user && !isHomePage ? (
               <Link
-                href="/home"
+                href={backLink.href}
                 className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl text-[length:var(--font-button)] font-medium text-[var(--navbar-text)] hover:bg-[var(--color-surface)] transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                <span>Back to Home</span>
+                <span>{backLink.label}</span>
               </Link>
             ) : (
               <Link
@@ -568,11 +497,9 @@ export function Navbar() {
             )}
 
             <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 pointer-events-auto">
-              {!isHomePage && (
-                <div className="hidden md:block">
-                  <ThemeToggle isTransparent={isTransparent} />
-                </div>
-              )}
+              <div className="hidden md:block">
+                <ThemeToggle isTransparent={isTransparent} />
+              </div>
 
               {user ? (
                 <div className="flex items-center gap-2 sm:gap-2.5">
@@ -581,10 +508,11 @@ export function Navbar() {
                     className="relative"
                     onMouseEnter={() => {
                       if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) return;
+                      cancelNotificationClose();
                       setNotificationHoverOpen(true);
                       void loadNotifications();
                     }}
-                    onMouseLeave={() => setNotificationHoverOpen(false)}
+                    onMouseLeave={scheduleNotificationClose}
                   >
                     <button
                       type="button"
@@ -627,7 +555,7 @@ export function Navbar() {
                       <div
                         role="dialog"
                         aria-label="Notifications"
-                        className="hidden md:block absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-xl z-50 p-3"
+                        className="hidden md:block absolute right-0 top-full w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 shadow-xl z-50 p-3"
                       >
                         <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-neutral-800">
                           <div className="flex items-center gap-2">
@@ -654,127 +582,16 @@ export function Navbar() {
                         </div>
                         {loadingNotifications ? (
                           showDelayedNotifications ? (
-                            <div className="space-y-2 py-2" aria-label="Loading notifications">
-                              {[0, 1, 2].map((idx) => (
-                                <div key={idx} className="rounded-xl border border-[var(--color-border)] p-2.5 space-y-1.5">
-                                  <div className="skeleton h-3.5 w-2/3" />
-                                  <div className="skeleton h-3 w-full" />
-                                </div>
-                              ))}
+                            <div className="py-4" aria-label="Loading notifications">
+                              <div className="skeleton mx-auto h-3.5 w-2/3" />
                             </div>
                           ) : null
-                        ) : notifications.length === 0 ? (
-                          <div className="py-6 text-center ui-card-body">
-                            No notifications
-                          </div>
                         ) : (
-                          <div className="space-y-2">
-                            {notifications.slice(0, 5).map((notif) => {
-                              const isLoginAlert =
-                                notif.type === 'new_device_login' || notif.type === 'new_location_login';
-                              const isBusy = busyNotificationId === notif.id;
-
-                              return (
-                                <article
-                                  key={notif.id}
-                                  className={`p-2.5 rounded-xl text-xs leading-relaxed transition-colors ${
-                                    notif.readat
-                                      ? 'bg-slate-50 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400'
-                                      : 'bg-brand-navy-50 dark:bg-brand-navy-900/50 text-slate-900 dark:text-white hover:bg-brand-navy-100 dark:hover:bg-brand-navy-800'
-                                  }`}
-                                >
-                                  <button
-                                    type="button"
-                                    disabled={isBusy}
-                                    onClick={() => void handleNotificationAction(notif, 'read')}
-                                    className="block w-full text-left cursor-pointer disabled:cursor-default"
-                                  >
-                                    <span className="flex items-center gap-2.5">
-                                      {notif.response === 'confirmed' ? (
-                                        <CircleCheck className="h-5 w-5 shrink-0 text-emerald-500 dark:text-emerald-300" />
-                                      ) : notif.response === 'unrecognized' ? (
-                                        <CircleAlert className="h-5 w-5 shrink-0 text-rose-500 dark:text-rose-300" />
-                                      ) : notif.type === 'new_device_login' ? (
-                                        <MonitorSmartphone className="h-5 w-5 shrink-0 text-brand-navy-500 dark:text-brand-teal-300" />
-                                      ) : notif.type === 'new_location_login' ? (
-                                        <MapPin className="h-5 w-5 shrink-0 text-brand-teal-500 dark:text-brand-teal-300" />
-                                      ) : notif.type === 'tour_status' ? (
-                                        <Check className="h-5 w-5 shrink-0 text-emerald-500 dark:text-emerald-300" />
-                                      ) : notif.type === 'account_status' || notif.type === 'accountstatus' || notif.type === 'pin_reset' ? (
-                                        <CircleAlert className="h-5 w-5 shrink-0 text-amber-500 dark:text-amber-300" />
-                                      ) : null}
-                                      <span className="flex min-w-0 flex-1 items-center justify-between gap-1.5">
-                                        <span className="font-semibold text-[11px] text-slate-900 dark:text-white truncate">
-                                          {notif.response === 'confirmed' && isLoginAlert
-                                            ? 'Confirmed activity'
-                                            : notif.title ||
-                                              (notif.type === 'new_location_login'
-                                                ? 'New sign-in location detected'
-                                                : notif.type === 'new_device_login'
-                                                  ? 'New sign-in detected'
-                                                  : 'Notification')}
-                                        </span>
-                                        {!notif.readat && (
-                                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-navy-500 dark:bg-brand-teal-400" />
-                                        )}
-                                      </span>
-                                    </span>
-                                    <span className="mt-1 block pl-[30px]">
-                                      <span className="block text-[10px] text-slate-600 dark:text-neutral-400 line-clamp-2">
-                                        {notif.message ||
-                                          (notif.type === 'new_location_login'
-                                            ? `Accessed from ${notif.location || 'a new location'} via ${notif.browser || 'Browser'} on ${notif.platform || 'Unknown device'}.`
-                                            : notif.type === 'new_device_login'
-                                              ? `Accessed using ${notif.browser || 'Browser'} on ${notif.platform || 'Unknown device'}.`
-                                              : '')}
-                                      </span>
-                                      <span className="mt-0.5 block text-[9px] text-slate-400 dark:text-neutral-500">
-                                        {new Date(notif.createdat).toLocaleString()}
-                                      </span>
-                                    </span>
-                                  </button>
-                                  {isLoginAlert && !notif.response && (
-                                    <div className="mt-2 pl-[30px] flex flex-wrap gap-1.5">
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() => void handleNotificationAction(notif, 'confirmed')}
-                                        className="rounded-lg bg-brand-navy-500 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-brand-navy-600 disabled:opacity-50 cursor-pointer"
-                                      >
-                                        This Was Me
-                                      </button>
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() => void handleNotificationAction(notif, 'unrecognized')}
-                                        className="rounded-lg border border-rose-200 px-2.5 py-1 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
-                                      >
-                                        This Wasn&apos;t Me
-                                      </button>
-                                    </div>
-                                  )}
-                                  {isLoginAlert && notif.response === 'unrecognized' && !notif.device_signed_out && (
-                                    <div className="mt-2 pl-[30px] flex flex-wrap gap-1.5">
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() => void handleLogoutNotificationDevice(notif)}
-                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-neutral-700 dark:text-slate-200 dark:hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
-                                      >
-                                        <LogOut className="w-3 h-3" aria-hidden="true" />
-                                        <span>Log Out From This Device</span>
-                                      </button>
-                                    </div>
-                                  )}
-                                  {isLoginAlert && notif.device_signed_out && (
-                                    <p className="mt-1.5 pl-[30px] text-[10px] text-slate-500 dark:text-neutral-400">
-                                      This device was signed out.
-                                    </p>
-                                  )}
-                                </article>
-                              );
-                            })}
-                          </div>
+                          <p className="py-2 ui-card-body text-center text-slate-500 dark:text-neutral-400">
+                            {unreadNotifications > 0
+                              ? `${unreadNotifications} unread notification${unreadNotifications === 1 ? '' : 's'}`
+                              : 'No new notifications'}
+                          </p>
                         )}
                       </div>
                     )}
@@ -809,21 +626,19 @@ export function Navbar() {
                     </div>
                   </Link>
 
-                  {!isHomePage && (
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      className={`hidden sm:inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-xl transition-colors cursor-pointer ${
-                        isTransparent
-                          ? 'text-white/90 hover:text-rose-200 hover:bg-white/15'
-                          : 'text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]'
-                      }`}
-                      title="Sign Out"
-                      aria-label="Sign Out"
-                    >
-                      <LogOut className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className={`hidden sm:inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-xl transition-colors cursor-pointer ${
+                      isTransparent
+                        ? 'text-white/90 hover:text-rose-200 hover:bg-white/15'
+                        : 'text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]'
+                    }`}
+                    title="Sign Out"
+                    aria-label="Sign Out"
+                  >
+                    <LogOut className="w-4 h-4" aria-hidden="true" />
+                  </button>
                 </div>
               ) : (
                 /* Public / Visitor: Sign Up uses secondary outline so each page's main CTA stays the single gold button */

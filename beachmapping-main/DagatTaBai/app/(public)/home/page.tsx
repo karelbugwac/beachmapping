@@ -29,6 +29,7 @@ import {
   WaterBottleVectorIcon,
   SunscreenSunglassesVectorIcon,
   SlipperCoralVectorIcon,
+  COASTAL_ACTIVITY_ICONS,
 } from '@/components/coastal-tip-icons';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 import { ApplicationStatusTracker } from '@/components/owner/application-status-tracker';
@@ -585,11 +586,8 @@ export default function AuthenticatedHomePage() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {activityAssessments.map((item) => {
-                    const alertIcon =
-                      item.activity === 'Swimming' ? <LifeVestVectorIcon /> :
-                      item.activity === 'Snorkeling' ? <WaveTideVectorIcon /> :
-                      item.activity === 'Shoreline walking' ? <SlipperCoralVectorIcon /> :
-                      <WindVectorIcon />;
+                    const ActivityIcon = COASTAL_ACTIVITY_ICONS[item.activity] ?? WaveTideVectorIcon;
+                    const alertIcon = <ActivityIcon />;
                     return (
                     <div
                       key={item.activity}
