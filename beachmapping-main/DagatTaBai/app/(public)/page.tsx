@@ -203,12 +203,7 @@ export default function HomePage() {
   const [loadVirtualTour, setLoadVirtualTour] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [systemTestimonials, setSystemTestimonials] = useState<SystemTestimonial[]>([]);
-  const [testimonialOffset, setTestimonialOffset] = useState(0);
-  const [expandedAbout, setExpandedAbout] = useState<Record<string, boolean>>({});
-
-  const toggleAbout = (id: string) => {
-    setExpandedAbout((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  const [testimonialIndex, setTestimonialIndex] = useState(0);
 
   /* Redirect authenticated users */
   useEffect(() => {
@@ -230,10 +225,7 @@ export default function HomePage() {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {
-          const fiveStar = data.filter(
-            (item: SystemTestimonial) => item.rating === 5
-          );
-          setSystemTestimonials(fiveStar);
+          setSystemTestimonials(data);
         }
       }
     } catch {
@@ -252,17 +244,14 @@ export default function HomePage() {
     void fetchActiveBeaches();
   });
 
-  const visibleTestimonials =
-    systemTestimonials.length <= 3
-      ? systemTestimonials
-      : Array.from({ length: 3 }, (_, i) =>
-          systemTestimonials[(testimonialOffset + i) % systemTestimonials.length]
-        );
+  const currentTestimonial = systemTestimonials.length > 0
+    ? systemTestimonials[testimonialIndex % systemTestimonials.length]
+    : null;
 
   useEffect(() => {
-    if (systemTestimonials.length <= 3) return;
+    if (systemTestimonials.length <= 1) return;
     const id = setInterval(() => {
-      setTestimonialOffset((offset) => offset + 3);
+      setTestimonialIndex((idx) => idx + 1);
     }, 6000);
     return () => clearInterval(id);
   }, [systemTestimonials.length]);
@@ -455,7 +444,6 @@ export default function HomePage() {
       {visibleBeaches.map((beach, index) => {
         const isEven = index % 2 === 0;
         const number = `${index + 1}.`;
-        const isExpanded = Boolean(expandedAbout[beach.id]);
 
         return (
           <section
@@ -492,18 +480,7 @@ export default function HomePage() {
                     </h3>
 
                     <div className="mt-5 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)] text-justify">
-                      <p>
-                        {isExpanded ? beach.fullDescription : beach.shortDescription}
-                        {beach.hasMoreAbout && (
-                          <button
-                            type="button"
-                            onClick={() => toggleAbout(beach.id)}
-                            className="ml-2 text-[var(--color-title)] font-semibold underline text-[length:var(--font-button)] cursor-pointer hover:opacity-80 transition-opacity inline-block"
-                          >
-                            {isExpanded ? 'See less' : 'See more'}
-                          </button>
-                        )}
-                      </p>
+                      <p>{beach.shortDescription}</p>
                     </div>
 
                     <div className="mt-7 flex items-center gap-4">
@@ -560,18 +537,7 @@ export default function HomePage() {
                     </h3>
 
                     <div className="mt-4 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)] text-justify">
-                      <p>
-                        {isExpanded ? beach.fullDescription : beach.shortDescription}
-                        {beach.hasMoreAbout && (
-                          <button
-                            type="button"
-                            onClick={() => toggleAbout(beach.id)}
-                            className="ml-2 text-[var(--color-title)] font-semibold underline text-[length:var(--font-button)] cursor-pointer hover:opacity-80 transition-opacity inline-block"
-                          >
-                            {isExpanded ? 'See less' : 'See more'}
-                          </button>
-                        )}
-                      </p>
+                      <p>{beach.shortDescription}</p>
                     </div>
 
                     <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -855,37 +821,30 @@ export default function HomePage() {
             </div>
           </ScrollReveal>
 
-          {visibleTestimonials.length > 0 ? (
-            <div className="flex overflow-x-auto pb-4 pt-1 snap-x snap-mandatory gap-5 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              {visibleTestimonials.map((item, index) => (
-                <div
-                  key={item.id}
-                  className="w-[82vw] max-w-[320px] flex-shrink-0 snap-center sm:w-auto sm:max-w-none sm:flex-shrink"
-                >
-                  <ScrollReveal direction="up" delay={index * 100} duration={600} className="h-full">
-                    <TestimonialCard
-                      authorName={item.user_name || 'Community member'}
-                      badgeLabel={
-                        item.beachname
-                          ? item.beachname
-                          : !item.user_role || item.user_role === 'user'
-                            ? 'Visitor'
-                            : formatRole(item.user_role)
-                      }
-                      rating={item.rating}
-                      comment={item.comment}
-                      avatarUrl={item.profileimageurl}
-                      dateLabel={new Date(item.createdat).toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                      dateTime={item.createdat}
-                      className="h-full min-h-[200px]"
-                    />
-                  </ScrollReveal>
-                </div>
-              ))}
+          {currentTestimonial ? (
+            <div className="max-w-md mx-auto">
+              <ScrollReveal direction="up" duration={600} className="h-full">
+                <TestimonialCard
+                  authorName={currentTestimonial.user_name || 'Community member'}
+                  badgeLabel={
+                    currentTestimonial.beachname
+                      ? currentTestimonial.beachname
+                      : !currentTestimonial.user_role || currentTestimonial.user_role === 'user'
+                        ? 'Visitor'
+                        : formatRole(currentTestimonial.user_role)
+                  }
+                  rating={currentTestimonial.rating}
+                  comment={currentTestimonial.comment}
+                  avatarUrl={currentTestimonial.profileimageurl}
+                  dateLabel={new Date(currentTestimonial.createdat).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                  dateTime={currentTestimonial.createdat}
+                  className="h-full min-h-[200px]"
+                />
+              </ScrollReveal>
             </div>
           ) : (
             <ScrollReveal direction="up" duration={600}>
