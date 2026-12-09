@@ -918,7 +918,7 @@ export default function ProfilePage() {
               type="button"
               disabled={signingOut}
               onClick={() => void handleSignOut()}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-red-700 px-5 py-2 text-[length:var(--font-button)] font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+              className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-red-700 px-5 py-3.5 text-[length:var(--font-button)] font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-wait disabled:opacity-60 cursor-pointer"
             >
               {signingOut ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

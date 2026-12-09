@@ -1428,14 +1428,14 @@ export default function BeachOwnerApplicationPage() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                     <div className="space-y-1.5 flex flex-col">
                       <label className="ui-label block">
                         Mayor&apos;s / Business Permit <span className="text-rose-600 dark:text-rose-400">*</span>
                       </label>
 
                       {permitPreview ? (
-                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] flex-1">
+                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] h-56">
                           <button
                             type="button"
                             onClick={() => removeFile('permit')}
@@ -1495,7 +1495,7 @@ export default function BeachOwnerApplicationPage() {
                       ) : (
                         <div
                           onClick={() => permitInputRef.current?.click()}
-                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group flex-1 ${
+                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group flex h-56 flex-col items-center justify-center ${
                             attemptedStep4 && !permitPreview
                               ? 'border-rose-600 bg-rose-50/30 dark:bg-rose-950/20'
                               : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
@@ -1542,7 +1542,7 @@ export default function BeachOwnerApplicationPage() {
                       </label>
 
                       {ownershipPreview ? (
-                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] flex-1">
+                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] h-56">
                           <button
                             type="button"
                             onClick={() => removeFile('ownership')}
@@ -1602,7 +1602,7 @@ export default function BeachOwnerApplicationPage() {
                       ) : (
                         <div
                           onClick={() => ownershipInputRef.current?.click()}
-                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group flex-1 ${
+                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group flex h-56 flex-col items-center justify-center ${
                             attemptedStep4 && !ownershipPreview
                               ? 'border-rose-600 bg-rose-50/30 dark:bg-rose-950/20'
                               : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
@@ -1649,7 +1649,7 @@ export default function BeachOwnerApplicationPage() {
                       </label>
 
                       {idPreview ? (
-                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)]">
+                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] h-56">
                           <button
                             type="button"
                             onClick={() => removeFile('id')}
