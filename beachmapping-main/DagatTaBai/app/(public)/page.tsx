@@ -706,6 +706,8 @@ export default function HomePage() {
                   <div className="flex items-center gap-3">
                     <WeatherIcon
                       code={liveWeather?.weatherCode ?? 0}
+                      rainProbability={liveWeather?.precipitationProbability}
+                      isNight={liveWeather ? !liveWeather.isDay : false}
                       alt={liveWeather?.conditionLabel || 'Current weather'}
                       className="w-12 h-12 shrink-0"
                     />

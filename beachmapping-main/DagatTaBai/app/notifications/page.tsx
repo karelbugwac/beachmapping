@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Bell, Clock3, LogOut, Laptop, Smartphone, AlertTriangle, MoreVertical } from 'lucide-react';
+import { Bell, Clock3, LogOut, Laptop, Smartphone, AlertTriangle, MoreVertical, CircleCheck } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { signOutAndClearClientState } from '@/lib/client/logout';
 import { broadcastDeviceRevoked, getOrCreateDeviceId } from '@/lib/client/device';
-import { VerifiedSanctuary, ShorelineMarker } from '@/components/ui/coastal-icons';
+import { ShorelineMarker } from '@/components/ui/coastal-icons';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface NotificationItem {
@@ -320,7 +320,9 @@ export default function NotificationsPage() {
                 >
                   <div className="flex items-start gap-4">
                     <span className="mt-0.5 flex shrink-0 items-center justify-center text-[var(--color-title)]">
-                      {isAccountAlert
+                      {notification.response === 'confirmed' && (isDeviceAlert || isLocationAlert)
+                        ? <CircleCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                        : isAccountAlert
                         ? <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                         : isLocationAlert
                           ? <ShorelineMarker className="h-5 w-5" />
@@ -332,7 +334,9 @@ export default function NotificationsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="ui-card-title">
-                          {isAccountAlert
+                          {notification.response === 'confirmed' && (isDeviceAlert || isLocationAlert)
+                            ? 'Confirmed activity'
+                            : isAccountAlert
                             ? notification.title || 'Account Update'
                             : isTourAlert
                               ? notification.title || 'Tour Update'
@@ -428,7 +432,7 @@ export default function NotificationsPage() {
                       ) : notification.response === 'confirmed' ? (
                         <div className="mt-3 space-y-1.5">
                           <p className="inline-flex items-center gap-2 ui-feedback text-[var(--color-success)]">
-                            <VerifiedSanctuary className="h-4 w-4" />
+                            <CircleCheck className="h-4 w-4" />
                             You confirmed this activity.
                           </p>
                           {notification.device_signed_out && (
@@ -482,17 +486,6 @@ export default function NotificationsPage() {
                             >
                               This wasn&apos;t me
                             </button>
-                            {(isDeviceAlert || isLocationAlert) && !notification.device_signed_out && (
-                              <button
-                                type="button"
-                                disabled={busyId === notification.id || signingOutAll}
-                                onClick={() => void handleLogoutThisDevice(notification)}
-                                className="btn-secondary min-h-10 disabled:cursor-wait disabled:opacity-60"
-                              >
-                                <LogOut className="h-3.5 w-3.5 inline-block mr-1" />
-                                Log out from this device
-                              </button>
-                            )}
                           </div>
                           {notification.device_signed_out && (
                             <p className="flex items-center gap-2 ui-feedback text-[var(--color-text-secondary)]">

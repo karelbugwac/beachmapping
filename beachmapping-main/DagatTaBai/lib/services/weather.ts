@@ -27,6 +27,8 @@ export interface WeatherData {
   timestamp: string;
   dailyForecast: DailyForecast[];
   uvIndex: number | null;
+  precipitationProbability: number | null;
+  isDay: boolean;
   sunrise: string | null;
   sunset: string | null;
   moonrise: string | null;
@@ -45,10 +47,12 @@ interface OpenMeteoForecast {
     weather_code?: number;
     wind_speed_10m?: number;
     wind_direction_10m?: number;
+    is_day?: number;
   };
   hourly?: {
     time?: string[];
     uv_index?: number[];
+    precipitation_probability?: (number | null)[];
   };
   daily?: {
     time?: string[];
@@ -204,7 +208,7 @@ export async function fetchLiveWeather(latitude: number, longitude: number): Pro
   const requestPromise = (async (): Promise<WeatherData> => {
     try {
       const coordinates = `latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}`;
-  const forecastUrl = `https://api.open-meteo.com/v1/forecast?${coordinates}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m&hourly=uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&timezone=Asia%2FManila&forecast_days=5`;
+  const forecastUrl = `https://api.open-meteo.com/v1/forecast?${coordinates}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day&hourly=uv_index,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&timezone=Asia%2FManila&forecast_days=5`;
   const marineUrl = `https://marine-api.open-meteo.com/v1/marine?${coordinates}&hourly=wave_height,swell_wave_height&timezone=Asia%2FManila&forecast_days=2`;
   const airQualityUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?${coordinates}&current=us_aqi,pm2_5,pm10&timezone=Asia%2FManila`;
 
@@ -261,7 +265,8 @@ export async function fetchLiveWeather(latitude: number, longitude: number): Pro
       uvIndexMax: daily?.uv_index_max?.[index] ?? null,
     }];
   });
-  const uvIndex = closestHourlyIndex(forecast.hourly?.time, current.time);
+  const hourlyIndex = closestHourlyIndex(forecast.hourly?.time, current.time);
+  const uvIndex = hourlyIndex;
   const today = daily?.time?.[0];
   const moonEvents = today ? getMoonEvents(today, latitude, longitude) : { moonrise: null, moonset: null };
 
@@ -276,6 +281,9 @@ export async function fetchLiveWeather(latitude: number, longitude: number): Pro
     timestamp: current.time,
     dailyForecast,
     uvIndex: uvIndex >= 0 ? forecast.hourly?.uv_index?.[uvIndex] ?? null : null,
+    precipitationProbability:
+      hourlyIndex >= 0 ? forecast.hourly?.precipitation_probability?.[hourlyIndex] ?? null : null,
+    isDay: typeof current.is_day === 'number' ? current.is_day === 1 : true,
     sunrise: daily?.sunrise?.[0] ?? null,
     sunset: daily?.sunset?.[0] ?? null,
     ...moonEvents,

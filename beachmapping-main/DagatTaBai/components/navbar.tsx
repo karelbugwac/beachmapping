@@ -9,19 +9,13 @@ import {
   X,
   LogOut,
   Bell,
-  Home,
-  Compass,
   Map,
   CloudSun,
-  Calendar,
-  Store,
-  ShieldCheck,
+  CircleCheck,
   Check,
   CircleAlert,
   ChevronRight,
   ChevronLeft,
-  Laptop,
-  Smartphone,
   MonitorSmartphone,
   MapPin,
 } from 'lucide-react';
@@ -62,7 +56,6 @@ export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [notificationHoverOpen, setNotificationHoverOpen] = useState(false);
   const [notificationPinnedOpen, setNotificationPinnedOpen] = useState(false);
-  const [showAllNotifications, setShowAllNotifications] = useState(false);
   const [notifications, setNotifications] = useState<NavbarNotificationItem[]>([]);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const showDelayedNotifications = useDelayedLoading(loadingNotifications, 300);
@@ -645,13 +638,17 @@ export function Navbar() {
                               </span>
                             )}
                           </div>
-                          {notifications.length > 5 && (
+                          {notifications.length > 0 && (
                             <button
                               type="button"
-                              onClick={() => setShowAllNotifications((prev) => !prev)}
+                              onClick={() => {
+                                setNotificationHoverOpen(false);
+                                setNotificationPinnedOpen(false);
+                                router.push('/notifications');
+                              }}
                               className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline cursor-pointer"
                             >
-                              {showAllNotifications ? 'Show less' : `View all (${notifications.length})`}
+                              See all
                             </button>
                           )}
                         </div>
@@ -672,7 +669,7 @@ export function Navbar() {
                           </div>
                         ) : (
                           <div className="space-y-2">
-                            {(showAllNotifications ? notifications : notifications.slice(0, 5)).map((notif) => {
+                            {notifications.slice(0, 5).map((notif) => {
                               const isLoginAlert =
                                 notif.type === 'new_device_login' || notif.type === 'new_location_login';
                               const isBusy = busyNotificationId === notif.id;
@@ -693,7 +690,7 @@ export function Navbar() {
                                     className="w-full text-left flex items-start gap-2 cursor-pointer disabled:cursor-default"
                                   >
                                     {notif.response === 'confirmed' ? (
-                                      <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-300 mt-0.5" />
+                                      <CircleCheck className="w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-300 mt-0.5" />
                                     ) : notif.response === 'unrecognized' ? (
                                       <CircleAlert className="w-4 h-4 shrink-0 text-rose-500 dark:text-rose-300 mt-0.5" />
                                     ) : notif.type === 'new_device_login' ? (
@@ -708,12 +705,14 @@ export function Navbar() {
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center justify-between gap-1.5">
                                         <p className="font-semibold text-[11px] text-slate-900 dark:text-white truncate">
-                                          {notif.title ||
-                                            (notif.type === 'new_location_login'
-                                              ? 'New sign-in location detected'
-                                              : notif.type === 'new_device_login'
-                                                ? 'New sign-in detected'
-                                                : 'Notification')}
+                                          {notif.response === 'confirmed' && isLoginAlert
+                                            ? 'Confirmed activity'
+                                            : notif.title ||
+                                              (notif.type === 'new_location_login'
+                                                ? 'New sign-in location detected'
+                                                : notif.type === 'new_device_login'
+                                                  ? 'New sign-in detected'
+                                                  : 'Notification')}
                                         </p>
                                         {!notif.readat && (
                                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-navy-500 dark:bg-brand-teal-400" />
@@ -750,17 +749,6 @@ export function Navbar() {
                                       >
                                         This wasn&apos;t me
                                       </button>
-                                      {!notif.device_signed_out && (
-                                        <button
-                                          type="button"
-                                          disabled={isBusy}
-                                          onClick={() => void handleLogoutNotificationDevice(notif)}
-                                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-neutral-700 dark:text-slate-200 dark:hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
-                                        >
-                                          <LogOut className="w-3 h-3" aria-hidden="true" />
-                                          <span>Log out from this device</span>
-                                        </button>
-                                      )}
                                     </div>
                                   )}
                                   {isLoginAlert && notif.response === 'unrecognized' && !notif.device_signed_out && (
@@ -786,38 +774,6 @@ export function Navbar() {
                             })}
                           </div>
                         )}
-                        <div className="mt-3 pt-2.5 border-t border-[var(--color-border)]">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              setNotificationHoverOpen(false);
-                              const confirmed = await confirmAction({
-                                title: 'Log out from all devices',
-                                message: 'This will sign you out on this device and every other browser or device where your account is logged in.',
-                                confirmLabel: 'Log out all devices',
-                              });
-                              if (!confirmed) return;
-                              try {
-                                const res = await fetch('/api/auth/sign-out-all', {
-                                  method: 'POST',
-                                  credentials: 'same-origin',
-                                });
-                                const result = await res.json().catch(() => null);
-                                if (!res.ok) throw new Error(result?.error || 'Could not sign out from all devices.');
-                                broadcastDeviceRevoked(user.id, { allDevices: true });
-                                await signOutAndClearClientState(user.id).catch(() => {});
-                                showToast('Signed out from all devices.');
-                                window.location.replace('/login');
-                              } catch (err: unknown) {
-                                showToast(err instanceof Error ? err.message : 'Could not sign out from all devices.', 'error');
-                              }
-                            }}
-                            className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-2 text-[length:var(--font-feedback)] font-medium text-[var(--color-danger)] transition-opacity hover:opacity-90 cursor-pointer"
-                          >
-                            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Log out from all devices</span>
-                          </button>
-                        </div>
                       </div>
                     )}
                   </div>
@@ -826,11 +782,7 @@ export function Navbar() {
                     href="/profile"
                     title={`Account Settings (${getDisplayName(user)})`}
                     aria-label="Account Settings"
-                    className={`relative group min-h-11 min-w-11 inline-flex items-center justify-center rounded-full transition-all cursor-pointer flex-shrink-0 ${
-                      isTransparent
-                        ? 'ring-2 ring-white/60 hover:ring-white'
-                        : 'ring-1 ring-[var(--color-border)] hover:ring-[var(--field-focus)]'
-                    }`}
+                    className="relative group min-h-11 min-w-11 inline-flex items-center justify-center rounded-full transition-all cursor-pointer flex-shrink-0"
                   >
                     <div className="relative w-8 h-8 rounded-full bg-[var(--color-navy)] text-white flex items-center justify-center font-bold text-xs overflow-hidden">
                       <span>{getDisplayName(user).charAt(0).toUpperCase()}</span>

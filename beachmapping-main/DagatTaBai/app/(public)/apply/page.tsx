@@ -238,30 +238,34 @@ export default function BeachOwnerApplicationPage() {
       };
     }
 
-    if (!nameWasEditedRef.current) {
-      const prefilledName = getApplicationNamePrefill({
-        profileName: authSession.user?.account_full_name,
-        currentValue: '',
-        dirty: nameWasEditedRef.current,
-        hasSavedDraft: false,
+    const prefilledName = nameWasEditedRef.current
+      ? null
+      : getApplicationNamePrefill({
+          profileName: authSession.user?.account_full_name,
+          currentValue: '',
+          dirty: nameWasEditedRef.current,
+          hasSavedDraft: false,
+        });
+    const accountEmail = authSession.user?.email?.trim() || '';
+
+    if (prefilledName || accountEmail) {
+      void Promise.resolve().then(() => {
+        if (!active) return;
+
+        setFormData((current) => ({
+          ...current,
+          ...(prefilledName ? { applicantfullname: prefilledName } : {}),
+          ...(accountEmail && !current.applicantemail
+            ? { applicantemail: accountEmail }
+            : {}),
+        }));
+
+        setDraftReadyFor(currentDraftKey);
       });
 
-      if (prefilledName) {
-        void Promise.resolve().then(() => {
-          if (!active) return;
-
-          setFormData((current) => ({
-            ...current,
-            applicantfullname: prefilledName,
-          }));
-
-          setDraftReadyFor(currentDraftKey);
-        });
-
-        return () => {
-          active = false;
-        };
-      }
+      return () => {
+        active = false;
+      };
     }
 
     void Promise.resolve().then(() => {
@@ -277,6 +281,7 @@ export default function BeachOwnerApplicationPage() {
     authSession.loaded,
     authSession.user?.id,
     authSession.user?.account_full_name,
+    authSession.user?.email,
   ]);
 
   useEffect(() => {
@@ -1114,11 +1119,9 @@ export default function BeachOwnerApplicationPage() {
                         </p>
                       )}
 
-                      {accountName && formData.applicantfullname === accountName && (
-                        <p className="mt-1.5 ml-4 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
-                          We filled this in from your account. Please use your full legal name exactly as it appears on your valid ID. You can edit it.
-                        </p>
-                      )}
+                      <p className="mt-1.5 ml-4 text-xs font-normal leading-snug text-rose-600 dark:text-rose-400">
+                        Please use your full legal name exactly as it appears on your valid ID. You can edit it.
+                      </p>
 
                       {accountName && formData.applicantfullname !== accountName && (
                         <button
@@ -1152,6 +1155,8 @@ export default function BeachOwnerApplicationPage() {
                         id="application-email"
                         type="email"
                         required
+                        autoComplete="email"
+                        inputMode="email"
                         value={formData.applicantemail}
                         onChange={(e) => {
                           setFormData({

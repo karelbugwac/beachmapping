@@ -766,7 +766,7 @@ export default function ProfilePage() {
         {!activeCategory && (
           <div className="text-center space-y-3 pt-4">
             <div className="relative inline-block group">
-              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[var(--color-surface)] border-4 border-[var(--color-border)] shadow-md flex items-center justify-center text-4xl font-bold text-[var(--color-title)] mx-auto">
+              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border)] shadow-md flex items-center justify-center text-4xl font-bold text-[var(--color-title)] mx-auto">
                 <span>{user.name.charAt(0).toUpperCase()}</span>
                 {user.picture && (
                   // eslint-disable-next-line @next/next/no-img-element
