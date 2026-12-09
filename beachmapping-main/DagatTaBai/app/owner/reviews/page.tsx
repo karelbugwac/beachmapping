@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Flag,
 } from 'lucide-react';
-import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 import { useRealtimeSync, notifyRealtimeSync } from '@/lib/realtime-sync';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 import { TestimonialCard } from '@/components/ui/testimonial-card';
@@ -20,6 +19,7 @@ interface OwnerReviewItem {
   comment: string;
   createdat: string;
   user_name: string;
+  user_avatar_url?: string | null;
 }
 
 interface ReviewAnalyticsData {
@@ -374,12 +374,13 @@ export default function OwnerReviewsPage() {
               return (
                 <TestimonialCard
                   key={r.id}
-                  authorName={maskReviewerName(r.user_name)}
+                  authorName={r.user_name || 'Verified Visitor'}
                   badgeLabel="Visitor"
                   rating={r.rating}
                   comment={r.comment}
                   dateLabel={formattedDate}
                   dateTime={r.createdat}
+                  avatarUrl={r.user_avatar_url}
                   actionSlot={
                     <button
                       type="button"
