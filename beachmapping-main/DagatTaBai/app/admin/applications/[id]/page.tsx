@@ -611,7 +611,7 @@ export default function AdminApplicationDetailPage({
                   const validation = validateSafeText(e.target.value, { max: 500 });
                   setNotesError(validation.ok ? '' : validation.error);
                 }}
-                disabled={status === 'approved' || status === 'rejected'}
+                disabled={status === 'approved' || status === 'rejected' || status === 'for_approval'}
                 placeholder="Add notes for rejection, changes, or other review context."
                 className="ui-field min-h-24 rounded-2xl"
               />
@@ -679,7 +679,7 @@ export default function AdminApplicationDetailPage({
             <>
               <button
                 type="button"
-                disabled={submitting || !adminNotes.trim() || Boolean(notesError)}
+                disabled={submitting}
                 onClick={handleReject}
                 className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-5 py-2.5 text-[length:var(--font-btn)] font-medium text-white transition-colors hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >

@@ -17,8 +17,11 @@ export function getApplicationNotesDisplay(
   rejectionReason?: string | null,
   statusNote?: string | null
 ): ApplicationNotesDisplay {
-  if (status === 'pending' || status === 'under_review' || status === 'for_approval') {
+  if (status === 'pending' || status === 'under_review') {
     return { kind: 'input' };
+  }
+  if (status === 'for_approval') {
+    return { kind: 'hidden' };
   }
   if (status === 'rejected' && rejectionReason?.trim()) {
     return { kind: 'reason', reason: rejectionReason.trim() };
