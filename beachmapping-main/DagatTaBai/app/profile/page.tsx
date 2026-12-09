@@ -769,7 +769,7 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-[calc(100dvh-var(--navbar-height))] bg-[var(--color-bg)] text-[var(--color-text)]">
-      <div className="mx-auto w-full min-w-0 max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+      <div className={`mx-auto w-full min-w-0 max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8 ${activeCategory ? 'pb-10 pt-5' : 'py-10'}`}>
         <input
           type="file"
           ref={fileInputRef}
@@ -1319,7 +1319,7 @@ export default function ProfilePage() {
                 </p>
               </div>
 
-              <form onSubmit={handleSubmitPlatformRating} className="ui-card p-4 sm:p-6 space-y-5">
+              <form onSubmit={handleSubmitPlatformRating} className="space-y-5">
                 <fieldset>
                   <div className="flex flex-wrap items-center gap-3 mb-2">
                     <legend className="ui-label">Your rating</legend>
@@ -1331,7 +1331,7 @@ export default function ProfilePage() {
                   </div>
 
                   <div
-                    className="flex items-center gap-1.5"
+                    className="flex w-full items-center justify-between"
                     role="radiogroup"
                     aria-label="Platform rating"
                     onMouseLeave={() => setPlatformHoverRating(null)}
@@ -1348,10 +1348,10 @@ export default function ProfilePage() {
                           aria-label={`${value} stars`}
                           onClick={() => setPlatformRating(value)}
                           onMouseEnter={() => setPlatformHoverRating(value)}
-                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full transition-transform hover:scale-110 cursor-pointer"
+                          className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full transition-transform hover:scale-110 cursor-pointer"
                         >
                           <Star
-                            className={`h-7 w-7 transition-colors duration-150 ${
+                            className={`h-10 w-10 transition-colors duration-150 ${
                               isLit
                                 ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
                                 : 'text-[var(--color-border)]'
