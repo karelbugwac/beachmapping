@@ -14,6 +14,7 @@ import type { TideExtreme } from '@/lib/services/tideinterpolation';
 import { WeatherIcon } from '@/components/weathericon';
 import TideCard from '@/components/tidecard';
 import { TestimonialCard } from '@/components/ui/testimonial-card';
+import { getSharedWeather } from '@/lib/weather-cache';
 
 const LandingMapPreview = dynamic(
   () => import('@/components/map/map').then((mod) => mod.MapView),
@@ -137,23 +138,11 @@ interface SystemTestimonial {
   user_name: string;
   profileimageurl?: string | null;
   user_role?: string;
+  review_type?: 'beach' | 'platform';
+  beachname?: string | null;
   rating: number;
   comment: string;
   createdat: string;
-}
-
-function maskUserName(name: string): string {
-  if (!name || name.trim() === '' || name.toLowerCase().includes('dagat ta bai user')) {
-    return 'Community member';
-  }
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) {
-    const p = parts[0];
-    return p.length > 1 ? `${p[0]}***` : `${p}***`;
-  }
-  const first = parts[0];
-  const last = parts[parts.length - 1];
-  return `${first[0]}*** ${last[0]}***`;
 }
 
 function formatRole(role: string | undefined): string {
@@ -178,14 +167,11 @@ export default function HomePage() {
 
   const fetchLiveWeatherAndTides = async () => {
     try {
-      const [wRes, tRes] = await Promise.all([
-        fetch('/api/weather', { cache: 'no-store' }),
+      const [weatherData, tRes] = await Promise.all([
+        getSharedWeather().catch(() => null),
         fetch('/api/tides', { cache: 'no-store' }),
       ]);
-      if (wRes.ok) {
-        const wData = await wRes.json();
-        if (wData) setLiveWeather(wData);
-      }
+      if (weatherData) setLiveWeather(weatherData);
       if (tRes.ok) {
         const tData = await tRes.json();
         if (Array.isArray(tData?.extremes)) setLiveTides(tData.extremes);
@@ -239,7 +225,7 @@ export default function HomePage() {
   /* Fetch system testimonials */
   const fetchSystemTestimonials = async () => {
     try {
-      const res = await fetch('/api/platform-feedback');
+      const res = await fetch('/api/reviews/public');
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {
@@ -862,11 +848,13 @@ export default function HomePage() {
                 >
                   <ScrollReveal direction="up" delay={index * 100} duration={600} className="h-full">
                     <TestimonialCard
-                      authorName={maskUserName(item.user_name)}
+                      authorName={item.user_name || 'Community member'}
                       badgeLabel={
-                        !item.user_role || item.user_role === 'user'
-                          ? 'Visitor'
-                          : formatRole(item.user_role)
+                        item.beachname
+                          ? item.beachname
+                          : !item.user_role || item.user_role === 'user'
+                            ? 'Visitor'
+                            : formatRole(item.user_role)
                       }
                       rating={item.rating}
                       comment={item.comment}
