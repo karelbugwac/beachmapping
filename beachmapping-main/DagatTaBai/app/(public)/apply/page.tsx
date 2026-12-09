@@ -25,10 +25,7 @@ import {
   validateFullName,
 } from '@/lib/validation/fullName';
 import { useAuthSession } from '@/lib/client/session';
-import {
-  getAccountApplicationName,
-  getApplicationNamePrefill,
-} from '@/lib/utils/application-name-prefill';
+import { getApplicationNamePrefill } from '@/lib/utils/application-name-prefill';
 import { PENDING_APPLICATION_MESSAGE } from '@/lib/validation/application-submission';
 import { notifyRealtimeSync } from '@/lib/realtime-sync';
 
@@ -105,10 +102,6 @@ export default function BeachOwnerApplicationPage() {
   const draftKey = authSession.loaded
     ? `owner-application-draft:${authSession.user?.id || 'anonymous'}`
     : '';
-
-  const accountName = getAccountApplicationName({
-    profileName: authSession.user?.account_full_name,
-  });
 
   const [permitPreview, setPermitPreview] = useState<FilePreviewState | null>(null);
   const [ownershipPreview, setOwnershipPreview] = useState<FilePreviewState | null>(null);
@@ -488,8 +481,8 @@ export default function BeachOwnerApplicationPage() {
   ) => {
     if (!file) return;
 
-    if (file.size < 1 || file.size > 10 * 1024 * 1024) {
-      triggerError('Each document must be smaller than 10 MB.');
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
+      triggerError('Each document must be smaller than 5 MB.');
       return;
     }
 
@@ -980,7 +973,7 @@ export default function BeachOwnerApplicationPage() {
                       {
                         num: '1',
                         title: 'Mayor’s / Business Permit',
-                        desc: 'A valid business permit issued by LGU Catmon for Binongkalan, Catmon in PDF, JPG, or WebP format (up to 10MB).',
+                        desc: 'A valid business permit issued by LGU Catmon for Binongkalan, Catmon in PDF, JPG, or WebP format (up to 5MB).',
                       },
                       {
                         num: '2',
@@ -1123,27 +1116,6 @@ export default function BeachOwnerApplicationPage() {
                         Please use your full legal name exactly as it appears on your valid ID. You can edit it.
                       </p>
 
-                      {accountName && formData.applicantfullname !== accountName && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            nameWasEditedRef.current = true;
-
-                            setFormData((current) => ({
-                              ...current,
-                              applicantfullname: accountName,
-                            }));
-
-                            const validation = validateFullName(accountName);
-
-                            setFullNameInputError(validation.error);
-                            setFullNameTouched(true);
-                          }}
-                          className="mt-1.5 ml-4 text-[length:var(--font-button)] font-semibold text-[var(--color-title)] underline underline-offset-2 cursor-pointer"
-                        >
-                          Use my account name
-                        </button>
-                      )}
                     </div>
 
                     <div>
@@ -1456,14 +1428,14 @@ export default function BeachOwnerApplicationPage() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="space-y-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5 flex flex-col">
                       <label className="ui-label block">
                         Mayor&apos;s / Business Permit <span className="text-rose-600 dark:text-rose-400">*</span>
                       </label>
 
                       {permitPreview ? (
-                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)]">
+                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] flex-1">
                           <button
                             type="button"
                             onClick={() => removeFile('permit')}
@@ -1523,7 +1495,7 @@ export default function BeachOwnerApplicationPage() {
                       ) : (
                         <div
                           onClick={() => permitInputRef.current?.click()}
-                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group ${
+                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group flex-1 ${
                             attemptedStep4 && !permitPreview
                               ? 'border-rose-600 bg-rose-50/30 dark:bg-rose-950/20'
                               : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
@@ -1534,12 +1506,12 @@ export default function BeachOwnerApplicationPage() {
                           </div>
 
                           <div className="space-y-0.5">
-                            <span className="block text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
+                            <span className="block text-xs font-semibold text-[var(--color-title)]">
                               Click to upload or drag &amp; drop
                             </span>
 
-                            <span className="block text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
-                              PDF, JPG, or WebP (max. 10MB)
+                            <span className="block text-[10px] font-normal text-[var(--color-text-secondary)]">
+                              PDF, JPG, or WebP (max. 5MB)
                             </span>
                           </div>
                         </div>
@@ -1564,13 +1536,13 @@ export default function BeachOwnerApplicationPage() {
                       />
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1.5 flex flex-col">
                       <label className="ui-label block">
                         Proof of Ownership / Lease <span className="text-rose-600 dark:text-rose-400">*</span>
                       </label>
 
                       {ownershipPreview ? (
-                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)]">
+                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] flex-1">
                           <button
                             type="button"
                             onClick={() => removeFile('ownership')}
@@ -1630,7 +1602,7 @@ export default function BeachOwnerApplicationPage() {
                       ) : (
                         <div
                           onClick={() => ownershipInputRef.current?.click()}
-                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group ${
+                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group flex-1 ${
                             attemptedStep4 && !ownershipPreview
                               ? 'border-rose-600 bg-rose-50/30 dark:bg-rose-950/20'
                               : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
@@ -1641,12 +1613,12 @@ export default function BeachOwnerApplicationPage() {
                           </div>
 
                           <div className="space-y-0.5">
-                            <span className="block text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
+                            <span className="block text-xs font-semibold text-[var(--color-title)]">
                               Click to upload or drag &amp; drop
                             </span>
 
-                            <span className="block text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
-                              PDF, JPG, or WebP (max. 10MB)
+                            <span className="block text-[10px] font-normal text-[var(--color-text-secondary)]">
+                              PDF, JPG, or WebP (max. 5MB)
                             </span>
                           </div>
                         </div>
@@ -1671,7 +1643,7 @@ export default function BeachOwnerApplicationPage() {
                       />
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1.5 sm:col-span-2">
                       <label className="ui-label block">
                         Valid ID <span className="text-rose-600 dark:text-rose-400">*</span>
                       </label>
@@ -1741,6 +1713,7 @@ export default function BeachOwnerApplicationPage() {
                         hasPreview={Boolean(idPreview)}
                         disabled={loading}
                         invalid={Boolean(attemptedStep4 && !idPreview)}
+                        className="flex-1"
                         onCapture={(file) => {
                           void handleFileSelection(file, 'id');
                         }}
@@ -1825,15 +1798,15 @@ export default function BeachOwnerApplicationPage() {
                         !validateFullName(formData.applicantfullname).ok ||
                         Boolean(fullNameInputError)
                       }
-                      className="btn-primary rounded-full !px-8 gap-2"
+                      className="btn-primary rounded-full !px-8 gap-2 normal-case"
                     >
                       {loading ? (
                         <>
                           <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                          <span>Submitting Application...</span>
+                          <span>Submitting...</span>
                         </>
                       ) : (
-                        <span>Submit Owner Application</span>
+                        <span>Submit</span>
                       )}
                     </button>
                   </div>
