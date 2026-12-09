@@ -312,6 +312,9 @@ export async function POST(request: Request) {
     // stored under {ownerId}/{applicationId}/{documentType}.{extension}.
     const documentApplicationId = applicationId || randomUUID();
     const documentOwnerId = user?.id || randomUUID();
+    // Revisions reuse the same {ownerId}/{applicationId}/ prefix, so suffix the
+    // filename to avoid colliding with the previously stored objects.
+    const documentSuffix = isRevision ? `-${randomUUID().slice(0, 8)}` : '';
 
     const uploadDocument = async (file: File, label: string) => {
       const extension = file.type === 'application/pdf'
@@ -319,7 +322,7 @@ export async function POST(request: Request) {
         : file.type === 'image/webp'
           ? 'webp'
           : 'jpg';
-      const path = `${documentOwnerId}/${documentApplicationId}/${label}.${extension}`;
+      const path = `${documentOwnerId}/${documentApplicationId}/${label}${documentSuffix}.${extension}`;
       const body = new Uint8Array(await file.arrayBuffer());
       const options = {
         cacheControl: '3600',
@@ -345,7 +348,7 @@ export async function POST(request: Request) {
     // Copy the verified live-capture image into the verification bucket so all
     // four documents live under the same {ownerId}/{applicationId}/ prefix.
     let verificationSnapshotPath: string | null = null;
-    const liveCapturePath = `${documentOwnerId}/${documentApplicationId}/liveness-capture.jpg`;
+    const liveCapturePath = `${documentOwnerId}/${documentApplicationId}/liveness-capture${documentSuffix}.jpg`;
     const { error: liveCaptureError } = await adminClient.storage
       .from(VERIFICATION_BUCKET)
       .upload(liveCapturePath, snapshotBytes, {
