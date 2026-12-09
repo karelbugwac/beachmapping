@@ -144,31 +144,29 @@ export default function ApplicationStatusPage() {
               </div>
             ) : (
               <>
-                <ol aria-label="Application progress" className="flex items-center justify-between gap-4">
+                <ol aria-label="Application progress" className="relative flex items-center justify-between gap-4">
                   {steps.map((step, index) => {
                     const complete = index <= currentStep;
                     const current = index === currentStep;
                     const isLast = index === steps.length - 1;
                     return (
-                      <li key={step.status} className="flex flex-col items-center text-center flex-1">
-                        <div className="flex items-center w-full">
-                          <div className={`flex h-10 w-10 items-center justify-center rounded-full ${
-                            complete
-                              ? 'bg-[var(--field-focus)] text-white'
-                              : 'bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text-secondary)]'
-                          }`} aria-current={current ? 'step' : undefined}>
-                            <span className="text-[length:var(--font-label)] font-semibold">
-                              {index + 1}
-                            </span>
-                          </div>
-                          {!isLast && (
-                            <div className={`flex-1 h-0.5 mx-2 ${
-                              complete && index < currentStep
-                                ? 'bg-[var(--field-focus)]'
-                                : 'bg-[var(--color-border)]'
-                            }`} />
-                          )}
+                      <li key={step.status} className="relative flex flex-col items-center text-center flex-1">
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-full ${
+                          complete
+                            ? 'bg-[var(--field-focus)] text-white'
+                            : 'bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text-secondary)]'
+                        }`} aria-current={current ? 'step' : undefined}>
+                          <span className="text-[length:var(--font-label)] font-semibold">
+                            {index + 1}
+                          </span>
                         </div>
+                        {!isLast && (
+                          <div className={`absolute top-5 left-1/2 w-full h-0.5 -translate-y-1/2 ${
+                            complete && index < currentStep
+                              ? 'bg-[var(--field-focus)]'
+                              : 'bg-[var(--color-border)]'
+                          }`} />
+                        )}
                         <span className={`mt-2 text-[length:var(--font-label)] font-semibold ${current ? 'text-[var(--color-title)]' : 'text-[var(--color-text-secondary)]'}`}>
                           {step.label}
                         </span>
