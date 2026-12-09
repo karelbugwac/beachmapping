@@ -1,15 +1,14 @@
 /**
- * Determines whether this deployment disables unauthenticated access to /admin/* and /owner/login.
+ * Determines whether this deployment restricts direct portal entry to the user side.
  *
- * - Defaults to false ("all") everywhere (both Vercel and localhost):
- *   - Unauthenticated visitors (e.g. from the landing page) can open /admin/login and /owner/login to sign in.
- *   - Once signed in as a regular user, /admin/*, /admin/login, /owner/*, /owner/login, and /staff/*
- *     all redirect to /403 (while keeping the user session active).
- *   - Approved beach owners (role: beach_owner / beach_manager) can access /owner/*,
- *     but still get /403 on /admin/* and /admin/login.
- *   - Only admins can access /admin/*.
- * - Set PORTAL_MODE=user (or NEXT_PUBLIC_PORTAL_MODE=user) only if you explicitly want to block
- *   /admin/* and unauthenticated /owner/login even when logged out.
+ * - Defaults to true ("user") on Vercel deployments (VERCEL=1 or VERCEL_ENV set):
+ *   - Admin portal (/admin, /admin/login, /admin/*, /api/admin/*) is strictly blocked (403).
+ *   - Owner/staff portal routes (/owner/login, /owner/*, /staff/*) are blocked (403) for
+ *     unauthenticated visitors and regular users, EXCEPT authenticated approved beach owners
+ *     (role: beach_owner / beach_manager), who may access the Beach Owner Portal.
+ * - Defaults to false ("all") locally so all portals can be accessed directly in development.
+ * - Set PORTAL_MODE=all only on a dedicated Admin deployment; set PORTAL_MODE=user to force
+ *   the Vercel restriction locally.
  */
 export function isPublicPortalDeployment(): boolean {
   const explicitMode = (
@@ -20,7 +19,15 @@ export function isPublicPortalDeployment(): boolean {
     .trim()
     .toLowerCase();
 
-  return explicitMode === 'user';
+  if (explicitMode === 'all') return false;
+  if (explicitMode === 'user') return true;
+
+  return (
+    process.env.VERCEL === '1' ||
+    Boolean(process.env.VERCEL_ENV) ||
+    process.env.NEXT_PUBLIC_VERCEL === '1' ||
+    Boolean(process.env.NEXT_PUBLIC_VERCEL_ENV)
+  );
 }
 
 export function normalizePortalPath(pathname: string): string {
