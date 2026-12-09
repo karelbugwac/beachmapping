@@ -4,6 +4,11 @@ import { isSuspensionActive } from '@/lib/utils/account-status';
 import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import { canAccessPortal, getProtectedPortal } from '@/lib/security/role-access';
 import {
+  isRestrictedPortalApiPath,
+  isRestrictedPortalPagePath,
+  isUserOnlyDeployment,
+} from '@/lib/security/portal-mode';
+import {
   DEVICE_COOKIE_NAME,
   extractSessionIdFromJwt,
   isCurrentSessionRevoked,
@@ -14,9 +19,32 @@ export async function proxy(request: NextRequest) {
   const pathname = rawPathname.length > 1 && rawPathname.endsWith('/')
     ? rawPathname.slice(0, -1)
     : rawPathname;
-  const isAdminLogin = pathname === '/admin/login';
-  const isOwnerLogin = pathname === '/owner/login';
-  const protectedPortal = getProtectedPortal(pathname);
+  const lowerPathname = pathname.toLowerCase();
+  const setPrivateHeaders = (target: NextResponse) => {
+    target.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
+    target.headers.set('Pragma', 'no-cache');
+    target.headers.set('Expires', '0');
+    return target;
+  };
+
+  if (isUserOnlyDeployment()) {
+    if (isRestrictedPortalApiPath(lowerPathname)) {
+      return setPrivateHeaders(
+        NextResponse.json(
+          { error: 'You do not have permission to access this resource.' },
+          { status: 403 }
+        )
+      );
+    }
+    if (isRestrictedPortalPagePath(lowerPathname)) {
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
+    }
+  }
+
+  const isAdminLogin = lowerPathname === '/admin/login';
+  const isOwnerLogin = lowerPathname === '/owner/login';
+  const isStaffRoute = lowerPathname === '/staff' || lowerPathname.startsWith('/staff/');
+  const protectedPortal = getProtectedPortal(lowerPathname);
   const isAdminRoute = protectedPortal === 'admin';
   const isOwnerRoute = protectedPortal === 'owner';
   const isProfileRoute = pathname === '/profile' || pathname.startsWith('/profile/');
@@ -61,19 +89,13 @@ export async function proxy(request: NextRequest) {
     !isAdminApplicationsRequest &&
     !suspensionExemptApiRoutes.has(pathname);
   
-  if (!isAdminRoute && !isOwnerRoute && !isAdminLogin && !isOwnerLogin &&
+  if (!isAdminRoute && !isOwnerRoute && !isAdminLogin && !isOwnerLogin && !isStaffRoute &&
     !isProfileRoute && !isApplicationStatusRoute && !isNotificationsPage &&
     !checkSuspension && !isProtectedApiRoute) {
     return NextResponse.next();
   }
 
   let response = NextResponse.next({ request });
-  const setPrivateHeaders = (target: NextResponse) => {
-    target.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
-    target.headers.set('Pragma', 'no-cache');
-    target.headers.set('Expires', '0');
-    return target;
-  };
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder-project.supabase.co',
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key',
@@ -135,7 +157,7 @@ export async function proxy(request: NextRequest) {
     suspensionendsat?: string | null;
   } | null = null;
   let adminAuthUser: { app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> } | null = null;
-  if (checkSuspension || isOwnerRoute || isAdminRoute || isOwnerLogin || isAdminLogin ||
+  if (checkSuspension || isOwnerRoute || isAdminRoute || isOwnerLogin || isAdminLogin || isStaffRoute ||
     isOwnerApiRoute || isAdminApiRoute || isApplicationStatusRoute || isNotificationsPage) {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const queryClient = serviceRoleKey
@@ -301,32 +323,14 @@ export async function proxy(request: NextRequest) {
 
   if (isAdminLogin) {
     if (!canAccessPortal(profileStatus?.role, 'admin')) {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) console.error('Could not sign out a non-admin login session:', signOutError);
-      const deniedResponse = NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 });
-      for (const cookie of response.cookies.getAll()) {
-        deniedResponse.cookies.set(cookie);
-      }
-      for (const cookie of request.cookies.getAll()) {
-        if (cookie.name.startsWith('sb-')) deniedResponse.cookies.delete(cookie.name);
-      }
-      return setPrivateHeaders(deniedResponse);
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
     }
     return setPrivateHeaders(NextResponse.redirect(new URL('/admin/dashboard', request.url)));
   }
 
-  if (isOwnerLogin) {
+  if (isOwnerLogin || isStaffRoute) {
     if (!canAccessPortal(profileStatus?.role, 'owner')) {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) console.error('Could not sign out a non-owner login session:', signOutError);
-      const deniedResponse = NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 });
-      for (const cookie of response.cookies.getAll()) {
-        deniedResponse.cookies.set(cookie);
-      }
-      for (const cookie of request.cookies.getAll()) {
-        if (cookie.name.startsWith('sb-')) deniedResponse.cookies.delete(cookie.name);
-      }
-      return setPrivateHeaders(deniedResponse);
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
     }
     const targetPath = profileStatus?.pinresetrequired ? '/owner/reset-pin' : '/owner/dashboard';
     return setPrivateHeaders(NextResponse.redirect(new URL(targetPath, request.url)));
@@ -346,14 +350,14 @@ export async function proxy(request: NextRequest) {
 
   if (isAdminRoute) {
     if (!canAccessPortal(profileStatus?.role, 'admin')) {
-      return setPrivateHeaders(NextResponse.redirect(new URL('/unauthorized', request.url)));
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
     }
     return setPrivateHeaders(response);
   }
 
   if (isOwnerRoute) {
     if (!canAccessPortal(profileStatus?.role, 'owner')) {
-      return setPrivateHeaders(NextResponse.redirect(new URL('/unauthorized', request.url)));
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
     }
   }
 
@@ -380,5 +384,6 @@ export const config = {
     '/api/assistant/history',
     '/api/auth/profile',
     '/api/auth/track-device',
+    '/api/auth/pin-login',
   ],
 };

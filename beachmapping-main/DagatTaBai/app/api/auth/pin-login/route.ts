@@ -7,8 +7,15 @@ import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 import { matchesConfiguredAdminBootstrapPin } from '@/lib/security/role-access';
+import { isUserOnlyDeployment } from '@/lib/security/portal-mode';
 
 export async function POST(request: Request) {
+  if (isUserOnlyDeployment()) {
+    return NextResponse.json(
+      { error: 'You do not have permission to access this resource.' },
+      { status: 403 }
+    );
+  }
   try {
     const body = await request.json();
     const { username, pin, portal } = body;

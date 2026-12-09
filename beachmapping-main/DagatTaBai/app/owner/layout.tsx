@@ -44,8 +44,15 @@ export default function OwnerLayout({
         if (reviews && typeof reviews.totalReviews === 'number') {
           setReviewCount(reviews.totalReviews);
         }
-        if (session?.user?.email) {
-          setOperatorEmail(session.user.email);
+        if (session?.user) {
+          const role = session.user.role;
+          if (role !== 'beach_owner' && role !== 'beach_manager' && role !== 'admin') {
+            window.location.replace('/403');
+            return;
+          }
+          if (session.user.email) {
+            setOperatorEmail(session.user.email);
+          }
         }
       })
       .catch(() => {

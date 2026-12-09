@@ -77,8 +77,10 @@ export default function AdminLayout({
           authVerifiedRef.current = true;
           setUserEmail(user.email || 'Admin');
           setIsAuthenticated(true);
+        } else if (user) {
+          setIsAuthenticated(false);
+          window.location.replace('/403');
         } else {
-          await createClient().auth.signOut();
           setIsAuthenticated(false);
           window.location.replace('/admin/login');
         }
