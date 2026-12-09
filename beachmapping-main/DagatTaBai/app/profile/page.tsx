@@ -913,17 +913,17 @@ export default function ProfilePage() {
         )}
 
         {!activeCategory && (
-          <div className="mx-auto mt-8 max-w-full sm:max-w-2xl">
+          <div className="mx-auto mt-8 max-w-full sm:max-w-2xl flex justify-center">
             <button
               type="button"
               disabled={signingOut}
               onClick={() => void handleSignOut()}
-              className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-red-700 px-5 py-3.5 text-[length:var(--font-button)] font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-red-700 px-5 text-[0.75rem] font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-wait disabled:opacity-60 cursor-pointer"
             >
               {signingOut ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <LogOut className="h-4 w-4" aria-hidden="true" />
               )}
               <span>{signingOut ? 'Logging out...' : 'Sign Out'}</span>
             </button>
