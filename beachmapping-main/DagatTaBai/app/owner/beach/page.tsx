@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  Pencil,
   Trash2,
   Plus,
   Upload,
@@ -47,6 +46,7 @@ import { validateImageFile } from '@/lib/utils/image-validation';
 import { generateUUID } from '@/lib/utils/uuid';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { OwnerModalPortal } from '@/components/owner/modal-portal';
+import { BeachRulesManager } from '@/components/owner/rule-manager-dialog';
 import { useRealtimeSync, notifyRealtimeSync } from '@/lib/realtime-sync';
 
 interface CottageItem {
@@ -362,19 +362,6 @@ export default function ManageInformationPage() {
   });
 
   const [rules, setRules] = useState<ResortRuleItem[]>([]);
-  const [showAddRule, setShowAddRule] = useState(false);
-  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
-  const [newRule, setNewRule] = useState<{
-    type: 'do' | 'dont';
-    title: string;
-    description: string;
-    category: string;
-  }>({
-    type: 'do',
-    title: '',
-    description: '',
-    category: 'Safety',
-  });
 
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingProfile, setUploadingProfile] = useState(false);
@@ -2142,7 +2129,7 @@ export default function ManageInformationPage() {
       data-owner-unsaved={hasPendingChanges ? 'true' : 'false'}
       className="-mx-7 -my-6 sm:-m-6 lg:-m-8 min-h-full bg-[var(--color-bg)] px-4 py-6 text-[var(--color-text)] [overflow-wrap:anywhere] [&_.grid>*]:min-w-0 [&_.flex>*]:min-w-0 [&_section]:min-w-0 [&_article]:min-w-0 sm:p-6 lg:p-8"
     >
-      <div className={`mx-auto flex min-h-full max-w-6xl flex-col space-y-6 ${hasPendingChanges ? 'pb-[calc(7rem+env(safe-area-inset-bottom))]' : 'pb-8'}`}>
+      <div className={`mx-auto flex min-h-full ${activeTab === 'dos' ? 'max-w-7xl' : 'max-w-6xl'} flex-col space-y-6 ${hasPendingChanges ? 'pb-[calc(7rem+env(safe-area-inset-bottom))]' : 'pb-8'}`}>
       
       {toast && (
         <div
@@ -3372,201 +3359,12 @@ export default function ManageInformationPage() {
       )}
 
       {activeTab === 'dos' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="ui-card-title">
-                Resort Guidelines &amp; Regulations (Do&apos;s &amp; Dont&apos;s)
-              </h2>
-              <p className="ui-card-body mt-0.5">
-                Establish clear safety policies, environmental guidelines, and conduct expectations for resort guests.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setEditingRuleId(null);
-                setNewRule({ type: 'do', title: '', description: '', category: 'General' });
-                setShowAddRule(true);
-              }}
-              className="btn-primary self-end sm:self-auto"
-              title="Add Rule"
-              aria-label="Add Rule"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Add Guideline</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)]">
-                <div className="flex items-center gap-2">
-                  <h3 className="ui-card-title uppercase tracking-wider">
-                    Do&apos;s
-                  </h3>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full ui-feedback bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-title)]">
-                  {rules.filter((r) => r.type === 'do').length} Guidelines
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {rules.filter((r) => r.type === 'do').map((rule) => (
-                  <div
-                    key={rule.id}
-                    className="ui-card flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="space-y-1 min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="ui-card-title text-[var(--color-title)]">
-                            {rule.title}
-                          </span>
-                        </div>
-                        {rule.description && (
-                          <p className="ui-card-body">
-                            {rule.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingRuleId(rule.id);
-                          setNewRule({
-                            type: rule.type,
-                            title: rule.title,
-                            description: rule.description,
-                            category: rule.category,
-                          });
-                          setShowAddRule(true);
-                        }}
-                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-[var(--color-title)] hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
-                        title="Edit guideline"
-                        aria-label={`Edit guideline: ${rule.title}`}
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!await confirmAction({ title: 'Delete Guideline', message: `Are you sure you want to delete "${rule.title}"?` })) return;
-                          const nextRules = rules.filter((r) => r.id !== rule.id);
-                          const ok = await saveRulesSilently(nextRules);
-                          if (ok) {
-                            setRules(nextRules);
-                            setToast({ type: 'delete', message: 'Deleted successfully!' });
-                          } else {
-                            setToast({ type: 'error', message: 'Unable to delete item.' });
-                          }
-                        }}
-                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-rose-600 hover:bg-[var(--color-danger-bg)] transition-colors cursor-pointer"
-                        title="Delete guideline"
-                        aria-label={`Delete guideline: ${rule.title}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {rules.filter((r) => r.type === 'do').length === 0 && (
-                  <p className="py-3 text-center ui-card-body text-[var(--color-text-secondary)]">
-                    No &quot;Do&apos;s&quot; guidelines registered.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-[var(--color-danger-border)]">
-                <div className="flex items-center gap-2">
-                  <h3 className="ui-card-title text-[var(--color-danger)] uppercase tracking-wider">
-                    Dont&apos;s
-                  </h3>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full ui-feedback bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] text-[var(--color-danger)]">
-                  {rules.filter((r) => r.type === 'dont').length} Restrictions
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {rules.filter((r) => r.type === 'dont').map((rule) => (
-                  <div
-                    key={rule.id}
-                    className="ui-card flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="space-y-1 min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="ui-card-title text-[var(--color-title)]">
-                            {rule.title}
-                          </span>
-                        </div>
-                        {rule.description && (
-                          <p className="ui-card-body">
-                            {rule.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingRuleId(rule.id);
-                          setNewRule({
-                            type: rule.type,
-                            title: rule.title,
-                            description: rule.description,
-                            category: rule.category,
-                          });
-                          setShowAddRule(true);
-                        }}
-                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-[var(--color-title)] hover:bg-[var(--color-bg)] transition-colors cursor-pointer"
-                        title="Edit restriction"
-                        aria-label={`Edit restriction: ${rule.title}`}
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!await confirmAction({ title: 'Delete Restriction', message: `Are you sure you want to delete "${rule.title}"?` })) return;
-                          const nextRules = rules.filter((r) => r.id !== rule.id);
-                          const ok = await saveRulesSilently(nextRules);
-                          if (ok) {
-                            setRules(nextRules);
-                            setToast({ type: 'delete', message: 'Deleted successfully!' });
-                          } else {
-                            setToast({ type: 'error', message: 'Unable to delete item.' });
-                          }
-                        }}
-                        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:text-rose-600 hover:bg-[var(--color-danger-bg)] transition-colors cursor-pointer"
-                        title="Delete restriction"
-                        aria-label={`Delete restriction: ${rule.title}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {rules.filter((r) => r.type === 'dont').length === 0 && (
-                  <p className="py-3 text-center ui-card-body text-[var(--color-text-secondary)]">
-                    No &quot;Dont&apos;s&quot; restrictions registered.
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <BeachRulesManager
+          rules={rules}
+          persistRules={saveRulesSilently}
+          onRulesChange={setRules}
+          onToast={(message, type) => setToast({ message, type })}
+        />
       )}
 
       {activeTab === 'tour' && (
@@ -4518,140 +4316,6 @@ export default function ManageInformationPage() {
               </div>
             </div>
           )}
-          </div>
-        </OwnerModalPortal>
-      )}
-
-      {showAddRule && (
-        <OwnerModalPortal>
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-xs sm:p-6">
-          <div className="my-2 w-full max-w-lg shrink-0 space-y-4 ui-modal sm:my-4 sm:space-y-5 sm:p-7">
-            <div>
-              <h3 className="ui-modal-title">
-                {editingRuleId ? 'Edit Resort Guideline / Policy' : 'Add Resort Guideline / Policy'}
-              </h3>
-              <p className="text-[length:var(--font-feedback)] text-slate-500 dark:text-neutral-400 mt-1">
-                Configure guidelines, safety warnings, and rules for tourists visiting your resort.
-              </p>
-            </div>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!newRule.title.trim()) {
-                  setToast({ type: 'error', message: 'Rule title is required.' });
-                  return;
-                }
-                const item: ResortRuleItem = {
-                  id: editingRuleId ?? `rule-${Date.now()}`,
-                  type: newRule.type,
-                  title: newRule.title.trim(),
-                  description: newRule.description.trim(),
-                  category: '',
-                };
-                const nextRules = editingRuleId
-                  ? rules.map((rule) => rule.id === editingRuleId ? item : rule)
-                  : [...rules, item];
-                const previousRules = rules;
-                const successMessage = editingRuleId
-                  ? 'Resort rule updated successfully!'
-                  : 'Added successfully!';
-
-                setRules(nextRules);
-                setShowAddRule(false);
-                setEditingRuleId(null);
-                setNewRule({ type: 'do', title: '', description: '', category: '' });
-
-                void saveRulesSilently(nextRules).then((saved) => {
-                  if (saved) {
-                    setToast({ type: 'success', message: successMessage });
-                  } else {
-                    setRules(previousRules);
-                    setToast({ type: 'error', message: 'Unable to save rule.' });
-                  }
-                });
-              }}
-              className="space-y-4"
-            >
-              <div className="space-y-1.5">
-                <label className="ui-label">
-                  Rule Type *
-                </label>
-                <div className="grid grid-cols-2 p-1 bg-[var(--color-bg)] rounded-xl border border-[var(--color-border)] gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setNewRule({ ...newRule, type: 'do' })}
-                    className={`min-h-11 rounded-lg text-[length:var(--font-button)] font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      newRule.type === 'do'
-                        ? 'border border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-xs'
-                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-title)]'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Do&apos;s</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNewRule({ ...newRule, type: 'dont' })}
-                    className={`min-h-11 rounded-lg text-[length:var(--font-button)] font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      newRule.type === 'dont'
-                        ? 'bg-rose-700 text-white shadow-xs'
-                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-danger)]'
-                    }`}
-                  >
-                    <XCircle className="w-4 h-4" />
-                    <span>Dont&apos;s</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="ui-label">
-                  Rule Headline *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newRule.title}
-                  onChange={(e) => setNewRule({ ...newRule, title: e.target.value })}
-                  placeholder={newRule.type === 'do' ? 'e.g. Wear life vests during high tide' : 'e.g. No glassware or bottles on shoreline'}
-                  className="ui-field rounded-xl"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="ui-label">
-                  Explanation / Details
-                </label>
-                <textarea
-                  rows={2}
-                  value={newRule.description}
-                  onChange={(e) => setNewRule({ ...newRule, description: e.target.value })}
-                  placeholder="Provide additional context or instructions for guests..."
-                  className="ui-field rounded-2xl"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddRule(false);
-                    setEditingRuleId(null);
-                  }}
-                  className="btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn-primary"
-                >
-                  {editingRuleId ? 'Save Changes' : 'Save Guideline'}
-                </button>
-              </div>
-            </form>
-          </div>
           </div>
         </OwnerModalPortal>
       )}
