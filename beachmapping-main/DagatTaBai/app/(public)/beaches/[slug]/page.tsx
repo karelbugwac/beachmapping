@@ -31,7 +31,6 @@ import { getFacilityCategoryLabel } from '@/lib/utils/facility-categories';
 import { TestimonialCard } from '@/components/ui/testimonial-card';
 import { formatOpeningHoursGroups } from '@/lib/utils/opening-status';
 import { getFacilityFeeItems } from '@/lib/utils/facility-pricing';
-import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { useRealtimeSync, notifyRealtimeSync } from '@/lib/realtime-sync';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
@@ -885,10 +884,11 @@ export default function BeachProfilePage({
                         filtered.map((rev) => (
                           <TestimonialCard
                             key={rev.id}
-                            authorName={maskReviewerName(rev.reviewer_name || 'Anonymous')}
+                            authorName={rev.user_name || 'Anonymous'}
                             badgeLabel="Visitor"
                             rating={rev.rating}
                             comment={rev.comment}
+                            avatarUrl={rev.user_avatar_url}
                             dateLabel={
                               rev.createdat
                                 ? new Date(rev.createdat).toLocaleDateString(undefined, {
