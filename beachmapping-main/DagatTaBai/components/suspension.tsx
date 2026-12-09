@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { AlertTriangle, LogOut, Mail, RefreshCw } from 'lucide-react';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 interface AccountState {
   id: string;
@@ -104,7 +105,8 @@ export function AccountSuspensionGate() {
     void fetch('/api/auth/logout', { method: 'POST' })
       .catch(() => {})
       .finally(() => {
-        router.replace(isOwnerAccount ? `/owner/login?${params.toString()}` : `/login?${params.toString()}`);
+        const ownerLoginPath = isPublicPortalDeployment() ? '/login' : '/owner/login';
+        router.replace(isOwnerAccount ? `${ownerLoginPath}?${params.toString()}` : `/login?${params.toString()}`);
       });
   }, [account, router]);
 

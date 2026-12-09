@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/client';
 import { clearToasts } from '@/components/ui/feedback-toasts';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
 import { PinInput, PinVisibilityToggle } from '@/components/auth/pin-input';
+import { isApprovedOwnerRole, isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 export default function OwnerLoginPage() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function OwnerLoginPage() {
   const [pinError, setPinError] = useState('');
   const [pinErrorShakeKey, setPinErrorShakeKey] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [suspensionInfo, setSuspensionInfo] = useState<{ reason: string | null; reasontype: string | null; suspendeduntil: string | null } | null>(null);
 
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -42,37 +44,65 @@ export default function OwnerLoginPage() {
 
   // Check URL params if redirected because account is disabled, or enforce portal role if already signed in
   useEffect(() => {
+    let active = true;
+    const publicDeployment = isPublicPortalDeployment();
     const params = new URLSearchParams(window.location.search);
     const err = params.get('error');
     if (err === 'account_disabled' || err === 'account_suspended') {
       clearToasts();
-      void createClient().auth.signOut().catch(() => {});
+      void createClient().auth.signOut({ scope: 'local' }).catch(() => {});
+      if (publicDeployment) {
+        window.location.replace(`/login?${params.toString()}`);
+        return;
+      }
       window.setTimeout(() => {
+        if (!active) return;
         setSuspensionInfo({
           reason: params.get('reason') || null,
           reasontype: params.get('reasontype') || null,
           suspendeduntil: params.get('suspendeduntil') || null,
         });
+        setCheckingSession(false);
       }, 0);
       window.history.replaceState({}, '', '/owner/login');
-      return;
+      return () => {
+        active = false;
+      };
     }
 
     fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' })
       .then((res) => (res.ok ? res.json() : null))
-      .then(async (data) => {
-        if (!data?.user) return;
+      .then((data) => {
+        if (!data?.user) {
+          if (publicDeployment) {
+            window.location.replace('/403');
+            return;
+          }
+          if (active) setCheckingSession(false);
+          return;
+        }
         const role = data.user.role;
-        if (role === 'admin' || role === 'beach_owner' || role === 'beach_manager') {
+        const canAccessOwner = publicDeployment
+          ? isApprovedOwnerRole(role)
+          : (isApprovedOwnerRole(role) || role === 'admin');
+        if (canAccessOwner) {
           window.location.replace('/owner/dashboard');
           return;
         }
-        await createClient().auth.signOut();
-        window.location.replace('/unauthorized');
+        window.location.replace('/403');
       })
       .catch((error) => {
         console.error('Error checking session on owner login:', error);
+        if (publicDeployment) {
+          window.location.replace('/403');
+          return;
+        }
+        if (active) setCheckingSession(false);
       });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const validateEmail = (val: string): boolean => {
@@ -169,7 +199,7 @@ export default function OwnerLoginPage() {
         sessionData?.user?.role !== 'beach_owner' &&
         sessionData?.user?.role !== 'beach_manager'
       ) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         throw new Error('This account is not authorized for the owner portal.');
       }
 
@@ -194,6 +224,12 @@ export default function OwnerLoginPage() {
       setLoading(false);
     }
   };
+
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" aria-label="Checking session" />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">

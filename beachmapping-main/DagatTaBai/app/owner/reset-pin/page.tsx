@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 import { Loader2 } from 'lucide-react';
 import {
   PIN_CONTROL_RADIUS,
@@ -46,7 +47,7 @@ export default function OwnerResetPinPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
-      router.replace('/owner/login');
+      router.replace(isPublicPortalDeployment() ? '/login' : '/owner/login');
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Something went wrong. Please try again.');
       setErrorShakeKey((prev) => prev + 1);

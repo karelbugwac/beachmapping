@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isApprovedOwnerRole, isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 const KNOWN_OWNER_ROUTES = new Set([
   '/owner/account',
@@ -37,6 +38,9 @@ function getProtectedPortal(pathname: string): 'admin' | 'owner' | 'user' | null
 }
 
 function getLoginPath(portal: 'admin' | 'owner' | 'user', pathname: string) {
+  if (isPublicPortalDeployment() && (portal === 'admin' || portal === 'owner')) {
+    return '/403';
+  }
   const loginPath = portal === 'admin' ? '/admin/login' : portal === 'owner' ? '/owner/login' : '/login';
   const redirect = `${pathname}${window.location.search}`;
   return `${loginPath}?redirect=${encodeURIComponent(redirect)}`;
@@ -72,16 +76,19 @@ export function PageRestorationGuard() {
             if (result.user.suspensionreason) params.set('reason', result.user.suspensionreason);
             if (result.user.statusreasontype) params.set('reasontype', result.user.statusreasontype);
             if (result.user.suspensionendsat) params.set('suspendeduntil', result.user.suspensionendsat);
-            const targetLogin = portal === 'owner' ? '/owner/login' : '/login';
+            const targetLogin = portal === 'owner' && !isPublicPortalDeployment() ? '/owner/login' : '/login';
             window.location.replace(`${targetLogin}?${params.toString()}`);
             return;
           }
-          if (portal === 'admin' && result.user.role !== 'admin') {
-            window.location.replace('/unauthorized');
+          if (portal === 'admin' && (isPublicPortalDeployment() || result.user.role !== 'admin')) {
+            window.location.replace('/403');
             return;
           }
-          if (portal === 'owner' && !['beach_owner', 'beach_manager'].includes(result.user.role || '')) {
-            window.location.replace('/unauthorized');
+          if (
+            portal === 'owner' &&
+            !(isApprovedOwnerRole(result.user.role) || (!isPublicPortalDeployment() && result.user.role === 'admin'))
+          ) {
+            window.location.replace('/403');
             return;
           }
         })

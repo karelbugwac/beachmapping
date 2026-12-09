@@ -15,6 +15,7 @@ import {
   Star,
 } from 'lucide-react';
 import { signOutAndClearClientState } from '@/lib/client/logout';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 import { ThemeToggle } from '@/components/themetoggle';
 
 interface SidebarProps {
@@ -123,7 +124,7 @@ export function Sidebar({
     setLogoutError('');
     try {
       await signOutAndClearClientState();
-      window.location.replace('/owner/login');
+      window.location.replace(isPublicPortalDeployment() ? '/login' : '/owner/login');
     } catch (error: unknown) {
       console.error('Sign-out cleanup did not complete:', error);
       setLogoutError('Could not complete sign out. Please try again.');

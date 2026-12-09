@@ -19,9 +19,9 @@ export function canAccessPortal(role: unknown, portal: PortalRole): boolean {
 }
 
 export function getProtectedPortal(pathname: string): Exclude<PortalRole, 'user'> | null {
-  const normalizedPath = pathname.length > 1 && pathname.endsWith('/')
-    ? pathname.slice(0, -1)
-    : pathname;
+  const normalizedPath = (
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  ).toLowerCase();
 
   if (normalizedPath === '/admin/login' || normalizedPath === '/owner/login') {
     return null;

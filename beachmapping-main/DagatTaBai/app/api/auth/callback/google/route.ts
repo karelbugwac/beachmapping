@@ -14,6 +14,12 @@ import {
 } from '@/lib/utils/rate-limit';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
 import {
+  isAdminPortalPagePath,
+  isApprovedOwnerRole,
+  isOwnerPortalPagePath,
+  isPublicPortalDeployment,
+} from '@/lib/security/portal-mode';
+import {
   DEVICE_COOKIE_NAME,
   extractSessionIdFromJwt,
   recordDeviceSession,
@@ -247,9 +253,15 @@ export async function GET(request: NextRequest) {
       result: 'success',
     });
 
-    // Determine redirect - always go to /home for regular users
-    // Admin/owner/staff have their own separate login flows
-    const target = getSafeInternalRedirect(oauthRedirect, '/home');
+    const publicDeployment = isPublicPortalDeployment();
+    const resolvedRole = profile?.role || 'user';
+    const defaultTarget = isApprovedOwnerRole(resolvedRole) ? '/owner/dashboard' : '/home';
+    const rawTarget = getSafeInternalRedirect(oauthRedirect, defaultTarget);
+    const isForbiddenTarget =
+      (isAdminPortalPagePath(rawTarget) && (publicDeployment || resolvedRole !== 'admin')) ||
+      (isOwnerPortalPagePath(rawTarget) &&
+        !(isApprovedOwnerRole(resolvedRole) || (!publicDeployment && resolvedRole === 'admin')));
+    const target = isForbiddenTarget ? defaultTarget : rawTarget;
     return NextResponse.redirect(`${siteUrl}${target}`);
   } catch (error) {
     console.error('Google OAuth callback error:', error);

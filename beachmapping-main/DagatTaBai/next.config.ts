@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: path.join(__dirname, "./"),
   devIndicators: false, // Disables the floating Next.js ("N") dev indicator badge
+  env: {
+    NEXT_PUBLIC_VERCEL: process.env.VERCEL || "",
+    NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV || "",
+    NEXT_PUBLIC_PORTAL_MODE: process.env.PORTAL_MODE || process.env.NEXT_PUBLIC_PORTAL_MODE || "",
+  },
 
   // Allow access from your phone and local network devices
   allowedDevOrigins: [

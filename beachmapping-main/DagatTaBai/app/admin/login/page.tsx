@@ -7,26 +7,37 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 export default function AdminLoginPage() {
   const username = 'Administrator';
   const [pinDigits, setPinDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const submittingRef = useRef(false);
 
   useEffect(() => {
+    if (isPublicPortalDeployment()) {
+      window.location.replace('/403');
+      return;
+    }
+
+    let active = true;
     // Check existing session when visiting login page:
     // If already an admin, redirect straight to the dashboard;
-    // otherwise deny access via /unauthorized.
+    // otherwise deny access via /403 without logging out their current session.
     const checkOrClearSession = async () => {
       try {
         const response = await fetch('/api/auth/session', {
           cache: 'no-store',
           credentials: 'same-origin',
         });
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (active) setCheckingSession(false);
+          return;
+        }
         const { user } = await response.json();
         if (user) {
           if (user.role === 'admin') {
@@ -37,18 +48,24 @@ export default function AdminLoginPage() {
             window.location.replace(redirect);
             return;
           }
-          await createClient().auth.signOut();
-          window.location.replace('/unauthorized');
+          window.location.replace('/403');
+          return;
         }
       } catch (error) {
         console.error('Error checking session on admin login:', error);
       }
+      if (active) {
+        setCheckingSession(false);
+        setTimeout(() => {
+          inputRefs.current[0]?.focus();
+        }, 150);
+      }
     };
 
     void checkOrClearSession();
-    setTimeout(() => {
-      inputRefs.current[0]?.focus();
-    }, 150);
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleDigitChange = (index: number, value: string) => {
@@ -150,7 +167,7 @@ export default function AdminLoginPage() {
       });
       const sessionData = sessionResponse.ok ? await sessionResponse.json() : null;
       if (sessionData?.user?.role !== 'admin') {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         throw new Error('This account is not authorized for the administrator portal.');
       }
 
@@ -186,6 +203,12 @@ export default function AdminLoginPage() {
     }
     await loginWithPin(pin);
   };
+
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" aria-label="Checking session" />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">

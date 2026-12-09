@@ -4,6 +4,13 @@ import { isSuspensionActive } from '@/lib/utils/account-status';
 import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import { canAccessPortal, getProtectedPortal } from '@/lib/security/role-access';
 import {
+  isAdminPortalApiPath,
+  isAdminPortalPagePath,
+  isApprovedOwnerRole,
+  isOwnerPortalApiPath,
+  isPublicPortalDeployment,
+} from '@/lib/security/portal-mode';
+import {
   DEVICE_COOKIE_NAME,
   extractSessionIdFromJwt,
   extractSessionIssuedAtFromJwt,
@@ -15,24 +22,46 @@ export async function proxy(request: NextRequest) {
   const pathname = rawPathname.length > 1 && rawPathname.endsWith('/')
     ? rawPathname.slice(0, -1)
     : rawPathname;
-  const isAdminLogin = pathname === '/admin/login';
-  const isOwnerLogin = pathname === '/owner/login';
-  const protectedPortal = getProtectedPortal(pathname);
+  const lowerPathname = pathname.toLowerCase();
+  const publicDeployment = isPublicPortalDeployment();
+  const setPrivateHeaders = (target: NextResponse) => {
+    target.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
+    target.headers.set('Pragma', 'no-cache');
+    target.headers.set('Expires', '0');
+    return target;
+  };
+
+  if (publicDeployment) {
+    if (isAdminPortalPagePath(lowerPathname)) {
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
+    }
+    if (isAdminPortalApiPath(lowerPathname) || lowerPathname === '/api/auth/pin-login') {
+      return setPrivateHeaders(
+        NextResponse.json({ error: 'You do not have permission to access this resource.' }, { status: 403 })
+      );
+    }
+  }
+
+  const isAdminLogin = lowerPathname === '/admin/login';
+  const isOwnerLogin = lowerPathname === '/owner/login';
+  const isOwnerRoot = lowerPathname === '/owner';
+  const isStaffRoute = lowerPathname === '/staff' || lowerPathname.startsWith('/staff/');
+  const protectedPortal = getProtectedPortal(lowerPathname);
   const isAdminRoute = protectedPortal === 'admin';
   const isOwnerRoute = protectedPortal === 'owner';
-  const isProfileRoute = pathname === '/profile' || pathname.startsWith('/profile/');
-  const isApplicationStatusRoute = pathname === '/apply/status' || pathname.startsWith('/apply/status/');
-  const isNotificationsPage = pathname === '/notifications' || pathname.startsWith('/notifications/');
-  const isApiRoute = pathname.startsWith('/api/');
-  const isAdminApiRoute = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
-  const isOwnerApiRoute = pathname === '/api/owner' || pathname.startsWith('/api/owner/');
+  const isProfileRoute = lowerPathname === '/profile' || lowerPathname.startsWith('/profile/');
+  const isApplicationStatusRoute = lowerPathname === '/apply/status' || lowerPathname.startsWith('/apply/status/');
+  const isNotificationsPage = lowerPathname === '/notifications' || lowerPathname.startsWith('/notifications/');
+  const isApiRoute = lowerPathname.startsWith('/api/');
+  const isAdminApiRoute = isAdminPortalApiPath(lowerPathname);
+  const isOwnerApiRoute = isOwnerPortalApiPath(lowerPathname);
   const isProtectedApiRoute = isAdminApiRoute || isOwnerApiRoute ||
-    pathname === '/api/profile' || pathname.startsWith('/api/profile/') ||
-    pathname === '/api/notifications' || pathname.startsWith('/api/notifications/') ||
-    pathname === '/api/assistant/history' ||
-    pathname === '/api/auth/profile' || pathname === '/api/auth/track-device';
-  const isAdminApplicationsRequest = pathname === '/api/applications' && request.method === 'GET';
-  const isSuspendedPage = pathname === '/suspended';
+    lowerPathname === '/api/profile' || lowerPathname.startsWith('/api/profile/') ||
+    lowerPathname === '/api/notifications' || lowerPathname.startsWith('/api/notifications/') ||
+    lowerPathname === '/api/assistant/history' ||
+    lowerPathname === '/api/auth/profile' || lowerPathname === '/api/auth/track-device';
+  const isAdminApplicationsRequest = lowerPathname === '/api/applications' && request.method === 'GET';
+  const isSuspendedPage = lowerPathname === '/suspended';
   if (isAdminApiRoute && ['POST', 'PATCH', 'DELETE'].includes(request.method)) {
     const configuredOrigin = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
     const expectedOrigin = configuredOrigin ? new URL(configuredOrigin).origin : request.nextUrl.origin;
@@ -56,25 +85,19 @@ export async function proxy(request: NextRequest) {
     !isAdminLogin &&
     !isOwnerLogin &&
     !isSuspendedPage &&
-    pathname !== '/login' &&
-    pathname !== '/register' &&
+    lowerPathname !== '/login' &&
+    lowerPathname !== '/register' &&
     !isAdminApiRoute &&
     !isAdminApplicationsRequest &&
-    !suspensionExemptApiRoutes.has(pathname);
+    !suspensionExemptApiRoutes.has(lowerPathname);
   
-  if (!isAdminRoute && !isOwnerRoute && !isAdminLogin && !isOwnerLogin &&
+  if (!isAdminRoute && !isOwnerRoute && !isAdminLogin && !isOwnerLogin && !isStaffRoute &&
     !isProfileRoute && !isApplicationStatusRoute && !isNotificationsPage &&
     !checkSuspension && !isProtectedApiRoute) {
     return NextResponse.next();
   }
 
   let response = NextResponse.next({ request });
-  const setPrivateHeaders = (target: NextResponse) => {
-    target.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
-    target.headers.set('Pragma', 'no-cache');
-    target.headers.set('Expires', '0');
-    return target;
-  };
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder-project.supabase.co',
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key',
@@ -103,7 +126,10 @@ export async function proxy(request: NextRequest) {
     return res;
   };
   if (error || !data.user) {
-    if (isAdminLogin || isOwnerLogin) {
+    if (publicDeployment && (isOwnerLogin || isOwnerRoute || isStaffRoute)) {
+      return clearAuthCookies(setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url))));
+    }
+    if (isAdminLogin || isOwnerLogin || isStaffRoute) {
       return clearAuthCookies(NextResponse.next());
     }
     if (isProtectedApiRoute) {
@@ -136,7 +162,7 @@ export async function proxy(request: NextRequest) {
     suspensionendsat?: string | null;
   } | null = null;
   let adminAuthUser: { app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> } | null = null;
-  if (checkSuspension || isOwnerRoute || isAdminRoute || isOwnerLogin || isAdminLogin ||
+  if (checkSuspension || isOwnerRoute || isAdminRoute || isOwnerLogin || isAdminLogin || isStaffRoute ||
     isOwnerApiRoute || isAdminApiRoute || isApplicationStatusRoute || isNotificationsPage) {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const queryClient = serviceRoleKey
@@ -222,9 +248,9 @@ export async function proxy(request: NextRequest) {
       pathname === '/home';
     if (requiresLogin) {
       const targetLoginPath = isAdminRoute
-        ? '/admin/login'
+        ? (publicDeployment ? '/403' : '/admin/login')
         : isOwnerRoute
-          ? '/owner/login'
+          ? (publicDeployment ? '/login' : '/owner/login')
           : '/login';
       const loginUrl = new URL(targetLoginPath, request.url);
       if (targetLoginPath === '/login') {
@@ -282,9 +308,10 @@ export async function proxy(request: NextRequest) {
         headers: { 'Cache-Control': 'private, no-store, max-age=0' },
       });
     }
-    const targetLoginPath = (isOwnerRoute || profileStatus?.role === 'beach_owner' || profileStatus?.role === 'beach_manager')
-      ? '/owner/login'
-      : '/login';
+    const targetLoginPath =
+      !publicDeployment && (isOwnerRoute || profileStatus?.role === 'beach_owner' || profileStatus?.role === 'beach_manager')
+        ? '/owner/login'
+        : '/login';
     const loginRedirectUrl = new URL(targetLoginPath, request.url);
     loginRedirectUrl.searchParams.set('error', 'account_disabled');
     if (resolvedReason) loginRedirectUrl.searchParams.set('reason', resolvedReason);
@@ -299,70 +326,59 @@ export async function proxy(request: NextRequest) {
     return setPrivateHeaders(redirectResponse);
   }
 
-  const isOwnerProfile = profileStatus?.role === 'beach_owner' || profileStatus?.role === 'beach_manager';
+  const isOwnerProfile = isApprovedOwnerRole(profileStatus?.role);
+  const canAccessOwnerOnThisDeployment = publicDeployment
+    ? isOwnerProfile
+    : canAccessPortal(profileStatus?.role, 'owner');
 
   if (isAdminLogin) {
     if (!canAccessPortal(profileStatus?.role, 'admin')) {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) console.error('Could not sign out a non-admin login session:', signOutError);
-      const deniedResponse = NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 });
-      for (const cookie of response.cookies.getAll()) {
-        deniedResponse.cookies.set(cookie);
-      }
-      for (const cookie of request.cookies.getAll()) {
-        if (cookie.name.startsWith('sb-')) deniedResponse.cookies.delete(cookie.name);
-      }
-      return setPrivateHeaders(deniedResponse);
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
     }
     return setPrivateHeaders(NextResponse.redirect(new URL('/admin/dashboard', request.url)));
   }
 
-  if (isOwnerLogin) {
-    if (!canAccessPortal(profileStatus?.role, 'owner')) {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) console.error('Could not sign out a non-owner login session:', signOutError);
-      const deniedResponse = NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 403 });
-      for (const cookie of response.cookies.getAll()) {
-        deniedResponse.cookies.set(cookie);
-      }
-      for (const cookie of request.cookies.getAll()) {
-        if (cookie.name.startsWith('sb-')) deniedResponse.cookies.delete(cookie.name);
-      }
-      return setPrivateHeaders(deniedResponse);
+  if (isOwnerLogin || isStaffRoute) {
+    if (!canAccessOwnerOnThisDeployment) {
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
     }
     const targetPath = profileStatus?.pinresetrequired ? '/owner/reset-pin' : '/owner/dashboard';
     return setPrivateHeaders(NextResponse.redirect(new URL(targetPath, request.url)));
   }
 
   if (isOwnerProfile && profileStatus?.pinresetrequired) {
-    if (isApiRoute && pathname !== '/api/owner/reset-pin') {
+    if (isApiRoute && lowerPathname !== '/api/owner/reset-pin') {
       return NextResponse.json({ error: 'Please create a new PIN to continue.' }, {
         status: 403,
         headers: { 'Cache-Control': 'private, no-store, max-age=0' },
       });
     }
-    if (isOwnerRoute && pathname !== '/owner/reset-pin') {
+    if (isOwnerRoute && lowerPathname !== '/owner/reset-pin') {
       return setPrivateHeaders(NextResponse.redirect(new URL('/owner/reset-pin', request.url)));
     }
   }
 
   if (isAdminRoute) {
     if (!canAccessPortal(profileStatus?.role, 'admin')) {
-      return setPrivateHeaders(NextResponse.redirect(new URL('/unauthorized', request.url)));
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
     }
     return setPrivateHeaders(response);
   }
 
   if (isOwnerRoute) {
-    if (!canAccessPortal(profileStatus?.role, 'owner')) {
-      return setPrivateHeaders(NextResponse.redirect(new URL('/unauthorized', request.url)));
+    if (!canAccessOwnerOnThisDeployment) {
+      return setPrivateHeaders(NextResponse.redirect(new URL('/403', request.url)));
+    }
+    if (isOwnerRoot) {
+      const targetPath = profileStatus?.pinresetrequired ? '/owner/reset-pin' : '/owner/dashboard';
+      return setPrivateHeaders(NextResponse.redirect(new URL(targetPath, request.url)));
     }
   }
 
   if (isAdminApiRoute && !canAccessPortal(profileStatus?.role, 'admin')) {
     return setPrivateHeaders(NextResponse.json({ error: 'You do not have permission to access this resource.' }, { status: 403 }));
   }
-  if (isOwnerApiRoute && !canAccessPortal(profileStatus?.role, 'owner')) {
+  if (isOwnerApiRoute && !canAccessOwnerOnThisDeployment) {
     return setPrivateHeaders(NextResponse.json({ error: 'You do not have permission to access this resource.' }, { status: 403 }));
   }
 
@@ -382,5 +398,6 @@ export const config = {
     '/api/assistant/history',
     '/api/auth/profile',
     '/api/auth/track-device',
+    '/api/auth/pin-login',
   ],
 };

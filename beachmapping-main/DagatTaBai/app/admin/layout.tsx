@@ -24,6 +24,7 @@ import { confirmAction } from '@/components/ui/confirm-dialog';
 import { useRealtimeSync } from '@/lib/realtime-sync';
 import { ThemeToggle } from '@/components/themetoggle';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
+import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
 
 export default function AdminLayout({
   children,
@@ -54,6 +55,12 @@ export default function AdminLayout({
 
   // Check authentication once on client side (do not re-query DB on every internal admin page click)
   useEffect(() => {
+    if (isPublicPortalDeployment()) {
+      setIsAuthenticated(false);
+      window.location.replace('/403');
+      return;
+    }
+
     if (shouldRenderLogin) {
       setIsAuthenticated(true);
       return;
@@ -78,8 +85,10 @@ export default function AdminLayout({
           authVerifiedRef.current = true;
           setUserEmail(user.email || 'Admin');
           setIsAuthenticated(true);
+        } else if (user) {
+          setIsAuthenticated(false);
+          window.location.replace('/403');
         } else {
-          await createClient().auth.signOut();
           setIsAuthenticated(false);
           window.location.replace('/admin/login');
         }
