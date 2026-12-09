@@ -17,17 +17,17 @@ interface SignOutAllDevicesButtonProps {
 
 export function SignOutAllDevicesButton({
   loginPath = '/login',
-  buttonLabel = 'Sign out all devices',
+  buttonLabel = 'Sign Out All Devices',
 }: SignOutAllDevicesButtonProps) {
   const [loading, setLoading] = useState(false);
 
   const handleSignOut = async () => {
     if (loading) return;
     const confirmed = await confirmAction({
-      title: 'Sign out of all devices?',
+      title: 'Sign Out Of All Devices?',
       message: "You'll need to log in again everywhere, including this device.",
       cancelLabel: 'Cancel',
-      confirmLabel: 'Sign out all devices',
+      confirmLabel: 'Sign Out All Devices',
       danger: true,
     });
     if (!confirmed) return;

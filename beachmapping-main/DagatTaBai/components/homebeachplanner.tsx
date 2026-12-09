@@ -10,17 +10,26 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import type { DailyForecast, WeatherData } from '@/lib/services/weather';
+import { getBeachDayPlan, type BeachDayVerdict } from '@/lib/services/beach-day-rules';
 import { WeatherIcon } from '@/components/weathericon';
-import {
-  SunVectorIcon,
-  UmbrellaRainVectorIcon,
-  PartlyCloudyVectorIcon,
-  WaveTideVectorIcon,
-  WindVectorIcon,
-  WaterBottleVectorIcon,
-  SunscreenSunglassesVectorIcon,
-  SlipperCoralVectorIcon,
-} from '@/components/coastal-tip-icons';
+import { COASTAL_TIP_ICONS } from '@/components/coastal-tip-icons';
+
+const TIP_ICONS = COASTAL_TIP_ICONS;
+
+const VERDICT_STYLES: Record<BeachDayVerdict, { badgeClass: string }> = {
+  good: {
+    badgeClass:
+      'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+  },
+  caution: {
+    badgeClass:
+      'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-neutral-800 dark:text-amber-200 dark:border-[var(--color-border)]',
+  },
+  'not-recommended': {
+    badgeClass:
+      'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
+  },
+};
 
 interface HomeBeachPlannerProps {
   weather: WeatherData | null;
@@ -33,119 +42,8 @@ function toDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-function getSwimVerdict(day: DailyForecast): {
-  label: string;
-  badgeClass: string;
-  bannerGradient: string;
-  summary: string;
-} {
-  const rain = day.precipitationProbability ?? 0;
-  const uv = day.uvIndexMax ?? 0;
-
-  if (rain >= 60 || day.weatherCode >= 61) {
-    return {
-      label: 'Rainy Weather',
-      badgeClass: 'bg-sky-500/20 text-sky-900 dark:text-sky-200 border-sky-400/40',
-      bannerGradient: 'from-sky-50 via-cyan-50/70 to-slate-50 dark:from-sky-950/50 dark:via-slate-900 dark:to-neutral-950',
-      summary: `${day.conditionLabel} with ${rain}% chance of rain. Expect passing showers, so a covered cottage is a good idea.`,
-    };
-  }
-
-  if (rain >= 30 || day.weatherCode >= 51) {
-    return {
-      label: 'Light Clouds',
-      badgeClass: 'bg-amber-400/25 text-amber-950 dark:text-amber-200 border-amber-400/40',
-      bannerGradient: 'from-amber-50/70 via-sky-50/60 to-white dark:from-amber-950/30 dark:via-slate-900 dark:to-neutral-950',
-      summary: `${day.conditionLabel} with ${rain}% chance of rain. Morning hours usually have the clearest water.`,
-    };
-  }
-
-  if (day.high >= 33 || uv >= 8) {
-    return {
-      label: 'Sunny & Warm',
-      badgeClass: 'bg-amber-400/25 text-amber-950 dark:text-amber-200 border-amber-400/40 dark:border-[var(--color-border)]',
-      bannerGradient: 'from-amber-50 via-orange-50/50 to-sky-50/50 dark:from-amber-950/35 dark:via-neutral-900 dark:to-neutral-950',
-      summary: `${day.conditionLabel} up to ${Math.round(day.high)}°C. Great weather for swimming, just remember your sunscreen.`,
-    };
-  }
-
-  return {
-    label: 'Great Beach Day',
-    badgeClass: 'bg-emerald-500/20 text-emerald-900 dark:text-emerald-200 border-emerald-400/40',
-    bannerGradient: 'from-emerald-50/70 via-teal-50/60 to-sky-50/50 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-neutral-950',
-    summary: `${day.conditionLabel} with a ${Math.round(day.high)}°C high and only ${rain}% chance of rain. Ideal for a beach trip.`,
-  };
-}
-
-function buildSimpleBeachTips(
-  day: DailyForecast,
-  weather: WeatherData | null,
-  isToday: boolean
-): Array<{ id: string; icon: React.ReactNode; text: string }> {
-  const tips: Array<{ id: string; icon: React.ReactNode; text: string }> = [];
-  const rain = day.precipitationProbability ?? 0;
-  const uv = day.uvIndexMax;
-  const isRainy = rain >= 40 || day.weatherCode >= 51;
-
-  if (rain >= 55) {
-    tips.push({
-      id: 'rain',
-      icon: <UmbrellaRainVectorIcon className="w-7 h-7 shrink-0" />,
-      text: `High chance of rain (${rain}%). Bring an umbrella or dry bag, and book a covered cottage.`,
-    });
-  } else if (isRainy) {
-    tips.push({
-      id: 'rain-light',
-      icon: <PartlyCloudyVectorIcon className="w-7 h-7 shrink-0" />,
-      text: `There is a ${rain}% chance of rain. Swimming early between 7:00 AM and 10:30 AM is usually best.`,
-    });
-  } else {
-    tips.push({
-      id: 'clear',
-      icon: <SunVectorIcon className="w-7 h-7 shrink-0" />,
-      text: `Low chance of rain (${rain}%) with ${day.conditionLabel.toLowerCase()} skies. Great for swimming.`,
-    });
-  }
-
-  if (isRainy) {
-    tips.push({
-      id: 'wet-pack',
-      icon: <SlipperCoralVectorIcon className="w-7 h-7 shrink-0" />,
-      text: `Expect wet sand and passing showers (${Math.round(day.low)}°C to ${Math.round(day.high)}°C). Pack non-slip sandals and extra dry clothes.`,
-    });
-  } else if (uv !== null && uv >= 8) {
-    tips.push({
-      id: 'uv',
-      icon: <SunscreenSunglassesVectorIcon className="w-7 h-7 shrink-0" />,
-      text: `Strong sunlight today (UV ${uv.toFixed(1)}) and ${Math.round(day.high)}°C heat. Wear sunscreen and drink plenty of water.`,
-    });
-  } else if (day.high >= 31) {
-    tips.push({
-      id: 'warm',
-      icon: <WaterBottleVectorIcon className="w-7 h-7 shrink-0" />,
-      text: `Warm ${Math.round(day.high)}°C afternoon ahead. Bring cold drinking water and a hat.`,
-    });
-  } else {
-    tips.push({
-      id: 'mild',
-      icon: <WaterBottleVectorIcon className="w-7 h-7 shrink-0" />,
-      text: `Comfortable ${Math.round(day.low)}°C to ${Math.round(day.high)}°C weather. Great for relaxing or walking by the shore.`,
-    });
-  }
-
-  if (isToday && weather) {
-    const waveText = weather.waveHeight !== null ? ` and waves around ${weather.waveHeight.toFixed(1)} m` : '';
-    const hasWaves = weather.waveHeight !== null && weather.waveHeight >= 1.0;
-    tips.push({
-      id: 'sea',
-      icon: hasWaves
-        ? <WaveTideVectorIcon className="w-7 h-7 shrink-0" />
-        : <WindVectorIcon className="w-7 h-7 shrink-0" />,
-      text: `Wind is ${Math.round(weather.windSpeed)} km/h${waveText}. Always swim inside marked safe areas.`,
-    });
-  }
-
-  return tips;
+function getManilaTodayKey(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
 }
 
 /* ── Decorative Coastal Calendar + Palm Tree Vector for Header (flush right-bottom, smooth taper) ── */
@@ -239,12 +137,19 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
 
   const activeIndex = selectedIndex !== null && fourDays[selectedIndex] ? selectedIndex : null;
   const selectedDay = activeIndex !== null ? fourDays[activeIndex] : null;
-  const verdict = selectedDay ? getSwimVerdict(selectedDay) : null;
+  const isSelectedToday = selectedDay?.date === getManilaTodayKey();
+  const dayPlan = useMemo(
+    () => (selectedDay ? getBeachDayPlan(selectedDay, isSelectedToday ? weather : null, isSelectedToday) : null),
+    [selectedDay, weather, isSelectedToday]
+  );
 
   const dynamicTips = useMemo(() => {
-    if (!selectedDay) return [];
-    return buildSimpleBeachTips(selectedDay, weather, activeIndex === 0);
-  }, [selectedDay, weather, activeIndex]);
+    if (!dayPlan) return [];
+    return dayPlan.tips.map((tip) => {
+      const Icon = TIP_ICONS[tip.icon];
+      return { id: tip.id, icon: <Icon className="w-7 h-7 shrink-0" />, text: tip.text };
+    });
+  }, [dayPlan]);
 
   const handleTogglePlanner = () => {
     setCalendarOpen((prev) => {
@@ -389,7 +294,7 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
               </div>
 
               <div className="lg:col-span-7 space-y-4">
-                {selectedDay && verdict ? (
+                {selectedDay && dayPlan ? (
                   <>
                     <div
                       className="ui-card p-5 sm:p-6 shadow-xs space-y-4"
@@ -399,6 +304,7 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                           <WeatherIcon
                             code={selectedDay.weatherCode}
                             rainProbability={selectedDay.precipitationProbability}
+                            isNight={isSelectedToday && weather ? !weather.isDay : false}
                             alt={selectedDay.conditionLabel}
                             className="w-14 h-14 shrink-0 drop-shadow-md"
                           />
@@ -416,13 +322,13 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                           </div>
                         </div>
 
-                        <span className="px-3.5 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] text-[length:var(--font-feedback)] font-medium text-[var(--color-title)]">
-                          {verdict.label}
+                        <span className={`px-3.5 py-1 rounded-full text-[length:var(--font-feedback)] font-semibold ${VERDICT_STYLES[dayPlan.verdict].badgeClass}`}>
+                          {dayPlan.verdictLabel}
                         </span>
                       </div>
 
                       <p className="ui-card-body">
-                        {verdict.summary}
+                        {dayPlan.reason}
                       </p>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
@@ -444,7 +350,7 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                             <span>Rain Risk</span>
                           </div>
                           <p className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] mt-1">
-                            {selectedDay.precipitationProbability ?? 10}%
+                            {selectedDay.precipitationProbability !== null ? `${selectedDay.precipitationProbability}%` : '—'}
                           </p>
                         </div>
 
@@ -455,7 +361,7 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                             <span>Max UV</span>
                           </div>
                           <p className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] mt-1">
-                            {selectedDay.uvIndexMax !== null ? selectedDay.uvIndexMax.toFixed(1) : 'Moderate'}
+                            {selectedDay.uvIndexMax !== null ? selectedDay.uvIndexMax.toFixed(1) : '—'}
                           </p>
                         </div>
 
@@ -463,10 +369,10 @@ export function HomeBeachPlanner({ weather }: HomeBeachPlannerProps) {
                           <div className="flex items-center gap-1.5 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src="/weather-icons/wind.svg" alt="" className="w-4 h-4" />
-                            <span>{activeIndex === 0 ? 'Wind' : 'Sea Breeze'}</span>
+                            <span>{isSelectedToday ? 'Wind' : 'Sea Breeze'}</span>
                           </div>
                           <p className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)] mt-1">
-                            {activeIndex === 0 && weather ? `${Math.round(weather.windSpeed)} km/h` : 'Light'}
+                            {isSelectedToday && weather ? `${Math.round(weather.windSpeed)} km/h` : '—'}
                           </p>
                         </div>
                       </div>

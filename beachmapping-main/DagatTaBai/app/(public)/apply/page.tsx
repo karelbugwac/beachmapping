@@ -25,10 +25,7 @@ import {
   validateFullName,
 } from '@/lib/validation/fullName';
 import { useAuthSession } from '@/lib/client/session';
-import {
-  getAccountApplicationName,
-  getApplicationNamePrefill,
-} from '@/lib/utils/application-name-prefill';
+import { getApplicationNamePrefill } from '@/lib/utils/application-name-prefill';
 import { PENDING_APPLICATION_MESSAGE } from '@/lib/validation/application-submission';
 import { notifyRealtimeSync } from '@/lib/realtime-sync';
 
@@ -105,10 +102,6 @@ export default function BeachOwnerApplicationPage() {
   const draftKey = authSession.loaded
     ? `owner-application-draft:${authSession.user?.id || 'anonymous'}`
     : '';
-
-  const accountName = getAccountApplicationName({
-    profileName: authSession.user?.account_full_name,
-  });
 
   const [permitPreview, setPermitPreview] = useState<FilePreviewState | null>(null);
   const [ownershipPreview, setOwnershipPreview] = useState<FilePreviewState | null>(null);
@@ -238,30 +231,34 @@ export default function BeachOwnerApplicationPage() {
       };
     }
 
-    if (!nameWasEditedRef.current) {
-      const prefilledName = getApplicationNamePrefill({
-        profileName: authSession.user?.account_full_name,
-        currentValue: '',
-        dirty: nameWasEditedRef.current,
-        hasSavedDraft: false,
+    const prefilledName = nameWasEditedRef.current
+      ? null
+      : getApplicationNamePrefill({
+          profileName: authSession.user?.account_full_name,
+          currentValue: '',
+          dirty: nameWasEditedRef.current,
+          hasSavedDraft: false,
+        });
+    const accountEmail = authSession.user?.email?.trim() || '';
+
+    if (prefilledName || accountEmail) {
+      void Promise.resolve().then(() => {
+        if (!active) return;
+
+        setFormData((current) => ({
+          ...current,
+          ...(prefilledName ? { applicantfullname: prefilledName } : {}),
+          ...(accountEmail && !current.applicantemail
+            ? { applicantemail: accountEmail }
+            : {}),
+        }));
+
+        setDraftReadyFor(currentDraftKey);
       });
 
-      if (prefilledName) {
-        void Promise.resolve().then(() => {
-          if (!active) return;
-
-          setFormData((current) => ({
-            ...current,
-            applicantfullname: prefilledName,
-          }));
-
-          setDraftReadyFor(currentDraftKey);
-        });
-
-        return () => {
-          active = false;
-        };
-      }
+      return () => {
+        active = false;
+      };
     }
 
     void Promise.resolve().then(() => {
@@ -277,6 +274,7 @@ export default function BeachOwnerApplicationPage() {
     authSession.loaded,
     authSession.user?.id,
     authSession.user?.account_full_name,
+    authSession.user?.email,
   ]);
 
   useEffect(() => {
@@ -483,8 +481,8 @@ export default function BeachOwnerApplicationPage() {
   ) => {
     if (!file) return;
 
-    if (file.size < 1 || file.size > 10 * 1024 * 1024) {
-      triggerError('Each document must be smaller than 10 MB.');
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
+      triggerError('Each document must be smaller than 5 MB.');
       return;
     }
 
@@ -801,14 +799,14 @@ export default function BeachOwnerApplicationPage() {
 
   return (
     <div
-      className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200"
+      className="apply-form min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200"
       onChangeCapture={() => {
         formWasEditedRef.current = true;
       }}
     >
       {floatingError && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[min(94vw,420px)] rounded-none border border-white/20 px-4 py-3 bg-[#B91C1C] text-white shadow-xl pointer-events-none">
-          <span className="block text-center text-[length:var(--font-feedback)] font-medium leading-relaxed break-words">
+          <span className="block text-center text-[0.625rem] font-normal leading-[1.3] break-words">
             {floatingError}
           </span>
         </div>
@@ -825,7 +823,7 @@ export default function BeachOwnerApplicationPage() {
       <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-16">
         {applicationLoadError && (
           <div
-            className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-[length:var(--font-card-body)] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
+            className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-[0.625rem] font-normal leading-[1.3] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
             role="alert"
           >
             {applicationLoadError}
@@ -975,7 +973,7 @@ export default function BeachOwnerApplicationPage() {
                       {
                         num: '1',
                         title: 'Mayor’s / Business Permit',
-                        desc: 'A valid business permit issued by LGU Catmon for Binongkalan, Catmon in PDF, JPG, or WebP format (up to 10MB).',
+                        desc: 'A valid business permit issued by LGU Catmon for Binongkalan, Catmon in PDF, JPG, or WebP format (up to 5MB).',
                       },
                       {
                         num: '2',
@@ -1107,40 +1105,17 @@ export default function BeachOwnerApplicationPage() {
                         <p
                           id="application-full-name-error"
                           role="alert"
-                          className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+                          className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
                         >
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getFullNameError()}</span>
                         </p>
                       )}
 
-                      {accountName && formData.applicantfullname === accountName && (
-                        <p className="mt-1.5 ml-4 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
-                          We filled this in from your account. Please use your full legal name exactly as it appears on your valid ID. You can edit it.
-                        </p>
-                      )}
+                      <p className="mt-[3px] ml-4 ui-error">
+                        Please use your full legal name exactly as it appears on your valid ID. You can edit it.
+                      </p>
 
-                      {accountName && formData.applicantfullname !== accountName && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            nameWasEditedRef.current = true;
-
-                            setFormData((current) => ({
-                              ...current,
-                              applicantfullname: accountName,
-                            }));
-
-                            const validation = validateFullName(accountName);
-
-                            setFullNameInputError(validation.error);
-                            setFullNameTouched(true);
-                          }}
-                          className="mt-1.5 ml-4 text-[length:var(--font-button)] font-semibold text-[var(--color-title)] underline underline-offset-2 cursor-pointer"
-                        >
-                          Use my account name
-                        </button>
-                      )}
                     </div>
 
                     <div>
@@ -1152,6 +1127,8 @@ export default function BeachOwnerApplicationPage() {
                         id="application-email"
                         type="email"
                         required
+                        autoComplete="email"
+                        inputMode="email"
                         value={formData.applicantemail}
                         onChange={(e) => {
                           setFormData({
@@ -1169,7 +1146,7 @@ export default function BeachOwnerApplicationPage() {
                       />
 
                       {getEmailError() && (
-                        <p className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                        <p className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getEmailError()}</span>
                         </p>
@@ -1216,7 +1193,7 @@ export default function BeachOwnerApplicationPage() {
                       </div>
 
                       {getMobileError() && (
-                        <p className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                        <p className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getMobileError()}</span>
                         </p>
@@ -1270,7 +1247,7 @@ export default function BeachOwnerApplicationPage() {
                         <p
                           id="beach-address-error"
                           role="alert"
-                          className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+                          className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
                         >
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getAddressError()}</span>
@@ -1374,7 +1351,7 @@ export default function BeachOwnerApplicationPage() {
                       />
 
                       {getBusinessNameError() && (
-                        <p className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                        <p className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getBusinessNameError()}</span>
                         </p>
@@ -1404,7 +1381,7 @@ export default function BeachOwnerApplicationPage() {
                       />
 
                       {getBeachNameError() && (
-                        <p className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                        <p className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getBeachNameError()}</span>
                         </p>
@@ -1451,14 +1428,14 @@ export default function BeachOwnerApplicationPage() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="space-y-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                    <div className="space-y-1.5 flex flex-col">
                       <label className="ui-label block">
                         Mayor&apos;s / Business Permit <span className="text-rose-600 dark:text-rose-400">*</span>
                       </label>
 
                       {permitPreview ? (
-                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)]">
+                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] h-56">
                           <button
                             type="button"
                             onClick={() => removeFile('permit')}
@@ -1518,7 +1495,7 @@ export default function BeachOwnerApplicationPage() {
                       ) : (
                         <div
                           onClick={() => permitInputRef.current?.click()}
-                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group ${
+                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group flex h-56 flex-col items-center justify-center ${
                             attemptedStep4 && !permitPreview
                               ? 'border-rose-600 bg-rose-50/30 dark:bg-rose-950/20'
                               : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
@@ -1529,19 +1506,19 @@ export default function BeachOwnerApplicationPage() {
                           </div>
 
                           <div className="space-y-0.5">
-                            <span className="block text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
+                            <span className="block text-xs font-semibold text-[var(--color-title)]">
                               Click to upload or drag &amp; drop
                             </span>
 
-                            <span className="block text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
-                              PDF, JPG, or WebP (max. 10MB)
+                            <span className="block text-[10px] font-normal text-[var(--color-text-secondary)]">
+                              PDF, JPG, or WebP (max. 5MB)
                             </span>
                           </div>
                         </div>
                       )}
 
                       {attemptedStep4 && !permitPreview && (
-                        <p className="mt-1 ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
+                        <p className="mt-[3px] ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>Please upload your Mayor’s / Business Permit.</span>
                         </p>
@@ -1559,13 +1536,13 @@ export default function BeachOwnerApplicationPage() {
                       />
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1.5 flex flex-col">
                       <label className="ui-label block">
                         Proof of Ownership / Lease <span className="text-rose-600 dark:text-rose-400">*</span>
                       </label>
 
                       {ownershipPreview ? (
-                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)]">
+                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] h-56">
                           <button
                             type="button"
                             onClick={() => removeFile('ownership')}
@@ -1625,7 +1602,7 @@ export default function BeachOwnerApplicationPage() {
                       ) : (
                         <div
                           onClick={() => ownershipInputRef.current?.click()}
-                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group ${
+                          className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-all space-y-2.5 group flex h-56 flex-col items-center justify-center ${
                             attemptedStep4 && !ownershipPreview
                               ? 'border-rose-600 bg-rose-50/30 dark:bg-rose-950/20'
                               : 'border-[var(--color-border)] hover:border-[var(--field-focus)] bg-[var(--color-surface)]'
@@ -1636,19 +1613,19 @@ export default function BeachOwnerApplicationPage() {
                           </div>
 
                           <div className="space-y-0.5">
-                            <span className="block text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
+                            <span className="block text-xs font-semibold text-[var(--color-title)]">
                               Click to upload or drag &amp; drop
                             </span>
 
-                            <span className="block text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
-                              PDF, JPG, or WebP (max. 10MB)
+                            <span className="block text-[10px] font-normal text-[var(--color-text-secondary)]">
+                              PDF, JPG, or WebP (max. 5MB)
                             </span>
                           </div>
                         </div>
                       )}
 
                       {attemptedStep4 && !ownershipPreview && (
-                        <p className="mt-1 ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
+                        <p className="mt-[3px] ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>Please upload your Proof of Ownership or Lease.</span>
                         </p>
@@ -1666,13 +1643,13 @@ export default function BeachOwnerApplicationPage() {
                       />
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1.5 sm:col-span-2">
                       <label className="ui-label block">
                         Valid ID <span className="text-rose-600 dark:text-rose-400">*</span>
                       </label>
 
                       {idPreview ? (
-                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)]">
+                        <div className="relative ui-card p-3.5 flex flex-col justify-between space-y-2.5 border-2 !border-[var(--field-focus)] h-56">
                           <button
                             type="button"
                             onClick={() => removeFile('id')}
@@ -1736,13 +1713,14 @@ export default function BeachOwnerApplicationPage() {
                         hasPreview={Boolean(idPreview)}
                         disabled={loading}
                         invalid={Boolean(attemptedStep4 && !idPreview)}
+                        className="flex-1"
                         onCapture={(file) => {
                           void handleFileSelection(file, 'id');
                         }}
                       />
 
                       {attemptedStep4 && !idPreview && (
-                        <p className="mt-1 ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
+                        <p className="mt-[3px] ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>Please capture your Valid ID.</span>
                         </p>
@@ -1790,7 +1768,7 @@ export default function BeachOwnerApplicationPage() {
                     </label>
 
                     {attemptedStep4 && !formData.agreeToTerms && (
-                      <p className="mt-1.5 ml-7 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
+                      <p className="mt-[3px] ml-7 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
                         <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                         <span>
                           You must certify your documents and accept the terms of service.
@@ -1820,15 +1798,15 @@ export default function BeachOwnerApplicationPage() {
                         !validateFullName(formData.applicantfullname).ok ||
                         Boolean(fullNameInputError)
                       }
-                      className="btn-primary rounded-full !px-8 gap-2"
+                      className="btn-primary rounded-full !px-8 gap-2 normal-case"
                     >
                       {loading ? (
                         <>
                           <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                          <span>Submitting Application...</span>
+                          <span>Submitting...</span>
                         </>
                       ) : (
-                        <span>Submit Owner Application</span>
+                        <span>Submit</span>
                       )}
                     </button>
                   </div>

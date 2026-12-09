@@ -1117,7 +1117,7 @@ export function UserModerationHub(_props: UserModerationHubProps) {
                         className="btn-secondary gap-1.5"
                       >
                         <ShieldAlert className="w-4 h-4" />
-                        <span>Edit reason</span>
+                        <span>Edit Reason</span>
                       </button>
                       <button
                         type="button"

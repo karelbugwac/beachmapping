@@ -26,15 +26,27 @@ const MAX_REVOKED_ENTRIES = 30;
 const MAX_SIGNED_OUT_NOTIFICATIONS = 50;
 
 export function extractSessionIdFromJwt(accessToken?: string | null): string | null {
+  const payload = decodeJwtPayload(accessToken);
+  return typeof payload?.session_id === 'string' && payload.session_id.trim().length > 0
+    ? payload.session_id.trim()
+    : null;
+}
+
+export function extractSessionIssuedAtFromJwt(accessToken?: string | null): number | null {
+  const payload = decodeJwtPayload(accessToken);
+  return typeof payload?.iat === 'number' && Number.isFinite(payload.iat)
+    ? payload.iat * 1000
+    : null;
+}
+
+function decodeJwtPayload(accessToken?: string | null): Record<string, unknown> | null {
   if (!accessToken || typeof accessToken !== 'string') return null;
   const parts = accessToken.split('.');
   if (parts.length < 2) return null;
   try {
     const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
-    const payload = JSON.parse(payloadJson) as { session_id?: unknown };
-    return typeof payload.session_id === 'string' && payload.session_id.trim().length > 0
-      ? payload.session_id.trim()
-      : null;
+    const payload = JSON.parse(payloadJson) as Record<string, unknown>;
+    return payload && typeof payload === 'object' ? payload : null;
   } catch {
     return null;
   }
@@ -70,7 +82,7 @@ export function getSignedOutNotificationIds(
 
 export function isCurrentSessionRevoked(
   authUser: { app_metadata?: Record<string, unknown> } | null | undefined,
-  current: { sessionId?: string | null; deviceId?: string | null }
+  current: { sessionId?: string | null; deviceId?: string | null; sessionIssuedAt?: number | null }
 ): boolean {
   const appMeta = (authUser?.app_metadata || {}) as RevocationMetadata;
   const revokedSessions = asRecord<string>(appMeta.revoked_sessions);
@@ -88,9 +100,23 @@ export function isCurrentSessionRevoked(
         return revokedDevice.sessionId === current.sessionId;
       }
 
-      // Legacy notification without stored sessionId: check if a newer login occurred after revocation
+      // Legacy notification without stored sessionId: a different session id on the
+      // same device means a fresh login happened after the revocation. Allow it only
+      // when the token was issued after the revocation timestamp; the revoked session
+      // keeps its original session_id across token refreshes, so it stays blocked.
       const deviceSession = deviceSessions[current.deviceId];
       const revokedMs = Date.parse(revokedDevice.revokedAt);
+      if (
+        deviceSession?.sessionId &&
+        current.sessionId &&
+        current.sessionId !== deviceSession.sessionId &&
+        typeof current.sessionIssuedAt === 'number' &&
+        Number.isFinite(current.sessionIssuedAt) &&
+        Number.isFinite(revokedMs) &&
+        current.sessionIssuedAt > revokedMs
+      ) {
+        return false;
+      }
       const trackedMs = deviceSession?.trackedAt ? Date.parse(deviceSession.trackedAt) : NaN;
       if (Number.isFinite(revokedMs) && Number.isFinite(trackedMs) && trackedMs > revokedMs) {
         return false;

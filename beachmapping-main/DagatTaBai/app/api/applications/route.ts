@@ -19,7 +19,7 @@ import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
 
 const DOCUMENT_BUCKET = 'owner-application-documents';
 const SNAPSHOT_BUCKET = 'owner-verification-snapshots';
-const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
+const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
 const ALLOWED_DOCUMENT_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/webp']);
 
 function requestHashes(request: Request) {
@@ -142,7 +142,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Documents must be PDF, JPEG, or WebP files.' }, { status: 400 });
       }
       if (file.size === 0 || file.size > MAX_DOCUMENT_SIZE) {
-        return NextResponse.json({ error: 'Each document must be smaller than 10 MB.' }, { status: 400 });
+        return NextResponse.json({ error: 'Each document must be smaller than 5 MB.' }, { status: 400 });
       }
       if (file.type === 'application/pdf') {
         const header = new TextDecoder().decode(new Uint8Array(await file.slice(0, 5).arrayBuffer()));

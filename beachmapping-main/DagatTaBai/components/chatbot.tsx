@@ -462,7 +462,7 @@ export function AiChatWidget() {
       const response = await fetch('/api/assistant/history', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'New chat' }),
+        body: JSON.stringify({ title: 'New Chat' }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not start new chat.');
@@ -806,7 +806,7 @@ export function AiChatWidget() {
                     disabled={loading}
                     className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white disabled:opacity-40 cursor-pointer"
                     aria-label="End chat and start new chat"
-                    title="New chat"
+                    title="New Chat"
                   >
                     <SquarePen size={15} />
                   </button>
@@ -860,7 +860,7 @@ export function AiChatWidget() {
                   className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[var(--color-title)] hover:underline cursor-pointer"
                 >
                   <ChevronLeft size={12} />
-                  <span>Back to chat</span>
+                  <span>Back To Chat</span>
                 </button>
                 <button
                   type="button"
@@ -874,7 +874,7 @@ export function AiChatWidget() {
                   className="btn-primary !min-h-8 !px-2.5 !py-1 rounded-full gap-1 text-xs shadow-2xs"
                 >
                   <SquarePen size={10} />
-                  <span>New chat</span>
+                  <span>New Chat</span>
                 </button>
               </div>
 

@@ -97,11 +97,6 @@ const profileCategories = [
     label: 'Legal',
     icon: FileText,
   },
-  {
-    id: 'contact',
-    label: 'Contact Us',
-    icon: MessageCircle,
-  },
 ] as const;
 
 const PLATFORM_RATING_LABELS: Record<number, string> = {
@@ -119,7 +114,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<ProfileData | null>(null);
 
-  const [activeCategory, setActiveCategory] = useState<'personal' | 'appearance' | 'reviews' | 'rate' | 'legal' | 'contact' | null>(null);
+  const [activeCategory, setActiveCategory] = useState<'personal' | 'appearance' | 'reviews' | 'rate' | 'legal' | null>(null);
 
   const [platformRating, setPlatformRating] = useState<number>(5);
   const [platformHoverRating, setPlatformHoverRating] = useState<number | null>(null);
@@ -227,6 +222,26 @@ export default function ProfilePage() {
       setCancellingDeletion(false);
     }
   };
+
+  // Deep links like /profile?category=legal open that section directly.
+  useEffect(() => {
+    const category = new URLSearchParams(window.location.search).get('category');
+    const match = profileCategories.find((item) => item.id === category);
+    if (!match) return;
+    const timeoutId = window.setTimeout(() => setActiveCategory(match.id), 0);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  // Sub-pages (Account Settings, Legal, etc.) render their own header, so the
+  // site navbar hides while a category view is open.
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('dtb_chrome_visibility', { detail: activeCategory !== null })
+    );
+    return () => {
+      window.dispatchEvent(new CustomEvent('dtb_chrome_visibility', { detail: false }));
+    };
+  }, [activeCategory]);
 
   useEffect(() => {
     let isMounted = true;
@@ -712,15 +727,6 @@ export default function ProfilePage() {
 
   const handleSignOut = async () => {
     if (signingOut) return;
-    const confirmed = await confirmAction({
-      title: 'Log out',
-      message: 'Are you sure you want to log out of your account on this device?',
-      confirmLabel: 'Log out',
-      cancelLabel: 'Cancel',
-      danger: true,
-    });
-    if (!confirmed) return;
-
     setSigningOut(true);
     try {
       await signOutAndClearClientState(user?.id);
@@ -763,7 +769,7 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-[calc(100dvh-var(--navbar-height))] bg-[var(--color-bg)] text-[var(--color-text)]">
-      <div className="mx-auto w-full min-w-0 max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+      <div className={`mx-auto w-full min-w-0 max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8 ${activeCategory ? 'pb-10 pt-5' : 'py-10'}`}>
         <input
           type="file"
           ref={fileInputRef}
@@ -775,7 +781,7 @@ export default function ProfilePage() {
         {!activeCategory && (
           <div className="text-center space-y-3 pt-4">
             <div className="relative inline-block group">
-              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[var(--color-surface)] border-4 border-[var(--color-border)] shadow-md flex items-center justify-center text-4xl font-bold text-[var(--color-title)] mx-auto">
+              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border)] shadow-md flex items-center justify-center text-4xl font-bold text-[var(--color-title)] mx-auto">
                 <span>{user.name.charAt(0).toUpperCase()}</span>
                 {user.picture && (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -891,25 +897,37 @@ export default function ProfilePage() {
                 <ChevronRight className="h-5 w-5 shrink-0 text-[var(--color-text-secondary)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--color-title)]" />
               </button>
             ))}
+            <Link
+              href="/contact"
+              className="ui-card group flex w-full min-h-14 items-center justify-between gap-3 sm:gap-4 px-4 py-3.5 sm:px-5 sm:py-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--field-focus)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+            >
+              <span className="flex min-w-0 items-center gap-3.5">
+                <MessageCircle className="h-5 w-5 shrink-0 text-[var(--color-title)]" aria-hidden="true" />
+                <span className="block truncate ui-card-title">
+                  Contact Us
+                </span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-[var(--color-text-secondary)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--color-title)]" />
+            </Link>
+          </nav>
+        )}
+
+        {!activeCategory && (
+          <div className="mx-auto mt-8 max-w-full sm:max-w-2xl flex justify-center">
             <button
               type="button"
               disabled={signingOut}
               onClick={() => void handleSignOut()}
-              className="ui-card group flex w-full min-h-14 items-center justify-between gap-3 sm:gap-4 px-4 py-3.5 sm:px-5 sm:py-4 text-left border-[var(--color-danger-border)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--color-danger-bg)] hover:border-[var(--color-danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-danger)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-red-700 px-5 text-[0.75rem] font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-wait disabled:opacity-60 cursor-pointer"
             >
-              <span className="flex min-w-0 items-center gap-3.5">
-                {signingOut ? (
-                  <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[var(--color-danger)]" aria-hidden="true" />
-                ) : (
-                  <LogOut className="h-5 w-5 shrink-0 text-[var(--color-danger)]" aria-hidden="true" />
-                )}
-                <span className="block truncate ui-card-title !text-[var(--color-danger)]">
-                  {signingOut ? 'Logging out...' : 'Log Out'}
-                </span>
-              </span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-[var(--color-danger)] opacity-75 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100" />
+              {signingOut ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{signingOut ? 'Logging out...' : 'Sign Out'}</span>
             </button>
-          </nav>
+          </div>
         )}
 
         <div className="pt-2 pb-12 mx-auto max-w-full sm:max-w-2xl">
@@ -1301,7 +1319,7 @@ export default function ProfilePage() {
                 </p>
               </div>
 
-              <form onSubmit={handleSubmitPlatformRating} className="ui-card p-4 sm:p-6 space-y-5">
+              <form onSubmit={handleSubmitPlatformRating} className="space-y-5">
                 <fieldset>
                   <div className="flex flex-wrap items-center gap-3 mb-2">
                     <legend className="ui-label">Your rating</legend>
@@ -1313,7 +1331,7 @@ export default function ProfilePage() {
                   </div>
 
                   <div
-                    className="flex items-center gap-1.5"
+                    className="flex w-full items-center justify-between"
                     role="radiogroup"
                     aria-label="Platform rating"
                     onMouseLeave={() => setPlatformHoverRating(null)}
@@ -1330,10 +1348,10 @@ export default function ProfilePage() {
                           aria-label={`${value} stars`}
                           onClick={() => setPlatformRating(value)}
                           onMouseEnter={() => setPlatformHoverRating(value)}
-                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full transition-transform hover:scale-110 cursor-pointer"
+                          className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full transition-transform hover:scale-110 cursor-pointer"
                         >
                           <Star
-                            className={`h-7 w-7 transition-colors duration-150 ${
+                            className={`h-10 w-10 transition-colors duration-150 ${
                               isLit
                                 ? 'fill-[var(--color-gold)] text-[var(--color-gold)]'
                                 : 'text-[var(--color-border)]'
@@ -1409,34 +1427,6 @@ export default function ProfilePage() {
             </section>
           )}
 
-          {activeCategory === 'contact' && (
-            <section id="contact-settings" className="space-y-5">
-              <div className="space-y-4">
-                <div className="ui-card p-4">
-                  <div className="flex items-center gap-3 mb-3">
-                    <Mail className="h-5 w-5 shrink-0 text-[var(--color-title)]" aria-hidden="true" />
-                    <div>
-                      <h4 className="text-[length:var(--font-h3)] font-semibold text-[var(--color-title)]">Email Support</h4>
-                      <p className="text-[length:var(--font-label)] text-[var(--color-text-secondary)] mt-0.5">
-                        support@dagattabai.com
-                      </p>
-                    </div>
-                  </div>
-                  <p className="ui-card-body text-[var(--color-text)]">
-                    For general inquiries, technical support, or feedback, feel free to reach out to us via email. We typically respond within 24-48 hours.
-                  </p>
-                </div>
-
-                <Link
-                  href="/contact"
-                  className="btn-primary rounded-full w-full gap-2"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>Send us a message</span>
-                </Link>
-              </div>
-            </section>
-          )}
         </div>
       </div>
 

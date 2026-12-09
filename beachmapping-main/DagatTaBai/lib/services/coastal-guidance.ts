@@ -58,7 +58,7 @@ export function getActivityAssessments(
         ? `Current readings: ${activeSignals.join(', ')}. Follow resort boundaries and ask staff before entering the water.`
         : limitedData
           ? 'Some readings are unavailable, so this guidance may be incomplete. Follow resort signs and ask staff.'
-          : 'No warning was detected in the available readings. This is not a safety guarantee; follow resort signs and staff.',
+          : 'Conditions look calm in the current readings. Always follow resort signs and staff advice.',
     };
   };
 

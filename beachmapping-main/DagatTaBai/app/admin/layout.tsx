@@ -242,9 +242,9 @@ export default function AdminLayout({
 
   const handleLogout = async () => {
     const confirmed = await confirmAction({
-      title: 'Log out',
+      title: 'Log Out',
       message: 'Are you sure you want to log out?',
-      confirmLabel: 'Log out',
+      confirmLabel: 'Log Out',
     });
     if (!confirmed) return;
     try {
@@ -358,21 +358,6 @@ export default function AdminLayout({
         role={mobileOpen ? 'dialog' : undefined}
         aria-modal={mobileOpen ? true : undefined}
       >
-        <button
-          type="button"
-          onClick={() => {
-            if (mobileOpen) {
-              setMobileOpen(false);
-            } else {
-              setCollapsed((value) => !value);
-            }
-          }}
-          className="absolute -right-3.5 top-1/2 z-[60] hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-md transition-colors hover:bg-[var(--color-bg)] lg:flex cursor-pointer"
-          title={mobileOpen ? 'Close sidebar' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-label={mobileOpen ? 'Close sidebar' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-        </button>
         <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
           <div
             className="px-4 py-5 border-b border-[var(--color-border)] flex flex-col items-center justify-center transition-all"
@@ -510,8 +495,8 @@ export default function AdminLayout({
             type="button"
             onClick={handleLogout}
             className="min-h-11 w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-[length:var(--font-btn)] font-medium text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)] cursor-pointer"
-            title={collapsed ? 'Sign out' : undefined}
-            aria-label="Sign out"
+            title={collapsed ? 'Sign Out' : undefined}
+            aria-label="Sign Out"
           >
             <LogOut className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             {!collapsed && <span>Sign Out</span>}

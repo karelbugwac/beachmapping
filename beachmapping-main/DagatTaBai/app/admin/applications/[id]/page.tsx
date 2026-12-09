@@ -299,7 +299,7 @@ export default function AdminApplicationDetailPage({
                   {application.beachname}
                 </h1>
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ui-feedback border capitalize ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[length:var(--font-button)] font-medium capitalize ${
                     status === 'approved'
                       ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
                       : status === 'rejected'

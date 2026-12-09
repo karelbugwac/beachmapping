@@ -1,4 +1,7 @@
 import React from 'react';
+import type { BeachTipIconKey } from '@/lib/services/beach-day-rules';
+
+export type CoastalIconComponent = React.ComponentType<{ className?: string }>;
 
 export function SunVectorIcon({ className = 'w-8 h-8 shrink-0' }: { className?: string }) {
   return (
@@ -149,3 +152,65 @@ export function SlipperCoralVectorIcon({ className = 'w-8 h-8 shrink-0' }: { cla
     </svg>
   );
 }
+export function SwimmerVectorIcon({ className = 'w-8 h-8 shrink-0' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
+      <circle cx="13" cy="10" r="3.6" fill="#FCD9B8" />
+      <path d="M15.5 13.5 21 18" stroke="#F97316" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M21 18l-6.5 4.5" stroke="#0EA5E9" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M14.5 15.5 9 13M14.5 17.5l-6 1.5" stroke="#FCD9B8" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M21 18l5.5 1.5M21 18l4-3" stroke="#FCD9B8" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M3 27c3-3.5 6-3.5 9 0s6 3.5 9 0 6-3.5 9 0 3.5 2.5 3 3.5H3c-.5-1 0-2.5 0-3.5Z" fill="#38BDF8" />
+      <path d="M5 31.5c4-1.8 8-1.8 13 0s9 1.8 13 0" stroke="#0EA5E9" strokeWidth="2" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+export function SnorkelVectorIcon({ className = 'w-8 h-8 shrink-0' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
+      <rect x="8" y="13" width="7" height="9" rx="3" fill="#38BDF8" stroke="#0EA5E9" strokeWidth="1.4" />
+      <rect x="21" y="13" width="7" height="9" rx="3" fill="#38BDF8" stroke="#0EA5E9" strokeWidth="1.4" />
+      <path d="M15 15.5h6" stroke="#0EA5E9" strokeWidth="1.8" />
+      <path d="M28.5 15.5V9a1.8 1.8 0 0 0-1.8-1.8h-1.4V15.5" fill="none" stroke="#F97316" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M11 22c0 5 3 8 7 8s7-3 7-8" fill="none" stroke="#FCD9B8" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M6 28c4-2 8-2 12 0s8 2 12 0" stroke="#38BDF8" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+export function KayakVectorIcon({ className = 'w-8 h-8 shrink-0' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
+      <path d="M4 21.5C9 27 15 29 18 29s9-2 14-7.5l-2-2.5c-4 3.6-8.5 5-12 5s-8-1.4-12-5l-2 2.5Z" fill="#F97316" />
+      <ellipse cx="18" cy="21" rx="4.4" ry="2.2" fill="#1E3A5F" />
+      <line x1="10" y1="8" x2="27" y2="26" stroke="#92400E" strokeWidth="2.2" strokeLinecap="round" />
+      <ellipse cx="9" cy="7.5" rx="2.6" ry="1.6" fill="#FBBF24" transform="rotate(-45 9 7.5)" />
+      <ellipse cx="28" cy="26.5" rx="2.6" ry="1.6" fill="#FBBF24" transform="rotate(-45 28 26.5)" />
+      <path d="M5 31c4-1.6 9-1.6 13 0s9 1.6 13 0" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+/** Shared icon map: Beach Day Planner tip key -> icon component */
+export const COASTAL_TIP_ICONS: Record<BeachTipIconKey, CoastalIconComponent> = {
+  sun: SunVectorIcon,
+  storm: StormVectorIcon,
+  umbrella: UmbrellaRainVectorIcon,
+  cloud: PartlyCloudyVectorIcon,
+  moon: NightMoonVectorIcon,
+  lifevest: LifeVestVectorIcon,
+  wave: WaveTideVectorIcon,
+  wind: WindVectorIcon,
+  water: WaterBottleVectorIcon,
+  sunscreen: SunscreenSunglassesVectorIcon,
+  slippers: SlipperCoralVectorIcon,
+};
+
+/** Shared icon map: activity/advisory name -> icon component */
+export const COASTAL_ACTIVITY_ICONS: Record<string, CoastalIconComponent> = {
+  Swimming: SwimmerVectorIcon,
+  Snorkeling: SnorkelVectorIcon,
+  'Shoreline walking': SlipperCoralVectorIcon,
+  'Kayaking & boating': KayakVectorIcon,
+};

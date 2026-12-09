@@ -77,7 +77,7 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
             className="btn-secondary min-h-11 bg-[var(--color-surface)]/95"
           >
             <Camera className="w-4 h-4 text-[var(--color-title)]" strokeWidth={1.75} aria-hidden="true" />
-            <span>Change cover</span>
+            <span>Change Cover</span>
           </Link>
         </div>
       </div>
@@ -145,7 +145,7 @@ export function BeachHero({ beach, loading = false }: BeachHeroProps) {
                 target="_blank"
                 className="btn-secondary gap-1.5"
               >
-                <span>Preview public page</span>
+                <span>Preview Public Page</span>
                 <ExternalLink className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             )}

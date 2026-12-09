@@ -499,7 +499,7 @@ export default function OwnerSettingsPage() {
             <h2 id="owner-settings-reviews" className="ui-card-title">My Reviews</h2>
             <p className="mt-1 ui-card-body text-[var(--color-text-secondary)]">View and manage guest reviews for your resort.</p>
           </div>
-          <Link href="/owner/reviews" className="btn-secondary min-h-11 w-full shrink-0 !normal-case !tracking-normal sm:w-auto">View reviews</Link>
+          <Link href="/owner/reviews" className="btn-secondary min-h-11 w-full shrink-0 !normal-case !tracking-normal sm:w-auto">View Reviews</Link>
         </section>
         )}
 
@@ -795,7 +795,7 @@ export default function OwnerSettingsPage() {
             <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
               <div>
                 <h3 className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
-                  Delete beach
+                  Delete Beach
                 </h3>
                 <p className="mt-1 ui-card-body text-[var(--color-text-secondary)]">
                   Request removal of your beach listing. Requests are processed over 7 days, followed by a 30-day recovery period.
@@ -859,7 +859,7 @@ export default function OwnerSettingsPage() {
                     {cancellingDeletion && (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     )}
-                    <span>Cancel deletion request</span>
+                    <span>Cancel Deletion Request</span>
                   </button>
                 </div>
               ) : (
@@ -879,7 +879,7 @@ export default function OwnerSettingsPage() {
                     className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--color-danger-border)] px-4 py-2 text-[length:var(--font-button)] font-semibold text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
-                    <span>Delete beach</span>
+                    <span>Delete Beach</span>
                   </button>
                 </div>
               )}
@@ -997,7 +997,7 @@ export default function OwnerSettingsPage() {
                   className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                 >
                   {submittingDeletion && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  <span>Submit deletion request</span>
+                  <span>Submit Deletion Request</span>
                 </button>
               </div>
             </div>

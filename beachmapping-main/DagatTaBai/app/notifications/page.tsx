@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Bell, Clock3, LogOut, Laptop, Smartphone, AlertTriangle, MoreVertical } from 'lucide-react';
+import { Bell, Clock3, LogOut, Laptop, Smartphone, AlertTriangle, MoreVertical, CircleCheck } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { signOutAndClearClientState } from '@/lib/client/logout';
 import { broadcastDeviceRevoked, getOrCreateDeviceId } from '@/lib/client/device';
-import { VerifiedSanctuary, ShorelineMarker } from '@/components/ui/coastal-icons';
+import { ShorelineMarker } from '@/components/ui/coastal-icons';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
 interface NotificationItem {
@@ -140,11 +140,11 @@ export default function NotificationsPage() {
     const isSameDevice = Boolean(notification.deviceid && notification.deviceid === currentDeviceId);
     const deviceLabel = `${notification.browser} (${notification.platform})`;
     const confirmed = await confirmAction({
-      title: 'Log out from this device',
+      title: 'Log Out From This Device',
       message: isSameDevice
         ? 'This will sign you out on this device. Your other signed-in devices will remain active.'
         : `This will sign out the session on ${deviceLabel}. Your other signed-in devices will remain active.`,
-      confirmLabel: 'Log out this device',
+      confirmLabel: 'Log Out This Device',
       cancelLabel: 'Cancel',
       danger: true,
     });
@@ -202,9 +202,9 @@ export default function NotificationsPage() {
   const handleLogoutAllDevices = async () => {
     if (signingOutAll) return;
     const confirmed = await confirmAction({
-      title: 'Log out from all devices',
+      title: 'Log Out From All Devices',
       message: 'This will sign you out on this device and every other browser or device where your account is logged in.',
-      confirmLabel: 'Log out all devices',
+      confirmLabel: 'Log Out All Devices',
     });
     if (!confirmed) return;
 
@@ -272,7 +272,7 @@ export default function NotificationsPage() {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-4 py-2 text-[length:var(--font-btn)] font-medium text-[var(--color-danger)] transition-colors disabled:cursor-wait disabled:opacity-60 cursor-pointer"
             >
               <LogOut className="h-4 w-4" />
-              <span>{signingOutAll ? 'Signing out...' : 'Log out from all devices'}</span>
+              <span>{signingOutAll ? 'Signing out...' : 'Log Out From All Devices'}</span>
             </button>
           </div>
         </header>
@@ -318,21 +318,24 @@ export default function NotificationsPage() {
                     notification.readat ? '' : 'bg-[var(--color-surface)]'
                   } ${!isLast ? 'border-b border-[var(--color-border)]' : ''}`}
                 >
-                  <div className="flex items-start gap-4">
-                    <span className="mt-0.5 flex shrink-0 items-center justify-center text-[var(--color-title)]">
-                      {isAccountAlert
-                        ? <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                        : isLocationAlert
-                          ? <ShorelineMarker className="h-5 w-5" />
-                          : isMobilePlatform
-                            ? <Smartphone className="h-5 w-5" />
-                            : <Laptop className="h-5 w-5" />}
-                    </span>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center text-[var(--color-title)]">
+                        {notification.response === 'confirmed' && (isDeviceAlert || isLocationAlert)
+                          ? <CircleCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                          : isAccountAlert
+                          ? <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                          : isLocationAlert
+                            ? <ShorelineMarker className="h-5 w-5" />
+                            : isMobilePlatform
+                              ? <Smartphone className="h-5 w-5" />
+                              : <Laptop className="h-5 w-5" />}
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
                         <h2 className="ui-card-title">
-                          {isAccountAlert
+                          {notification.response === 'confirmed' && (isDeviceAlert || isLocationAlert)
+                            ? 'Confirmed activity'
+                            : isAccountAlert
                             ? notification.title || 'Account Update'
                             : isTourAlert
                               ? notification.title || 'Tour Update'
@@ -360,7 +363,7 @@ export default function NotificationsPage() {
                                     onClick={() => void handleAction(notification, 'unread')}
                                     className="block w-full px-3 py-2 text-left text-[length:var(--font-button)] text-[var(--color-text)] hover:bg-[var(--color-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                                   >
-                                    Mark as unread
+                                    Mark As Unread
                                   </button>
                                 ) : (
                                   <button
@@ -369,7 +372,7 @@ export default function NotificationsPage() {
                                     onClick={() => void handleAction(notification, 'read')}
                                     className="block w-full px-3 py-2 text-left text-[length:var(--font-button)] text-[var(--color-text)] hover:bg-[var(--color-bg)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                                   >
-                                    Mark as read
+                                    Mark As Read
                                   </button>
                                 )}
                                 <button
@@ -385,7 +388,9 @@ export default function NotificationsPage() {
                           </div>
                         </div>
                       </div>
+                    </div>
 
+                    <div className="mt-2 pl-[30px]">
                       {isTourAlert || isAccountAlert ? (
                         <p className="mt-1 ui-card-body">{notification.message}</p>
                       ) : isLocationAlert ? (
@@ -411,7 +416,7 @@ export default function NotificationsPage() {
                               href={notification.actionurl}
                               className="btn-primary min-h-10"
                             >
-                              {isAccountAlert ? 'View account status' : 'View tour'}
+                              {isAccountAlert ? 'View Account Status' : 'View Tour'}
                             </Link>
                           )}
                           {!notification.readat && (
@@ -421,23 +426,19 @@ export default function NotificationsPage() {
                               onClick={() => void handleAction(notification, 'read')}
                               className="btn-secondary min-h-10"
                             >
-                              Mark as read
+                              Mark As Read
                             </button>
                           )}
                         </div>
                       ) : notification.response === 'confirmed' ? (
-                        <div className="mt-3 space-y-1.5">
-                          <p className="inline-flex items-center gap-2 ui-feedback text-[var(--color-success)]">
-                            <VerifiedSanctuary className="h-4 w-4" />
-                            You confirmed this activity.
-                          </p>
-                          {notification.device_signed_out && (
+                        notification.device_signed_out ? (
+                          <div className="mt-3 space-y-1.5">
                             <p className="flex items-center gap-2 ui-feedback text-[var(--color-text-secondary)]">
                               <LogOut className="h-3.5 w-3.5" />
                               This device was signed out.
                             </p>
-                          )}
-                        </div>
+                          </div>
+                        ) : null
                       ) : notification.response === 'unrecognized' ? (
                         <div className="mt-3 space-y-3">
                           <p className="inline-flex items-center gap-2 ui-feedback text-[var(--color-danger)]">
@@ -458,7 +459,7 @@ export default function NotificationsPage() {
                                 className="btn-secondary min-h-10 disabled:cursor-wait disabled:opacity-60"
                               >
                                 <LogOut className="h-3.5 w-3.5 inline-block mr-1" />
-                                Log out from this device
+                                Log Out From This Device
                               </button>
                             </div>
                           ) : null}
@@ -472,7 +473,7 @@ export default function NotificationsPage() {
                               onClick={() => void handleAction(notification, 'confirmed')}
                               className="btn-primary min-h-10 disabled:cursor-wait disabled:opacity-60"
                             >
-                              This was me
+                              This Was Me
                             </button>
                             <button
                               type="button"
@@ -480,19 +481,8 @@ export default function NotificationsPage() {
                               onClick={() => void handleAction(notification, 'unrecognized')}
                               className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-2 text-[length:var(--font-button)] font-medium text-[var(--color-danger)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
                             >
-                              This wasn&apos;t me
+                              This Wasn&apos;t Me
                             </button>
-                            {(isDeviceAlert || isLocationAlert) && !notification.device_signed_out && (
-                              <button
-                                type="button"
-                                disabled={busyId === notification.id || signingOutAll}
-                                onClick={() => void handleLogoutThisDevice(notification)}
-                                className="btn-secondary min-h-10 disabled:cursor-wait disabled:opacity-60"
-                              >
-                                <LogOut className="h-3.5 w-3.5 inline-block mr-1" />
-                                Log out from this device
-                              </button>
-                            )}
                           </div>
                           {notification.device_signed_out && (
                             <p className="flex items-center gap-2 ui-feedback text-[var(--color-text-secondary)]">

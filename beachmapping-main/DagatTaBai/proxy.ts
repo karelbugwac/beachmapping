@@ -13,6 +13,7 @@ import {
 import {
   DEVICE_COOKIE_NAME,
   extractSessionIdFromJwt,
+  extractSessionIssuedAtFromJwt,
   isCurrentSessionRevoked,
 } from '@/lib/server/device-revocation';
 
@@ -219,7 +220,8 @@ export async function proxy(request: NextRequest) {
   const currentDeviceId = request.cookies.get(DEVICE_COOKIE_NAME)?.value || null;
   const { data: sessionData } = await supabase.auth.getSession();
   const currentSessionId = extractSessionIdFromJwt(sessionData?.session?.access_token);
-  if (isCurrentSessionRevoked(adminAuthUser || data.user, { sessionId: currentSessionId, deviceId: currentDeviceId })) {
+  const currentSessionIssuedAt = extractSessionIssuedAtFromJwt(sessionData?.session?.access_token);
+  if (isCurrentSessionRevoked(adminAuthUser || data.user, { sessionId: currentSessionId, deviceId: currentDeviceId, sessionIssuedAt: currentSessionIssuedAt })) {
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     const clearCookiesOn = (res: NextResponse) => {
       for (const cookie of request.cookies.getAll()) {

@@ -283,8 +283,9 @@ function UserLoginForm() {
         (isOwnerPortalPagePath(candidateRedirect) &&
           !(isApprovedOwnerRole(userRole) || (!publicDeployment && userRole === 'admin')));
       const redirectUrl = isForbiddenRedirect ? defaultRedirect : candidateRedirect;
-      router.push(redirectUrl);
-      router.refresh();
+      // Full navigation so no stale client state (session snapshot, router cache,
+      // component state) survives from before logout into the freshly logged-in session.
+      window.location.assign(redirectUrl);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Invalid credentials.';
       showToast(msg, 'error');
@@ -529,7 +530,7 @@ function UserLoginForm() {
             <p>
               This restriction is in effect {suspendedAccount.suspendeduntil ? `until ${new Date(suspendedAccount.suspendeduntil).toLocaleDateString()}` : 'until further notice'}.
             </p>
-            <Link href="/contact" className="inline-block font-semibold underline">Contact us</Link>
+            <Link href="/contact" className="inline-block font-semibold underline">Contact Us</Link>
           </div>
         )}
 

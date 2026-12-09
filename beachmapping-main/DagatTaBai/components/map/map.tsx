@@ -102,6 +102,7 @@ interface MapViewProps {
   center?: [number, number];
   zoom?: number;
   flyToKey?: number;
+  flyToTarget?: { lat: number; lng: number; key: number } | null;
   previewOnly?: boolean;
 }
 
@@ -120,6 +121,7 @@ export function MapView({
   center = DEFAULT_BINONGKALAN_CENTER,
   zoom = 15,
   flyToKey = 0,
+  flyToTarget = null,
   previewOnly = false,
 }: MapViewProps) {
   const [isClient, setIsClient] = useState(false);
@@ -308,6 +310,18 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyToKey]);
 
+  // Animated fly-to for explicit targets (e.g. Locate Me). Keyed so repeat
+  // clicks re-center even when the coordinates barely changed.
+  useEffect(() => {
+    if (!flyToTarget || !mapRef.current) return;
+    try {
+      const currentZoom =
+        typeof mapRef.current.getZoom === 'function' ? mapRef.current.getZoom() : 16;
+      mapRef.current.flyTo([flyToTarget.lat, flyToTarget.lng], Math.max(currentZoom, 16), { duration: 0.9 });
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flyToTarget?.key]);
+
   if (!isClient || !L || !RL) {
     return (
       <div className="skeleton w-full h-full !rounded-none" aria-label="Loading map" />
@@ -383,8 +397,8 @@ export function MapView({
               },
             }}
           >
-            <Tooltip direction="top" offset={[0, -10]}>
-              Your Location (drag to adjust)
+            <Tooltip permanent direction="top" offset={[0, -16]} className="user-location-tooltip">
+              You are here
             </Tooltip>
           </Marker>
         )}

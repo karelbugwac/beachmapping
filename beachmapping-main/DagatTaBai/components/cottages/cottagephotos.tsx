@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type TouchEvent as ReactTouchEvent } from 'react';
 import Image from 'next/image';
-import { Camera, ChevronLeft, ChevronRight, Tag, UsersRound, X } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, Expand, Tag, UsersRound, X } from 'lucide-react';
 import { formatFacilityFeeAmount, type FacilityFeeItem } from '@/lib/utils/facility-pricing';
+import { PhotoLightbox } from './photolightbox';
 
 export interface CottagePhoto {
   id?: string;
@@ -56,13 +57,13 @@ export function PhotoViewerModal({
   );
   const [loadedPhotos, setLoadedPhotos] = useState<Set<string>>(new Set());
   const [failedPhotos, setFailedPhotos] = useState<Set<string>>(new Set());
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [entered, setEntered] = useState(false);
   const [closing, setClosing] = useState(false);
 
   const modalRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const swipeStartXRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
@@ -81,7 +82,10 @@ export function PhotoViewerModal({
     return `₱${new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(amount)}`;
   })();
 
-  const capacityText = capacity?.trim() ? capacity : '';
+  const capacityText = (capacity?.trim() ? capacity : '')
+    .replace(/\bpeople\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
   const hasNumericCapacity = /^\s*\d+(?:\s*[-–]\s*\d+)?\s*$/.test(capacityText);
   const showCapacitySuffix = Boolean(
     capacityText && !/\bguests?\b/i.test(capacityText)
@@ -143,15 +147,6 @@ export function PhotoViewerModal({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   });
-
-  useEffect(() => {
-    if (!hasMultiplePhotos) return;
-    thumbnailRefs.current[selectedIndex]?.scrollIntoView({
-      block: 'nearest',
-      inline: 'nearest',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
-  }, [hasMultiplePhotos, selectedIndex]);
 
   useEffect(() => {
     [photos[selectedIndex - 1], photos[selectedIndex + 1]].forEach((photo) => {
@@ -282,12 +277,17 @@ export function PhotoViewerModal({
                       quality={85}
                       decoding="async"
                       sizes="(max-width: 1023px) calc(100vw - 48px), 540px"
-                      className={`object-contain transition-opacity duration-200 motion-reduce:transition-none ${
+                      className={`object-contain transition-opacity duration-200 motion-reduce:transition-none cursor-zoom-in ${
                         loadedPhotos.has(selectedPhotoKey) ? 'opacity-100' : 'opacity-0'
                       }`}
                       onLoad={() => markPhotoLoaded(selectedPhotoKey)}
                       onError={() => markPhotoFailed(selectedPhotoKey)}
+                      onClick={() => setLightboxOpen(true)}
                     />
+                    <span className="pointer-events-none absolute bottom-2 right-2 z-10 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold text-white">
+                      <Expand aria-hidden="true" className="h-3 w-3" />
+                      Zoom
+                    </span>
                   </>
                 )
               ) : (
@@ -297,11 +297,13 @@ export function PhotoViewerModal({
                 </div>
               )}
 
+              {photos.length > 0 && (
+                <span className="absolute left-3 top-3 z-10 rounded-full bg-white px-3 py-1.5 text-[length:var(--font-card-body)] font-semibold text-brand-navy-700 shadow-sm">
+                  {selectedIndex + 1} / {photos.length}
+                </span>
+              )}
               {hasMultiplePhotos && (
                 <>
-                  <span className="absolute left-3 top-3 z-10 rounded-full bg-white px-3 py-1.5 text-[length:var(--font-card-body)] font-semibold text-brand-navy-700 shadow-sm">
-                    {selectedIndex + 1} / {photos.length}
-                  </span>
                   {selectedIndex > 0 && (
                     <button
                       type="button"
@@ -326,47 +328,6 @@ export function PhotoViewerModal({
               )}
             </div>
 
-            {hasMultiplePhotos && (
-              <div className="flex min-w-0 shrink-0 gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:h-auto lg:w-[68px] lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
-                {photos.map((photo, index) => {
-                  const photoKey = getPhotoKey(photo, index);
-                  return (
-                    <button
-                      key={photoKey}
-                      ref={(element) => { thumbnailRefs.current[index] = element; }}
-                      type="button"
-                      onClick={() => goToPhoto(index)}
-                      aria-label={`Show photo ${index + 1}`}
-                      aria-current={selectedIndex === index ? 'true' : undefined}
-                      className={`relative aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-none bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-500 lg:w-full ${
-                        selectedIndex === index
-                          ? 'border-2 border-brand-navy-500 opacity-100'
-                          : 'border-2 border-transparent opacity-70 hover:opacity-100'
-                      }`}
-                    >
-                      {failedPhotos.has(photoKey) || !photo.imageurl ? (
-                        <span className="absolute inset-0 flex items-center justify-center text-brand-navy-700 dark:text-[var(--color-text)]">
-                          <Camera aria-hidden="true" className="h-4 w-4" />
-                        </span>
-                      ) : (
-                        <Image
-                          src={photo.imageurl}
-                          alt=""
-                          fill
-                          unoptimized={photo.imageurl.startsWith('data:') || photo.imageurl.startsWith('blob:')}
-                          loading="lazy"
-                          quality={75}
-                          decoding="async"
-                          sizes="68px"
-                          className="object-cover"
-                          onError={() => markPhotoFailed(photoKey)}
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
           <div className="flex min-h-0 min-w-0 flex-col gap-4 overflow-visible bg-white p-5 sm:p-6 sm:pt-7 dark:bg-[var(--color-surface)] lg:overflow-y-auto">
@@ -391,7 +352,7 @@ export function PhotoViewerModal({
                     </span>
                     <div className="min-w-0">
                       <p className="text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-[var(--color-text-secondary)]">{priceLabel}</p>
-                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-[var(--color-title)]">{formattedRate}</p>
+                      <p className="whitespace-nowrap text-[length:var(--font-h3)] font-semibold text-brand-navy-700 dark:text-[var(--color-title)]">{formattedRate}</p>
                       {priceUnit && formattedRate.toLowerCase() !== 'free' && (
                         <p className="text-[length:var(--font-label)] text-slate-600 dark:text-[var(--color-text-secondary)]">per {priceUnit}</p>
                       )}
@@ -408,7 +369,7 @@ export function PhotoViewerModal({
                     </span>
                     <div className="min-w-0">
                       <p className="text-[length:var(--font-label)] font-semibold text-slate-600 dark:text-[var(--color-text-secondary)]">Good for</p>
-                      <p className="break-words text-[length:var(--font-h2)] font-semibold text-brand-navy-700 dark:text-[var(--color-title)]">
+                      <p className="whitespace-nowrap text-[length:var(--font-h3)] font-semibold text-brand-navy-700 dark:text-[var(--color-title)]">
                         {capacityText}
                         {hasNumericCapacity && <span className="sr-only"> guests</span>}
                       </p>
@@ -459,6 +420,21 @@ export function PhotoViewerModal({
           {photos.length > 0 ? `Photo ${selectedIndex + 1} of ${photos.length}` : ''}
         </div>
       </section>
+      {lightboxOpen && photos.length > 0 && (
+        <PhotoLightbox
+          photos={photos}
+          index={selectedIndex}
+          name={name}
+          onClose={() => setLightboxOpen(false)}
+          onIndexChange={(next) => {
+            setSelectedIndex(next);
+            setLoadedPhotos((current) => {
+              const photo = photos[next];
+              return photo ? new Set(current).add(getPhotoKey(photo, next)) : current;
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

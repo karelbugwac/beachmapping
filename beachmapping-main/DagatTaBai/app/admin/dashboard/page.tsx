@@ -6,11 +6,9 @@ import {
   House,
   Users,
   MessageSquareText,
-  RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
 import type { AnalyticsPoint } from '@/components/ui/analytics-bar-chart';
-import { showToast } from '@/components/ui/feedback-toasts';
 import { useRealtimeSync } from '@/lib/realtime-sync';
 
 interface DashboardStats {
@@ -49,7 +47,6 @@ export default function AdminDashboardPage() {
   });
   const [visitorPoints, setVisitorPoints] = useState<AnalyticsPoint[] | null>(null);
   const [visitorStatus, setVisitorStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [refreshing, setRefreshing] = useState(false);
   const isFetchingRef = useRef(false);
 
   const loadStats = async (): Promise<boolean | null> => {
@@ -135,17 +132,6 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    const refreshed = await loadStats();
-    setRefreshing(false);
-    if (refreshed === null) return;
-    showToast(
-      refreshed ? 'Overview refreshed.' : 'Some overview data could not be loaded. Please try again.',
-      refreshed ? 'success' : 'error'
-    );
-  };
-
   useEffect(() => {
     void loadStats();
   }, []);
@@ -158,23 +144,14 @@ export default function AdminDashboardPage() {
     <div className="mx-auto max-w-[75rem] space-y-5 px-4 sm:px-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[length:var(--font-h1)] font-bold leading-[1.2] text-[var(--color-title)]">
+          <h1 className="text-[22px] font-medium leading-tight text-[var(--color-title)]">
             Administration
           </h1>
-          <p className="mt-1 text-[length:var(--font-body)] leading-[1.6] text-[var(--color-text)]">
+          <p className="mt-1 text-sm font-normal text-[var(--color-text-secondary)]">
             Review ownership applications, listings, and community activity.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleRefresh()}
-          disabled={refreshing}
-          className="btn-secondary min-h-11 self-start gap-2 disabled:opacity-50 sm:self-auto"
-        >
-          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-          <span>Refresh</span>
-        </button>
       </div>
 
       <Link
@@ -191,7 +168,7 @@ export default function AdminDashboardPage() {
             owner applications waiting for an administrator decision
           </p>
         </div>
-        <span className="btn-primary min-h-12 w-full shrink-0 sm:w-auto">Review applications</span>
+        <span className="btn-primary min-h-12 w-full shrink-0 sm:w-auto">Review Applications</span>
       </Link>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4" aria-busy={stats.loading}>

@@ -674,7 +674,7 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Camera className="w-4 h-4 text-brand-navy-500 dark:text-brand-teal-300" />
-          <h3 className="font-display text-[length:var(--font-h3)] font-bold text-brand-navy-500 dark:text-brand-teal-300">
+          <h3 className="font-display text-[length:var(--font-h3)] font-medium text-brand-navy-500 dark:text-brand-teal-300">
             Live Verification <span className="text-red-500">*</span>
           </h3>
         </div>
@@ -687,19 +687,19 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
       </div>
 
       {!consented ? (
-        <div className="ui-card p-5 space-y-3">
+        <div className="ui-card p-5 space-y-3 flex flex-col items-center">
           <p className="ui-card-body text-center">
             A live selfie is required before you can submit your application.
           </p>
-          <button type="button" onClick={continueWithConsent} className="btn-secondary mx-auto">
-            <Camera className="w-4 h-4" aria-hidden="true" /> I agree and continue
+          <button type="button" onClick={continueWithConsent} className="btn-secondary">
+            <Camera className="w-4 h-4" aria-hidden="true" /> I Agree And Continue
           </button>
         </div>
       ) : (
         <>
           {!cameraError && !verified && (
-            <div className="relative rounded-2xl overflow-hidden border-2 border-brand-navy-500 bg-black">
-              <video ref={videoRef} autoPlay playsInline muted className="w-full h-72 sm:h-88 object-cover -scale-x-100" />
+            <div className="relative rounded-2xl overflow-hidden border-2 border-brand-navy-500 bg-black max-w-[640px] mx-auto">
+              <video ref={videoRef} autoPlay playsInline muted className="w-full h-[50vh] sm:h-[480px] object-cover -scale-x-100" />
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div className="w-40 h-56 rounded-[50%] border-2 border-white/80 border-dashed shadow-[0_0_0_999px_rgba(0,0,0,0.28)]" />
               </div>

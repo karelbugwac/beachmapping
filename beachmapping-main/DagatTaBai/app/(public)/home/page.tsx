@@ -29,6 +29,7 @@ import {
   WaterBottleVectorIcon,
   SunscreenSunglassesVectorIcon,
   SlipperCoralVectorIcon,
+  COASTAL_ACTIVITY_ICONS,
 } from '@/components/coastal-tip-icons';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 import { ApplicationStatusTracker } from '@/components/owner/application-status-tracker';
@@ -69,7 +70,10 @@ function formatFirstName(fullname?: string | null, email?: string | null): strin
   return email?.split('@')[0] || 'Bai';
 }
 
-function getWeatherBackdropClass(code: number | undefined): string {
+function getWeatherBackdropClass(code: number | undefined, isNight = false): string {
+  if (isNight) {
+    return 'from-[#0A1A2C] via-[#14304A] to-[#1E4A68] dark:from-[#040C14] dark:via-[#0A1A2C] dark:to-[#10273C]';
+  }
   if (code === undefined || code === 0) {
     return 'from-[#1B6EC2] via-[#2B8AE2] to-[#53B0F5] dark:from-[#0C2948] dark:via-[#143D6B] dark:to-[#1B4F85]';
   }
@@ -104,7 +108,7 @@ function buildSimpleCoastalReminders(
   currentTide: CurrentTideState | null
 ) {
   const todayForecast = weather?.dailyForecast?.[0];
-  const rainProb = todayForecast?.precipitationProbability ?? 0;
+  const rainProb = weather?.precipitationProbability ?? null;
   const temp = weather ? Math.round(weather.temperature) : null;
   const feelsLike = weather?.heatIndex?.heatIndexCelsius
     ? Math.round(weather.heatIndex.heatIndexCelsius)
@@ -112,11 +116,10 @@ function buildSimpleCoastalReminders(
   const uv = weather?.uvIndex ?? todayForecast?.uvIndexMax ?? null;
   const wind = weather ? Math.round(weather.windSpeed) : null;
   const wave = weather?.waveHeight ?? null;
-  const hour = new Date().getHours();
-  const isNight = hour >= 18 || hour < 5;
+  const isNight = weather ? !weather.isDay : false;
 
   const isStorm = Boolean(weather && weather.weatherCode >= 95);
-  const isRainy = Boolean(weather && !isStorm && (weather.weatherCode >= 51 || rainProb >= 40));
+  const isRainy = Boolean(weather && !isStorm && (weather.weatherCode >= 51 || (rainProb !== null && rainProb >= 40)));
   const isCloudy = Boolean(weather && !isStorm && !isRainy && weather.weatherCode >= 2);
   const isHotOrHighUv = Boolean(
     !isNight && ((uv !== null && uv >= 7) || (feelsLike !== null && feelsLike >= 34) || (temp !== null && temp >= 31))
@@ -138,7 +141,7 @@ function buildSimpleCoastalReminders(
   const weatherText = isStorm
     ? 'Thunderstorm alert nearby. Stay indoors and avoid open water until storms pass.'
     : isRainy
-      ? `Rain probability is ${rainProb}% (${weather?.conditionLabel?.toLowerCase()}). Book a covered cottage and pack rain protection.`
+      ? `${rainProb !== null ? `Rain probability is ${rainProb}%` : 'Rain is likely'} (${weather?.conditionLabel?.toLowerCase()}). Book a covered cottage and pack rain protection.`
       : isNight
         ? `Evening coastal weather is ${temp ?? '--'}°C (${weather?.conditionLabel?.toLowerCase() ?? 'clear'}). Enjoy the sea breeze safely.`
         : isHotOrHighUv
@@ -374,7 +377,7 @@ export default function AuthenticatedHomePage() {
               <button
                 type="submit"
                 aria-label="Search beaches"
-                className="btn-secondary min-h-10 min-w-10 rounded-full !p-2.5 shrink-0"
+                className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full text-white/90 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
               >
                 <Search className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -412,7 +415,8 @@ export default function AuthenticatedHomePage() {
         <section aria-label="Coastal weather">
           <div
             className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${getWeatherBackdropClass(
-              weather?.weatherCode
+              weather?.weatherCode,
+              weather ? !weather.isDay : false
             )} text-white p-5 sm:p-8 shadow-lg`}
           >
             <div className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/15 blur-3xl" />
@@ -452,6 +456,8 @@ export default function AuthenticatedHomePage() {
               <div className="flex items-center gap-4 sm:gap-5 min-w-0">
                 <WeatherIcon
                   code={weather?.weatherCode ?? 0}
+                  rainProbability={weather?.precipitationProbability}
+                  isNight={weather ? !weather.isDay : false}
                   alt={weather?.conditionLabel || 'Current weather'}
                   className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 drop-shadow-[0_12px_24px_rgba(0,0,0,0.25)]"
                 />
@@ -579,24 +585,31 @@ export default function AuthenticatedHomePage() {
                 </p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {activityAssessments.map((item) => (
+                  {activityAssessments.map((item) => {
+                    const ActivityIcon = COASTAL_ACTIVITY_ICONS[item.activity] ?? WaveTideVectorIcon;
+                    const alertIcon = <ActivityIcon />;
+                    return (
                     <div
                       key={item.activity}
                       className="flex flex-col gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                     >
-                      <div className="min-w-0">
-                        <div className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
-                          {item.activity}
-                        </div>
-                        <div className="mt-0.5 break-words ui-card-body text-[var(--color-text-secondary)]">
-                          {item.note}
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="shrink-0">{alertIcon}</span>
+                        <div className="min-w-0">
+                          <div className="text-[length:var(--font-card-body)] font-semibold text-[var(--color-title)]">
+                            {item.activity}
+                          </div>
+                          <div className="mt-0.5 break-words ui-card-body text-[var(--color-text-secondary)]">
+                            {item.note}
+                          </div>
                         </div>
                       </div>
                       <span className={`w-fit shrink-0 rounded-full px-3 py-1 text-[length:var(--font-label)] font-semibold ${item.statusStyle}`}>
                         {item.status}
                       </span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

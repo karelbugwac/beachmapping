@@ -31,7 +31,7 @@ const statusValues = ['all', 'active', 'under_review', 'suspended'] as const;
 const roleValues = ['users', 'beach_owner', 'deletion_requests', 'deleted'] as const;
 
 const BASE_PROFILE_SELECT =
-  'id, fullname, email, role, accountstatus, statusreason, statusreasontype, suspendeduntil, statuschangedby, statuschangedat, pinresetrequired, createdat';
+  'id, fullname, email, role, accountstatus, statusreason, statusreasontype, suspendeduntil, statuschangedby, statuschangedat, pinresetrequired, createdat, profileimageurl';
 const EXTENDED_PROFILE_SELECT =
   `${BASE_PROFILE_SELECT}, deletedat, purgeafter, deletedby, deletereason, deletesource, deletionrequestedat, deletionscheduledfor, deletionrequestreason, deletionrequeststatus`;
 
@@ -48,6 +48,7 @@ interface ProfileRow extends ProfileDeletionFields {
   statuschangedat: string | null;
   pinresetrequired: boolean;
   createdat: string;
+  profileimageurl: string | null;
 }
 
 interface NormalizedProfileRow extends ProfileRow {
@@ -93,6 +94,7 @@ interface AccountListRow {
   deletionscheduledfor: string | null;
   deletionrequestreason: string | null;
   days_until_scheduled_deletion: number | null;
+  profileimageurl: string | null;
 }
 
 async function selectAllProfilesSafe(admin: any) {
@@ -312,6 +314,7 @@ export async function GET(request: NextRequest) {
       deletionscheduledfor: profile.resolvedDeletionScheduledFor,
       deletionrequestreason: profile.resolvedDeletionRequestReason,
       days_until_scheduled_deletion: profile.daysUntilScheduledDeletion,
+      profileimageurl: profile.profileimageurl || null,
     }));
 
     return NextResponse.json({

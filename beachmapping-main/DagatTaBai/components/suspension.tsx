@@ -212,7 +212,7 @@ export function AccountSuspensionGate() {
             className="btn-secondary"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
-            Log out
+            Log Out
           </button>
           <a
             href="mailto:support@dagattabai.ph"
