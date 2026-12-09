@@ -34,6 +34,7 @@ export interface ReviewRecord {
   beach_slug?: string;
   userid: string;
   user_name: string;
+  user_avatar_url?: string | null;
   beachname?: string;
   review_type?: 'beach' | 'platform';
   rating: number;
@@ -45,7 +46,7 @@ export interface ReviewRecord {
 export async function getReviewsForBeach(beachId: string): Promise<ReviewRecord[]> {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await (supabase.from('beachreviews') as any)
-    .select('*, profiles:userid(fullname)')
+    .select('*, profiles:userid(fullname, profileimageurl)')
     .eq('beachid', beachId)
     .order('createdat', { ascending: false });
   if (error) throw error;
@@ -55,6 +56,7 @@ export async function getReviewsForBeach(beachId: string): Promise<ReviewRecord[
     beachid: review.beachid,
     userid: review.userid,
     user_name: review.profiles?.fullname || 'Verified Visitor',
+    user_avatar_url: review.profiles?.profileimageurl || null,
     review_type: 'beach' as const,
     rating: Number(review.rating),
     comment: review.comment,
