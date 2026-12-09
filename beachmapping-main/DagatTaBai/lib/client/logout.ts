@@ -27,7 +27,7 @@ export async function signOutAndClearClientState(userId?: string | null) {
   }
 
   try {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error && !failure) failure = error;
   } catch (error: unknown) {
     if (!failure) failure = error instanceof Error ? error : new Error('Could not sign out.');

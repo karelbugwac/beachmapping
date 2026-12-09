@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentSession } from '@/lib/db/auth';
 import { createAdminClient, createServerSupabaseClient } from '@/lib/supabase/server';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
+import { clearAllDeviceSessionsMetadata } from '@/lib/server/device-revocation';
 
 function isSameOriginRequest(request: Request) {
   const origin = request.headers.get('origin');
@@ -40,6 +41,8 @@ export async function POST(request: Request) {
     );
   }
 
+  await clearAllDeviceSessionsMetadata(adminClient, user.id);
+
   const sessionClient = await createServerSupabaseClient();
   const { error: signOutError } = await sessionClient.auth.signOut({ scope: 'global' });
   if (signOutError) {
@@ -61,7 +64,7 @@ export async function POST(request: Request) {
   });
 
   return NextResponse.json(
-    { success: true },
+    { success: true, userId: user.id },
     { headers: { 'Cache-Control': 'no-store, max-age=0' } }
   );
 }

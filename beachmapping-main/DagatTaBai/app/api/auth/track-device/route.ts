@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentSession } from '@/lib/db/auth';
 import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
+import {
+  DEVICE_COOKIE_NAME,
+  extractSessionIdFromJwt,
+  recordDeviceSession,
+} from '@/lib/server/device-revocation';
 
 function describeBrowser(userAgent: string): { browser: string; platform: string } {
   let browser = 'Browser';
@@ -48,6 +53,7 @@ export async function POST(request: NextRequest) {
 
   // Get the user's access token to ensure auth.uid() works in the RPC function
   const { data: { session } } = await supabase.auth.getSession();
+  const currentSessionId = extractSessionIdFromJwt(session?.access_token);
   
   let rpcClient = supabase;
   if (session?.access_token) {
@@ -89,13 +95,20 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const admin = createAdminClient();
+  await recordDeviceSession(admin, user.id, {
+    deviceId,
+    sessionId: currentSessionId,
+    browser,
+    platform,
+  });
+
   let isNewLocation = false;
   let newLocationStr: string | null = null;
   let previousLocationStr: string | null = null;
 
   if (location && location.length >= 3) {
     try {
-      const admin = createAdminClient();
       const { data: authUserData } = await admin.auth.admin.getUserById(user.id);
       const metadata = authUserData?.user?.user_metadata || {};
 
@@ -139,6 +152,8 @@ export async function POST(request: NextRequest) {
             previous_location: previousLocationStr,
             browser,
             platform,
+            deviceid: deviceId,
+            sessionid: currentSessionId,
             createdat: new Date().toISOString(),
             readat: null,
             response: null,
@@ -170,10 +185,18 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     success: true,
     isNewLocation,
     newLocation: newLocationStr,
     previousLocation: previousLocationStr,
   });
+  response.cookies.set(DEVICE_COOKIE_NAME, deviceId, {
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: 'lax',
+    httpOnly: false,
+    secure: process.env.NODE_ENV === 'production',
+  });
+  return response;
 }

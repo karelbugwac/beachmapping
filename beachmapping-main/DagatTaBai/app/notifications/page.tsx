@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Bell, Check, Clock3, LogOut, Laptop, Smartphone, AlertTriangle, MoreVertical, ShieldCheck } from 'lucide-react';
+import { Bell, Clock3, LogOut, Laptop, Smartphone, AlertTriangle, MoreVertical } from 'lucide-react';
 import { showToast } from '@/components/ui/feedback-toasts';
-import { SignOutAllDevicesButton } from '@/components/auth/signout';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { signOutAndClearClientState } from '@/lib/client/logout';
+import { broadcastDeviceRevoked, getOrCreateDeviceId } from '@/lib/client/device';
 import { VerifiedSanctuary, ShorelineMarker } from '@/components/ui/coastal-icons';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
 
@@ -22,6 +22,8 @@ interface NotificationItem {
   actionurl?: string | null;
   browser: string;
   platform: string;
+  deviceid?: string | null;
+  device_signed_out?: boolean;
   location?: string | null;
   previous_location?: string | null;
 }
@@ -132,6 +134,71 @@ export default function NotificationsPage() {
     }
   };
 
+  const handleLogoutThisDevice = async (notification: NotificationItem) => {
+    if (busyId === notification.id || signingOutAll) return;
+    const currentDeviceId = getOrCreateDeviceId();
+    const isSameDevice = Boolean(notification.deviceid && notification.deviceid === currentDeviceId);
+    const deviceLabel = `${notification.browser} (${notification.platform})`;
+    const confirmed = await confirmAction({
+      title: 'Log out from this device',
+      message: isSameDevice
+        ? 'This will sign you out on this device. Your other signed-in devices will remain active.'
+        : `This will sign out the session on ${deviceLabel}. Your other signed-in devices will remain active.`,
+      confirmLabel: 'Log out this device',
+      cancelLabel: 'Cancel',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    setBusyId(notification.id);
+    try {
+      const response = await fetch(`/api/notifications/${notification.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'logout_device', currentDeviceId }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(result?.error || 'Could not sign out from this device.');
+      }
+
+      if (result?.notification) {
+        setNotifications((current) =>
+          current.map((item) => (item.id === notification.id ? result.notification : item))
+        );
+        window.dispatchEvent(new Event('dtb_notifications_updated'));
+      }
+
+      if (result?.loggedOutCurrentDevice) {
+        await signOutAndClearClientState().catch(() => {});
+        try {
+          window.sessionStorage.setItem('dtb:pending-toast', 'Signed out from this device.');
+        } catch {
+          showToast('Signed out from this device.');
+        }
+        window.location.replace('/login');
+        return;
+      }
+
+      if (result?.userId) {
+        broadcastDeviceRevoked(result.userId, { deviceId: result.revokedDeviceId });
+      }
+      showToast(
+        result?.deviceLabel
+          ? `Signed out ${result.deviceLabel}.`
+          : 'Signed out from this device successfully.'
+      );
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error ? error.message : 'Could not sign out from this device.',
+        'error'
+      );
+    } finally {
+      setBusyId(null);
+      setMenuOpenId(null);
+    }
+  };
+
   const handleLogoutAllDevices = async () => {
     if (signingOutAll) return;
     const confirmed = await confirmAction({
@@ -150,6 +217,9 @@ export default function NotificationsPage() {
       const result = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(result?.error || 'Could not sign out from all devices.');
+      }
+      if (result?.userId) {
+        broadcastDeviceRevoked(result.userId, { allDevices: true });
       }
       await signOutAndClearClientState().catch(() => {});
       showToast('Signed out from all devices.');
@@ -206,19 +276,6 @@ export default function NotificationsPage() {
             </button>
           </div>
         </header>
-
-        <section className="ui-card mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-title)]" />
-            <div>
-              <h2 className="ui-card-title">Security</h2>
-              <p className="mt-1 ui-card-body">
-                Sign out everywhere if you no longer recognize a device.
-              </p>
-            </div>
-          </div>
-          <SignOutAllDevicesButton buttonLabel="Sign Out All Devices" />
-        </section>
 
         {loading ? (
           showSkeleton ? (
@@ -369,43 +426,79 @@ export default function NotificationsPage() {
                           )}
                         </div>
                       ) : notification.response === 'confirmed' ? (
-                        <p className="mt-3 inline-flex items-center gap-2 ui-feedback text-[var(--color-success)]">
-                          <VerifiedSanctuary className="h-4 w-4" />
-                          You confirmed this activity.
-                        </p>
+                        <div className="mt-3 space-y-1.5">
+                          <p className="inline-flex items-center gap-2 ui-feedback text-[var(--color-success)]">
+                            <VerifiedSanctuary className="h-4 w-4" />
+                            You confirmed this activity.
+                          </p>
+                          {notification.device_signed_out && (
+                            <p className="flex items-center gap-2 ui-feedback text-[var(--color-text-secondary)]">
+                              <LogOut className="h-3.5 w-3.5" />
+                              This device was signed out.
+                            </p>
+                          )}
+                        </div>
                       ) : notification.response === 'unrecognized' ? (
-                        <p className="mt-3 inline-flex items-center gap-2 ui-feedback text-[var(--color-danger)]">
-                          <AlertTriangle className="h-4 w-4" />
-                          You reported this activity as unrecognized.
-                        </p>
+                        <div className="mt-3 space-y-3">
+                          <p className="inline-flex items-center gap-2 ui-feedback text-[var(--color-danger)]">
+                            <AlertTriangle className="h-4 w-4" />
+                            You reported this activity as unrecognized.
+                          </p>
+                          {notification.device_signed_out ? (
+                            <p className="flex items-center gap-2 ui-feedback text-[var(--color-text-secondary)]">
+                              <LogOut className="h-3.5 w-3.5" />
+                              This device was signed out.
+                            </p>
+                          ) : (isDeviceAlert || isLocationAlert) ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={busyId === notification.id || signingOutAll}
+                                onClick={() => void handleLogoutThisDevice(notification)}
+                                className="btn-secondary min-h-10 disabled:cursor-wait disabled:opacity-60"
+                              >
+                                <LogOut className="h-3.5 w-3.5 inline-block mr-1" />
+                                Log out from this device
+                              </button>
+                            </div>
+                          ) : null}
+                        </div>
                       ) : (
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={busyId === notification.id}
-                            onClick={() => void handleAction(notification, 'confirmed')}
-                            className="btn-primary min-h-10 disabled:cursor-wait disabled:opacity-60"
-                          >
-                            This was me
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === notification.id}
-                            onClick={() => void handleAction(notification, 'unrecognized')}
-                            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-2 text-[length:var(--font-button)] font-medium text-[var(--color-danger)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
-                          >
-                            This wasn&apos;t me
-                          </button>
-                          {(isDeviceAlert || isLocationAlert) && (
+                        <div className="mt-4 space-y-2.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
-                              disabled={signingOutAll}
-                              onClick={() => void handleLogoutAllDevices()}
-                              className="btn-secondary min-h-10 disabled:cursor-wait disabled:opacity-60"
+                              disabled={busyId === notification.id}
+                              onClick={() => void handleAction(notification, 'confirmed')}
+                              className="btn-primary min-h-10 disabled:cursor-wait disabled:opacity-60"
                             >
-                              <LogOut className="h-3.5 w-3.5 inline-block mr-1" />
-                              Log out from all devices
+                              This was me
                             </button>
+                            <button
+                              type="button"
+                              disabled={busyId === notification.id}
+                              onClick={() => void handleAction(notification, 'unrecognized')}
+                              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-2 text-[length:var(--font-button)] font-medium text-[var(--color-danger)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+                            >
+                              This wasn&apos;t me
+                            </button>
+                            {(isDeviceAlert || isLocationAlert) && !notification.device_signed_out && (
+                              <button
+                                type="button"
+                                disabled={busyId === notification.id || signingOutAll}
+                                onClick={() => void handleLogoutThisDevice(notification)}
+                                className="btn-secondary min-h-10 disabled:cursor-wait disabled:opacity-60"
+                              >
+                                <LogOut className="h-3.5 w-3.5 inline-block mr-1" />
+                                Log out from this device
+                              </button>
+                            )}
+                          </div>
+                          {notification.device_signed_out && (
+                            <p className="flex items-center gap-2 ui-feedback text-[var(--color-text-secondary)]">
+                              <LogOut className="h-3.5 w-3.5" />
+                              This device was signed out.
+                            </p>
                           )}
                         </div>
                       )}

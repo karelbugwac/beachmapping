@@ -4,9 +4,10 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { showToast } from '@/components/ui/feedback-toasts';
-import { generateUUID } from '@/lib/utils/uuid';
+import { getDeviceLogoutChannelName, getOrCreateDeviceId } from '@/lib/client/device';
+import { signOutAndClearClientState } from '@/lib/client/logout';
 
-const DEVICE_STORAGE_KEY = 'dtb_login_device_id';
+const PENDING_TOAST_KEY = 'dtb:pending-toast';
 
 function isDedicatedAuthPage(pathname: string | null): boolean {
   if (!pathname) return false;
@@ -18,25 +19,6 @@ function isDedicatedAuthPage(pathname: string | null): boolean {
     pathname === '/forgot-password' ||
     pathname === '/reset-password'
   );
-}
-
-function getDeviceId(): string {
-  try {
-    const savedId = typeof window !== 'undefined' ? window.localStorage.getItem(DEVICE_STORAGE_KEY) : null;
-    if (savedId) return savedId;
-  } catch {
-    // Ignore localStorage access restrictions
-  }
-
-  const deviceId = generateUUID();
-  try {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(DEVICE_STORAGE_KEY, deviceId);
-    }
-  } catch {
-    // Ignore localStorage access restrictions
-  }
-  return deviceId;
 }
 
 async function detectClientLocation(): Promise<string | null> {
@@ -82,11 +64,87 @@ export function LoginDeviceTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
+    // Always keep the device cookie synced so login/session requests can identify this device.
+    getOrCreateDeviceId();
+  }, []);
+
+  useEffect(() => {
     if (isDedicatedAuthPage(pathname)) return;
 
     const supabase = createClient();
     const trackedUsers = new Set<string>();
     let cancelled = false;
+    let activeUserId: string | null = null;
+    let voluntaryLogout = false;
+    let handlingRevocation = false;
+    let lastSessionCheckAt = 0;
+    let revocationChannel: ReturnType<typeof supabase.channel> | null = null;
+
+    const cleanupRevocationChannel = () => {
+      if (revocationChannel) {
+        try {
+          void supabase.removeChannel(revocationChannel);
+        } catch {
+          // Ignore cleanup errors
+        }
+        revocationChannel = null;
+      }
+    };
+
+    const forceSignOutThisDevice = async (userId: string) => {
+      if (cancelled || voluntaryLogout || handlingRevocation) return;
+      handlingRevocation = true;
+      activeUserId = null;
+      cleanupRevocationChannel();
+      try {
+        await signOutAndClearClientState(userId);
+      } catch {
+        // Best-effort local cleanup
+      }
+      try {
+        window.sessionStorage.setItem(PENDING_TOAST_KEY, 'This device was signed out.');
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+      window.location.replace('/login');
+    };
+
+    const verifyActiveSession = async (force = false) => {
+      const userId = activeUserId;
+      if (!userId || cancelled || voluntaryLogout || handlingRevocation) return;
+      const now = Date.now();
+      if (!force && now - lastSessionCheckAt < 4000) return;
+      lastSessionCheckAt = now;
+
+      try {
+        const response = await fetch('/api/auth/session', { cache: 'no-store' });
+        if (!response.ok || cancelled || voluntaryLogout || activeUserId !== userId) return;
+        const result = await response.json().catch(() => null);
+        if (!result?.user) {
+          await forceSignOutThisDevice(userId);
+        }
+      } catch {
+        // Ignore transient network failures
+      }
+    };
+
+    const subscribeToDeviceRevocation = (userId: string) => {
+      if (activeUserId === userId && revocationChannel) return;
+      cleanupRevocationChannel();
+      activeUserId = userId;
+      voluntaryLogout = false;
+
+      const myDeviceId = getOrCreateDeviceId();
+      revocationChannel = supabase
+        .channel(getDeviceLogoutChannelName(userId))
+        .on('broadcast', { event: 'device_revoked' }, (msg) => {
+          const payload = (msg?.payload || {}) as { deviceId?: string | null; allDevices?: boolean };
+          if (payload.allDevices || !payload.deviceId || payload.deviceId === myDeviceId) {
+            void verifyActiveSession(true);
+          }
+        })
+        .subscribe();
+    };
 
     const waitForServerSession = async (userId: string) => {
       for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -107,7 +165,10 @@ export function LoginDeviceTracker() {
 
     const trackLogin = async (userId: string) => {
       if (cancelled || isDedicatedAuthPage(window.location.pathname)) return;
-      if (trackedUsers.has(userId)) return;
+      if (trackedUsers.has(userId)) {
+        subscribeToDeviceRevocation(userId);
+        return;
+      }
       trackedUsers.add(userId);
 
       try {
@@ -115,6 +176,8 @@ export function LoginDeviceTracker() {
           trackedUsers.delete(userId);
           return;
         }
+
+        subscribeToDeviceRevocation(userId);
 
         const clientLocation = await detectClientLocation();
         if (cancelled || isDedicatedAuthPage(window.location.pathname)) {
@@ -126,13 +189,16 @@ export function LoginDeviceTracker() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            deviceId: getDeviceId(),
+            deviceId: getOrCreateDeviceId(),
             location: clientLocation,
           }),
         });
         const result = await response.json().catch(() => null);
         if (response.status === 401) {
           trackedUsers.delete(userId);
+          if (result?.code === 'DEVICE_SIGNED_OUT') {
+            await forceSignOutThisDevice(userId);
+          }
           return;
         }
         if (!response.ok) throw new Error(result?.error || 'Could not record this sign-in device.');
@@ -153,22 +219,44 @@ export function LoginDeviceTracker() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         trackedUsers.clear();
+        activeUserId = null;
+        cleanupRevocationChannel();
         return;
       }
       if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session?.user) {
         void trackLogin(session.user.id);
       }
     });
+
     const handleCompletedLogin = (event: Event) => {
       const { userId } = (event as CustomEvent<{ userId: string }>).detail;
       if (userId) void trackLogin(userId);
     };
+    const handleCompletedLogout = () => {
+      voluntaryLogout = true;
+      activeUserId = null;
+      trackedUsers.clear();
+      cleanupRevocationChannel();
+    };
+    const handleFocusOrVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void verifyActiveSession(false);
+      }
+    };
+
     window.addEventListener('dtb_login_completed', handleCompletedLogin);
+    window.addEventListener('dtb_logout_completed', handleCompletedLogout);
+    window.addEventListener('focus', handleFocusOrVisibility);
+    document.addEventListener('visibilitychange', handleFocusOrVisibility);
 
     return () => {
       cancelled = true;
       subscription.unsubscribe();
+      cleanupRevocationChannel();
       window.removeEventListener('dtb_login_completed', handleCompletedLogin);
+      window.removeEventListener('dtb_logout_completed', handleCompletedLogout);
+      window.removeEventListener('focus', handleFocusOrVisibility);
+      document.removeEventListener('visibilitychange', handleFocusOrVisibility);
     };
   }, [pathname]);
 

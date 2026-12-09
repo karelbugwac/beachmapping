@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentSession } from '@/lib/db/auth';
 import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server';
+import { getSignedOutNotificationIds } from '@/lib/server/device-revocation';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,9 @@ interface NotificationRow {
   title?: string | null;
   message?: string | null;
   actionurl?: string | null;
-  device?: { browser: string | null; platform: string | null } | null;
+  device?: { deviceid?: string | null; browser: string | null; platform: string | null } | null;
+  deviceid?: string | null;
+  device_signed_out?: boolean;
   browser?: string;
   platform?: string;
   location?: string | null;
@@ -24,13 +27,24 @@ export async function GET() {
   const user = await getCurrentSession();
   if (!user) return NextResponse.json({ error: 'Sign in to view notifications.' }, { status: 401 });
 
+  let authUser: { app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> } | null = null;
+  try {
+    const admin = createAdminClient();
+    const { data: authUserData } = await admin.auth.admin.getUserById(user.id);
+    authUser = authUserData?.user ?? null;
+  } catch (err) {
+    console.error('Could not load auth user notification metadata:', err);
+  }
+
+  const signedOutNotificationIds = getSignedOutNotificationIds(authUser);
+
   let dbNotifications: NotificationRow[] = [];
 
   try {
     const supabase = await createServerSupabaseClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase.from('usernotifications') as any)
-      .select('id, type, title, message, actionurl, createdat, readat, response, device:logindevices!user_notifications_login_device_id_fkey(browser, platform)')
+      .select('id, type, title, message, actionurl, createdat, readat, response, device:logindevices!user_notifications_login_device_id_fkey(deviceid, browser, platform)')
       .eq('userid', user.id)
       .order('createdat', { ascending: false })
       .limit(100);
@@ -45,6 +59,8 @@ export async function GET() {
         createdat: notification.createdat,
         readat: notification.readat,
         response: notification.response,
+        deviceid: notification.device?.deviceid || null,
+        device_signed_out: signedOutNotificationIds.has(notification.id),
         browser: notification.device?.browser || 'Browser',
         platform: notification.device?.platform || 'Unknown device',
       }));
@@ -55,15 +71,15 @@ export async function GET() {
 
   let locationNotifications: NotificationRow[] = [];
   try {
-    const admin = createAdminClient();
-    const { data: authUserData } = await admin.auth.admin.getUserById(user.id);
-    if (Array.isArray(authUserData?.user?.user_metadata?.location_notifications)) {
-      locationNotifications = authUserData.user.user_metadata.location_notifications.map((item: NotificationRow & Record<string, any>) => ({
+    if (Array.isArray(authUser?.user_metadata?.location_notifications)) {
+      locationNotifications = authUser.user_metadata.location_notifications.map((item: NotificationRow & Record<string, any>) => ({
         id: item.id,
         type: 'new_location_login',
         createdat: item.createdat ?? item.created_at,
         readat: item.readat ?? item.read_at,
-        response: item.response,
+        response: item.response === 'confirmed' || item.response === 'unrecognized' ? item.response : null,
+        deviceid: item.deviceid || null,
+        device_signed_out: Boolean(item.device_signed_out || signedOutNotificationIds.has(item.id)),
         browser: item.browser || 'Browser',
         platform: item.platform || 'Unknown device',
         location: item.location,
