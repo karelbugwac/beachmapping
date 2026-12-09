@@ -6,6 +6,7 @@ import { insertAccountNotification } from '@/lib/server/accountstatus';
 import { getTourRequestForBeach, approveTourRequest } from '@/lib/services/tourrequests';
 import { getCoordinateRequestForBeach, approveCoordinateRequest } from '@/lib/services/coordinates';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
+import { trySendAccountLifecycleEmail } from '@/lib/services/adminAccountEmails';
 import { resolveBeachDeletionState } from '@/lib/utils/beach-deletion';
 import {
   fetchOrphanBeachDeletionLogs,
@@ -205,56 +206,69 @@ export async function PATCH(request: NextRequest) {
     if (error) throw error;
     if (!data) return NextResponse.json({ error: 'Beach listing not found.' }, { status: 404 });
 
-    // If status was changed (suspended or activated), also suspend/activate the beach owner's account
+    let statusEmailSent = false;
+    // If status was changed (suspended or activated), also suspend/activate the beach owner's account and email the owner
     if (status !== undefined) {
-      let ownerId: string | null = data.ownerid || null;
+      let ownerId: string | null = data.ownerid || existingOwner?.id || null;
+      let ownerEmail: string | null = existingOwner?.email || existingOwnerAuth?.data?.user?.email || null;
+      let ownerName: string | null = existingOwner?.fullname || null;
       if (!ownerId && data.contactemail) {
         const { data: ownerProfile } = await (auth.adminClient.from('profiles') as any)
-          .select('id, role')
+          .select('id, role, fullname, email')
           .ilike('email', String(data.contactemail).trim())
           .maybeSingle();
         if (ownerProfile?.id && ['beach_owner', 'beach_manager'].includes(ownerProfile.role)) {
           ownerId = ownerProfile.id;
+          ownerEmail = ownerEmail || ownerProfile.email || null;
+          ownerName = ownerName || ownerProfile.fullname || null;
         }
       }
       if (!ownerId && data.name) {
         const { data: appMatch } = await (auth.adminClient.from('ownerapplications') as any)
-          .select('applicantuserid, applicantemail')
+          .select('applicantuserid, applicantemail, applicantfullname')
           .ilike('beachname', String(data.name).trim())
           .maybeSingle();
+        if (appMatch?.applicantemail && !ownerEmail) {
+          ownerEmail = String(appMatch.applicantemail).trim();
+        }
+        if (appMatch?.applicantfullname && !ownerName) {
+          ownerName = String(appMatch.applicantfullname).trim();
+        }
         if (appMatch?.applicantuserid) {
           ownerId = appMatch.applicantuserid;
         } else if (appMatch?.applicantemail) {
           const { data: ownerProfile } = await (auth.adminClient.from('profiles') as any)
-            .select('id, role')
+            .select('id, role, fullname, email')
             .ilike('email', String(appMatch.applicantemail).trim())
             .maybeSingle();
           if (ownerProfile?.id && ['beach_owner', 'beach_manager'].includes(ownerProfile.role)) {
             ownerId = ownerProfile.id;
+            ownerEmail = ownerEmail || ownerProfile.email || null;
+            ownerName = ownerName || ownerProfile.fullname || null;
           }
         }
       }
 
-      if (ownerId && ownerId !== auth.user.id) {
-        const nowIso = new Date().toISOString();
-        const isSuspending = status === 'suspended';
-        const cleanReason =
-          isSuspending
-            ? (typeof suspensionreason === 'string' && suspensionreason.trim()
-                ? suspensionreason.trim()
-                : `Your beach listing "${data.name}" has been suspended by the administrator.`)
-            : null;
-        const cleanReasonType =
-          isSuspending
-            ? (typeof reasontype === 'string' && reasontype.trim()
-                ? reasontype.trim()
-                : 'Beach listing suspended')
-            : null;
-        const cleanSuspendedUntil =
-          isSuspending && typeof suspendeduntil === 'string' && suspendeduntil.trim()
-            ? suspendeduntil.trim()
-            : null;
+      const nowIso = new Date().toISOString();
+      const isSuspending = status === 'suspended';
+      const cleanReason =
+        isSuspending
+          ? (typeof suspensionreason === 'string' && suspensionreason.trim()
+              ? suspensionreason.trim()
+              : `Your beach listing "${data.name}" has been suspended by the administrator.`)
+          : null;
+      const cleanReasonType =
+        isSuspending
+          ? (typeof reasontype === 'string' && reasontype.trim()
+              ? reasontype.trim()
+              : 'Beach listing suspended')
+          : null;
+      const cleanSuspendedUntil =
+        isSuspending && typeof suspendeduntil === 'string' && suspendeduntil.trim()
+          ? suspendeduntil.trim()
+          : null;
 
+      if (ownerId && ownerId !== auth.user.id) {
         try {
           await (auth.adminClient.from('profiles') as any)
             .update({
@@ -277,6 +291,9 @@ export async function PATCH(request: NextRequest) {
 
         try {
           const { data: authTargetData } = await auth.adminClient.auth.admin.getUserById(ownerId);
+          if (!ownerEmail && authTargetData?.user?.email) {
+            ownerEmail = authTargetData.user.email;
+          }
           const existingAppMeta = (authTargetData?.user?.app_metadata || {}) as Record<string, any>;
           await auth.adminClient.auth.admin.updateUserById(ownerId, {
             ban_duration: 'none',
@@ -322,6 +339,37 @@ export async function PATCH(request: NextRequest) {
         } catch {
           // Non-fatal
         }
+      }
+
+      const recipientEmail = ownerEmail || (typeof data.contactemail === 'string' && data.contactemail.trim() ? data.contactemail.trim() : null);
+      if (recipientEmail) {
+        const durationText = isSuspending
+          ? cleanSuspendedUntil
+            ? `Until ${new Date(cleanSuspendedUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+            : 'Until lifted by an administrator'
+          : null;
+        statusEmailSent = await trySendAccountLifecycleEmail({
+          to: recipientEmail,
+          name: ownerName || data.name || 'Beach Owner',
+          subject: isSuspending
+            ? `Beach Listing Suspended — ${data.name}`
+            : `Beach Listing Reactivated — ${data.name}`,
+          heading: isSuspending ? 'Beach Listing Suspended' : 'Beach Listing Reactivated',
+          tone: isSuspending ? 'danger' : 'success',
+          bodyLines: isSuspending
+            ? [
+                `Your beach listing "${data.name}" has been suspended by a Dagat Ta Bai administrator.`,
+                'While suspended, your beach listing is hidden from public pages and the map, and your Beach Owner portal access is paused.',
+                'If you believe this was a mistake or would like to resolve this issue, please contact our team.',
+              ]
+            : [
+                `Good news! Your beach listing "${data.name}" and Beach Owner account have been reactivated by an administrator.`,
+                'Your beach listing is now visible again on Dagat Ta Bai and you can sign in to the Beach Owner Portal.',
+              ],
+          reasonType: isSuspending ? cleanReasonType : null,
+          reason: isSuspending ? cleanReason : null,
+          durationText,
+        });
       }
     }
 
@@ -374,7 +422,7 @@ export async function PATCH(request: NextRequest) {
     invalidateBeachesCache();
     revalidatePath('/', 'layout');
     revalidatePath('/map');
-    return NextResponse.json({ success: true, beach: data });
+    return NextResponse.json({ success: true, beach: data, emailSent: statusEmailSent });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to update beach listing.';
     return NextResponse.json({ error: message }, { status: 500 });
