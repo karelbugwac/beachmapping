@@ -6,19 +6,26 @@ import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
-import { matchesConfiguredAdminBootstrapPin } from '@/lib/security/role-access';
-import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
+import { matchesConfiguredAdminBootstrapPin, canAccessPortal } from '@/lib/security/role-access';
+import { getCurrentSession } from '@/lib/db/auth';
 
 export async function POST(request: Request) {
-  if (isPublicPortalDeployment()) {
-    return NextResponse.json(
-      { error: 'You do not have permission to access this resource.' },
-      { status: 403 }
-    );
-  }
   try {
     const body = await request.json();
     const { username, pin, portal } = body;
+
+    // Prevent already-authenticated lower-privilege sessions (e.g. regular users or owners)
+    // from calling pin-login to switch into an unauthorized portal.
+    const existingSession = await getCurrentSession();
+    if (existingSession) {
+      const targetPortal = portal === 'admin' ? 'admin' : 'owner';
+      if (!canAccessPortal(existingSession.role, targetPortal)) {
+        return NextResponse.json(
+          { error: 'You do not have permission to access this portal.' },
+          { status: 403 }
+        );
+      }
+    }
 
     if (!pin || typeof pin !== 'string' || !/^\d{6}$/.test(pin.trim())) {
       return NextResponse.json(

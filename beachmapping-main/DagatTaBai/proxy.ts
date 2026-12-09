@@ -13,7 +13,6 @@ import {
 import {
   DEVICE_COOKIE_NAME,
   extractSessionIdFromJwt,
-  extractSessionIssuedAtFromJwt,
   isCurrentSessionRevoked,
 } from '@/lib/server/device-revocation';
 
@@ -63,9 +62,28 @@ export async function proxy(request: NextRequest) {
   const isAdminApplicationsRequest = lowerPathname === '/api/applications' && request.method === 'GET';
   const isSuspendedPage = lowerPathname === '/suspended';
   if (isAdminApiRoute && ['POST', 'PATCH', 'DELETE'].includes(request.method)) {
+    const allowedOrigins = new Set<string>([request.nextUrl.origin]);
+    const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+    const host = forwardedHost || request.headers.get('host')?.trim();
+    if (host) {
+      const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+      const proto = forwardedProto || request.nextUrl.protocol.replace(':', '') || 'https';
+      try {
+        allowedOrigins.add(new URL(`${proto}://${host}`).origin);
+      } catch {
+        // Ignore malformed host header
+      }
+    }
     const configuredOrigin = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
-    const expectedOrigin = configuredOrigin ? new URL(configuredOrigin).origin : request.nextUrl.origin;
-    if (request.headers.get('origin') !== expectedOrigin) {
+    if (configuredOrigin) {
+      try {
+        allowedOrigins.add(new URL(configuredOrigin).origin);
+      } catch {
+        // Ignore malformed configured site URL
+      }
+    }
+    const requestOrigin = request.headers.get('origin');
+    if (!requestOrigin || !allowedOrigins.has(requestOrigin)) {
       return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
     }
     if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
@@ -90,7 +108,7 @@ export async function proxy(request: NextRequest) {
     !isAdminApiRoute &&
     !isAdminApplicationsRequest &&
     !suspensionExemptApiRoutes.has(lowerPathname);
-  
+
   if (!isAdminRoute && !isOwnerRoute && !isAdminLogin && !isOwnerLogin && !isStaffRoute &&
     !isProfileRoute && !isApplicationStatusRoute && !isNotificationsPage &&
     !checkSuspension && !isProtectedApiRoute) {
@@ -167,10 +185,10 @@ export async function proxy(request: NextRequest) {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const queryClient = serviceRoleKey
       ? createServerClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder-project.supabase.co',
-          serviceRoleKey,
-          { cookies: { getAll: () => [], setAll: () => {} } }
-        )
+        process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder-project.supabase.co',
+        serviceRoleKey,
+        { cookies: { getAll: () => [], setAll: () => { } } }
+      )
       : supabase;
     if (serviceRoleKey) {
       try {
@@ -220,9 +238,8 @@ export async function proxy(request: NextRequest) {
   const currentDeviceId = request.cookies.get(DEVICE_COOKIE_NAME)?.value || null;
   const { data: sessionData } = await supabase.auth.getSession();
   const currentSessionId = extractSessionIdFromJwt(sessionData?.session?.access_token);
-  const currentSessionIssuedAt = extractSessionIssuedAtFromJwt(sessionData?.session?.access_token);
-  if (isCurrentSessionRevoked(adminAuthUser || data.user, { sessionId: currentSessionId, deviceId: currentDeviceId, sessionIssuedAt: currentSessionIssuedAt })) {
-    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+  if (isCurrentSessionRevoked(adminAuthUser || data.user, { sessionId: currentSessionId, deviceId: currentDeviceId })) {
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => { });
     const clearCookiesOn = (res: NextResponse) => {
       for (const cookie of request.cookies.getAll()) {
         if (cookie.name.startsWith('sb-')) {
@@ -276,27 +293,27 @@ export async function proxy(request: NextRequest) {
     : useAppMeta
       ? (typeof appMetadata.suspendeduntil === 'string' ? appMetadata.suspendeduntil : null)
       : profileStatus?.suspendeduntil ||
-        profileStatus?.suspensionendsat ||
-        (typeof appMetadata.suspendeduntil === 'string' ? appMetadata.suspendeduntil : null) ||
-        (typeof metadata.suspensionendsat === 'string' ? metadata.suspensionendsat : null);
+      profileStatus?.suspensionendsat ||
+      (typeof appMetadata.suspendeduntil === 'string' ? appMetadata.suspendeduntil : null) ||
+      (typeof metadata.suspensionendsat === 'string' ? metadata.suspensionendsat : null);
   if (checkSuspension && (deletionState.isDeleted || isSuspensionActive(accountStatus, suspendedUntil))) {
     const resolvedReason = deletionState.isDeleted
       ? deletionState.deleteReason ||
-        (deletionState.purgeAfter
-          ? `Your account was deleted and is scheduled for permanent removal on ${new Date(deletionState.purgeAfter).toLocaleDateString()}.`
-          : 'Your account has been deleted.')
+      (deletionState.purgeAfter
+        ? `Your account was deleted and is scheduled for permanent removal on ${new Date(deletionState.purgeAfter).toLocaleDateString()}.`
+        : 'Your account has been deleted.')
       : (useAppMeta && typeof appMetadata.statusreason === 'string' ? appMetadata.statusreason : null) ||
-        profileStatus?.statusreason ||
-        profileStatus?.suspensionreason ||
-        (typeof appMetadata.statusreason === 'string' ? appMetadata.statusreason : null) ||
-        (typeof metadata.statusreason === 'string' ? metadata.statusreason : null) ||
-        null;
+      profileStatus?.statusreason ||
+      profileStatus?.suspensionreason ||
+      (typeof appMetadata.statusreason === 'string' ? appMetadata.statusreason : null) ||
+      (typeof metadata.statusreason === 'string' ? metadata.statusreason : null) ||
+      null;
     const resolvedReasonType = deletionState.isDeleted
       ? 'Account deleted'
       : (useAppMeta && typeof appMetadata.statusreasontype === 'string' ? appMetadata.statusreasontype : null) ||
-        profileStatus?.statusreasontype ||
-        (typeof appMetadata.statusreasontype === 'string' ? appMetadata.statusreasontype : null) ||
-        null;
+      profileStatus?.statusreasontype ||
+      (typeof appMetadata.statusreasontype === 'string' ? appMetadata.statusreasontype : null) ||
+      null;
     if (isApiRoute) {
       return NextResponse.json({
         code: 'ACCOUNT_SUSPENDED',

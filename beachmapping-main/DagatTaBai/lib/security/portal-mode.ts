@@ -1,33 +1,19 @@
 /**
- * Determines whether this deployment restricts direct portal entry to the user side.
+ * Portal deployment mode helper.
  *
- * - Defaults to true ("user") on Vercel deployments (VERCEL=1 or VERCEL_ENV set):
- *   - Admin portal (/admin, /admin/login, /admin/*, /api/admin/*) is strictly blocked (403).
- *   - Owner/staff portal routes (/owner/login, /owner/*, /staff/*) are blocked (403) for
- *     unauthenticated visitors and regular users, EXCEPT authenticated approved beach owners
- *     (role: beach_owner / beach_manager), who may access the Beach Owner Portal.
- * - Defaults to false ("all") locally so all portals can be accessed directly in development.
- * - Set PORTAL_MODE=all only on a dedicated Admin deployment; set PORTAL_MODE=user to force
- *   the Vercel restriction locally.
+ * Admin (/admin/login, /admin/*) and Beach Owner (/owner/login, /owner/*) portals
+ * are accessible on all deployments (including Vercel and localhost).
+ *
+ * Access isolation is enforced strictly by authenticated role:
+ * - Unauthenticated visitors (e.g. from the landing page) can open /admin/login and /owner/login.
+ * - Logged-in regular users get 403 on /admin/*, /admin/login, /owner/*, /owner/login, and /staff/*
+ *   without signing them out.
+ * - Logged-in approved beach owners/managers can access /owner/*, and get 403 on /admin/* and /admin/login
+ *   without signing them out.
+ * - Only admins can access /admin/*.
  */
 export function isPublicPortalDeployment(): boolean {
-  const explicitMode = (
-    process.env.PORTAL_MODE ||
-    process.env.NEXT_PUBLIC_PORTAL_MODE ||
-    ''
-  )
-    .trim()
-    .toLowerCase();
-
-  if (explicitMode === 'all') return false;
-  if (explicitMode === 'user') return true;
-
-  return (
-    process.env.VERCEL === '1' ||
-    Boolean(process.env.VERCEL_ENV) ||
-    process.env.NEXT_PUBLIC_VERCEL === '1' ||
-    Boolean(process.env.NEXT_PUBLIC_VERCEL_ENV)
-  );
+  return false;
 }
 
 export function normalizePortalPath(pathname: string): string {
