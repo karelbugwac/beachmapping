@@ -5,6 +5,7 @@ import { Loader2, LogOut } from 'lucide-react';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { signOutAndClearClientState } from '@/lib/client/logout';
+import { broadcastDeviceRevoked } from '@/lib/client/device';
 
 const PENDING_TOAST_KEY = 'dtb:pending-toast';
 
@@ -40,6 +41,9 @@ export function SignOutAllDevicesButton({
       const result = await response.json();
       if (!response.ok) {
         throw new Error(result.error || 'Could not sign out of all devices. Please try again.');
+      }
+      if (result?.userId) {
+        broadcastDeviceRevoked(result.userId, { allDevices: true });
       }
 
       try {

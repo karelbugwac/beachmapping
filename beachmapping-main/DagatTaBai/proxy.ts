@@ -3,6 +3,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isSuspensionActive } from '@/lib/utils/account-status';
 import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import { canAccessPortal, getProtectedPortal } from '@/lib/security/role-access';
+import {
+  DEVICE_COOKIE_NAME,
+  extractSessionIdFromJwt,
+  isCurrentSessionRevoked,
+} from '@/lib/server/device-revocation';
 
 export async function proxy(request: NextRequest) {
   const rawPathname = request.nextUrl.pathname;
@@ -184,6 +189,49 @@ export async function proxy(request: NextRequest) {
 
   const metadata = ((adminAuthUser?.user_metadata || data.user.user_metadata) || {}) as Record<string, unknown>;
   const appMetadata = ((adminAuthUser?.app_metadata || data.user.app_metadata) || {}) as Record<string, unknown>;
+
+  const currentDeviceId = request.cookies.get(DEVICE_COOKIE_NAME)?.value || null;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const currentSessionId = extractSessionIdFromJwt(sessionData?.session?.access_token);
+  if (isCurrentSessionRevoked(adminAuthUser || data.user, { sessionId: currentSessionId, deviceId: currentDeviceId })) {
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    const clearCookiesOn = (res: NextResponse) => {
+      for (const cookie of request.cookies.getAll()) {
+        if (cookie.name.startsWith('sb-')) {
+          res.cookies.delete(cookie.name);
+        }
+      }
+      return setPrivateHeaders(res);
+    };
+    if (isApiRoute) {
+      return clearCookiesOn(
+        NextResponse.json(
+          { error: 'This device has been signed out.', code: 'DEVICE_SIGNED_OUT' },
+          { status: 401 }
+        )
+      );
+    }
+    const requiresLogin =
+      isAdminRoute ||
+      isOwnerRoute ||
+      isProfileRoute ||
+      isApplicationStatusRoute ||
+      isNotificationsPage ||
+      pathname === '/home';
+    if (requiresLogin) {
+      const targetLoginPath = isAdminRoute
+        ? '/admin/login'
+        : isOwnerRoute
+          ? '/owner/login'
+          : '/login';
+      const loginUrl = new URL(targetLoginPath, request.url);
+      if (targetLoginPath === '/login') {
+        loginUrl.searchParams.set('error', 'device_signed_out');
+      }
+      return clearCookiesOn(NextResponse.redirect(loginUrl));
+    }
+    return clearCookiesOn(response);
+  }
   const profileChangedAt = profileStatus?.statuschangedat || profileStatus?.suspendedat || null;
   const appChangedAt = typeof appMetadata.statuschangedat === 'string' ? appMetadata.statuschangedat : null;
   const useAppMeta = Boolean(

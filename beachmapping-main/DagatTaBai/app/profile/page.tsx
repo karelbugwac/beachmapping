@@ -154,6 +154,7 @@ export default function ProfilePage() {
 
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const [deletionRequest, setDeletionRequest] = useState<DeletionRequestState | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -710,6 +711,17 @@ export default function ProfilePage() {
   };
 
   const handleSignOut = async () => {
+    if (signingOut) return;
+    const confirmed = await confirmAction({
+      title: 'Log out',
+      message: 'Are you sure you want to log out of your account on this device?',
+      confirmLabel: 'Log out',
+      cancelLabel: 'Cancel',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    setSigningOut(true);
     try {
       await signOutAndClearClientState(user?.id);
     } catch (error: unknown) {
@@ -879,6 +891,24 @@ export default function ProfilePage() {
                 <ChevronRight className="h-5 w-5 shrink-0 text-[var(--color-text-secondary)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--color-title)]" />
               </button>
             ))}
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+              className="ui-card group flex w-full min-h-14 items-center justify-between gap-3 sm:gap-4 px-4 py-3.5 sm:px-5 sm:py-4 text-left border-[var(--color-danger-border)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--color-danger-bg)] hover:border-[var(--color-danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-danger)] disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+            >
+              <span className="flex min-w-0 items-center gap-3.5">
+                {signingOut ? (
+                  <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[var(--color-danger)]" aria-hidden="true" />
+                ) : (
+                  <LogOut className="h-5 w-5 shrink-0 text-[var(--color-danger)]" aria-hidden="true" />
+                )}
+                <span className="block truncate ui-card-title !text-[var(--color-danger)]">
+                  {signingOut ? 'Logging out...' : 'Log Out'}
+                </span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-[var(--color-danger)] opacity-75 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100" />
+            </button>
           </nav>
         )}
 

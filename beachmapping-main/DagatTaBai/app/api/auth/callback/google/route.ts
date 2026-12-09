@@ -13,6 +13,11 @@ import {
   isLocalOrLoopbackIp,
 } from '@/lib/utils/rate-limit';
 import { getSafeInternalRedirect } from '@/lib/utils/safe-redirect';
+import {
+  DEVICE_COOKIE_NAME,
+  extractSessionIdFromJwt,
+  recordDeviceSession,
+} from '@/lib/server/device-revocation';
 
 const LOGIN_RATE_LIMIT = {
   maxRequests: 10,
@@ -209,6 +214,21 @@ export async function GET(request: NextRequest) {
       } catch (err) {
         console.warn('Profile image update failed:', err);
       }
+    }
+
+    try {
+      const cookieStore = await cookies();
+      const deviceId = cookieStore.get(DEVICE_COOKIE_NAME)?.value || null;
+      const sessionId = extractSessionIdFromJwt(data.session?.access_token);
+      if (deviceId) {
+        await recordDeviceSession(adminSupabase, data.user.id, {
+          deviceId,
+          sessionId,
+          clearLegacyRevocation: true,
+        });
+      }
+    } catch {
+      // Non-blocking device session sync
     }
 
     await tryWriteSystemAuditEvent(createAdminClient(), {

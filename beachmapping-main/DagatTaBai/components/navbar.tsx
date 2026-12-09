@@ -30,6 +30,7 @@ import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import type { AuthUser } from '@/lib/db/auth';
 import { publishAuthSession, updateAuthSessionUser } from '@/lib/client/session';
 import { signOutAndClearClientState } from '@/lib/client/logout';
+import { broadcastDeviceRevoked, getOrCreateDeviceId } from '@/lib/client/device';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
@@ -39,6 +40,11 @@ interface NavbarNotificationItem {
   type: 'new_device_login' | 'new_location_login' | 'tour_status' | string;
   title?: string | null;
   message?: string | null;
+  browser?: string;
+  platform?: string;
+  location?: string | null;
+  deviceid?: string | null;
+  device_signed_out?: boolean;
   createdat: string;
   readat: string | null;
   response?: 'confirmed' | 'unrecognized' | null;
@@ -329,6 +335,78 @@ export function Navbar() {
       }
     } catch (error) {
       console.error('Failed to update notification:', error);
+    } finally {
+      setBusyNotificationId(null);
+    }
+  };
+
+  const handleLogoutNotificationDevice = async (notif: NavbarNotificationItem) => {
+    if (busyNotificationId === notif.id) return;
+    setNotificationHoverOpen(false);
+    setNotificationPinnedOpen(false);
+
+    const currentDeviceId = getOrCreateDeviceId();
+    const isSameDevice = Boolean(notif.deviceid && notif.deviceid === currentDeviceId);
+    const deviceLabel = `${notif.browser || 'Browser'} (${notif.platform || 'Unknown device'})`;
+    const confirmed = await confirmAction({
+      title: 'Log out from this device',
+      message: isSameDevice
+        ? 'This will sign you out on this device. Your other signed-in devices will remain active.'
+        : `This will sign out the session on ${deviceLabel}. Your other signed-in devices will remain active.`,
+      confirmLabel: 'Log out this device',
+      cancelLabel: 'Cancel',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    setBusyNotificationId(notif.id);
+    try {
+      const response = await fetch(`/api/notifications/${notif.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'logout_device', currentDeviceId }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(result?.error || 'Could not sign out from this device.');
+      }
+
+      if (result?.notification) {
+        setNotifications((current) => {
+          const updated = current.map((item) =>
+            item.id === notif.id ? result.notification : item
+          );
+          setUnreadNotifications(updated.filter((item) => !item.readat).length);
+          return updated;
+        });
+        window.dispatchEvent(new Event('dtb_notifications_updated'));
+      }
+
+      if (result?.loggedOutCurrentDevice) {
+        await signOutAndClearClientState(user?.id).catch(() => {});
+        try {
+          window.sessionStorage.setItem('dtb:pending-toast', 'Signed out from this device.');
+        } catch {
+          showToast('Signed out from this device.');
+        }
+        window.location.replace('/login');
+        return;
+      }
+
+      const targetUserId = result?.userId || user?.id;
+      if (targetUserId) {
+        broadcastDeviceRevoked(targetUserId, { deviceId: result?.revokedDeviceId });
+      }
+      showToast(
+        result?.deviceLabel
+          ? `Signed out ${result.deviceLabel}.`
+          : 'Signed out from this device successfully.'
+      );
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error ? error.message : 'Could not sign out from this device.',
+        'error'
+      );
     } finally {
       setBusyNotificationId(null);
     }
@@ -631,14 +709,24 @@ export function Navbar() {
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center justify-between gap-1.5">
                                         <p className="font-semibold text-[11px] text-slate-900 dark:text-white truncate">
-                                          {notif.title || 'Notification'}
+                                          {notif.title ||
+                                            (notif.type === 'new_location_login'
+                                              ? 'New sign-in location detected'
+                                              : notif.type === 'new_device_login'
+                                                ? 'New sign-in detected'
+                                                : 'Notification')}
                                         </p>
                                         {!notif.readat && (
                                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-navy-500 dark:bg-brand-teal-400" />
                                         )}
                                       </div>
                                       <p className="text-[10px] text-slate-600 dark:text-neutral-400 line-clamp-2">
-                                        {notif.message || ''}
+                                        {notif.message ||
+                                          (notif.type === 'new_location_login'
+                                            ? `Accessed from ${notif.location || 'a new location'} via ${notif.browser || 'Browser'} on ${notif.platform || 'Unknown device'}.`
+                                            : notif.type === 'new_device_login'
+                                              ? `Accessed using ${notif.browser || 'Browser'} on ${notif.platform || 'Unknown device'}.`
+                                              : '')}
                                       </p>
                                       <p className="text-[9px] text-slate-400 dark:text-neutral-500 mt-1">
                                         {new Date(notif.createdat).toLocaleString()}
@@ -663,7 +751,36 @@ export function Navbar() {
                                       >
                                         This wasn&apos;t me
                                       </button>
+                                      {!notif.device_signed_out && (
+                                        <button
+                                          type="button"
+                                          disabled={isBusy}
+                                          onClick={() => void handleLogoutNotificationDevice(notif)}
+                                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-neutral-700 dark:text-slate-200 dark:hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+                                        >
+                                          <LogOut className="w-3 h-3" aria-hidden="true" />
+                                          <span>Log out from this device</span>
+                                        </button>
+                                      )}
                                     </div>
+                                  )}
+                                  {isLoginAlert && notif.response === 'unrecognized' && !notif.device_signed_out && (
+                                    <div className="mt-2 pl-6 flex flex-wrap gap-1.5">
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() => void handleLogoutNotificationDevice(notif)}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-neutral-700 dark:text-slate-200 dark:hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+                                      >
+                                        <LogOut className="w-3 h-3" aria-hidden="true" />
+                                        <span>Log out from this device</span>
+                                      </button>
+                                    </div>
+                                  )}
+                                  {isLoginAlert && notif.device_signed_out && (
+                                    <p className="mt-1.5 pl-6 text-[10px] text-slate-500 dark:text-neutral-400">
+                                      This device was signed out.
+                                    </p>
                                   )}
                                 </article>
                               );
@@ -688,6 +805,7 @@ export function Navbar() {
                                 });
                                 const result = await res.json().catch(() => null);
                                 if (!res.ok) throw new Error(result?.error || 'Could not sign out from all devices.');
+                                broadcastDeviceRevoked(user.id, { allDevices: true });
                                 await signOutAndClearClientState(user.id).catch(() => {});
                                 showToast('Signed out from all devices.');
                                 window.location.replace('/login');

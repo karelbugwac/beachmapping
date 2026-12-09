@@ -8,6 +8,12 @@ import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { EMAIL_TAKEN_MESSAGE, isDuplicateAuthEmailError } from '@/lib/validation/registration';
 import { resolveProfileRole, type AuthRole } from '@/lib/db/auth-role';
+import {
+  DEVICE_COOKIE_NAME,
+  extractSessionIdFromJwt,
+  isCurrentSessionRevoked,
+  recordDeviceSession,
+} from '@/lib/server/device-revocation';
 
 export interface AuthUser {
   id: string;
@@ -109,6 +115,28 @@ export async function getCurrentSession(): Promise<AuthUser | null> {
     // Fallback to session user if admin lookup fails
   }
 
+  let currentDeviceId: string | null = null;
+  try {
+    const cookieStore = await cookies();
+    currentDeviceId = cookieStore.get(DEVICE_COOKIE_NAME)?.value || null;
+  } catch {
+    // cookies() unavailable in some contexts
+  }
+  const { data: sessionData } = await supabase.auth.getSession();
+  const currentSessionId = extractSessionIdFromJwt(sessionData?.session?.access_token);
+  if (isCurrentSessionRevoked(freshAuthUser, { sessionId: currentSessionId, deviceId: currentDeviceId })) {
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    try {
+      const cookieStore = await cookies();
+      for (const cookie of cookieStore.getAll()) {
+        if (cookie.name.startsWith('sb-')) cookieStore.delete(cookie.name);
+      }
+    } catch {
+      // cookies() is read-only in some Server Component contexts
+    }
+    return null;
+  }
+
   const email = data.user.email || '';
   const metadata = (freshAuthUser.user_metadata || {}) as Record<string, any>;
   const fullName =
@@ -163,7 +191,7 @@ export async function getCurrentSession(): Promise<AuthUser | null> {
 export async function destroySession(): Promise<void> {
   try {
     const supabase = await createServerSupabaseClient();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
   } catch {
     // Session cleanup is best-effort when Supabase is unreachable.
   }
@@ -451,6 +479,21 @@ export async function loginLocalUser(
     };
     if (!isAccountSuspended(suspension)) {
       suspension.status = 'active';
+    }
+
+    try {
+      const cookieStore = await cookies();
+      const deviceId = cookieStore.get(DEVICE_COOKIE_NAME)?.value || null;
+      const sessionId = extractSessionIdFromJwt(data.session?.access_token);
+      if (deviceId) {
+        await recordDeviceSession(createAdminClient(), data.user.id, {
+          deviceId,
+          sessionId,
+          clearLegacyRevocation: true,
+        });
+      }
+    } catch {
+      // Non-blocking device session sync
     }
 
     return {

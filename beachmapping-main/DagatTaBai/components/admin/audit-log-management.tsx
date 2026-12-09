@@ -52,6 +52,7 @@ const activityOptions = [
   ['application_status_changed', 'Application status changed'],
   ['documents_reviewed', 'Application documents reviewed'],
   ['all_devices_signed_out', 'Signed out all devices'],
+  ['device_signed_out', 'Signed out device'],
   ['user_login', 'User login'],
   ['user_logout', 'User logout'],
   ['failed_login', 'Failed login'],

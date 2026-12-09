@@ -176,6 +176,14 @@ function UserLoginForm() {
         return;
       }
 
+      if (authError === 'device_signed_out') {
+        clearToasts();
+        void createClient().auth.signOut({ scope: 'local' }).catch(() => {});
+        showToast('This device was signed out. Please sign in again.', 'error');
+        router.replace('/login', { scroll: false });
+        return;
+      }
+
       const errorDescription = searchParams.get('error_description');
       const errorMessages: Record<string, string> = {
         google_auth_failed: 'Google sign in failed. Please check your credentials.',
