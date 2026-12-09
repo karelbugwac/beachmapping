@@ -48,7 +48,7 @@ const teamMembers: TeamMember[] = [
   {
     id: 4,
     name: 'Patrick James D. Leswe',
-    image: '',
+    image: '/member4.jpg',
   },
   {
     id: 5,
@@ -63,7 +63,7 @@ const teamMembers: TeamMember[] = [
   {
     id: 7,
     name: 'Jessica C. Raganas',
-    image: '',
+    image: '/member7.jpg',
   },
   {
     id: 8,
@@ -91,8 +91,11 @@ export default function AboutPage() {
   const prevMember = teamMembers[prevIndex];
   const nextMember = teamMembers[nextIndex];
 
-  const memberImageClass = (member: TeamMember) =>
-    member.id === 1 || member.id === 2 ? 'object-cover object-[center_30%]' : 'object-cover';
+  const memberImageClass = (member: TeamMember) => {
+    if (member.id === 1 || member.id === 2) return 'object-cover object-[center_30%]';
+    if (member.id === 7) return 'object-cover object-[center_85%]';
+    return 'object-cover';
+  };
 
   const handlePrev = () => {
     setActiveIndex((prev) => (prev === 0 ? total - 1 : prev - 1));
