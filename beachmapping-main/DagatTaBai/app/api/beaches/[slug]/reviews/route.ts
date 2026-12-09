@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getBeachBySlug } from '@/lib/db/beaches';
 import { getReviewsForBeach, createReview } from '@/lib/db/reviews';
 import { getCurrentSession } from '@/lib/db/auth';
+import { maskReviewerName } from '@/lib/utils/mask-reviewer-name';
 
 export async function GET(
   request: NextRequest,
@@ -15,7 +16,9 @@ export async function GET(
     }
 
     const reviews = await getReviewsForBeach(beach.id);
-    return NextResponse.json(reviews);
+    return NextResponse.json(
+      reviews.map((review) => ({ ...review, user_name: maskReviewerName(review.user_name) }))
+    );
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to retrieve reviews';
     return NextResponse.json({ error: msg }, { status: 500 });
@@ -67,7 +70,10 @@ export async function POST(
       comment,
     });
 
-    return NextResponse.json(newReview, { status: 201 });
+    return NextResponse.json(
+      { ...newReview, user_name: maskReviewerName(newReview.user_name) },
+      { status: 201 }
+    );
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to save review';
     return NextResponse.json({ error: msg }, { status: 500 });
