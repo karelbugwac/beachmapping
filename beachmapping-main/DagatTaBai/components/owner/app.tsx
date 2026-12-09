@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Sidebar } from './sidebar';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu } from 'lucide-react';
-import { ThemeToggle } from '@/components/themetoggle';
 import { confirmAction } from '@/components/ui/confirm-dialog';
 
 interface AppShellProps {
@@ -155,8 +154,6 @@ export function AppShell({
           <span className="ui-wordmark truncate max-w-[50vw]">
             {beachName}
           </span>
-
-          <ThemeToggle />
         </div>
 
         <main className="flex-1 min-h-0 px-7 py-6 sm:p-6 lg:p-8 overflow-y-auto">

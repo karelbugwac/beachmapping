@@ -132,7 +132,7 @@ export function PhotoUploadGrid<T extends PhotoUploadItem>({
                   )}
 
                   <span
-                    className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 bg-white/90 px-1.5 py-1 text-[10px] font-medium text-slate-600 shadow-sm dark:bg-neutral-900/90 dark:text-neutral-200"
+                    className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 bg-white/90 px-1.5 py-1 text-[length:var(--font-label)] font-medium text-slate-600 shadow-sm dark:bg-neutral-900/90 dark:text-neutral-200"
                     title="Drag photo to change its order"
                   >
                     <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />

@@ -83,12 +83,12 @@ export function VisitsBarChart({ title, data }: VisitsBarChartProps) {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2
-            className="font-heading text-lg font-bold text-[#12355B]"
+            className="font-heading text-[length:var(--font-h2)] font-bold text-[#12355B]"
             id={titleId}
           >
             {title}
           </h2>
-          <p className="mt-1 text-sm text-[#4A5F78]">
+          <p className="mt-1 text-[length:var(--font-body)] text-[#4A5F78]">
             Resort page views over the last 7 days.
           </p>
         </div>
@@ -98,7 +98,7 @@ export function VisitsBarChart({ title, data }: VisitsBarChartProps) {
             className="h-8 w-40 animate-pulse rounded-full bg-[#F5F6F7]"
           />
         ) : (
-          <div className="flex flex-wrap gap-2 text-xs">
+          <div className="flex flex-wrap gap-2 text-[length:var(--font-label)]">
             <span className="rounded-full border border-[#E6E8EB] bg-[#F5F6F7] px-3 py-1.5 font-medium text-[#12355B]">
               {formatVisits(total)}
             </span>
@@ -130,10 +130,10 @@ export function VisitsBarChart({ title, data }: VisitsBarChartProps) {
           <span className="grid h-12 w-12 place-items-center rounded-full border border-[#E6E8EB] bg-white text-[#12355B]">
             <ChartNoAxesColumnIncreasing aria-hidden="true" className="h-5 w-5" />
           </span>
-          <p className="mt-4 text-sm font-semibold text-[#12355B]">
+          <p className="mt-4 text-[length:var(--font-body)] font-semibold text-[#12355B]">
             Your weekly views will appear here
           </p>
-          <p className="mt-1 max-w-sm text-sm leading-6 text-[#4A5F78]">
+          <p className="mt-1 max-w-sm text-[length:var(--font-body)] leading-6 text-[#4A5F78]">
             Once visitors open your resort page, you can track daily activity here.
           </p>
         </div>
@@ -161,7 +161,7 @@ export function VisitsBarChart({ title, data }: VisitsBarChartProps) {
                     />
                     <text
                       fill="#4A5F78"
-                      className="text-[11px]"
+                      className="text-[length:var(--font-label)]"
                       textAnchor="end"
                       x={LEFT - 8}
                       y={y + 4}
@@ -196,7 +196,7 @@ export function VisitsBarChart({ title, data }: VisitsBarChartProps) {
                   <g key={day.date}>
                     <text
                       fill="#12355B"
-                      className="text-[12px] font-semibold"
+                      className="text-[length:var(--font-label)] font-semibold"
                       textAnchor="middle"
                       x={center}
                       y={top - 9}
@@ -215,7 +215,7 @@ export function VisitsBarChart({ title, data }: VisitsBarChartProps) {
                     />
                     <text
                       fill={isPeak ? '#12355B' : '#4A5F78'}
-                      className={`text-[12px] ${isPeak ? 'font-bold' : ''}`}
+                      className={`text-[length:var(--font-label)] ${isPeak ? 'font-bold' : ''}`}
                       textAnchor="middle"
                       x={center}
                       y="235"
@@ -224,7 +224,7 @@ export function VisitsBarChart({ title, data }: VisitsBarChartProps) {
                     </text>
                     <text
                       fill={isPeak ? '#12355B' : '#4A5F78'}
-                      className={`text-[11px] ${isPeak ? 'font-bold' : ''}`}
+                      className={`text-[length:var(--font-label)] ${isPeak ? 'font-bold' : ''}`}
                       textAnchor="middle"
                       x={center}
                       y="253"

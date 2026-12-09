@@ -101,7 +101,7 @@ export function OwnerCatalogCard({
           </span>
         )}
         {photoCount > 1 && (
-          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-1 text-[11px] font-semibold leading-none text-white">
+          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-1 text-[length:var(--font-feedback)] font-semibold leading-none text-white">
             <Camera aria-hidden="true" className="h-3 w-3 shrink-0" />
             {photoCount} photos
           </span>
@@ -144,7 +144,7 @@ export function OwnerCatalogCard({
         )}
 
         {type === 'facility' && fees.length > 0 && (
-          <div className="grid grid-cols-2 gap-1.5 min-[1024px]:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-1.5 min-[480px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {fees.map((fee, index) => (
               <div
                 key={`${fee.label}-${index}`}
@@ -217,7 +217,7 @@ export function OwnerCatalogCardSkeleton({ type }: { type: 'cottage' | 'facility
           <div className="skeleton h-3.5 w-4/5" />
         </div>
         {type === 'facility' && (
-          <div className="grid grid-cols-2 gap-1.5 min-[1024px]:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-1.5 min-[480px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {Array.from({ length: 6 }, (_, index) => (
               <div key={index} className="skeleton h-12 !rounded-lg" />
             ))}

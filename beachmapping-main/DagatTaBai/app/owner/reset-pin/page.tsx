@@ -66,7 +66,7 @@ export default function OwnerResetPinPage() {
           Your administrator reset your owner PIN. Choose a new 6-digit PIN to continue.
         </p>
         <fieldset className="mt-6 space-y-2 border-0 p-0">
-          <legend className="block text-sm font-medium text-slate-700 dark:text-neutral-200">
+          <legend className="block text-[length:var(--font-body)] font-medium text-slate-700 dark:text-neutral-200">
             New PIN
           </legend>
           <PinInput
@@ -85,7 +85,7 @@ export default function OwnerResetPinPage() {
         </fieldset>
 
         <fieldset className="mt-4 space-y-2 border-0 p-0">
-          <legend className="block text-sm font-medium text-slate-700 dark:text-neutral-200">
+          <legend className="block text-[length:var(--font-body)] font-medium text-slate-700 dark:text-neutral-200">
             Confirm new PIN
           </legend>
           <PinInput
@@ -110,7 +110,7 @@ export default function OwnerResetPinPage() {
         </div>
 
         {error && (
-          <p id="reset-pin-error" role="alert" className="mt-3 text-center text-sm text-red-600 dark:text-red-400">
+          <p id="reset-pin-error" role="alert" className="mt-3 text-center text-[length:var(--font-body)] text-red-600 dark:text-red-400">
             {error}
           </p>
         )}

@@ -106,16 +106,20 @@ export default function UserRegisterPage() {
   const passwordChecks = useMemo(
     () => ({
       minLength: formData.password.length >= 6,
-      hasLetter: /[a-zA-Z]/.test(formData.password),
+      hasLower: /[a-z]/.test(formData.password),
+      hasUpper: /[A-Z]/.test(formData.password),
       hasNumber: /\d/.test(formData.password),
+      hasSymbol: /[^A-Za-z0-9]/.test(formData.password),
     }),
     [formData.password]
   );
 
   const passwordValid =
     passwordChecks.minLength &&
-    passwordChecks.hasLetter &&
-    passwordChecks.hasNumber;
+    passwordChecks.hasLower &&
+    passwordChecks.hasUpper &&
+    passwordChecks.hasNumber &&
+    passwordChecks.hasSymbol;
 
   const confirmValid =
     formData.confirmPassword.length > 0 &&
@@ -542,12 +546,16 @@ export default function UserRegisterPage() {
                     label: 'At least 6 characters',
                   },
                   {
-                    check: passwordChecks.hasLetter,
-                    label: 'At least one letter',
+                    check: passwordChecks.hasLower && passwordChecks.hasUpper,
+                    label: 'Upper & lowercase letters',
                   },
                   {
                     check: passwordChecks.hasNumber,
                     label: 'At least one number',
+                  },
+                  {
+                    check: passwordChecks.hasSymbol,
+                    label: 'At least one symbol (!@#$…)',
                   },
                 ].map((item) => (
                   <div

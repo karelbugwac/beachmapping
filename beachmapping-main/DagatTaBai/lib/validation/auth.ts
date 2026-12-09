@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { fullNameSchema } from '@/lib/validation/fullName';
 
+export const PASSWORD_STRENGTH_MESSAGE =
+  'Password must be at least 6 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.';
+export const PASSWORD_STRENGTH_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
+export const passwordStrengthSchema = z
+  .string()
+  .regex(PASSWORD_STRENGTH_REGEX, PASSWORD_STRENGTH_MESSAGE);
+
 export const passwordRecoverySchema = z.object({
   email: z.string().trim().toLowerCase().email('Please enter a valid email address'),
 }).strict();
@@ -17,7 +25,7 @@ export type UserLoginInput = z.infer<typeof userLoginSchema>;
 export const userRegisterSchema = z.object({
   name: fullNameSchema,
   email: z.string().trim().toLowerCase().email('Please enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: passwordStrengthSchema,
   confirmPassword: z.string().min(6, 'Please confirm your password'),
   agreeToPrivacyPolicy: z.boolean().refine((val) => val === true, {
     message: 'You must agree to the Privacy Policy and Terms of Use',
@@ -39,7 +47,7 @@ export type StaffLoginInput = z.infer<typeof staffLoginSchema>;
 
 // Force Reset Password / PIN (on first login or recovery)
 export const resetPasswordSchema = z.object({
-  newPassword: z.string().min(6, 'New password must be at least 6 characters'),
+  newPassword: passwordStrengthSchema,
   confirmPassword: z.string().min(6, 'Please confirm your new password'),
 }).refine((data) => data.newPassword === data.confirmPassword, {
   message: 'Passwords do not match',
