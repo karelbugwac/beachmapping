@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Clock3, FileText, Loader2, RotateCcw, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, RotateCcw, XCircle } from 'lucide-react';
 
 interface ApplicationStatus {
   id: string;
@@ -91,14 +91,9 @@ export default function ApplicationStatusPage() {
   return (
     <main className="min-h-screen bg-[var(--color-bg)] px-7 sm:px-8 py-12 text-[var(--color-text)]">
       <div className="mx-auto max-w-3xl space-y-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
-            <FileText className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="ui-section-title">My application</h1>
-            <p className="ui-card-body text-[var(--color-text-secondary)]">Track your beach owner application.</p>
-          </div>
+        <div>
+          <h1 className="ui-section-title">My application</h1>
+          <p className="ui-card-body text-[var(--color-text-secondary)]">Track your beach owner application.</p>
         </div>
 
         {loading ? (
@@ -132,7 +127,7 @@ export default function ApplicationStatusPage() {
           </div>
         ) : (
           <>
-            <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
+            <div className="space-y-2">
               <p className="ui-card-title">{application.beachname || application.businessname}</p>
               <p className="ui-card-body text-[var(--color-text-secondary)]">{application.businessname}</p>
             </div>
@@ -149,20 +144,32 @@ export default function ApplicationStatusPage() {
               </div>
             ) : (
               <>
-                <ol aria-label="Application progress" className="grid grid-cols-4 gap-2">
+                <ol aria-label="Application progress" className="flex items-center justify-between gap-4">
                   {steps.map((step, index) => {
                     const complete = index <= currentStep;
                     const current = index === currentStep;
+                    const isLast = index === steps.length - 1;
                     return (
-                      <li key={step.status} className="flex flex-col items-center text-center">
-                        <span className={`mb-2 flex h-10 w-10 items-center justify-center rounded-full ${
-                          complete
-                            ? 'bg-[var(--field-focus)] text-white'
-                            : 'bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text-secondary)]'
-                        }`} aria-current={current ? 'step' : undefined}>
-                          {complete ? <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> : <Clock3 className="h-5 w-5" aria-hidden="true" />}
-                        </span>
-                        <span className={`text-[length:var(--font-label)] font-semibold ${current ? 'text-[var(--color-title)]' : 'text-[var(--color-text-secondary)]'}`}>
+                      <li key={step.status} className="flex flex-col items-center text-center flex-1">
+                        <div className="flex items-center w-full">
+                          <div className={`flex h-10 w-10 items-center justify-center rounded-full ${
+                            complete
+                              ? 'bg-[var(--field-focus)] text-white'
+                              : 'bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text-secondary)]'
+                          }`} aria-current={current ? 'step' : undefined}>
+                            <span className="text-[length:var(--font-label)] font-semibold">
+                              {index + 1}
+                            </span>
+                          </div>
+                          {!isLast && (
+                            <div className={`flex-1 h-0.5 mx-2 ${
+                              complete && index < currentStep
+                                ? 'bg-[var(--field-focus)]'
+                                : 'bg-[var(--color-border)]'
+                            }`} />
+                          )}
+                        </div>
+                        <span className={`mt-2 text-[length:var(--font-label)] font-semibold ${current ? 'text-[var(--color-title)]' : 'text-[var(--color-text-secondary)]'}`}>
                           {step.label}
                         </span>
                       </li>
@@ -170,7 +177,7 @@ export default function ApplicationStatusPage() {
                   })}
                 </ol>
                 {isNeedsChanges && (
-                  <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-[length:var(--font-card-body)] text-amber-950 dark:border-[var(--color-border)] dark:bg-[var(--color-surface)] dark:text-amber-200">
+                  <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-[length:var(--font-card-body)] text-amber-950 dark:border-[var(--color-border)] dark:bg-[var(--color-surface)] dark:text-amber-200">
                     <p className="font-semibold">Changes requested</p>
                     <p className="mt-1 whitespace-pre-wrap">{application.statusnote}</p>
                     <Link
@@ -183,7 +190,7 @@ export default function ApplicationStatusPage() {
                   </div>
                 )}
                 {!isNeedsChanges && application.statusnote && (
-                  <div className="mt-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-[length:var(--font-card-body)]">
+                  <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 text-[length:var(--font-card-body)]">
                     <p className="font-semibold text-[var(--color-title)]">Message from the review team</p>
                     <p className="mt-1 whitespace-pre-wrap text-[var(--color-text-secondary)]">{application.statusnote}</p>
                   </div>
@@ -191,7 +198,7 @@ export default function ApplicationStatusPage() {
               </>
             )}
 
-            <div className="pt-5">
+            <div className="pt-5 text-center">
               <button
                 type="button"
                 onClick={() => {
@@ -204,7 +211,7 @@ export default function ApplicationStatusPage() {
                 {history !== null || historyLoading ? 'Hide application history' : 'View application history'}
               </button>
               {(history !== null || historyLoading || historyError) && (
-                <div className="mt-4 space-y-3">
+                <div className="mt-4 space-y-3 text-center">
                   {historyLoading && <p className="text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]" role="status">Loading history...</p>}
                   {historyError && <p className="text-[length:var(--font-feedback)] text-rose-700 dark:text-rose-300" role="alert">{historyError}</p>}
                   {history?.map((item) => (

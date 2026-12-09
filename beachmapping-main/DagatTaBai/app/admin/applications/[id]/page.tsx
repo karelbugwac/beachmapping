@@ -45,7 +45,9 @@ interface ApplicationData {
   livenesssnapshotpath?: string | null;
   liveness_snapshot_url?: string | null;
   livenessflaggedreasons?: string[];
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'under_review' | 'for_approval' | 'approved' | 'rejected' | 'needs_changes';
+  statusnote?: string | null;
+  statusupdatedat: string;
   rejectionreason?: string;
   accountstatus?: 'active' | 'under_review' | 'suspended' | null;
   account_status_reason?: string | null;
@@ -60,7 +62,7 @@ export default function AdminApplicationDetailPage({
   const resolvedParams = use(params);
 
   const [application, setApplication] = useState<ApplicationData | null>(null);
-  const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
+  const [status, setStatus] = useState<'pending' | 'under_review' | 'for_approval' | 'approved' | 'rejected' | 'needs_changes'>('pending');
   const [adminNotes, setAdminNotes] = useState('');
   const [notesError, setNotesError] = useState('');
   const [documentMessage, setDocumentMessage] = useState<string | null>(null);
@@ -133,7 +135,7 @@ export default function AdminApplicationDetailPage({
   }, [previewDocument]);
 
   const notesDisplay = application
-    ? getApplicationNotesDisplay(status, application.rejectionreason)
+    ? getApplicationNotesDisplay(status, application.rejectionreason, application.statusnote)
     : null;
 
   const fetchDetail = async (silent = false) => {
@@ -175,6 +177,7 @@ export default function AdminApplicationDetailPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'approve',
+          expected_status_updated_at: application.statusupdatedat,
         }),
       });
 
@@ -213,6 +216,7 @@ export default function AdminApplicationDetailPage({
           action: 'reject',
           rejectionreason: validation.value,
           note: validation.value,
+          expected_status_updated_at: application.statusupdatedat,
         }),
       });
 
@@ -227,6 +231,89 @@ export default function AdminApplicationDetailPage({
       showToast('Application rejected.', 'error');
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Rejection failed', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleStartReview = async () => {
+    if (!application) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/admin/applications/${resolvedParams.id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'start_review',
+          expected_status_updated_at: application.statusupdatedat,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to start review');
+      setStatus('under_review');
+      notifyRealtimeSync('applications');
+      showToast('Started review.', 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to start review', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleMoveToApproval = async () => {
+    if (!application) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/admin/applications/${resolvedParams.id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'move_to_approval',
+          expected_status_updated_at: application.statusupdatedat,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to move to approval');
+      setStatus('for_approval');
+      notifyRealtimeSync('applications');
+      showToast('Moved to approval.', 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to move to approval', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRequestChanges = async () => {
+    if (!application) return;
+    const reason = adminNotes.trim();
+    if (!reason) {
+      showToast('Add a note before requesting changes.', 'error');
+      return;
+    }
+    const validation = validateSafeText(reason, { max: 500 });
+    if (!validation.ok) {
+      setNotesError(validation.error);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/admin/applications/${resolvedParams.id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'request_changes',
+          note: validation.value,
+          expected_status_updated_at: application.statusupdatedat,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to request changes');
+      setStatus('needs_changes');
+      notifyRealtimeSync('applications');
+      showToast('Changes requested.', 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to request changes', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -304,7 +391,9 @@ export default function AdminApplicationDetailPage({
                       ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
                       : status === 'rejected'
                         ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]'
-                        : 'bg-[var(--color-bg)] text-[var(--color-title)] border-[var(--color-border)]'
+                        : status === 'needs_changes'
+                          ? 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-700'
+                          : 'bg-[var(--color-bg)] text-[var(--color-title)] border-[var(--color-border)]'
                   }`}
                 >
                   <span
@@ -313,10 +402,12 @@ export default function AdminApplicationDetailPage({
                         ? 'bg-emerald-500'
                         : status === 'rejected'
                           ? 'bg-rose-500'
-                          : 'bg-[var(--field-focus)]'
+                          : status === 'needs_changes'
+                            ? 'bg-amber-500'
+                            : 'bg-[var(--field-focus)]'
                     }`}
                   />
-                  <span>{status}</span>
+                  <span>{status.replaceAll('_', ' ')}</span>
                 </span>
               </div>
               <p className="ui-card-body truncate mt-0.5">
@@ -505,13 +596,13 @@ export default function AdminApplicationDetailPage({
           {notesDisplay?.kind === 'input' && (
             <div className="space-y-1.5">
               <label
-                htmlFor="application-rejection-reason"
+                htmlFor="application-notes"
                 className="ui-label"
               >
-                Rejection reason <span className="text-[var(--color-danger)]">(required for rejection)</span>
+                Review notes <span className="text-[var(--color-danger)]">(required for rejection or changes)</span>
               </label>
               <textarea
-                id="application-rejection-reason"
+                id="application-notes"
                 rows={3}
                 value={adminNotes}
                 maxLength={500}
@@ -520,8 +611,8 @@ export default function AdminApplicationDetailPage({
                   const validation = validateSafeText(e.target.value, { max: 500 });
                   setNotesError(validation.ok ? '' : validation.error);
                 }}
-                disabled={status !== 'pending'}
-                placeholder="Explain what needs to be corrected if rejecting."
+                disabled={status === 'approved' || status === 'rejected'}
+                placeholder="Add notes for rejection, changes, or other review context."
                 className="ui-field min-h-24 rounded-2xl"
               />
               {notesError && <p role="alert" className="rounded-lg px-3 py-2 ui-feedback-error">{notesError}</p>}
@@ -532,7 +623,7 @@ export default function AdminApplicationDetailPage({
           {notesDisplay?.kind === 'reason' && (
             <div className="border-l-2 border-[var(--color-danger)] bg-[var(--color-danger-bg)] px-4 py-3 rounded-r-xl">
               <h2 className="ui-label text-[var(--color-danger)]">
-                Rejection reason
+                {status === 'rejected' ? 'Rejection reason' : 'Requested changes'}
               </h2>
               <p className="mt-1 whitespace-pre-wrap ui-card-body text-[var(--color-danger)]">
                 {notesDisplay.reason}
@@ -541,9 +632,18 @@ export default function AdminApplicationDetailPage({
           )}
         </div>
 
-        {(status === 'pending' || status === 'approved') && (
-          <div className="px-6 py-4 bg-[var(--color-bg)] border-t border-[var(--color-border)] flex items-center justify-end gap-2.5">
-            {status === 'pending' && (
+        <div className="px-6 py-4 bg-[var(--color-bg)] border-t border-[var(--color-border)] flex items-center justify-end gap-2.5 flex-wrap">
+          {status === 'pending' && (
+            <>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleStartReview}
+                className="btn-secondary disabled:opacity-50"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                Start Review
+              </button>
               <button
                 type="button"
                 disabled={submitting || !adminNotes.trim() || Boolean(notesError)}
@@ -552,22 +652,63 @@ export default function AdminApplicationDetailPage({
               >
                 Reject
               </button>
-            )}
-
+            </>
+          )}
+          {status === 'under_review' && (
+            <>
+              <button
+                type="button"
+                disabled={submitting || !adminNotes.trim() || Boolean(notesError)}
+                onClick={handleRequestChanges}
+                className="btn-secondary disabled:opacity-50"
+              >
+                Request Changes
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleMoveToApproval}
+                className="btn-primary disabled:opacity-50"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                Move to Approval
+              </button>
+            </>
+          )}
+          {status === 'for_approval' && (
+            <>
+              <button
+                type="button"
+                disabled={submitting || !adminNotes.trim() || Boolean(notesError)}
+                onClick={handleReject}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-5 py-2.5 text-[length:var(--font-btn)] font-medium text-white transition-colors hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Reject
+              </button>
+              <button
+                type="button"
+                disabled={submitting || application.livenessstatus !== 'passed'}
+                title={application.livenessstatus !== 'passed' ? 'Live verification must pass before approval.' : undefined}
+                onClick={handleApprove}
+                className="btn-primary disabled:opacity-50"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                Approve
+              </button>
+            </>
+          )}
+          {status === 'approved' && (
             <button
               type="button"
-              disabled={submitting || (status === 'pending' && application.livenessstatus !== 'passed')}
-              title={status === 'pending' && application.livenessstatus !== 'passed'
-                ? 'Live verification must pass before approval.'
-                : undefined}
+              disabled={submitting}
               onClick={handleApprove}
-              className="btn-primary gap-1.5 disabled:opacity-50"
+              className="btn-secondary disabled:opacity-50"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>{status === 'approved' ? 'Resend PIN' : 'Approve'}</span>
+              Resend PIN
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {previewDocument && (

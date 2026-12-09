@@ -14,11 +14,17 @@ export type ApplicationNotesDisplay =
 
 export function getApplicationNotesDisplay(
   status: ApplicationReviewStatus,
-  rejectionReason?: string | null
+  rejectionReason?: string | null,
+  statusNote?: string | null
 ): ApplicationNotesDisplay {
-  if (status === 'pending' || status === 'under_review') return { kind: 'input' };
+  if (status === 'pending' || status === 'under_review' || status === 'for_approval') {
+    return { kind: 'input' };
+  }
   if (status === 'rejected' && rejectionReason?.trim()) {
     return { kind: 'reason', reason: rejectionReason.trim() };
+  }
+  if (status === 'needs_changes' && statusNote?.trim()) {
+    return { kind: 'reason', reason: statusNote.trim() };
   }
   return { kind: 'hidden' };
 }
