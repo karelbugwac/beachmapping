@@ -25,8 +25,9 @@ interface StatusHistoryItem {
 }
 
 const steps = [
-  { status: 'in_progress', label: 'In progress' },
-  { status: 'review', label: 'Review' },
+  { status: 'pending', label: 'Pending' },
+  { status: 'under_review', label: 'Under Review' },
+  { status: 'for_approval', label: 'For Approval' },
   { status: 'approved', label: 'Approved' },
 ];
 
@@ -77,16 +78,20 @@ export default function ApplicationStatusPage() {
   };
 
   const currentStep = application?.status === 'approved'
-    ? 2
-    : application?.status === 'pending' || application?.status === 'under_review' || application?.status === 'for_approval'
-      ? 1
-      : 0;
+    ? 3
+    : application?.status === 'for_approval'
+      ? 2
+      : application?.status === 'under_review'
+        ? 1
+        : application?.status === 'pending'
+          ? 0
+          : -1;
   const isRejected = application?.status === 'rejected';
   const isNeedsChanges = application?.status === 'needs_changes';
   return (
     <main className="min-h-screen bg-[var(--color-bg)] px-7 sm:px-8 py-12 text-[var(--color-text)]">
-      <section className="ui-card mx-auto max-w-3xl rounded-3xl p-6 sm:p-10">
-        <div className="mb-8 flex items-center gap-3">
+      <div className="mx-auto max-w-3xl space-y-8">
+        <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-title)]">
             <FileText className="h-6 w-6" aria-hidden="true" />
           </div>
@@ -127,7 +132,7 @@ export default function ApplicationStatusPage() {
           </div>
         ) : (
           <>
-            <div className="mb-8 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
+            <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
               <p className="ui-card-title">{application.beachname || application.businessname}</p>
               <p className="ui-card-body text-[var(--color-text-secondary)]">{application.businessname}</p>
             </div>
@@ -144,7 +149,7 @@ export default function ApplicationStatusPage() {
               </div>
             ) : (
               <>
-                <ol aria-label="Application progress" className="grid grid-cols-3 gap-2">
+                <ol aria-label="Application progress" className="grid grid-cols-4 gap-2">
                   {steps.map((step, index) => {
                     const complete = index <= currentStep;
                     const current = index === currentStep;
@@ -186,7 +191,7 @@ export default function ApplicationStatusPage() {
               </>
             )}
 
-            <div className="mt-8 border-t border-[var(--color-border)] pt-5">
+            <div className="pt-5">
               <button
                 type="button"
                 onClick={() => {
@@ -216,7 +221,7 @@ export default function ApplicationStatusPage() {
             </div>
           </>
         )}
-      </section>
+      </div>
     </main>
   );
 }

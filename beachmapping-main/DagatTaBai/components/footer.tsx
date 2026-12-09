@@ -51,7 +51,6 @@ export function Footer() {
               <ul className="space-y-2">
                 <li><Link href="/" className="footer-link">Home</Link></li>
                 <li><Link href="/weather" className="footer-link">Weather Forecast</Link></li>
-                <li><Link href="/about" className="footer-link">About Us</Link></li>
                 <li><Link href="/register?redirect=/apply" className="footer-link">Apply as Beach Owner</Link></li>
                 <li><Link href="/contact" className="footer-link">Contact</Link></li>
                 <li><Link href="/faq" className="footer-link">FAQs</Link></li>
