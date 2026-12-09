@@ -317,16 +317,29 @@ function ApplicationTable({
   busyApplicationId: string | null;
 }) {
   const isStatusSelectable = (application: OwnerApplication) =>
-    APPLICATION_STATUSES.includes(application.serverStatus as ApplicationStatus);
+    APPLICATION_STATUSES.includes(application.serverStatus as ApplicationStatus) &&
+    application.serverStatus !== 'rejected';
 
-  const renderStatusDropdown = (application: OwnerApplication) => (
-    <StatusBadgeDropdown
-      status={application.status}
-      busy={busyApplicationId === application.id}
-      disabled={!isStatusSelectable(application)}
-      onSelect={(status) => onStatusSelect(application, status)}
-    />
-  );
+  const renderStatusBadge = (application: OwnerApplication) => {
+    if (!isStatusSelectable(application)) {
+      return (
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[length:var(--font-button)] font-medium ${APPLICATION_STATUS_BADGE_CLASSES[application.status]}`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${APPLICATION_STATUS_DOT_CLASSES[application.status]}`} aria-hidden="true" />
+          {APPLICATION_STATUS_LABELS[application.status]}
+        </span>
+      );
+    }
+    return (
+      <StatusBadgeDropdown
+        status={application.status}
+        busy={busyApplicationId === application.id}
+        disabled={false}
+        onSelect={(status) => onStatusSelect(application, status)}
+      />
+    );
+  };
 
   if (!applications.length) {
     return <p className="px-5 py-10 text-center text-sm text-[var(--color-text-secondary)]">No applications match this filter.</p>;
@@ -364,11 +377,11 @@ function ApplicationTable({
                 </td>
                 <td className="max-w-56 truncate px-4 py-3.5 text-sm font-medium text-[var(--color-title)]" title={application.beach}>{displayValue(application.beach, '[Beach name]')}</td>
                 <td className="whitespace-nowrap px-4 py-3.5 text-sm text-[var(--color-text-secondary)]">{formatSubmittedDate(application.submittedAt)}</td>
-                <td className="px-4 py-3.5">{renderStatusDropdown(application)}</td>
+                <td className="px-4 py-3.5">{renderStatusBadge(application)}</td>
                 <td className="px-5 py-3.5">
                   <div className="flex items-center justify-end gap-2">
-                    <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-11 gap-1.5 rounded-full px-4">
-                      <Eye className="h-4 w-4" aria-hidden="true" />View
+                    <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-9 gap-1 rounded-full px-3 text-xs">
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />View
                     </button>
                   </div>
                 </td>
@@ -398,9 +411,9 @@ function ApplicationTable({
               </div>
             </dl>
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
-              {renderStatusDropdown(application)}
-              <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-11 gap-1.5 rounded-full px-4">
-                <Eye className="h-4 w-4" aria-hidden="true" />View
+              {renderStatusBadge(application)}
+              <button type="button" onClick={(event) => onView(application, event.currentTarget)} className="btn-secondary min-h-9 gap-1 rounded-full px-3 text-xs">
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />View
               </button>
             </div>
           </article>
@@ -719,14 +732,14 @@ export default function OwnerApplicationsWorkspace() {
     <main className="mx-auto max-w-[68.75rem] space-y-6">
       <header className="flex flex-col gap-4">
         <div>
-          <h1 className="ui-page-title text-[length:var(--font-h1)]">Owner Applications</h1>
-          <p className="mt-1 text-[length:var(--font-body)] text-[var(--color-text-secondary)]">Review permits and manage beach owner applications.</p>
+          <h1 className="text-[22px] font-medium leading-tight text-[var(--color-title)]">Owner Applications</h1>
+          <p className="mt-1 text-sm font-normal text-[var(--color-text-secondary)]">Review permits and manage beach owner applications.</p>
         </div>
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search applicant or beach</span>
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" strokeWidth={2} aria-hidden="true" />
-            <input type="search" value={search} onChange={(event) => handleSearch(event.target.value)} placeholder="Search applicant or beach..." aria-label="Search applicant or beach" className="ui-field h-12 !min-h-12 !rounded-full !pl-11" />
+            <input type="search" value={search} onChange={(event) => handleSearch(event.target.value)} placeholder="Search applicant or beach..." aria-label="Search applicant or beach" className="ui-field h-10 !min-h-10 !rounded-full !pl-11" />
             {searchError && <span role="alert" className="absolute left-4 top-full mt-1 text-xs text-[var(--color-danger)]">{searchError}</span>}
           </label>
           <StatusFilterDropdown value={statusFilter} counts={stats} onChange={handleFilterChange} />
@@ -1166,12 +1179,21 @@ export default function OwnerApplicationsWorkspace() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span className="shrink-0 text-sm font-medium text-[var(--color-text-secondary)]">Status</span>
-                    <StatusBadgeDropdown
-                      status={selectedApplication.status}
-                      busy={statusBusyId === selectedApplication.id}
-                      disabled={!APPLICATION_STATUSES.includes(selectedApplication.serverStatus as ApplicationStatus)}
-                      onSelect={(status) => handleStatusSelect(selectedApplication, status)}
-                    />
+                    {selectedApplication.serverStatus !== 'rejected' && APPLICATION_STATUSES.includes(selectedApplication.serverStatus as ApplicationStatus) ? (
+                      <StatusBadgeDropdown
+                        status={selectedApplication.status}
+                        busy={statusBusyId === selectedApplication.id}
+                        disabled={false}
+                        onSelect={(status) => handleStatusSelect(selectedApplication, status)}
+                      />
+                    ) : (
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[length:var(--font-button)] font-medium ${APPLICATION_STATUS_BADGE_CLASSES[selectedApplication.status]}`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${APPLICATION_STATUS_DOT_CLASSES[selectedApplication.status]}`} aria-hidden="true" />
+                        {APPLICATION_STATUS_LABELS[selectedApplication.status]}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"

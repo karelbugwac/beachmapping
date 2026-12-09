@@ -349,21 +349,6 @@ export default function AdminLayout({
         role={mobileOpen ? 'dialog' : undefined}
         aria-modal={mobileOpen ? true : undefined}
       >
-        <button
-          type="button"
-          onClick={() => {
-            if (mobileOpen) {
-              setMobileOpen(false);
-            } else {
-              setCollapsed((value) => !value);
-            }
-          }}
-          className="absolute -right-3.5 top-1/2 z-[60] hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-title)] shadow-md transition-colors hover:bg-[var(--color-bg)] lg:flex cursor-pointer"
-          title={mobileOpen ? 'Close sidebar' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-label={mobileOpen ? 'Close sidebar' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-        </button>
         <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
           <div
             className="px-4 py-5 border-b border-[var(--color-border)] flex flex-col items-center justify-center transition-all"

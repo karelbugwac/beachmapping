@@ -101,6 +101,7 @@ export async function POST(request: NextRequest) {
     sessionId: currentSessionId,
     browser,
     platform,
+    clearLegacyRevocation: true,
   });
 
   let isNewLocation = false;
@@ -121,7 +122,7 @@ export async function POST(request: NextRequest) {
 
       const baselineProfileLoc = profileData?.location || user.location || null;
 
-      let knownLocations: string[] = Array.isArray(metadata.known_locations)
+      const knownLocations: string[] = Array.isArray(metadata.known_locations)
         ? [...metadata.known_locations]
         : [];
 

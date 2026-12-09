@@ -36,6 +36,7 @@ interface AccountRow {
   id: string;
   name: string;
   email: string;
+  profileimageurl: string | null;
   role: AccountRole;
   accountstatus: AccountStatus;
   statusreason: string | null;
@@ -296,13 +297,9 @@ function AccountUserBlock({
   children?: React.ReactNode;
   compact?: boolean;
 }) {
-  const initials = account.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || '').join('').toUpperCase();
-
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] p-3">
-      <span aria-hidden="true" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg)] text-sm font-medium text-[var(--field-focus)]">
-        {initials}
-      </span>
+      <AccountAvatar account={account} large />
       {!compact && <div className="min-w-0 flex-1">
         <p className="truncate ui-card-title" title={account.name}>{account.name}</p>
         <p className="break-all ui-card-body text-[var(--color-text-secondary)]">{account.email}</p>
@@ -314,6 +311,41 @@ function AccountUserBlock({
         {children}
       </div>
     </div>
+  );
+}
+
+function AccountAvatar({
+  account,
+  tone = 'default',
+  large = false,
+}: {
+  account: AccountRow;
+  tone?: 'default' | 'deleted' | 'request';
+  large?: boolean;
+}) {
+  const initials = account.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || '').join('').toUpperCase() || 'U';
+  const sizeClass = large ? 'h-11 w-11 text-sm' : 'h-10 w-10 text-[13px]';
+  const toneClass =
+    tone === 'deleted'
+      ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+      : tone === 'request'
+        ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+        : 'bg-brand-teal-50 text-brand-teal-700 dark:bg-brand-teal-950/50 dark:text-brand-teal-300';
+
+  if (account.profileimageurl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={account.profileimageurl}
+        alt=""
+        className={`inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-full object-cover`}
+      />
+    );
+  }
+  return (
+    <span aria-hidden="true" className={`inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-full font-medium ${toneClass}`}>
+      {initials}
+    </span>
   );
 }
 
@@ -945,7 +977,7 @@ export function AdminAccountManagement() {
                         : 'Search deleted accounts'
                 }
                 aria-invalid={Boolean(searchError)}
-                className="ui-field h-11 min-h-11 w-full !rounded-[10px] !pl-10"
+                className="ui-field h-11 min-h-11 w-full !rounded-full !pl-10"
               />
               {searchError && <p className="absolute left-2 top-full z-10 mt-1 rounded bg-[var(--color-surface)] px-2 ui-feedback-error" role="alert">{searchError}</p>}
             </div>
@@ -1037,7 +1069,6 @@ export function AdminAccountManagement() {
             const isAdmin = account.role === 'admin';
             const canManageStatus = !disabled && !isAdmin && ['user', 'beach_owner', 'beach_manager'].includes(account.role);
             const openMenuUpward = result.accounts.length >= 3 && rowIndex >= result.accounts.length - 2;
-            const initials = account.name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() || 'U';
             const joined = new Date(account.joined);
             const joinedDate = Number.isNaN(joined.getTime())
               ? 'Unknown date'
@@ -1052,16 +1083,7 @@ export function AdminAccountManagement() {
                   className="flex flex-col gap-3 border-b border-[var(--color-border)] px-3 py-3.5 transition-colors last:border-b-0 hover:bg-[var(--color-bg)] sm:px-5 lg:flex-row lg:items-center lg:justify-between"
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <div
-                      aria-hidden="true"
-                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium ${
-                        isDeletedTab
-                          ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                          : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
-                      }`}
-                    >
-                      {initials}
-                    </div>
+                    <AccountAvatar account={account} tone={isDeletedTab ? 'deleted' : 'request'} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-medium text-[var(--color-title)]" title={account.name}>
@@ -1195,9 +1217,7 @@ export function AdminAccountManagement() {
                 key={account.id}
                 className="grid min-h-16 grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 border-b border-[var(--color-border)] px-3 py-2.5 transition-colors last:border-b-0 hover:bg-[var(--color-bg)] min-[520px]:grid-cols-[40px_minmax(0,1fr)_minmax(90px,130px)_minmax(110px,150px)_40px] sm:px-5"
               >
-                <div aria-hidden="true" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal-50 text-sm font-medium text-brand-teal-700">
-                  {initials}
-                </div>
+                <AccountAvatar account={account} />
                 <div className="min-w-0">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="truncate text-sm font-medium text-[var(--color-title)]" title={account.name}>{account.name}</span>

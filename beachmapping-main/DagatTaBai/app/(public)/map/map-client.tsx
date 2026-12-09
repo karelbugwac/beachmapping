@@ -88,6 +88,7 @@ export default function MapPageClient() {
   const [beaches, setBeaches] = useState<BeachRecord[]>([]);
   const [selectedBeach, setSelectedBeach] = useState<BeachRecord | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [userFlyTo, setUserFlyTo] = useState<{ lat: number; lng: number; key: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -105,6 +106,7 @@ export default function MapPageClient() {
   const hasTriggeredInitialRouteRef = useRef(false);
   const routeSessionTokenRef = useRef(0);
   const pendingLocateCallbackRef = useRef<((loc: { lat: number; lng: number }) => void) | null>(null);
+  const pendingLocateFlyRef = useRef(false);
 
   useEffect(() => {
     fetch('/api/auth/session', { cache: 'no-store' })
@@ -212,6 +214,7 @@ export default function MapPageClient() {
     }
 
     pendingLocateCallbackRef.current = onSuccess ?? null;
+    pendingLocateFlyRef.current = true;
     setLocating(true);
     setLocationError(null);
 
@@ -223,6 +226,10 @@ export default function MapPageClient() {
         };
         setUserLocation(loc);
         setLocating(false);
+        if (pendingLocateFlyRef.current) {
+          pendingLocateFlyRef.current = false;
+          setUserFlyTo({ lat: loc.lat, lng: loc.lng, key: Date.now() });
+        }
         const callback = pendingLocateCallbackRef.current;
         if (callback) {
           // Consume once so subsequent GPS ticks never re-trigger route calculation after Clear Route
@@ -246,6 +253,7 @@ export default function MapPageClient() {
             errorMsg = 'Unable to detect location.';
         }
         pendingLocateCallbackRef.current = null;
+        pendingLocateFlyRef.current = false;
         setLocationError(errorMsg);
         setLocating(false);
       },
@@ -432,7 +440,9 @@ export default function MapPageClient() {
             title="Detect Current GPS Location"
           >
             <Navigation className={`w-4 h-4 ${locating ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{userLocation ? 'GPS Located' : 'Locate Me'}</span>
+            <span className="hidden sm:inline">
+              {locating ? 'Locating…' : userLocation ? 'GPS Located' : 'Locate Me'}
+            </span>
           </button>
         </div>
         {(searchQuery.trim() || locationFilter !== 'all') && (
@@ -562,6 +572,7 @@ export default function MapPageClient() {
           routeActive={routeActive}
           routeCoordinates={routeData?.coordinates || null}
           travelMode={travelMode}
+          flyToTarget={userFlyTo}
           center={selectedBeachCoordinates
             ? [selectedBeachCoordinates.latitude, selectedBeachCoordinates.longitude]
             : searchMapCenter || [10.6348, 124.0275]}

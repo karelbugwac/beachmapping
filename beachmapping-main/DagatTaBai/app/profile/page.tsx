@@ -712,15 +712,6 @@ export default function ProfilePage() {
 
   const handleSignOut = async () => {
     if (signingOut) return;
-    const confirmed = await confirmAction({
-      title: 'Log out',
-      message: 'Are you sure you want to log out of your account on this device?',
-      confirmLabel: 'Log out',
-      cancelLabel: 'Cancel',
-      danger: true,
-    });
-    if (!confirmed) return;
-
     setSigningOut(true);
     try {
       await signOutAndClearClientState(user?.id);

@@ -270,8 +270,9 @@ function UserLoginForm() {
           ? '/owner/dashboard'
           : '/home';
       const redirectUrl = getSafeInternalRedirect(searchParams.get('redirect'), defaultRedirect);
-      router.push(redirectUrl);
-      router.refresh();
+      // Full navigation so no stale client state (session snapshot, router cache,
+      // component state) survives from before logout into the freshly logged-in session.
+      window.location.assign(redirectUrl);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Invalid credentials.';
       showToast(msg, 'error');

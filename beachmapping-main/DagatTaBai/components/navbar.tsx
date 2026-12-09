@@ -78,7 +78,6 @@ export function Navbar() {
     pathname?.startsWith('/admin') ||
     pathname?.startsWith('/owner') ||
     pathname?.startsWith('/staff') ||
-    pathname?.startsWith('/beaches/') ||
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === '/forgot-password' ||
@@ -458,12 +457,6 @@ export function Navbar() {
   }, [mobileMenuOpen]);
 
   const handleSignOut = async () => {
-    const confirmed = await confirmAction({
-      title: 'Log out',
-      message: 'Are you sure you want to log out?',
-      confirmLabel: 'Log out',
-    });
-    if (!confirmed) return;
     try {
       await signOutAndClearClientState(user?.id);
     } catch (error: unknown) {
@@ -626,7 +619,7 @@ export function Navbar() {
                           ? 'text-white hover:bg-white/15 drop-shadow-sm'
                           : isNotificationOpen
                             ? 'text-[#1F3F74] bg-white dark:bg-neutral-800 dark:text-[#5B9BD5]'
-                            : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-neutral-800'
+                            : 'text-slate-600 dark:text-white hover:bg-white dark:hover:bg-neutral-800'
                       }`}
                     >
                       <Bell className="h-5 w-5" aria-hidden="true" />

@@ -86,7 +86,7 @@ export function StatusFilterDropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="ui-field flex min-h-12 w-full items-center justify-between gap-2 !rounded-full px-4 text-left text-[length:var(--font-body)] md:w-52"
+        className="ui-field flex min-h-10 w-full items-center justify-between gap-2 !rounded-full px-3.5 text-left text-[length:var(--font-body)] md:w-52"
       >
         <span className="truncate">Status: {selectedLabel}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--color-text-secondary)] transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
