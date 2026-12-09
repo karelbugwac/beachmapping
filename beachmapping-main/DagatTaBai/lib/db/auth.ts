@@ -13,6 +13,7 @@ import { hashPin, pinToAuthPassword } from '@/lib/services/pin';
 import {
   DEVICE_COOKIE_NAME,
   extractSessionIdFromJwt,
+  extractSessionIssuedAtFromJwt,
   isCurrentSessionRevoked,
   recordDeviceSession,
 } from '@/lib/server/device-revocation';
@@ -126,7 +127,8 @@ export async function getCurrentSession(): Promise<AuthUser | null> {
   }
   const { data: sessionData } = await supabase.auth.getSession();
   const currentSessionId = extractSessionIdFromJwt(sessionData?.session?.access_token);
-  if (isCurrentSessionRevoked(freshAuthUser, { sessionId: currentSessionId, deviceId: currentDeviceId })) {
+  const currentSessionIssuedAt = extractSessionIssuedAtFromJwt(sessionData?.session?.access_token);
+  if (isCurrentSessionRevoked(freshAuthUser, { sessionId: currentSessionId, deviceId: currentDeviceId, sessionIssuedAt: currentSessionIssuedAt })) {
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     try {
       const cookieStore = await cookies();
