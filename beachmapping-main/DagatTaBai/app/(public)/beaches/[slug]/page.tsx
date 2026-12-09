@@ -786,7 +786,8 @@ export default function BeachProfilePage({
                           setUserRating(5);
                           refreshBeachAndReviews(false);
                         } else {
-                          showToast('Failed to submit review', 'error');
+                          const data = await res.json().catch(() => null);
+                          showToast(data?.error || 'Failed to submit review', 'error');
                         }
                       } catch {
                         showToast('Failed to submit review', 'error');
