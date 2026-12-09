@@ -6,8 +6,9 @@ import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { tryWriteSystemAuditEvent } from '@/lib/server/system-audit';
-import { matchesConfiguredAdminBootstrapPin } from '@/lib/security/role-access';
+import { matchesConfiguredAdminBootstrapPin, canAccessPortal } from '@/lib/security/role-access';
 import { isPublicPortalDeployment } from '@/lib/security/portal-mode';
+import { getCurrentSession } from '@/lib/db/auth';
 
 export async function POST(request: Request) {
   if (isPublicPortalDeployment()) {
@@ -19,6 +20,19 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { username, pin, portal } = body;
+
+    // Prevent already-authenticated lower-privilege sessions (e.g. regular users or owners)
+    // from calling pin-login to switch into an unauthorized portal.
+    const existingSession = await getCurrentSession();
+    if (existingSession) {
+      const targetPortal = portal === 'admin' ? 'admin' : 'owner';
+      if (!canAccessPortal(existingSession.role, targetPortal)) {
+        return NextResponse.json(
+          { error: 'You do not have permission to access this portal.' },
+          { status: 403 }
+        );
+      }
+    }
 
     if (!pin || typeof pin !== 'string' || !/^\d{6}$/.test(pin.trim())) {
       return NextResponse.json(
@@ -172,13 +186,13 @@ export async function POST(request: Request) {
         }
 
         const { error: profileUpsertError } = await (adminSupabase.from('profiles') as any).upsert({
-            id: adminProfile.id,
-            fullname: 'Administrator',
-            email: adminEmail,
-            role: 'admin',
-            pin: pinHash,
-            updatedat: new Date().toISOString(),
-          });
+          id: adminProfile.id,
+          fullname: 'Administrator',
+          email: adminEmail,
+          role: 'admin',
+          pin: pinHash,
+          updatedat: new Date().toISOString(),
+        });
         if (profileUpsertError) throw profileUpsertError;
       }
 
@@ -360,7 +374,7 @@ export async function POST(request: Request) {
       const effectiveOwnerStatus = resolveEffectiveAccountStatus(ownerProfile, authUser?.user);
       const wasSuspended = ownerProfile.accountstatus === 'suspended' || authUser?.user?.app_metadata?.accountstatus === 'suspended';
       if (wasSuspended && effectiveOwnerStatus.accountstatus === 'active') {
-        await persistExpiredSuspension(adminSupabase, ownerProfile.id).catch(() => {});
+        await persistExpiredSuspension(adminSupabase, ownerProfile.id).catch(() => { });
         ownerProfile.accountstatus = 'active';
       } else if (effectiveOwnerStatus.accountstatus === 'suspended') {
         await recordPinAttempt(false, {
@@ -495,8 +509,8 @@ export async function POST(request: Request) {
       err instanceof Error
         ? err.message
         : err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
-        ? (err as { message: string }).message
-        : 'Server error during PIN verification';
+          ? (err as { message: string }).message
+          : 'Server error during PIN verification';
     console.error('PIN login error:', err);
     return NextResponse.json({ error: msg }, { status: 500 });
   }
