@@ -5,11 +5,13 @@ import {
   Wind,
   Droplets,
   Thermometer,
-  Sun,
   Sunrise,
   Sunset,
   AlertTriangle,
+  CalendarDays,
+  SunMoon,
 } from 'lucide-react';
+import { useTheme } from '@/components/themeprovider';
 import type { WeatherData } from '@/lib/services/weather';
 import type { TideExtreme } from '@/lib/services/tideinterpolation';
 import TideCard from '@/components/tidecard';
@@ -182,6 +184,8 @@ function getParticulateReadings(airQuality: NonNullable<WeatherData['airQuality'
 }
 
 export default function WeatherPage() {
+  const { theme } = useTheme();
+  const isDarkMode = theme === 'dark';
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [tideExtremes, setTideExtremes] = useState<TideExtreme[]>([]);
   const [tideAttribution, setTideAttribution] = useState<string | null>(null);
@@ -362,7 +366,9 @@ export default function WeatherPage() {
   const isNight = sunriseMinutes !== null && sunsetMinutes !== null
     ? currentMinutes < sunriseMinutes || currentMinutes >= sunsetMinutes
     : currentHour >= 18 || currentHour < 6;
-  const heroBackground = isNight
+  const heroBackground = isDarkMode
+    ? 'from-brand-navy-800/60 via-brand-navy-700/40 to-brand-navy-600/30'
+    : isNight
     ? 'from-brand-navy-900/45 via-brand-navy-500/30 to-brand-teal-700/20'
     : weather?.weatherCode && weather.weatherCode >= 95
         ? 'from-brand-navy-700/50 via-brand-teal-700/35 to-brand-teal-600/25'
@@ -417,7 +423,15 @@ export default function WeatherPage() {
     ],
     midnight: nightSkyBackground,
   } satisfies Record<string, string[]>;
-  const pageBackgroundStyle = { backgroundImage: pageBackgrounds[timeOfDay].join(', ') };
+  const darkPageBackground = [
+    'radial-gradient(ellipse at 82% 16%, rgb(var(--brand-teal-500) / 0.14), transparent 30%)',
+    'linear-gradient(180deg, rgb(var(--brand-navy-900)) 0%, rgb(var(--brand-navy-800)) 55%, rgb(var(--brand-navy-700)) 100%)',
+  ];
+  const pageBackgroundStyle = {
+    backgroundImage: isDarkMode
+      ? darkPageBackground.join(', ')
+      : pageBackgrounds[timeOfDay].join(', '),
+  };
   const nightStars = [
     { left: '4%', top: '5%', size: 'h-2 w-2' },
     { left: '11%', top: '17%', size: 'h-1.5 w-1.5' },
@@ -631,6 +645,7 @@ export default function WeatherPage() {
           <section className="ui-card space-y-3 rounded-3xl p-4 sm:p-5">
             <div>
               <div className="mb-1 flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-[var(--color-title)]" />
                 <h2 className="ui-card-title">4-Day Forecast</h2>
               </div>
               <p className="ui-card-body text-[var(--color-text-secondary)]">Daily conditions for Barangay Binongkalan</p>
@@ -677,55 +692,57 @@ export default function WeatherPage() {
           <TideCard extremes={tideExtremes} attribution={tideAttribution} />
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
-          <section className="ui-card rounded-3xl p-4 sm:p-5" aria-label="Sunrise and sunset">
-            <div className="flex items-center gap-2">
-              <Sun className="h-4 w-4 text-[var(--color-title)]" />
-              <h2 className="ui-card-title">Sunrise &amp; Sunset</h2>
-            </div>
-            <div className="mt-4 flex items-end justify-between">
-              <div>
-                <Sunrise className="mb-1 h-5 w-5 text-[var(--color-title)]" />
-                <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Sunrise</div>
-                <div className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.sunrise ?? null)}</div>
+        <section className="ui-card rounded-3xl p-4 sm:p-5" aria-label="Sunrise, sunset, and moon phase">
+          <div className="flex items-center gap-2">
+            <SunMoon className="h-4 w-4 text-[var(--color-title)]" />
+            <h2 className="ui-card-title">Sun &amp; Moon</h2>
+          </div>
+          <div className="mt-4 grid gap-5 sm:grid-cols-2 sm:gap-6">
+            <div aria-label="Sunrise and sunset">
+              <div className="flex items-end justify-between">
+                <div>
+                  <Sunrise className="mb-1 h-5 w-5 text-[var(--color-title)]" />
+                  <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Sunrise</div>
+                  <div className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.sunrise ?? null)}</div>
+                </div>
+                <div className="text-right">
+                  <Sunset className="mb-1 ml-auto h-5 w-5 text-[var(--color-title)]" />
+                  <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Sunset</div>
+                  <div className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.sunset ?? null)}</div>
+                </div>
               </div>
-              <div className="text-right">
-                <Sunset className="mb-1 ml-auto h-5 w-5 text-[var(--color-title)]" />
-                <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Sunset</div>
-                <div className="text-[length:var(--font-h3)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.sunset ?? null)}</div>
+              <div className="relative mt-4 h-2 rounded-full bg-[var(--color-border)]" aria-label={daylightProgress === null ? 'Daylight progress unavailable' : `${Math.round(daylightProgress * 100)} percent through daylight`}>
+                {daylightProgress !== null && (
+                  <>
+                    <div className="absolute inset-y-0 left-0 rounded-full bg-[#62a7b7]" style={{ width: `${daylightProgress * 100}%` }} />
+                    <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--color-surface)] bg-[var(--color-gold)] shadow" style={{ left: `${daylightProgress * 100}%` }} />
+                  </>
+                )}
               </div>
+              <p className="mt-2 text-center text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
+                {daylightProgress === null ? 'Daylight progress unavailable' : isNight ? 'Nighttime in Binongkalan' : 'Today’s daylight'}
+              </p>
             </div>
-            <div className="relative mt-4 h-2 rounded-full bg-[var(--color-border)]" aria-label={daylightProgress === null ? 'Daylight progress unavailable' : `${Math.round(daylightProgress * 100)} percent through daylight`}>
-              {daylightProgress !== null && (
-                <>
-                  <div className="absolute inset-y-0 left-0 rounded-full bg-[#62a7b7]" style={{ width: `${daylightProgress * 100}%` }} />
-                  <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--color-surface)] bg-[var(--color-gold)] shadow" style={{ left: `${daylightProgress * 100}%` }} />
-                </>
-              )}
-            </div>
-            <p className="mt-2 text-center text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">
-              {daylightProgress === null ? 'Daylight progress unavailable' : isNight ? 'Nighttime in Binongkalan' : 'Today’s daylight'}
-            </p>
-          </section>
 
-          <section className="ui-card flex items-center gap-4 rounded-3xl p-4 sm:p-5" aria-label="Moon phase and moonrise and moonset">
-            <MoonPhaseIcon phase={moonPhase} />
-            <div className="min-w-0 flex-1">
-              <div className="ui-card-title">{moonPhase.name}</div>
-              <div className="mb-3 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">{moonPhase.illumination}% illuminated</div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Moonrise</div>
-                  <div className="text-[length:var(--font-card-body)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.moonrise ?? null)}</div>
-                </div>
-                <div>
-                  <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Moonset</div>
-                  <div className="text-[length:var(--font-card-body)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.moonset ?? null)}</div>
+            <div className="flex items-center gap-4 border-t border-[var(--color-border)] pt-5 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0" aria-label="Moon phase and moonrise and moonset">
+              <MoonPhaseIcon phase={moonPhase} />
+              <div className="min-w-0 flex-1">
+                <div className="ui-card-title">{moonPhase.name}</div>
+                <div className="mb-3 text-[length:var(--font-feedback)] text-[var(--color-text-secondary)]">{moonPhase.illumination}% illuminated</div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Moonrise</div>
+                    <div className="text-[length:var(--font-card-body)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.moonrise ?? null)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[length:var(--font-label)] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Moonset</div>
+                    <div className="text-[length:var(--font-card-body)] font-bold text-[var(--color-title)]">{formatWeatherTime(weather?.moonset ?? null)}</div>
+                  </div>
                 </div>
               </div>
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
 
       </div>
     </div>
