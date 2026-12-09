@@ -159,30 +159,6 @@ function MoonPhaseIcon({ phase }: { phase: ReturnType<typeof getMoonPhase> }) {
   );
 }
 
-function getAirQualityLabel(usAqi: number) {
-  if (usAqi <= 50) return 'Good';
-  if (usAqi <= 100) return 'Moderate';
-  if (usAqi <= 150) return 'Unhealthy for sensitive groups';
-  if (usAqi <= 200) return 'Unhealthy';
-  if (usAqi <= 300) return 'Very unhealthy';
-  return 'Hazardous';
-}
-
-function getAirQualityColor(usAqi: number) {
-  if (usAqi <= 50) return 'text-emerald-200';
-  if (usAqi <= 100) return 'text-brand-sun-200';
-  if (usAqi <= 150) return 'text-brand-sun-200';
-  return 'text-rose-200';
-}
-
-function getParticulateReadings(airQuality: NonNullable<WeatherData['airQuality']>) {
-  const readings = [
-    airQuality.pm25 == null ? null : `PM2.5 ${airQuality.pm25.toFixed(1)}`,
-    airQuality.pm10 == null ? null : `PM10 ${airQuality.pm10.toFixed(1)}`,
-  ].filter((reading): reading is string => reading !== null).join(' · ');
-  return readings ? `${readings} μg/m³` : 'Particulate readings unavailable';
-}
-
 export default function WeatherPage() {
   const { theme } = useTheme();
   const isDarkMode = theme === 'dark';
@@ -367,7 +343,7 @@ export default function WeatherPage() {
     ? currentMinutes < sunriseMinutes || currentMinutes >= sunsetMinutes
     : currentHour >= 18 || currentHour < 6;
   const heroBackground = isDarkMode
-    ? 'from-brand-navy-800/60 via-brand-navy-700/40 to-brand-navy-600/30'
+    ? 'from-brand-navy-900/70 via-brand-navy-800/50 to-brand-navy-700/30'
     : isNight
     ? 'from-brand-navy-900/45 via-brand-navy-500/30 to-brand-teal-700/20'
     : weather?.weatherCode && weather.weatherCode >= 95
@@ -381,13 +357,13 @@ export default function WeatherPage() {
     ? [
         'radial-gradient(ellipse at 72% 54%, rgb(var(--brand-teal-400) / 0.32), transparent 50%)',
         'radial-gradient(ellipse at 18% 72%, rgb(var(--brand-navy-500) / 0.48), transparent 54%)',
-        'linear-gradient(180deg, rgb(var(--brand-navy-900)) 0%, rgb(var(--brand-navy-500)) 55%, rgb(var(--brand-teal-600)) 100%)',
+        'linear-gradient(180deg, rgb(4 13 28) 0%, rgb(8 30 52) 55%, rgb(14 50 87) 100%)',
       ]
     : weather?.weatherCode && weather.weatherCode >= 3
       ? [
           'radial-gradient(ellipse at 72% 58%, rgb(var(--brand-teal-400) / 0.38), transparent 52%)',
           'radial-gradient(ellipse at 18% 74%, rgb(var(--brand-navy-500) / 0.42), transparent 56%)',
-          'linear-gradient(180deg, rgb(var(--brand-navy-900)) 0%, rgb(var(--brand-navy-500)) 55%, rgb(var(--brand-teal-600)) 100%)',
+          'linear-gradient(180deg, rgb(4 13 28) 0%, rgb(8 30 52) 55%, rgb(14 50 87) 100%)',
         ]
       : [
           'radial-gradient(1.5px 1.5px at 7% 14%, rgba(255,255,255,.9) 50%, transparent 100%)',
@@ -402,7 +378,7 @@ export default function WeatherPage() {
           'radial-gradient(1.5px 1.5px at 38% 44%, rgb(var(--brand-teal-100) / .8) 50%, transparent 100%)',
           'radial-gradient(1px 1px at 62% 52%, rgba(255,255,255,.8) 50%, transparent 100%)',
           'radial-gradient(1px 1px at 88% 48%, rgb(var(--brand-teal-100) / .75) 50%, transparent 100%)',
-          'linear-gradient(180deg, rgb(var(--brand-navy-900)) 0%, rgb(var(--brand-navy-500)) 55%, rgb(var(--brand-teal-600)) 100%)',
+          'linear-gradient(180deg, rgb(4 13 28) 0%, rgb(8 30 52) 55%, rgb(14 50 87) 100%)',
         ];
   const pageBackgrounds = {
     dawn: [
@@ -424,8 +400,8 @@ export default function WeatherPage() {
     midnight: nightSkyBackground,
   } satisfies Record<string, string[]>;
   const darkPageBackground = [
-    'radial-gradient(ellipse at 82% 16%, rgb(var(--brand-teal-500) / 0.14), transparent 30%)',
-    'linear-gradient(180deg, rgb(var(--brand-navy-900)) 0%, rgb(var(--brand-navy-800)) 55%, rgb(var(--brand-navy-700)) 100%)',
+    'radial-gradient(ellipse at 82% 16%, rgb(var(--brand-navy-400) / 0.12), transparent 30%)',
+    'linear-gradient(180deg, rgb(4 13 28) 0%, rgb(8 30 52) 55%, rgb(14 50 87) 100%)',
   ];
   const pageBackgroundStyle = {
     backgroundImage: isDarkMode
@@ -520,10 +496,6 @@ export default function WeatherPage() {
             </h1>
             <p className="mt-1 flex flex-col items-center justify-center gap-0.5 text-[length:var(--font-card-body)] font-medium leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.65)] sm:flex-row sm:gap-1.5">
               <span>Barangay Binongkalan, Catmon, Cebu</span>
-              <span className="hidden text-white/80 sm:inline">•</span>
-              <span className="font-mono text-[length:var(--font-label)] text-white/90">
-                {BINONGKALAN_LATITUDE.toFixed(4)}° N, {BINONGKALAN_LONGITUDE.toFixed(4)}° E
-              </span>
             </p>
           </div>
 
@@ -574,7 +546,7 @@ export default function WeatherPage() {
               </div>
             </div>
 
-            <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5 lg:w-auto lg:gap-3">
+            <div className="grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-4 lg:w-auto lg:gap-3">
               
               <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
                 <div className="flex items-center gap-1.5 text-white/80 text-[length:var(--font-label)]">
@@ -617,23 +589,6 @@ export default function WeatherPage() {
                 <div className="text-[length:var(--font-feedback)] text-white/75">
                   {weather?.uvIndex == null ? 'Current UV unavailable' : weather.uvIndex >= 6 ? 'High exposure' : 'Current UV'}
                 </div>
-              </div>
-
-              <div className="rounded-xl border border-white/20 bg-white/15 p-3 backdrop-blur-xl transition-colors hover:bg-white/20">
-                <div className="text-[length:var(--font-label)] text-white/85">Air quality estimate</div>
-                <div className={`mt-1 text-[length:var(--font-h3)] font-bold ${weather?.airQuality ? getAirQualityColor(weather.airQuality.usAqi) : 'text-white'}`}>
-                  {weather?.airQuality ? `AQI ${weather.airQuality.usAqi}` : 'Unavailable'}
-                </div>
-                <div className="text-[length:var(--font-feedback)] text-white/80">
-                  {weather?.airQuality
-                    ? `${getAirQualityLabel(weather.airQuality.usAqi)} · Binongkalan, Catmon model`
-                    : 'Model data unavailable'}
-                </div>
-                {weather?.airQuality && (
-                  <div className="mt-1 text-[length:var(--font-feedback)] text-white/75">
-                    {getParticulateReadings(weather.airQuality)}
-                  </div>
-                )}
               </div>
 
             </div>
