@@ -806,14 +806,14 @@ export default function BeachOwnerApplicationPage() {
 
   return (
     <div
-      className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200"
+      className="apply-form min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200"
       onChangeCapture={() => {
         formWasEditedRef.current = true;
       }}
     >
       {floatingError && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[min(94vw,420px)] rounded-none border border-white/20 px-4 py-3 bg-[#B91C1C] text-white shadow-xl pointer-events-none">
-          <span className="block text-center text-[length:var(--font-feedback)] font-medium leading-relaxed break-words">
+          <span className="block text-center text-[0.625rem] font-normal leading-[1.3] break-words">
             {floatingError}
           </span>
         </div>
@@ -830,7 +830,7 @@ export default function BeachOwnerApplicationPage() {
       <div className="max-w-3xl mx-auto px-7 sm:px-8 lg:px-8 pb-16">
         {applicationLoadError && (
           <div
-            className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-[length:var(--font-card-body)] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
+            className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-[0.625rem] font-normal leading-[1.3] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
             role="alert"
           >
             {applicationLoadError}
@@ -1112,14 +1112,14 @@ export default function BeachOwnerApplicationPage() {
                         <p
                           id="application-full-name-error"
                           role="alert"
-                          className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+                          className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
                         >
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getFullNameError()}</span>
                         </p>
                       )}
 
-                      <p className="mt-1.5 ml-4 text-xs font-normal leading-snug text-rose-600 dark:text-rose-400">
+                      <p className="mt-[3px] ml-4 ui-error">
                         Please use your full legal name exactly as it appears on your valid ID. You can edit it.
                       </p>
 
@@ -1174,7 +1174,7 @@ export default function BeachOwnerApplicationPage() {
                       />
 
                       {getEmailError() && (
-                        <p className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                        <p className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getEmailError()}</span>
                         </p>
@@ -1221,7 +1221,7 @@ export default function BeachOwnerApplicationPage() {
                       </div>
 
                       {getMobileError() && (
-                        <p className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                        <p className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getMobileError()}</span>
                         </p>
@@ -1275,7 +1275,7 @@ export default function BeachOwnerApplicationPage() {
                         <p
                           id="beach-address-error"
                           role="alert"
-                          className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
+                          className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5"
                         >
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getAddressError()}</span>
@@ -1379,7 +1379,7 @@ export default function BeachOwnerApplicationPage() {
                       />
 
                       {getBusinessNameError() && (
-                        <p className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                        <p className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getBusinessNameError()}</span>
                         </p>
@@ -1409,7 +1409,7 @@ export default function BeachOwnerApplicationPage() {
                       />
 
                       {getBeachNameError() && (
-                        <p className="mt-1.5 ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+                        <p className="mt-[3px] ml-4 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>{getBeachNameError()}</span>
                         </p>
@@ -1546,7 +1546,7 @@ export default function BeachOwnerApplicationPage() {
                       )}
 
                       {attemptedStep4 && !permitPreview && (
-                        <p className="mt-1 ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
+                        <p className="mt-[3px] ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>Please upload your Mayor’s / Business Permit.</span>
                         </p>
@@ -1653,7 +1653,7 @@ export default function BeachOwnerApplicationPage() {
                       )}
 
                       {attemptedStep4 && !ownershipPreview && (
-                        <p className="mt-1 ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
+                        <p className="mt-[3px] ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>Please upload your Proof of Ownership or Lease.</span>
                         </p>
@@ -1747,7 +1747,7 @@ export default function BeachOwnerApplicationPage() {
                       />
 
                       {attemptedStep4 && !idPreview && (
-                        <p className="mt-1 ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
+                        <p className="mt-[3px] ml-2 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
                           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span>Please capture your Valid ID.</span>
                         </p>
@@ -1795,7 +1795,7 @@ export default function BeachOwnerApplicationPage() {
                     </label>
 
                     {attemptedStep4 && !formData.agreeToTerms && (
-                      <p className="mt-1.5 ml-7 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
+                      <p className="mt-[3px] ml-7 ui-error text-rose-700 dark:text-rose-400 flex items-center gap-1">
                         <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                         <span>
                           You must certify your documents and accept the terms of service.
