@@ -7,6 +7,7 @@ import { resolveAccountDeletionState } from '@/lib/utils/account-deletion';
 import { persistExpiredSuspension } from '@/lib/server/accountstatus';
 import { ADMIN_MESSAGES } from '@/lib/validation/admin-messages';
 import { EMAIL_TAKEN_MESSAGE, isDuplicateAuthEmailError } from '@/lib/validation/registration';
+import { PASSWORD_STRENGTH_MESSAGE, PASSWORD_STRENGTH_REGEX } from '@/lib/validation/auth';
 import { resolveProfileRole, type AuthRole } from '@/lib/db/auth-role';
 
 export interface AuthUser {
@@ -218,12 +219,14 @@ export async function registerLocalUser(
   fullname: string,
   email: string,
   password: string
-): Promise<{ user?: AuthUser; error?: string; requiresEmailConfirmation?: boolean }> {
+): Promise<{ user?: AuthUser; error?: string; errorStatus?: number; requiresEmailConfirmation?: boolean }> {
   const nameValidation = validateFullName(fullname);
-  if (!nameValidation.ok) return { error: FULL_NAME_MESSAGES.serverRejected };
+  if (!nameValidation.ok) return { error: FULL_NAME_MESSAGES.serverRejected, errorStatus: 400 };
   const cleanName = nameValidation.value;
   const cleanEmail = email.trim().toLowerCase();
-  if (password.length < 6) return { error: 'Password must be at least 6 characters long.' };
+  if (!PASSWORD_STRENGTH_REGEX.test(password)) {
+    return { error: PASSWORD_STRENGTH_MESSAGE, errorStatus: 400 };
+  }
 
   try {
     const adminSupabase = createAdminClient();
@@ -237,9 +240,13 @@ export async function registerLocalUser(
 
     if (adminCreateError) {
       if (isDuplicateAuthEmailError(adminCreateError)) {
-        return { error: EMAIL_TAKEN_MESSAGE };
+        return { error: EMAIL_TAKEN_MESSAGE, errorStatus: 409 };
       }
-      return { error: 'Registration could not be completed. Please try again.' };
+      if (adminCreateError.code === 'weak_password' || /weak password|password should/i.test(adminCreateError.message || '')) {
+        return { error: PASSWORD_STRENGTH_MESSAGE, errorStatus: 400 };
+      }
+      console.error('Registration failed in Supabase Auth:', adminCreateError);
+      return { error: 'Registration could not be completed. Please try again.', errorStatus: 500 };
     }
 
     if (!adminCreated.user) {

@@ -68,16 +68,20 @@ export default function ResetPasswordPage() {
   const passwordChecks = useMemo(
     () => ({
       minLength: password.length >= 6,
-      hasLetter: /[a-zA-Z]/.test(password),
+      hasLower: /[a-z]/.test(password),
+      hasUpper: /[A-Z]/.test(password),
       hasNumber: /\d/.test(password),
+      hasSymbol: /[^A-Za-z0-9]/.test(password),
     }),
     [password],
   );
 
   const passwordValid =
     passwordChecks.minLength &&
-    passwordChecks.hasLetter &&
-    passwordChecks.hasNumber;
+    passwordChecks.hasLower &&
+    passwordChecks.hasUpper &&
+    passwordChecks.hasNumber &&
+    passwordChecks.hasSymbol;
 
   const confirmValid =
     confirmPassword.length > 0 && password === confirmPassword;
@@ -284,12 +288,16 @@ export default function ResetPasswordPage() {
                         label: 'At least 6 characters',
                       },
                       {
-                        check: passwordChecks.hasLetter,
-                        label: 'At least one letter',
+                        check: passwordChecks.hasLower && passwordChecks.hasUpper,
+                        label: 'Upper & lowercase letters',
                       },
                       {
                         check: passwordChecks.hasNumber,
                         label: 'At least one number',
+                      },
+                      {
+                        check: passwordChecks.hasSymbol,
+                        label: 'At least one symbol (!@#$…)',
                       },
                     ].map((item) => (
                       <div

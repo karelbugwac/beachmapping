@@ -24,10 +24,13 @@ export async function POST(request: NextRequest) {
     }
 
     const { name, email, password } = parsed.data;
-    const { user, error, requiresEmailConfirmation } = await registerLocalUser(name, email, password);
+    const { user, error, errorStatus, requiresEmailConfirmation } = await registerLocalUser(name, email, password);
     if (error || !user) {
       if (error === EMAIL_TAKEN_MESSAGE) {
         return NextResponse.json({ error: EMAIL_TAKEN_MESSAGE }, { status: 409 });
+      }
+      if (errorStatus === 400) {
+        return NextResponse.json({ error: error || 'Invalid registration details.' }, { status: 400 });
       }
       return NextResponse.json(
         { error: 'Registration could not be completed. Please try again.' },
