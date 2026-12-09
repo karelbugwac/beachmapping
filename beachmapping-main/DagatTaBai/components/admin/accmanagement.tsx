@@ -1315,7 +1315,7 @@ export function AdminAccountManagement() {
       </div>
 
       {notice && (
-        <div role="status" className="fixed bottom-5 right-5 z-40 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 pr-9 text-sm font-medium text-[var(--color-title)] shadow-lg">
+        <div role="status" className="fixed bottom-5 right-5 z-40 rounded-none border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 pr-9 text-sm font-medium text-[var(--color-title)] shadow-lg">
           <button type="button" onClick={() => setNotice('')} className="absolute right-2 top-2 p-1 text-[var(--color-text-secondary)] cursor-pointer" aria-label="Dismiss"><X className="h-3.5 w-3.5" /></button>
           {notice}
         </div>

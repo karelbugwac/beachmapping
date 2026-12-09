@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import {
   Mail,
   Loader2,
-  AlertCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { clearToasts } from '@/components/ui/feedback-toasts';
@@ -237,14 +236,11 @@ export default function OwnerLoginPage() {
       
       {toast && (
         <div
-          className={`fixed top-6 left-1/2 z-50 flex max-w-[90vw] -translate-x-1/2 items-center gap-2 px-4 py-2.5 rounded-full shadow-2xl text-center text-[length:var(--font-feedback)] font-medium text-white ${
-            toast.type === 'success' ? 'bg-emerald-700' : 'bg-rose-700'
+          className={`fixed top-6 left-1/2 z-50 w-[min(94vw,420px)] -translate-x-1/2 rounded-none border border-white/20 px-4 py-3 shadow-2xl text-center text-[length:var(--font-feedback)] font-medium leading-relaxed text-white break-words ${
+            toast.type === 'success' ? 'bg-[#15803D]' : 'bg-[#B91C1C]'
           }`}
         >
-          {toast.type === 'error' && (
-            <AlertCircle className="w-4 h-4 text-white flex-shrink-0" aria-hidden="true" />
-          )}
-          <span className="min-w-0">{toast.message}</span>
+          <span className="block">{toast.message}</span>
         </div>
       )}
 

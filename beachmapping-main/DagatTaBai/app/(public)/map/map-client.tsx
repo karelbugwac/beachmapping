@@ -202,7 +202,7 @@ export default function MapPageClient() {
 
   const handleLocateMe = (onSuccess?: (loc: { lat: number; lng: number }) => void) => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
-      setLocationError('Geolocation is not supported by your browser.');
+      setLocationError('Location is not supported on this browser.');
       return;
     }
 
@@ -234,16 +234,16 @@ export default function MapPageClient() {
         let errorMsg = 'Unable to detect location.';
         switch (error.code) {
           case error.PERMISSION_DENIED:
-            errorMsg = 'Location permission denied. Please enable location access in browser settings.';
+            errorMsg = 'Please enable location access in browser settings.';
             break;
           case error.POSITION_UNAVAILABLE:
-            errorMsg = 'Location information is unavailable. Please try again.';
+            errorMsg = 'Location unavailable. Try again.';
             break;
           case error.TIMEOUT:
-            errorMsg = 'Location request timed out. Please try again.';
+            errorMsg = 'Location request timed out. Try again.';
             break;
           default:
-            errorMsg = 'Unable to detect location. Please check your permissions.';
+            errorMsg = 'Unable to detect location.';
         }
         pendingLocateCallbackRef.current = null;
         setLocationError(errorMsg);
@@ -268,7 +268,7 @@ export default function MapPageClient() {
   ) => {
     const coordinates = getValidBeachCoordinates(destBeach.latitude, destBeach.longitude);
     if (!coordinates) {
-      setLocationError('This beach does not have verified map coordinates yet.');
+      setLocationError('This beach has no map coordinates yet.');
       return;
     }
 
@@ -316,7 +316,7 @@ export default function MapPageClient() {
     }
     if (!selectedBeach) return;
     if (!getValidBeachCoordinates(selectedBeach.latitude, selectedBeach.longitude)) {
-      setLocationError('This beach does not have verified map coordinates yet.');
+      setLocationError('This beach has no map coordinates yet.');
       return;
     }
 

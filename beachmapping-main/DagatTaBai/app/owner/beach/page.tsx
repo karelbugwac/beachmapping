@@ -2146,22 +2146,13 @@ export default function ManageInformationPage() {
       
       {toast && (
         <div
-          className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-1.5 sm:px-5 sm:py-2 rounded-full shadow-[var(--shadow-soft)] max-w-[90vw] animate-in fade-in slide-in-from-top-3 duration-300 font-semibold text-[length:var(--font-feedback)] tracking-wide text-center pointer-events-none ${
-            toast.type === 'delete'
-              ? 'border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
-              : toast.type === 'success'
-              ? 'border border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success)]'
-              : 'border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+          className={`fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[min(94vw,420px)] rounded-none border px-4 py-2.5 shadow-[var(--shadow-soft)] text-center font-medium text-[length:var(--font-feedback)] leading-relaxed break-words pointer-events-none ${
+            toast.type === 'success'
+              ? 'border-white/20 bg-[#15803D] text-white'
+              : 'border-white/20 bg-[#B91C1C] text-white'
           }`}
         >
-          {toast.type === 'success' ? (
-            <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-          ) : toast.type === 'delete' ? (
-            <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-          ) : (
-            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-          )}
-          <span className="truncate">{toast.message}</span>
+          <span className="block">{toast.message}</span>
         </div>
       )}
 
@@ -4146,7 +4137,7 @@ export default function ManageInformationPage() {
                 if (uploadingFacilityPhotos || facilityPhotos.some((photo) => photo.status === 'error')) {
                   setFacilityModalStatus({
                     type: 'error',
-                    message: 'Wait for photo uploads to finish or retry/remove failed photos before saving.',
+                    message: 'Wait for uploads to finish or remove failed photos.',
                   });
                   return;
                 }

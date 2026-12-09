@@ -607,7 +607,7 @@ export function AiChatWidget() {
       if (res.status === 429) {
         const rateLimitMsg =
           (await res.text()) ||
-          'Sorry, you are sending messages too quickly. Please wait a moment and try again.';
+          'Sending too quickly. Please wait a moment.';
         setMessages((prev) =>
           prev.map((msg) => (msg.id === assistantMsgId ? { ...msg, text: rateLimitMsg } : msg))
         );

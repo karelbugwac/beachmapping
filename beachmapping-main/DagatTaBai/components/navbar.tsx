@@ -458,6 +458,12 @@ export function Navbar() {
   }, [mobileMenuOpen]);
 
   const handleSignOut = async () => {
+    const confirmed = await confirmAction({
+      title: 'Log out',
+      message: 'Are you sure you want to log out?',
+      confirmLabel: 'Log out',
+    });
+    if (!confirmed) return;
     try {
       await signOutAndClearClientState(user?.id);
     } catch (error: unknown) {

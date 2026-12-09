@@ -108,9 +108,8 @@ export default function ContactPage() {
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-200">
       
       {errorMessage && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center gap-2 px-6 py-3 bg-rose-700 text-white rounded-full shadow-xl max-w-[90vw] pointer-events-none">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
-          <span className="text-[length:var(--font-feedback)] font-semibold text-center">
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[min(94vw,420px)] rounded-none border border-white/20 px-4 py-3 bg-[#B91C1C] text-white shadow-xl pointer-events-none">
+          <span className="block text-center text-[length:var(--font-feedback)] font-medium leading-relaxed break-words">
             {errorMessage}
           </span>
         </div>

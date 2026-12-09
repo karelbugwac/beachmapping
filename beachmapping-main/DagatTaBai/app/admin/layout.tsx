@@ -20,6 +20,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { showToast } from '@/components/ui/feedback-toasts';
 import { signOutAndClearClientState } from '@/lib/client/logout';
+import { confirmAction } from '@/components/ui/confirm-dialog';
 import { useRealtimeSync } from '@/lib/realtime-sync';
 import { ThemeToggle } from '@/components/themetoggle';
 import { useDelayedLoading } from '@/lib/hooks/use-delayed-loading';
@@ -240,6 +241,12 @@ export default function AdminLayout({
   };
 
   const handleLogout = async () => {
+    const confirmed = await confirmAction({
+      title: 'Log out',
+      message: 'Are you sure you want to log out?',
+      confirmLabel: 'Log out',
+    });
+    if (!confirmed) return;
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();

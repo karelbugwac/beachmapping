@@ -47,7 +47,7 @@ const IdCapture = forwardRef<IdCaptureHandle, IdCaptureProps>(function IdCapture
     stopCamera();
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setStatus('error');
-      setErrorMessage('Camera requires a secure (HTTPS) connection. Please reopen this page and try again.');
+      setErrorMessage('Camera needs a secure (HTTPS) connection. Reopen this page to try again.');
       return;
     }
     navigator.mediaDevices

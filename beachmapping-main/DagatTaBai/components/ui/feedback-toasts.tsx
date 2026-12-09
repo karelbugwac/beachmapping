@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trash2, X } from 'lucide-react';
 
 type ToastKind = 'success' | 'error' | 'destructive';
 type ToastItem = { id: number; kind: ToastKind; message: string; mobileMessage: string };
@@ -112,10 +111,6 @@ export function FeedbackToasts() {
     };
   }, []);
 
-  const dismiss = (id: number) => {
-    setToasts((current) => current.filter((toast) => toast.id !== id));
-  };
-
   return (
     <div
       className="fixed left-1/2 top-5 z-[9999] flex w-[min(94vw,420px)] -translate-x-1/2 flex-col items-center gap-2.5 pointer-events-none"
@@ -129,37 +124,16 @@ export function FeedbackToasts() {
           <div
             key={toast.id}
             role={isError ? 'alert' : 'status'}
-            className={`pointer-events-auto flex w-full items-center justify-between gap-2.5 rounded-none p-2.5 sm:gap-3 sm:p-3.5 sm:px-4 shadow-xl animate-in fade-in slide-in-from-top-3 duration-200 transition-all ${
-              isError
-                ? 'bg-[#D32F2F] border border-red-700/60 text-white shadow-red-950/30'
-                : isSuccess
-                ? 'bg-emerald-600 border border-emerald-700/60 text-white shadow-emerald-950/25'
-                : 'bg-rose-600 border border-rose-700/60 text-white shadow-rose-950/25'
+            className={`pointer-events-auto w-full rounded-none border border-white/20 px-4 py-3 shadow-xl animate-in fade-in slide-in-from-top-3 duration-200 transition-all ${
+              isError || !isSuccess
+                ? 'bg-[#B91C1C] text-white'
+                : 'bg-[#15803D] text-white'
             }`}
           >
-            {!isSuccess && (
-              <div className="flex items-center justify-center shrink-0 select-none">
-                {isError ? (
-                  <span className="font-black text-xs leading-none text-white">!</span>
-                ) : (
-                  <Trash2 className="w-3.5 h-3.5 text-white stroke-[2.5]" />
-                )}
-              </div>
-            )}
-
-            <div className="flex-1 text-center text-[length:var(--font-feedback)] font-normal leading-relaxed text-white break-words">
+            <div className="text-center text-[length:var(--font-feedback)] font-medium leading-relaxed break-words">
               <span className="sm:hidden">{toast.mobileMessage}</span>
               <span className="hidden sm:inline">{toast.message}</span>
             </div>
-
-            <button
-              type="button"
-              onClick={() => dismiss(toast.id)}
-              className="text-white/80 hover:text-white p-0.5 rounded-none shrink-0 transition-colors cursor-pointer"
-              aria-label="Dismiss notification"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
         );
       })}
