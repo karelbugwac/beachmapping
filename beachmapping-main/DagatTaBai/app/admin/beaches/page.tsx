@@ -1210,7 +1210,7 @@ export default function AdminBeachesPage() {
                             onClick={() => { setRejectReason(''); setRejectingRequest(req); }}
                             disabled={isProcessingAction}
                             className="btn-secondary min-h-9 px-3 py-1 text-xs"
-                          >Request changes</button>
+                          >Request Changes</button>
                         </>
                       )}
                     </div>
@@ -1639,7 +1639,7 @@ export default function AdminBeachesPage() {
                             className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] cursor-pointer"
                           >
                             <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                            <span>Manage reviews</span>
+                            <span>Manage Reviews</span>
                           </button>
                           <button
                             type="button"
@@ -1666,7 +1666,7 @@ export default function AdminBeachesPage() {
                               className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal text-amber-800 transition-colors hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40 cursor-pointer"
                             >
                               <Ban className="h-4 w-4" aria-hidden="true" />
-                              <span>Cancel deletion</span>
+                              <span>Cancel Deletion</span>
                             </button>
                           )}
 
@@ -2443,7 +2443,7 @@ export default function AdminBeachesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4">
             <h3 className="ui-modal-title">
-              Request changes
+              Request Changes
             </h3>
             <p className="ui-modal-body">
               Explain what needs to change in the tour for &ldquo;{rejectingRequest.beach?.name}&rdquo;:
@@ -2471,7 +2471,7 @@ export default function AdminBeachesPage() {
                 disabled={isProcessingAction || !rejectReason.trim()}
                 className="btn-primary disabled:opacity-50"
               >
-                Request changes
+                Request Changes
               </button>
             </div>
           </div>
@@ -2663,7 +2663,7 @@ export default function AdminBeachesPage() {
                     type="button"
                     onClick={closeSuspendModal}
                     disabled={isSuspendingBeach}
-                    className="inline-flex h-12 shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-title)] bg-[var(--color-surface)] px-5 text-sm font-medium text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:opacity-50"
+                    className="inline-flex h-12 shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-title)] bg-[var(--color-surface)] px-5 text-[length:var(--font-button)] font-medium text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -2671,7 +2671,7 @@ export default function AdminBeachesPage() {
                     type="button"
                     onClick={submitSuspendBeach}
                     aria-busy={isSuspendingBeach}
-                    className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-[10px] bg-[var(--color-danger)] px-4 text-sm font-medium text-[var(--color-surface)] transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+                    className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-[10px] bg-[var(--color-danger)] px-4 text-[length:var(--font-button)] font-medium text-[var(--color-surface)] transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
                   >
                     {isSuspendingBeach && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     <span>{isSuspendingBeach ? 'Suspending...' : 'Suspend beach and owner'}</span>
@@ -2696,7 +2696,7 @@ export default function AdminBeachesPage() {
                     type="button"
                     data-suspend-done
                     onClick={closeSuspendModal}
-                    className="inline-flex h-12 w-full items-center justify-center rounded-[10px] bg-[var(--color-title)] px-4 text-sm font-medium text-[var(--color-surface)] transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
+                    className="inline-flex h-12 w-full items-center justify-center rounded-[10px] bg-[var(--color-title)] px-4 text-[length:var(--font-button)] font-medium text-[var(--color-surface)] transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)]"
                   >
                     Done
                   </button>
@@ -2977,7 +2977,7 @@ export default function AdminBeachesPage() {
             className="ui-modal w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4"
           >
             <h3 id="admin-cancel-beach-req-title" className="ui-modal-title">
-              Cancel deletion request for &ldquo;{cancelBeachReqTarget.name}&rdquo;?
+              Cancel Deletion Request for &ldquo;{cancelBeachReqTarget.name}&rdquo;?
             </h3>
             <p className="ui-modal-body">
               This will cancel the owner&apos;s pending 7-day deletion request, keep the beach listing active, and notify the beach owner.
@@ -2998,7 +2998,7 @@ export default function AdminBeachesPage() {
                 className="btn-primary gap-2 disabled:opacity-50"
               >
                 {beachLifecycleSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                Cancel deletion request
+                Cancel Deletion Request
               </button>
             </div>
           </div>

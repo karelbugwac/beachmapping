@@ -2721,7 +2721,7 @@ export default function ManageInformationPage() {
                 className="btn-primary shrink-0"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
-                <span>Add cottage</span>
+                <span>Add Cottage</span>
               </button>
             </div>
 
@@ -2737,7 +2737,7 @@ export default function ManageInformationPage() {
                     className="btn-primary"
                   >
                     <Plus aria-hidden="true" className="h-4 w-4" />
-                    Add cottage
+                    Add Cottage
                   </button>
                 }
                 className="bg-[var(--color-surface)]"
@@ -2825,7 +2825,7 @@ export default function ManageInformationPage() {
               className="btn-primary shrink-0"
             >
               <Plus aria-hidden="true" className="h-4 w-4" />
-              <span>Add facility</span>
+              <span>Add Facility</span>
             </button>
           </div>
 
@@ -2841,7 +2841,7 @@ export default function ManageInformationPage() {
                   className="btn-primary"
                 >
                   <Plus aria-hidden="true" className="h-4 w-4" />
-                  Add facility
+                  Add Facility
                 </button>
               }
               className="bg-[var(--color-surface)]"
@@ -3170,7 +3170,7 @@ export default function ManageInformationPage() {
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D7CDB5] bg-white px-4 text-[length:var(--font-body)] font-semibold text-[#124067] transition hover:bg-[#FBF8F0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C98A12] disabled:cursor-not-allowed disabled:opacity-[0.45]"
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    <span>Reset position</span>
+                    <span>Reset Position</span>
                   </button>
                 </div>
 
@@ -3750,7 +3750,7 @@ export default function ManageInformationPage() {
                   }}
                   className="text-[length:var(--font-button)] font-bold text-brand-navy-600 hover:underline dark:text-brand-teal-200"
                 >
-                  {tourHistoryExpanded ? 'Hide tour timeline' : 'View tour timeline'}
+                  {tourHistoryExpanded ? 'Hide Tour Timeline' : 'View Tour Timeline'}
                 </button>
                 {tourHistoryExpanded && (
                   tourHistoryLoading

@@ -341,11 +341,11 @@ export function Navbar() {
     const isSameDevice = Boolean(notif.deviceid && notif.deviceid === currentDeviceId);
     const deviceLabel = `${notif.browser || 'Browser'} (${notif.platform || 'Unknown device'})`;
     const confirmed = await confirmAction({
-      title: 'Log out from this device',
+      title: 'Log Out From This Device',
       message: isSameDevice
         ? 'This will sign you out on this device. Your other signed-in devices will remain active.'
         : `This will sign out the session on ${deviceLabel}. Your other signed-in devices will remain active.`,
-      confirmLabel: 'Log out this device',
+      confirmLabel: 'Log Out This Device',
       cancelLabel: 'Cancel',
       danger: true,
     });
@@ -648,7 +648,7 @@ export function Navbar() {
                               }}
                               className="text-[10px] font-semibold text-[#1F3F74] dark:text-[#4987BA] hover:underline cursor-pointer"
                             >
-                              See all
+                              See All
                             </button>
                           )}
                         </div>
@@ -687,24 +687,24 @@ export function Navbar() {
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => void handleNotificationAction(notif, 'read')}
-                                    className="w-full text-left flex items-start gap-2 cursor-pointer disabled:cursor-default"
+                                    className="block w-full text-left cursor-pointer disabled:cursor-default"
                                   >
-                                    {notif.response === 'confirmed' ? (
-                                      <CircleCheck className="w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-300 mt-0.5" />
-                                    ) : notif.response === 'unrecognized' ? (
-                                      <CircleAlert className="w-4 h-4 shrink-0 text-rose-500 dark:text-rose-300 mt-0.5" />
-                                    ) : notif.type === 'new_device_login' ? (
-                                      <MonitorSmartphone className="w-4 h-4 shrink-0 text-brand-navy-500 dark:text-brand-teal-300 mt-0.5" />
-                                    ) : notif.type === 'new_location_login' ? (
-                                      <MapPin className="w-4 h-4 shrink-0 text-brand-teal-500 dark:text-brand-teal-300 mt-0.5" />
-                                    ) : notif.type === 'tour_status' ? (
-                                      <Check className="w-4 h-4 shrink-0 text-emerald-500 dark:text-emerald-300 mt-0.5" />
-                                    ) : notif.type === 'account_status' || notif.type === 'accountstatus' || notif.type === 'pin_reset' ? (
-                                      <CircleAlert className="w-4 h-4 shrink-0 text-amber-500 dark:text-amber-300 mt-0.5" />
-                                    ) : null}
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-center justify-between gap-1.5">
-                                        <p className="font-semibold text-[11px] text-slate-900 dark:text-white truncate">
+                                    <span className="flex items-center gap-2.5">
+                                      {notif.response === 'confirmed' ? (
+                                        <CircleCheck className="h-5 w-5 shrink-0 text-emerald-500 dark:text-emerald-300" />
+                                      ) : notif.response === 'unrecognized' ? (
+                                        <CircleAlert className="h-5 w-5 shrink-0 text-rose-500 dark:text-rose-300" />
+                                      ) : notif.type === 'new_device_login' ? (
+                                        <MonitorSmartphone className="h-5 w-5 shrink-0 text-brand-navy-500 dark:text-brand-teal-300" />
+                                      ) : notif.type === 'new_location_login' ? (
+                                        <MapPin className="h-5 w-5 shrink-0 text-brand-teal-500 dark:text-brand-teal-300" />
+                                      ) : notif.type === 'tour_status' ? (
+                                        <Check className="h-5 w-5 shrink-0 text-emerald-500 dark:text-emerald-300" />
+                                      ) : notif.type === 'account_status' || notif.type === 'accountstatus' || notif.type === 'pin_reset' ? (
+                                        <CircleAlert className="h-5 w-5 shrink-0 text-amber-500 dark:text-amber-300" />
+                                      ) : null}
+                                      <span className="flex min-w-0 flex-1 items-center justify-between gap-1.5">
+                                        <span className="font-semibold text-[11px] text-slate-900 dark:text-white truncate">
                                           {notif.response === 'confirmed' && isLoginAlert
                                             ? 'Confirmed activity'
                                             : notif.title ||
@@ -713,33 +713,35 @@ export function Navbar() {
                                                 : notif.type === 'new_device_login'
                                                   ? 'New sign-in detected'
                                                   : 'Notification')}
-                                        </p>
+                                        </span>
                                         {!notif.readat && (
                                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-navy-500 dark:bg-brand-teal-400" />
                                         )}
-                                      </div>
-                                      <p className="text-[10px] text-slate-600 dark:text-neutral-400 line-clamp-2">
+                                      </span>
+                                    </span>
+                                    <span className="mt-1 block pl-[30px]">
+                                      <span className="block text-[10px] text-slate-600 dark:text-neutral-400 line-clamp-2">
                                         {notif.message ||
                                           (notif.type === 'new_location_login'
                                             ? `Accessed from ${notif.location || 'a new location'} via ${notif.browser || 'Browser'} on ${notif.platform || 'Unknown device'}.`
                                             : notif.type === 'new_device_login'
                                               ? `Accessed using ${notif.browser || 'Browser'} on ${notif.platform || 'Unknown device'}.`
                                               : '')}
-                                      </p>
-                                      <p className="text-[9px] text-slate-400 dark:text-neutral-500 mt-1">
+                                      </span>
+                                      <span className="mt-0.5 block text-[9px] text-slate-400 dark:text-neutral-500">
                                         {new Date(notif.createdat).toLocaleString()}
-                                      </p>
-                                    </div>
+                                      </span>
+                                    </span>
                                   </button>
                                   {isLoginAlert && !notif.response && (
-                                    <div className="mt-2 pl-6 flex flex-wrap gap-1.5">
+                                    <div className="mt-2 pl-[30px] flex flex-wrap gap-1.5">
                                       <button
                                         type="button"
                                         disabled={isBusy}
                                         onClick={() => void handleNotificationAction(notif, 'confirmed')}
                                         className="rounded-lg bg-brand-navy-500 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-brand-navy-600 disabled:opacity-50 cursor-pointer"
                                       >
-                                        This was me
+                                        This Was Me
                                       </button>
                                       <button
                                         type="button"
@@ -747,12 +749,12 @@ export function Navbar() {
                                         onClick={() => void handleNotificationAction(notif, 'unrecognized')}
                                         className="rounded-lg border border-rose-200 px-2.5 py-1 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
                                       >
-                                        This wasn&apos;t me
+                                        This Wasn&apos;t Me
                                       </button>
                                     </div>
                                   )}
                                   {isLoginAlert && notif.response === 'unrecognized' && !notif.device_signed_out && (
-                                    <div className="mt-2 pl-6 flex flex-wrap gap-1.5">
+                                    <div className="mt-2 pl-[30px] flex flex-wrap gap-1.5">
                                       <button
                                         type="button"
                                         disabled={isBusy}
@@ -760,12 +762,12 @@ export function Navbar() {
                                         className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-neutral-700 dark:text-slate-200 dark:hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
                                       >
                                         <LogOut className="w-3 h-3" aria-hidden="true" />
-                                        <span>Log out from this device</span>
+                                        <span>Log Out From This Device</span>
                                       </button>
                                     </div>
                                   )}
                                   {isLoginAlert && notif.device_signed_out && (
-                                    <p className="mt-1.5 pl-6 text-[10px] text-slate-500 dark:text-neutral-400">
+                                    <p className="mt-1.5 pl-[30px] text-[10px] text-slate-500 dark:text-neutral-400">
                                       This device was signed out.
                                     </p>
                                   )}

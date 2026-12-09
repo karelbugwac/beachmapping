@@ -295,7 +295,7 @@ export function Sidebar({
           </nav>
 
         </div>
-        {/* Footer: Theme toggle + Log out */}
+        {/* Footer: Theme toggle + Log Out */}
         <div className="flex-none space-y-2 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:space-y-3 lg:p-4">
           {!mobileOpen && (!collapsed ? (
             <ThemeToggle variant="drawer" />
@@ -306,7 +306,7 @@ export function Sidebar({
           ))}
 
           <button
-            aria-label={collapsed && !mobileOpen ? 'Sign out' : undefined}
+            aria-label={collapsed && !mobileOpen ? 'Sign Out' : undefined}
             className={`flex min-h-11 items-center rounded-[var(--radius-md)] bg-transparent text-[length:var(--font-button)] font-medium text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] ${
               collapsed && !mobileOpen ? 'w-12 mx-auto justify-center' : 'w-full justify-start gap-2 px-3'
             }`}
@@ -314,11 +314,11 @@ export function Sidebar({
               setLogoutError('');
               setConfirmLogout(true);
             }}
-            title={collapsed && !mobileOpen ? 'Sign out' : undefined}
+            title={collapsed && !mobileOpen ? 'Sign Out' : undefined}
             type="button"
           >
             <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {(!collapsed || mobileOpen) && <span>Sign out</span>}
+            {(!collapsed || mobileOpen) && <span>Sign Out</span>}
           </button>
         </div>
       </aside>
@@ -348,7 +348,7 @@ export function Sidebar({
             role="dialog"
           >
             <h2 className="ui-modal-title" id="owner-logout-title">
-              Log out?
+              Log Out?
             </h2>
             <p className="mt-2 ui-modal-body">
               Are you sure you want to log out? You will be signed out of your resort owner account.
@@ -374,7 +374,7 @@ export function Sidebar({
                 type="button"
               >
                 {loggingOut && <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />}
-                Log out
+                Log Out
               </button>
             </div>
           </section>

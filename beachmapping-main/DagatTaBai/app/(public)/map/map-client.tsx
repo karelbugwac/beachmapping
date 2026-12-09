@@ -87,7 +87,21 @@ export default function MapPageClient() {
   const [userProfileImage, setUserProfileImage] = useState<string | null>(null);
   const [beaches, setBeaches] = useState<BeachRecord[]>([]);
   const [selectedBeach, setSelectedBeach] = useState<BeachRecord | null>(null);
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  // Restore the last located position for this session (no re-fly on mount)
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.sessionStorage.getItem('dtb:user-location');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lng)) {
+        return { lat: parsed.lat, lng: parsed.lng };
+      }
+    } catch {
+      // ignore malformed storage
+    }
+    return null;
+  });
   const [userFlyTo, setUserFlyTo] = useState<{ lat: number; lng: number; key: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -225,6 +239,11 @@ export default function MapPageClient() {
           lng: position.coords.longitude,
         };
         setUserLocation(loc);
+        try {
+          window.sessionStorage.setItem('dtb:user-location', JSON.stringify(loc));
+        } catch {
+          // storage may be unavailable; location still works in-memory
+        }
         setLocating(false);
         if (pendingLocateFlyRef.current) {
           pendingLocateFlyRef.current = false;

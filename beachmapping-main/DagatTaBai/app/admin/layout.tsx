@@ -242,9 +242,9 @@ export default function AdminLayout({
 
   const handleLogout = async () => {
     const confirmed = await confirmAction({
-      title: 'Log out',
+      title: 'Log Out',
       message: 'Are you sure you want to log out?',
-      confirmLabel: 'Log out',
+      confirmLabel: 'Log Out',
     });
     if (!confirmed) return;
     try {
@@ -495,8 +495,8 @@ export default function AdminLayout({
             type="button"
             onClick={handleLogout}
             className="min-h-11 w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-[length:var(--font-btn)] font-medium text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)] cursor-pointer"
-            title={collapsed ? 'Sign out' : undefined}
-            aria-label="Sign out"
+            title={collapsed ? 'Sign Out' : undefined}
+            aria-label="Sign Out"
           >
             <LogOut className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             {!collapsed && <span>Sign Out</span>}

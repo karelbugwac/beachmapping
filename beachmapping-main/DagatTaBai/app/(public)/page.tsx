@@ -405,7 +405,7 @@ export default function HomePage() {
               <div>
                 <Link
                   href={isAuthenticated ? '/map' : '/register?redirect=/map'}
-                  className="btn-primary rounded-full !px-5 !py-2 sm:!px-6 sm:!py-2.5 text-[length:var(--font-button)] uppercase tracking-[0.08em] font-semibold group"
+ className="btn-primary rounded-full !px-5 !py-2 sm:!px-6 sm:!py-2.5 text-[length:var(--font-button)] tracking-[0.08em] font-semibold group"
                 >
                   <span>Start Exploring</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -418,7 +418,7 @@ export default function HomePage() {
                   href="#apply-section"
                   className="inline-flex items-center gap-1 text-white font-semibold underline underline-offset-4 hover:opacity-85 transition-opacity cursor-pointer"
                 >
-                  <span>Apply here</span>
+                  <span>Apply Here</span>
                   <span aria-hidden="true">&rarr;</span>
                 </a>
               </p>
@@ -507,7 +507,7 @@ export default function HomePage() {
                     <div className="mt-7 flex items-center gap-4">
                       <Link
                         href={isAuthenticated ? `/beaches/${beach.slug}` : `/register?redirect=/beaches/${beach.slug}`}
-                        className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity group"
+ className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] tracking-wider hover:opacity-80 transition-opacity group"
                       >
                         More Details
                         <span className="inline-block w-5 h-px bg-[var(--color-title)] group-hover:w-8 transition-all duration-300" />
@@ -522,7 +522,7 @@ export default function HomePage() {
                           setSelectedTour(beach);
                           setLoadVirtualTour(true);
                         }}
-                        className="btn-secondary gap-2 uppercase tracking-wider"
+ className="btn-secondary gap-2 tracking-wider"
                       >
                         Explore 360°
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -575,7 +575,7 @@ export default function HomePage() {
                     <div className="mt-6 flex flex-wrap items-center gap-3">
                       <Link
                         href={isAuthenticated ? `/beaches/${beach.slug}` : `/register?redirect=/beaches/${beach.slug}`}
-                        className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity"
+ className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] tracking-wider hover:opacity-80 transition-opacity"
                       >
                         More Details
                         <span className="inline-block w-5 h-px bg-[var(--color-title)]" />
@@ -590,7 +590,7 @@ export default function HomePage() {
                           setSelectedTour(beach);
                           setLoadVirtualTour(true);
                         }}
-                        className="btn-secondary gap-2 uppercase tracking-wider"
+ className="btn-secondary gap-2 tracking-wider"
                       >
                         Explore 360°
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -664,7 +664,7 @@ export default function HomePage() {
               <div className="pt-2">
                 <Link
                   href={isAuthenticated ? '/map' : '/register?redirect=/map'}
-                  className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity group"
+ className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] tracking-wider hover:opacity-80 transition-opacity group"
                 >
                   <span>Explore Map</span>
                   <span className="inline-block w-5 h-px bg-[var(--color-title)] group-hover:w-8 transition-all duration-300" />
@@ -687,7 +687,7 @@ export default function HomePage() {
               <div className="pt-2">
                 <Link
                   href={isAuthenticated ? '/weather' : '/register?redirect=/weather'}
-                  className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity group"
+ className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] tracking-wider hover:opacity-80 transition-opacity group"
                 >
                   <span>Check Weather</span>
                   <span className="inline-block w-5 h-px bg-[var(--color-title)] group-hover:w-8 transition-all duration-300" />
@@ -828,7 +828,7 @@ export default function HomePage() {
                       router.push('/register?redirect=/home');
                     }
                   }}
-                  className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] uppercase tracking-wider hover:opacity-80 transition-opacity group cursor-pointer"
+ className="inline-flex min-h-11 items-center gap-2 text-[length:var(--font-btn)] font-semibold text-[var(--color-title)] tracking-wider hover:opacity-80 transition-opacity group cursor-pointer"
                 >
                   <span>Ask Bai Now</span>
                   <span className="inline-block w-5 h-px bg-[var(--color-title)] group-hover:w-8 transition-all duration-300" />
@@ -894,7 +894,7 @@ export default function HomePage() {
                 </p>
                 <Link
                   href={isAuthenticated ? '/feedback' : '/register?redirect=/feedback'}
-                  className="mt-3 inline-flex text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline uppercase tracking-wider"
+ className="mt-3 inline-flex text-[length:var(--font-button)] font-semibold text-[var(--color-title)] hover:underline tracking-wider"
                 >
                   Leave a feedback &rarr;
                 </Link>
@@ -934,7 +934,7 @@ export default function HomePage() {
             <div className="mt-8 flex items-center justify-center">
               <Link
                 href={isAuthenticated ? '/apply' : '/register?redirect=/apply'}
-                className="btn-secondary !border-white !text-white hover:!bg-white/10 uppercase tracking-wider gap-2 group"
+ className="btn-secondary !border-white !text-white hover:!bg-white/10 tracking-wider gap-2 group"
               >
                 <span>Apply as Beach Owner</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />

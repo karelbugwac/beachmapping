@@ -1198,7 +1198,7 @@ export default function OwnerApplicationsWorkspace() {
                   <button
                     type="button"
                     onClick={closeDetails}
-                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-[length:var(--font-button)] font-medium text-[var(--color-title)] transition-colors hover:bg-[var(--color-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--field-focus)] cursor-pointer"
                   >
                     Close
                   </button>
@@ -1237,7 +1237,7 @@ export default function OwnerApplicationsWorkspace() {
                   Open or download
                 </a>
               )}
-              <button type="button" onClick={() => setSelectedDocument(null)} className="btn-secondary min-h-11 flex-1 font-medium">Close preview</button>
+              <button type="button" onClick={() => setSelectedDocument(null)} className="btn-secondary min-h-11 flex-1 font-medium">Close Preview</button>
             </div>
           </div>
         </div>

@@ -530,7 +530,7 @@ function UserLoginForm() {
             <p>
               This restriction is in effect {suspendedAccount.suspendeduntil ? `until ${new Date(suspendedAccount.suspendeduntil).toLocaleDateString()}` : 'until further notice'}.
             </p>
-            <Link href="/contact" className="inline-block font-semibold underline">Contact us</Link>
+            <Link href="/contact" className="inline-block font-semibold underline">Contact Us</Link>
           </div>
         )}
 

@@ -168,7 +168,7 @@ export default function AdminDashboardPage() {
             owner applications waiting for an administrator decision
           </p>
         </div>
-        <span className="btn-primary min-h-12 w-full shrink-0 sm:w-auto">Review applications</span>
+        <span className="btn-primary min-h-12 w-full shrink-0 sm:w-auto">Review Applications</span>
       </Link>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4" aria-busy={stats.loading}>

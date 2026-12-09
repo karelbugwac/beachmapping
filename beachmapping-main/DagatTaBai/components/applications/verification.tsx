@@ -692,7 +692,7 @@ export default function LiveVerification({ onVerified }: LiveVerificationProps) 
             A live selfie is required before you can submit your application.
           </p>
           <button type="button" onClick={continueWithConsent} className="btn-secondary">
-            <Camera className="w-4 h-4" aria-hidden="true" /> I agree and continue
+            <Camera className="w-4 h-4" aria-hidden="true" /> I Agree And Continue
           </button>
         </div>
       ) : (

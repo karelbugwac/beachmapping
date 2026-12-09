@@ -338,7 +338,7 @@ export default function OwnerDashboardPage() {
             </span>
           </div>
           <p className="mt-4 flex items-center gap-1 text-[length:var(--font-body)] font-semibold text-[#12355B] group-hover:underline">
-            {tourStatus === 'approved' ? 'View tour' : tourStatus === 'review' ? 'View review' : 'Continue setup'}
+            {tourStatus === 'approved' ? 'View Tour' : tourStatus === 'review' ? 'View Review' : 'Continue Setup'}
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </p>
         </Link>

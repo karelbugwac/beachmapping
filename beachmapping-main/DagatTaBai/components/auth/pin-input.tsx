@@ -207,7 +207,7 @@ export function PinVisibilityToggle({
       onClick={onToggle}
       aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
       aria-pressed={showPin}
-      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-brand-teal-300 focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 transition-colors cursor-pointer ${className}`.trim()}
+      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-3 text-[length:var(--font-button)] font-semibold text-slate-500 hover:text-brand-navy-500 dark:text-neutral-400 dark:hover:text-brand-teal-300 focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-brand-teal-400 transition-colors cursor-pointer ${className}`.trim()}
     >
       {showPin ? (
         <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />

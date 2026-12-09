@@ -312,7 +312,7 @@ export default function OwnerLoginPage() {
                     <p>
                       This restriction is in effect {suspensionInfo.suspendeduntil ? `until ${new Date(suspensionInfo.suspendeduntil).toLocaleDateString()}` : 'until further notice'}.
                     </p>
-                    <Link href="/contact" className="inline-block font-semibold underline">Contact us</Link>
+                    <Link href="/contact" className="inline-block font-semibold underline">Contact Us</Link>
                   </div>
                 )}
               </div>
@@ -358,7 +358,7 @@ export default function OwnerLoginPage() {
                     <p>
                       This restriction is in effect {suspensionInfo.suspendeduntil ? `until ${new Date(suspensionInfo.suspendeduntil).toLocaleDateString()}` : 'until further notice'}.
                     </p>
-                    <Link href="/contact" className="inline-block font-semibold underline">Contact us</Link>
+                    <Link href="/contact" className="inline-block font-semibold underline">Contact Us</Link>
                   </div>
                 )}
               </div>

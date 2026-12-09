@@ -397,7 +397,7 @@ export function MapView({
               },
             }}
           >
-            <Tooltip permanent direction="top" offset={[0, -12]} className="user-location-tooltip">
+            <Tooltip permanent direction="top" offset={[0, -16]} className="user-location-tooltip">
               You are here
             </Tooltip>
           </Marker>

@@ -749,7 +749,7 @@ export default function BeachProfilePage({
 
             {activeTab === 'reviews' && (
               <div className="w-full space-y-6">
-                <div className="ui-card p-4 sm:p-6 w-full space-y-4">
+                <div className="w-full space-y-4">
                   <h3 className="ui-card-title">Leave a Review</h3>
                   {!signedIn ? (
                     <div className="text-center py-4">
@@ -795,7 +795,7 @@ export default function BeachProfilePage({
                       }
                     }} className="w-full space-y-4">
                       <div>
-                        <label className="ui-label uppercase tracking-wider mb-2">Overall Rating</label>
+                        <label className="ui-label mb-2">Overall Rating</label>
                         <div className="flex gap-1">
                           {[1, 2, 3, 4, 5].map((value) => (
                             <button
@@ -820,7 +820,7 @@ export default function BeachProfilePage({
                       </div>
 
                       <div>
-                        <label className="ui-label uppercase tracking-wider mb-2">Your Experience</label>
+                        <label className="ui-label mb-2">Your Experience</label>
                         <textarea
                           value={reviewComment}
                           onChange={(e) => setReviewComment(e.target.value)}
@@ -842,11 +842,11 @@ export default function BeachProfilePage({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 overflow-x-auto pb-2 w-full">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 w-full">
                   <button
                     type="button"
                     onClick={() => setReviewCategory('all')}
-                    className={`min-h-10 px-4 py-2 rounded-full text-[length:var(--font-button)] font-semibold whitespace-nowrap border transition cursor-pointer ${
+                    className={`min-h-10 px-3 py-2 rounded-full text-[length:var(--font-button)] font-semibold whitespace-nowrap border transition cursor-pointer text-center ${
                       reviewCategory === 'all'
                         ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)]'
                         : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'
@@ -859,7 +859,7 @@ export default function BeachProfilePage({
                       type="button"
                       key={rating}
                       onClick={() => setReviewCategory(rating as any)}
-                      className={`min-h-10 px-4 py-2 rounded-full text-[length:var(--font-button)] font-semibold whitespace-nowrap border transition cursor-pointer ${
+                      className={`min-h-10 px-3 py-2 rounded-full text-[length:var(--font-button)] font-semibold whitespace-nowrap border transition cursor-pointer text-center ${
                         reviewCategory === rating
                           ? 'border-[var(--field-focus)] bg-[var(--color-surface)] text-[var(--color-title)]'
                           : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:border-[var(--field-focus)]'

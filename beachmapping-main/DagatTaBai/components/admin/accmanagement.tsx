@@ -1296,7 +1296,7 @@ export function AdminAccountManagement() {
                       {canManageStatus && account.deletionrequeststatus === 'pending' && (
                         <ActionItem
                           icon={<Ban />}
-                          label="Cancel deletion request"
+                          label="Cancel Deletion Request"
                           onClick={() => {
                             setOpenMenuId(null);
                             setCancelRequestTarget(account);
@@ -1633,8 +1633,8 @@ export function AdminAccountManagement() {
                 <h3 id="discard-status-title" className="ui-modal-title">Discard changes?</h3>
                 <p className="mt-1 ui-modal-body">Your unsaved changes will be lost.</p>
                 <div className="mt-5 flex justify-end gap-2">
-                  <button type="button" onClick={() => { setShowDiscardConfirmation(false); (targetStatus === 'suspended' ? reasonRef.current : undefined)?.focus(); }} className="btn-secondary">Keep editing</button>
-                  <button type="button" onClick={discardStatusChanges} className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-danger)] px-4 text-sm font-medium text-[var(--color-surface)] hover:opacity-90 cursor-pointer">Discard</button>
+                  <button type="button" onClick={() => { setShowDiscardConfirmation(false); (targetStatus === 'suspended' ? reasonRef.current : undefined)?.focus(); }} className="btn-secondary">Keep Editing</button>
+                  <button type="button" onClick={discardStatusChanges} className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-danger)] px-4 text-[length:var(--font-button)] font-medium text-[var(--color-surface)] hover:opacity-90 cursor-pointer">Discard</button>
                 </div>
               </div>
             </div>
@@ -2118,7 +2118,7 @@ export function AdminAccountManagement() {
           closeOnBackdrop
         >
           <h2 id="cancel-request-title" className="ui-modal-title">
-            Cancel deletion request for {cancelRequestTarget.name}?
+            Cancel Deletion Request for {cancelRequestTarget.name}?
           </h2>
           <p className="mt-2 ui-modal-body">
             This will cancel their pending 7-day account deletion request, keep their account active, and send them a notification.
@@ -2143,7 +2143,7 @@ export function AdminAccountManagement() {
               className="btn-primary gap-2 disabled:opacity-50"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              Cancel deletion request
+              Cancel Deletion Request
             </button>
           </div>
         </DialogFrame>
@@ -2250,7 +2250,7 @@ function ActionItem({
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] cursor-pointer ${
+      className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[length:var(--font-button)] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--field-focus)] cursor-pointer ${
         danger
           ? 'text-[var(--color-danger)] hover:bg-rose-50 dark:hover:bg-rose-950/40'
           : 'text-[var(--color-text)] hover:bg-[var(--color-bg)]'
